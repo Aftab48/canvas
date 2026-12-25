@@ -188,6 +188,22 @@ describe('with the earlier controls', () => {
     expect(go({ phone, first: { fault: 'cannot-join' } }).attempts[0]!.fault).toBe('not-noticed')
   })
 
+  it('takes several breaks at once and counts the first along the relay', () => {
+    const drop = (fault: ring.AttemptInput['fault'], phone?: ring.Presentation) => go({ phone, first: { fault } }).attempts[0]!.fault
+    expect(drop(['cannot-join', 'window-missed'])).toBe('window-missed')
+    expect(drop(['window-missed', 'send-failed', null])).toBe('send-failed')
+    expect(drop([null, null])).toBe(null)
+    expect(drop([])).toBe(null)
+    // Two at the same handover: a stopped app never gets as far as being refused, nor a closed one as going unnoticed.
+    expect(drop('start-refused', ring.present('locked', 'call', { stopped: true }))).toBe('app-stopped')
+    expect(drop('window-missed', ring.present('dnd', 'call'))).toBe('window-missed')
+  })
+
+  it('lists the breaks in relay order', () => {
+    const order = Object.values(ring.FAULTS).map(({ at }) => ['prepare', ...ring.HANDOVERS.map(({ id }) => id)].indexOf(at))
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
   it('takes a missed start-up window', () => {
     const late = ring.budget(ring.EXAMPLE_STEPS, 'connect-first')
     if (!late.ok) throw new Error()

@@ -78,8 +78,9 @@ export interface Fault {
 }
 
 /**
- * Every way the relay can break, in relay order. For figure 2, the natural one to use for each handover is
- * `send-failed`, `phone-offline`, `start-refused`, `not-noticed` and `cannot-join`.
+ * Every way the relay can break, in relay order: of two breaks, the one listed first is the one that counts. For
+ * figure 2, the natural one to use for each handover is `send-failed`, `phone-offline`, `start-refused`,
+ * `not-noticed` and `cannot-join`.
  */
 export const FAULTS = {
   /** No phone is registered with the server. */
@@ -104,6 +105,7 @@ export const FAULTS = {
   'cannot-join': { at: 'join', recorded: 'failed', noticedBy: 'app', afterMs: 0 },
 } as const satisfies Record<string, Fault>
 export type FaultId = keyof typeof FAULTS
+const FAULT_IDS = Object.keys(FAULTS) as FaultId[]
 
 /** One way the owner, or the line, can end a call that rang. */
 export interface Response {
@@ -147,8 +149,11 @@ export function followUp(recorded: Recorded, attempt: 1 | 2): FollowUp {
 
 /** What happens in one attempt. */
 export interface AttemptInput {
-  /** The break in the relay, or null for none. Default null. */
-  fault?: FaultId | null
+  /**
+   * The break in the relay, or null for none. Default null. Figure 6 can pass a list, such as the reader's own cut and
+   * the `fault` from `budget`: whichever comes first along the relay counts.
+   */
+  fault?: FaultId | null | readonly (FaultId | null)[]
   /** What the owner does if the call is noticed. Default 'hear-it'. */
   response?: ResponseId
   /**
@@ -236,8 +241,8 @@ const orderOf = (at: Fault['at']) => HANDOVERS.findIndex(({ id }) => id === at)
 
 function attempt(number: 1 | 2, startMs: number, input: AttemptInput, phone: Presentation | undefined): Attempt {
   // The break that comes first along the relay is the one that counts.
-  const found = [input.fault, phone?.fault].filter((id) => id != null)
-  const wanted = found.sort((a, b) => orderOf(FAULTS[a].at) - orderOf(FAULTS[b].at))[0] ?? null
+  const found = [input.fault, phone?.fault].flat()
+  const wanted = FAULT_IDS.find((id) => found.includes(id)) ?? null
   const breaksAt = wanted ? orderOf(FAULTS[wanted].at) : HANDOVERS.length
   const unknownAt = phone?.result === 'unknown' ? orderOf('deliver') : HANDOVERS.length
   const isUnknown = unknownAt < breaksAt
