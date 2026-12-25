@@ -14,7 +14,16 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    # Playwright's own image, which already holds the three browsers and the system packages they need. Installing those
+    # packages on the runner once took longer than half an hour. The version has to be the one in package-lock.json, or
+    # the browsers are not found; tests/ci.test.ts checks that.
+    # 1001 is the runner's own user, so the checkout, the npm cache and the home folder all belong to whoever runs the
+    # steps, which git and Firefox insist on. The other two options are what the image's documentation recommends.
+    # https://playwright.dev/docs/ci#via-containers and https://playwright.dev/docs/docker
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001 --init --ipc=host
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,10 +34,13 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      # The build the live host runs. The end-to-end step makes its own lab build afterwards.
+      # The build the live host runs: Next, then scripts/islands.mjs, which also fails on a broken link or an
+      # unknown script. The end-to-end step makes its own lab build afterwards, by the same path.
       - run: npm run build
-      - name: Check that no lab page is in the live build
-        run: test ! -e out/lab
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Check that the live build has no lab page and nothing of Next's browser code
+        run: |
+          test ! -e out/lab
+          test -z "$(find out/_next -name '*.js')"
+          test -z "$(grep -rlE '__next_f|TURBOPACK|/_next/[^"]*\.js|placeholder/1' out)"
       - run: npm run e2e
       - run: npm run budgets

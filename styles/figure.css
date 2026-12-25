@@ -1,0 +1,680 @@
+/*
+ * The figure: its frame, its stage, the marks drawn on the stage, and the rows under it.
+ * docs/DESIGN.md lists every class here and what it promises. The kit builds on these names.
+ */
+.figure {
+  padding-block: var(--s1) var(--s3);
+  border-block-start: var(--rule-heavy);
+  border-block-end: var(--rule);
+  scroll-margin-block-start: var(--s3);
+}
+
+.figure-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-block-size: var(--touch);
+}
+
+.figure-title {
+  font: var(--type-figure);
+}
+
+.figure-number {
+  margin-inline-end: var(--s1);
+  font-weight: 400;
+}
+
+/* 44 px to the finger, 32 px to the eye. */
+.figure-reset {
+  position: relative;
+  z-index: 0;
+  flex: none;
+  border-color: transparent;
+  background: none;
+}
+
+.figure-reset::before {
+  content: '';
+  position: absolute;
+  inset: 5px -1px;
+  z-index: -1;
+  border: var(--line-detail) solid var(--ink-soft);
+  border-radius: var(--radius);
+  transition: background-color var(--t-quick) var(--ease);
+}
+
+.figure-reset:is(:hover, :active) {
+  border-color: transparent;
+  background: none;
+}
+
+.figure-reset:hover::before {
+  border-color: var(--ink);
+}
+
+.figure-reset:active::before {
+  background-color: var(--signal);
+}
+
+.figure-reset:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+/* The live area. The two gradients are flat hairlines: this is the 8 px grid of the drafting paper. */
+.figure-stage {
+  margin-block: var(--s1) var(--s2);
+  background-image: linear-gradient(var(--grid-line)), linear-gradient(90deg, var(--grid-line));
+  background-size: var(--s1) var(--s1);
+}
+
+/* One drawing on the stage. Its shape comes from the two numbers of its layout, so the page keeps its height before a
+   figure wakes up. Both layouts are in the server's HTML and one of them shows. */
+.stage-layout {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  container-type: inline-size;
+  /* Written out. If it were auto, a least height would widen the stage through its ratio. */
+  inline-size: 100%;
+  aspect-ratio: var(--stage-width) / var(--stage-height);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (width >= 700px) {
+  .stage-narrow {
+    display: none;
+  }
+}
+
+@media (width < 700px) {
+  .figure-stage {
+    margin-inline: calc(var(--edge) * -1);
+  }
+
+  .stage-wide {
+    display: none;
+  }
+
+  .stage-layout {
+    min-block-size: var(--stage-min);
+  }
+
+  /* On a small tablet the drawing stops growing and stands in the middle of its paper. */
+  .stage-narrow {
+    max-inline-size: var(--stage-max);
+    margin-inline: auto;
+  }
+}
+
+.stage,
+.stage-over {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.stage-over,
+.stage-mark,
+.plate {
+  pointer-events: none;
+}
+
+.plate {
+  position: absolute;
+  inset: 0;
+}
+
+.stage,
+.stage-over,
+.mark {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--line-object);
+  stroke-linejoin: round;
+}
+
+/* No line gets thinner or thicker with the drawing. */
+:is(.stage, .stage-over, .mark) :where(path, line, circle, ellipse, rect, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
+
+/* A small drawing that keeps its size, on the stage, in the key or in a line of text. */
+.mark {
+  flex: none;
+  overflow: visible;
+  vertical-align: -0.1em;
+}
+
+/* A letter in a symbol, centred on its point. */
+.mark text {
+  fill: currentColor;
+  stroke: none;
+  font: var(--type-label);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.mark-units {
+  inline-size: calc(var(--width) / var(--stage-width) * 100cqi);
+}
+
+/* The ink and the paper of a printed plate. Lines take their colour here and not from the stage around it. */
+.print {
+  color: var(--ink);
+  stroke: var(--ink);
+  forced-color-adjust: none;
+}
+
+.dark {
+  fill: var(--ink);
+  stroke: none;
+  shape-rendering: crispEdges;
+}
+
+.line-detail,
+.leader {
+  stroke-width: var(--line-detail);
+}
+
+.line-context,
+.line-past {
+  stroke: var(--ink-soft);
+  stroke-width: var(--line-detail);
+}
+
+.line-past {
+  stroke-dasharray: var(--dash-past);
+}
+
+.line-route {
+  stroke-width: var(--line-detail);
+  stroke-dasharray: var(--dash-route);
+}
+
+/* A yellow line that reads over dark squares and light ones, because it lies on the same path drawn first as its edge. */
+.line-live-edge {
+  stroke: var(--ink);
+  stroke-width: calc((var(--line-detail) + var(--line-object)) * 2);
+}
+
+.line-live {
+  stroke: var(--signal);
+  stroke-width: calc(var(--line-detail) * 2);
+}
+
+/* The same path drawn first, wider and in the plate's colour, under a line that crosses printed squares. */
+.casing {
+  stroke: var(--paper);
+  stroke-width: calc(var(--line-object) * 3);
+}
+
+.leader-dot,
+.dots {
+  stroke-width: var(--leader-dot);
+  stroke-linecap: round;
+}
+
+/* Many dots as one path. Set --dot to one of the smaller sizes. */
+.dots {
+  stroke-width: var(--dot, var(--leader-dot));
+}
+
+.hatch {
+  stroke: var(--fault);
+  stroke-width: 1;
+  /* The pattern undoes the scale of the drawing, lines included. */
+  vector-effect: none;
+}
+
+.hatch-plain {
+  stroke: var(--ink-soft);
+}
+
+.hatch-ink {
+  stroke: var(--ink);
+}
+
+.pass {
+  color: var(--pass);
+  stroke: var(--pass);
+}
+
+.fault {
+  color: var(--fault);
+  stroke: var(--fault);
+}
+
+/* An outline that hides whatever is drawn behind it. */
+.solid {
+  fill: var(--paper);
+}
+
+.live {
+  fill: var(--signal);
+}
+
+/* The first, second and third of up to three kinds, each with a second sign of its own. */
+.kind-1 {
+  fill: var(--kind-1);
+}
+
+.kind-2 {
+  fill: var(--kind-2);
+}
+
+.kind-3 {
+  fill: var(--kind-3);
+}
+
+/* Lines and words on yellow. The pale ink of the blueprint theme cannot be seen there. */
+.on-signal {
+  color: var(--on-signal);
+  stroke: var(--on-signal);
+}
+
+/* Lines and words on a dark square, or on one of the three kinds. */
+.on-dark {
+  color: var(--paper);
+  stroke: var(--paper);
+}
+
+/* Everything that stands over the drawing at a point given in drawing units. The drawing is centred in the stage, so
+   heights are measured from the middle. */
+.stage-mark,
+.stage-area,
+.handle-place {
+  position: absolute;
+  inset-inline-start: calc(var(--x) / var(--stage-width) * 100cqi);
+  inset-block-start: calc(50% + (var(--y) - var(--stage-height) / 2) / var(--stage-width) * 100cqi);
+}
+
+/* Centred on its point, and --dx and --dy off it. --to-x and --to-y say which way it stands from there, -1 to 1. */
+.stage-mark {
+  translate: calc(-50% + 50% * var(--to-x, 0) + var(--dx, 0px)) calc(-50% + 50% * var(--to-y, 0) + var(--dy, 0px));
+}
+
+.stage-label {
+  --pad: calc(var(--s1) / 2);
+  padding-inline: var(--pad);
+  /* So that the words, and not the paper behind them, start or end at the point. */
+  margin-inline: calc(var(--pad) * var(--to-x, 0) * -1) 0;
+  background: var(--paper);
+  font: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  /* Tabular figures need unrounded glyph advances. Without this, Chromium on Linux rounds each digit's
+     advance separately when it hints the font, and 1 comes out a pixel narrower than 8. */
+  text-rendering: geometricPrecision;
+  text-align: center;
+  white-space: pre;
+}
+
+.label-large {
+  font: var(--type-figure);
+}
+
+.label-soft {
+  color: var(--ink-soft);
+}
+
+.label-strong {
+  font-weight: 600;
+}
+
+.label-bare,
+.stage-label:is(.on-signal, .on-dark) {
+  background: none;
+}
+
+.label-live {
+  outline: var(--line-object) solid var(--ink);
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+.label-wrap {
+  box-sizing: content-box;
+  inline-size: max-content;
+  max-inline-size: calc(var(--width) / var(--stage-width) * 100cqi);
+  text-align: start;
+  white-space: pre-line;
+}
+
+.balloon {
+  display: inline-grid;
+  place-content: center;
+  inline-size: var(--balloon);
+  block-size: var(--balloon);
+  border: var(--line-detail) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--type-label);
+  vertical-align: 0.1em;
+}
+
+.balloon-wide {
+  inline-size: var(--balloon-wide);
+  block-size: var(--balloon-wide);
+}
+
+.stage-mark:not(.stage-label) > .balloon {
+  display: grid;
+}
+
+/* A part of the drawing that a finger can use, over a picture of its own. */
+.stage-area {
+  inline-size: max(var(--touch), var(--width) / var(--stage-width) * 100cqi);
+  block-size: max(var(--touch), var(--height) / var(--stage-width) * 100cqi);
+  translate: -50% -50%;
+}
+
+/* As strong as the rules for a button that is pressed or switched off, which would paint over the drawing. */
+.stage-spot > :is(button, input) {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* A handle: its look, and over it the transparent box that takes the finger and the focus. */
+.handle-place {
+  inline-size: 0;
+  block-size: 0;
+}
+
+.handle-place[data-stops]:not([data-held]) {
+  transition:
+    inset-inline-start var(--t-move) var(--ease),
+    inset-block-start var(--t-move) var(--ease);
+}
+
+.handle-look {
+  position: absolute;
+  inline-size: max-content;
+  translate: -50% -50%;
+  transition: scale var(--t-quick) var(--ease);
+}
+
+.handle-look > .mark {
+  display: block;
+}
+
+.handle-place[data-held] .handle-look {
+  scale: 1.1;
+}
+
+/* The one thing that may keep a finger from scrolling the page. */
+.handle {
+  position: absolute;
+  inline-size: max(var(--touch), var(--width));
+  block-size: max(var(--touch), var(--height));
+  translate: calc(-50% + var(--dx)) calc(-50% + var(--dy));
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle-place[data-held] .handle {
+  cursor: grabbing;
+}
+
+/* Where the focus ring goes: round the look, wherever the finger's box is. */
+.handle::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(50% + var(--look-dx) - var(--dx));
+  inset-block-start: calc(50% + var(--look-dy) - var(--dy));
+  inline-size: var(--look-width);
+  block-size: var(--look-height);
+  border-radius: var(--corner);
+  translate: -50% -50%;
+}
+
+.handle:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+/* A sideways rub is the handle's, an up or down swipe the page's. */
+.handle-catch {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+
+/* Under the stage. Readouts start on the same line as the margin notes do. */
+.figure-panel {
+  display: grid;
+  gap: var(--s2) var(--gutter);
+}
+
+@media (width >= 700px) {
+  .figure-panel {
+    grid-template-columns: minmax(0, 1fr) var(--margin);
+  }
+
+  .figure-readouts {
+    grid-column: 2;
+  }
+}
+
+.figure-controls {
+  display: grid;
+  gap: var(--s2);
+}
+
+/* A button is as wide as its words. */
+:is(.figure-controls, .control-columns, .control-halves) > button {
+  place-self: start;
+}
+
+/* Two or more of them in a row. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+/* Two columns where there is room for them, which is from 1100 px. */
+.control-columns,
+.switches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--control-least), 100%), 1fr));
+  gap: var(--s2) var(--gutter);
+}
+
+.switches {
+  row-gap: 0;
+}
+
+/* Two columns at every width, for short names. */
+.control-halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+/* Two choices that belong together, such as a blood group's letter and its sign. */
+.control-pair {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--s2);
+}
+
+@media (width >= 700px) {
+  .control-pair {
+    max-inline-size: calc(var(--option) * 4);
+  }
+}
+
+.figure-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: var(--s1) var(--s3);
+}
+
+.readout {
+  color: var(--ink-soft);
+  font: var(--type-control);
+}
+
+.readout output {
+  margin-inline-start: calc(var(--s1) / 2);
+  color: var(--ink);
+  font: var(--type-readout);
+  font-variant-numeric: tabular-nums;
+  /* Tabular figures need unrounded glyph advances. Without this, Chromium on Linux rounds each digit's
+     advance separately when it hints the font, and 1 comes out a pixel narrower than 8. */
+  text-rendering: geometricPrecision;
+}
+
+/* In the line with its name, so that the readouts beside it keep still too. */
+.readout output[data-room] {
+  display: inline-grid;
+}
+
+/* The verdict has a row to itself, and a mark in front that hangs beside its first line. */
+.verdict {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+  flex-basis: 100%;
+}
+
+.verdict output {
+  margin: 0;
+  text-wrap: balance;
+}
+
+/* A verdict without a mark keeps the room of one: 12 px and the gap after it. */
+.verdict > output:first-child::after {
+  padding-inline-end: calc(12px + var(--s1));
+}
+
+.readout output + .mark {
+  margin-inline-start: calc(var(--s1) / 2);
+}
+
+/* A no-break space stands in front. In Barlow it is a fifth of an em, as wide as the thin space that Barlow lacks. */
+.unit {
+  font-weight: 400;
+}
+
+.figure-legend {
+  margin-block-start: var(--s2);
+}
+
+/* The caption lies on top of the longest one it can become, which nobody sees, so the page under it stays still. */
+.caption-place {
+  display: grid;
+  max-inline-size: var(--column);
+}
+
+.figure-caption {
+  grid-area: 1 / 1;
+  color: var(--ink-soft);
+  font: var(--type-caption);
+  text-wrap: pretty;
+}
+
+.caption-room {
+  visibility: hidden;
+}
+
+.figure-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  margin-block-start: var(--s2);
+  list-style: none;
+  font: var(--type-label);
+}
+
+.figure-key li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+}
+
+.key-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.key-gone {
+  visibility: hidden;
+}
+
+@media (width >= 700px) {
+  .key-narrow,
+  .figure-key li.key-narrow {
+    display: none;
+  }
+}
+
+.figure-note {
+  max-inline-size: var(--column);
+  margin-block-start: var(--s2);
+  color: var(--ink-soft);
+  font: var(--type-label);
+}
+
+/* A figure outside an essay has no rules and no title line, and its Reset is an ordinary button at the end. */
+.figure-bare {
+  padding: 0;
+  border: 0;
+}
+
+.figure-reset-plain {
+  margin-block-start: var(--s2);
+}
+
+.figure-bare .figure-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.figure-bare .figure-readouts {
+  grid-column: 1;
+}
+
+/* On a wide page its stage takes the prose column, with the readouts at the top of the margin beside it and Reset at the
+   foot. The stage spans both rows, so a long panel pushes the button down and never lies under it. */
+@media (width >= 1100px) {
+  .figure-bare {
+    display: grid;
+    grid-template-columns: var(--column) var(--margin);
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--gutter);
+  }
+
+  .figure-bare > .figure-stage {
+    grid-area: 1 / 1 / 3;
+    margin: 0;
+  }
+
+  .figure-bare > .figure-panel {
+    grid-area: 1 / 2;
+  }
+
+  .figure-bare > .figure-reset-plain {
+    grid-area: 2 / 2;
+    place-self: end start;
+  }
+
+  .figure-bare > .figure-legend {
+    grid-area: 3 / 1;
+  }
+}
