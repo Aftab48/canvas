@@ -398,12 +398,10 @@ test.describe('figure 7, Walk into the city', () => {
     await expect.poll(() => drawn(figure)).toBe(before)
   })
 
-  test('keeps its height in every state, and nothing scrolls sideways', async ({ page }) => {
-    const figure = await open(page, 7)
-    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+  for (const width of [340, 360, 412, 430, 480, 760, 1280])
+    test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
-      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
-      await reset(figure)
+      const figure = await open(page, 7)
       const seen = new Map<string, number>()
       const look = async (now: keyof typeof verdict, name: string) => {
         await expect(verdictOf(figure), `${width} px, ${name}`).toHaveText(verdict[now])
@@ -433,8 +431,7 @@ test.describe('figure 7, Walk into the city', () => {
       await helpOf(figure).click()
       await look('off', 'help only')
       expect(new Set(seen.values()).size, `${width} px: ${JSON.stringify([...seen])}`).toBe(1)
-    }
-  })
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })

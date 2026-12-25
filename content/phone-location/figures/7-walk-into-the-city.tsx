@@ -130,7 +130,7 @@ export default function WalkIntoTheCity() {
           // How far a settling dot still has to go.
           const [now, end] = [shown, { x, y }].map((at) => toStage(sheet, at)) as [Point, Point]
           const detour = map.detour && words.detour(length(map.detour.extra))
-          const slid = (at: Point) => ({ x: at.x + now.x - end.x, y: at.y + now.y - end.y })
+          const slid = (at: Point) => ({ x: at.x + (now.x - end.x), y: at.y + (now.y - end.y) })
           return (
             <>
               <Mark at={map.phone} width={52} height={52} className="line-detail">

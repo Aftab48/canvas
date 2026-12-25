@@ -90,6 +90,16 @@ export const placesRound = (to: Point, first: number, px: number, gap = 0): Plac
   )
 
 /**
+ * A place in sixty-fourths of a unit, which add up without a rounding error. The kit draws a leader as one line only if it
+ * is at exactly 45 degrees, and two engines would not agree about the last digit.
+ */
+function onGrid({ at, to, side }: Place): Place {
+  const snap = ({ x, y }: Point): Point => ({ x: Math.round(x * 64) / 64, y: Math.round(y * 64) / 64 })
+  const end = snap(to)
+  return { at: add(end, snap(add(at, to, -1)), 1), to: end, side }
+}
+
+/**
  * The first of these places that is clear of everything. If none is, the balloon may stand on the outlines of the ground,
  * and after that its leader may cross a signal. Null when there is no such place either. The place is then taken.
  */
@@ -111,11 +121,12 @@ export function takePlace(layout: Layout, taken: Taken, places: readonly Place[]
   /** Up to just before its end, which may well be on a line. */
   const crossesNone = ({ at, to }: Place) => !lines.some((line) => isCrossedBy(at, towards(at, to, 0.85), line))
 
-  const place =
+  const found =
     places.find((one) => isFree(one) && crossesNone(one) && isOff(one, ground)) ??
     places.find((one) => isFree(one) && crossesNone(one)) ??
     places.find(isFree)
-  if (!place) return null
+  if (!found) return null
+  const place = onGrid(found)
   const { disc, plate } = barsAt(layout)
   const middle = middleOfWords(place)
   things.push(disc(place.at, 9), ...(middle ? [plate(middle, 11, 8)] : []))

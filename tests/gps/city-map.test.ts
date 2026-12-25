@@ -91,11 +91,11 @@ describe.each(LAYOUTS)('the $name drawing, with the phone at every fourth metre'
       }
   })
 
-  it('has every leader level, upright or at 45 degrees', () => {
+  it('has every leader exactly level, upright or at 45 degrees, or the kit would bend it', () => {
     for (const { map } of maps)
       for (const { at, to } of map.balloons) {
         const [x, y] = [Math.abs(at.x - to.x), Math.abs(at.y - to.y)]
-        expect(Math.min(x, y, Math.abs(x - y))).toBeLessThan(1e-6)
+        expect(x === 0 || y === 0 || x === y).toBe(true)
       }
   })
 
