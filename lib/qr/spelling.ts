@@ -1,5 +1,7 @@
 /** The five steps in which figure 3 lays a text on the grid, what the last action changed, and the caption for each state. */
 import type { BitPart, BitPartKind, BitStream } from './bits'
+import type { QrCode } from './encode'
+import type { Modules } from './grid'
 
 /**
  * 1 lays the header and the first character, 2 the other characters, 3 the end mark and the padding, and 4 the check
@@ -19,6 +21,23 @@ const FIRST_STEP: Record<BitPartKind, SpellingStep> = {
 
 /** The step at which a part goes on the grid. It stays there afterwards. */
 export const stepOf = ({ kind, characterIndex }: BitPart): SpellingStep => (characterIndex === 0 ? 1 : FIRST_STEP[kind])
+
+/**
+ * The grid at a step, to draw and to decode: the markers and strips of the finished code, and between them the bits laid so
+ * far, not masked. A square that has no bit yet is light. At step 5 it is the finished code, which is the first one that
+ * `decode` can read.
+ *
+ * @param stream from `toBits`, and `code` from `encode`, for the same text
+ */
+export function gridAt(step: SpellingStep, { parts, bits }: Pick<BitStream, 'parts' | 'bits'>, { modules }: Pick<QrCode, 'modules'>): Modules {
+  if (step === 5) return modules
+  const grid = modules.slice()
+  for (const part of parts) {
+    const isLaid = stepOf(part) <= step
+    part.squares.forEach((square, i) => (grid[square] = isLaid ? bits[part.start + i]! : 0))
+  }
+  return grid
+}
 
 /** A text and how much of it is on the grid. */
 export interface Spelling {

@@ -34,6 +34,7 @@
  *      stream = toBits(text)                            version 1, level L; ok: false carries the part that fits
  *      stream.parts[step] has the kind, the value, the character and the squares; stream.bits the bits
  *      stepOf(part) says at which of the five steps a part is laid; freshParts what the last action laid;
+ *      gridAt(step, stream, code) the squares as they stand, for the drawing and for decode, which gives the verdict;
  *      spellingCaption(step, stream) the caption, a key
  *      placementPath(1) is the line the bits follow; encode(text, { version: 1, level: 'L' }) is the finished code,
  *      and applyMask(code.modules, code.mask, code.roles) the same grid before masking, which equals the stream.
@@ -91,6 +92,7 @@ export {
 } from './bits'
 export {
   freshParts,
+  gridAt,
   spellingCaption,
   stepOf,
   type Spelling,

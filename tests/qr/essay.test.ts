@@ -406,8 +406,46 @@ describe('figure 3, Spell it in squares', () => {
     expect(mustSpell('abcdefghijklmnopq').parts).toHaveLength(27)
   })
 
+  it('lays 12 + 8 squares a character at step 2 and pads what 17 leave over, for every length', () => {
+    for (let length = 1; length <= 17; length++) {
+      expect(laid('x'.repeat(length))).toEqual([20, 12 + 8 * length, 152, 208, 208])
+      expect(padding('x'.repeat(length))).toBe(17 - length)
+    }
+  })
+
+  it('gives every character that can be typed the byte of its code, and the bits of that number', () => {
+    for (let value = 32; value <= 126; value++) {
+      const { parts, bits } = mustSpell(String.fromCharCode(value))
+      expect(parts[2]).toMatchObject({ character: String.fromCharCode(value), value, start: 12, length: 8 })
+      expect(parseInt(bits.subarray(12, 20).join(''), 2)).toBe(value)
+    }
+  })
+
   it('reads the finished code back', () => {
     for (const text of [START, 'Hi', 'a', '', ' ', 'abcdefghijklmnopq']) expect(readsBack(text)).toBe(text)
+  })
+
+  it('cannot be read at any step before the last, whatever the text, and reads back at that one', () => {
+    const texts = [START, 'Hi', ' ', ...Array.from({ length: 18 }, (_, length) => 'zZ9~ '.repeat(4).slice(0, length))]
+    for (const text of texts) {
+      const [stream, code] = [mustSpell(text), mustEncode(text, { version: 1, level: 'L' })]
+      const read = STEPS.map((step) => qr.decode(qr.gridAt(step, stream, code)))
+      expect(read.map(({ ok }) => ok)).toEqual([false, false, false, false, true])
+      expect(read[4]).toMatchObject({ text })
+    }
+  })
+
+  it('draws each step on the grid: the bits laid so far, and the markers and strips of the finished code', () => {
+    const [stream, code] = [mustSpell(START), mustEncode(START, { version: 1, level: 'L' })]
+    const path = qr.placementPath(1)
+    STEPS.slice(0, 4).forEach((step, i) => {
+      const grid = qr.gridAt(step, stream, code)
+      const isOn = (bit: number) => (bit < laid(START)[i]! ? stream.bits[bit] : 0)
+      expect(path.map((square) => grid[square])).toEqual(path.map((_, bit) => isOn(bit)))
+      const others = [...grid.keys()].filter((square) => !path.includes(square))
+      expect(others.map((square) => grid[square])).toEqual(others.map((square) => code.modules[square]))
+    })
+    expect(qr.gridAt(5, stream, code)).toEqual(code.modules)
   })
 
   it('flips 104 squares at step 5, 60 of them to dark, the first letter included', () => {
