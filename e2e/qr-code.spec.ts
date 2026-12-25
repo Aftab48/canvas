@@ -339,3 +339,158 @@ test.describe('without JavaScript', () => {
       for (const control of await figure.locator('button, input, [role=slider], .handle-catch').all()) await expect(control).toBeHidden()
     })
 })
+
+// Here and not at the top, so that figures written at the same time never touch the same line.
+import { qrCodeFigure6 } from '@/strings/en'
+
+test.describe('figure 6, Pick a mask', () => {
+  const { tile, mark, readouts: names, verdict, caption } = qrCodeFigure6
+  /** By rule and in all, as tests/qr/essay.test.ts pins them. */
+  const SCORES = {
+    2: { total: 533, runs: 256, patches: 237, lookalikes: 40, balance: 0 },
+    3: { total: 632, runs: 303, patches: 249, lookalikes: 80, balance: 0 },
+    4: { total: 655, runs: 297, patches: 228, lookalikes: 120, balance: 10 },
+    5: { total: 557, runs: 272, patches: 285, lookalikes: 0, balance: 0 },
+    7: { total: 755, runs: 297, patches: 258, lookalikes: 200, balance: 0 },
+  } as const
+  type Known = keyof typeof SCORES
+  const RULES = ['runs', 'patches', 'lookalikes', 'balance'] as const
+
+  const tileOf = (figure: Locator, mask: Known) =>
+    figure.getByRole('radio', { name: tile(mask, SCORES[mask].total, mask === 2), exact: true })
+  const ruleOf = (figure: Locator, rule: 'none' | 'runs' | 'patches' | 'lookalikes') =>
+    figure.getByRole('radio', { name: mark[rule], exact: true })
+  /** The yellow bars, dots or frames on the code: one move of the pen for each. */
+  const marksOn = async (figure: Locator) =>
+    ((await figure.locator('.stage-layout:visible .stage .line-live').getAttribute('d')) ?? '').split('M').length - 1
+
+  async function expectMask(figure: Locator, mask: Known) {
+    const { total, ...parts } = SCORES[mask]
+    await expect(tileOf(figure, mask)).toBeChecked()
+    await expect(verdictOf(figure)).toHaveText(verdict.same)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(readout(figure, names.score)).toHaveText(`${total}\u00a0${names.points}`)
+    for (const rule of RULES) await expect(readout(figure, names[rule])).toHaveText(String(parts[rule]))
+  }
+
+  test('draws the same message another way, and marks what it is marked down for', async ({ page }) => {
+    const figure = await open(page, 6)
+    const code = figure.locator('.stage-layout:visible .stage .dark').first()
+    await expectMask(figure, 2)
+    await expect(captionOf(figure)).toHaveText(caption.chosen(2, 533))
+    expect(await marksOn(figure)).toBe(0)
+    // Nothing on the drawing can be dragged, so nothing on it is yellow before the reader has done something.
+    await expect(figure.locator('.stage .live')).toHaveCount(0)
+    const before = await code.getAttribute('d')
+
+    await tileOf(figure, 7).check()
+    await expectMask(figure, 7)
+    await expect(captionOf(figure)).toHaveText(caption.other(7, 755, 222, 2))
+    await expect(figure.locator('.stage .live')).toHaveCount(1)
+    expect(await code.getAttribute('d')).not.toBe(before)
+    // The verdict, what has changed and the new sentence. The balance is the same as before.
+    const heard = [verdict.same, `${names.score} 755 ${names.points}`, `${names.runs} 297`, `${names.patches} 258`, `${names.lookalikes} 200`]
+    await expect(spokenBy(figure)).toHaveText(`${heard.join('. ')}. ${caption.other(7, 755, 222, 2)}`)
+
+    await ruleOf(figure, 'lookalikes').check()
+    expect(await marksOn(figure)).toBe(5)
+    await expect(captionOf(figure)).toHaveText(caption.lookalikes(5, 200))
+    await ruleOf(figure, 'runs').check()
+    expect(await marksOn(figure)).toBe(66)
+    await expect(captionOf(figure)).toHaveText(caption.runs(66, 297))
+    await ruleOf(figure, 'patches').check()
+    expect(await marksOn(figure)).toBe(86)
+    await expect(captionOf(figure)).toHaveText(caption.patches(86, 258))
+
+    // The marks stay on for the next mask, and the words go back to the mask.
+    await tileOf(figure, 4).check()
+    await expectMask(figure, 4)
+    expect(await marksOn(figure)).toBe(76)
+    await expect(captionOf(figure)).toHaveText(caption.other(4, 655, 122, 2))
+    await ruleOf(figure, 'none').check()
+    expect(await marksOn(figure)).toBe(0)
+    await expect(captionOf(figure)).toHaveText(caption.other(4, 655, 122, 2))
+  })
+
+  test('says so when a mask has no stripe at all, and when it has one', async ({ page }) => {
+    const figure = await open(page, 6)
+    await ruleOf(figure, 'lookalikes').check()
+    expect(await marksOn(figure)).toBe(1)
+    await expect(captionOf(figure)).toHaveText(caption.lookalikes(1, 40))
+    await tileOf(figure, 5).check()
+    await expectMask(figure, 5)
+    expect(await marksOn(figure)).toBe(0)
+    await ruleOf(figure, 'runs').check()
+    await ruleOf(figure, 'lookalikes').check()
+    await expect(captionOf(figure)).toHaveText(caption.noLookalikes)
+  })
+
+  test('is worked with Tab and the arrow keys alone', async ({ page }) => {
+    const figure = await open(page, 6)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(tileOf(figure, 2)).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expectMask(figure, 3)
+    for (let press = 0; press < 4; press++) await page.keyboard.press('ArrowRight')
+    await expect(tileOf(figure, 7)).toBeFocused()
+    await expectMask(figure, 7)
+    await page.keyboard.press('Tab')
+    await expect(ruleOf(figure, 'none')).toBeFocused()
+    for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowRight')
+    await expect(ruleOf(figure, 'lookalikes')).toBeChecked()
+    expect(await marksOn(figure)).toBe(5)
+    await expect(captionOf(figure)).toHaveText(caption.lookalikes(5, 200))
+  })
+
+  test('Reset puts everything back and moves the focus to the tile of the encoder’s own mask', async ({ page }) => {
+    const figure = await open(page, 6)
+    const before = await drawn(figure)
+    await tileOf(figure, 7).check()
+    await ruleOf(figure, 'lookalikes').check()
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(tileOf(figure, 2)).toBeFocused()
+    await expect(tileOf(figure, 2)).toBeChecked()
+    await expect(ruleOf(figure, 'none')).toBeChecked()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps its height and never scrolls sideways on a phone, whatever is picked', async ({ page }) => {
+    const figure = await open(page, 6)
+    for (const width of [360, 390, 412, 430]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-narrow')).toBeVisible()
+      const heights = new Set<number>()
+      const measure = async () => heights.add(Math.round((await figure.boundingBox())!.height))
+      for (const mask of [2, 5, 7] as const) {
+        await tileOf(figure, mask).check()
+        await measure()
+        for (const rule of ['lookalikes', 'runs', 'none'] as const) {
+          await ruleOf(figure, rule).check()
+          await measure()
+        }
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(overflow, `${width} px`).toBeLessThanOrEqual(0)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the code, the eight tiles with their scores and the caption', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-6')
+      // The code, eight patterns and the bar under the chosen one.
+      await expect(figure.locator('.stage-layout:visible .stage .dark')).toHaveCount(10)
+      await expect(figure.locator('.stage-layout:visible .stage-label', { hasText: '533' })).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.chosen(2, 533))
+      await expect(figure.locator('.figure-readouts')).toBeVisible()
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      // Each drawing has a group of its own. As one group of sixteen, the browser would clear one of the two.
+      await expect(figure.locator('.stage-layout input:checked')).toHaveCount(2)
+    })
+  })
+})
