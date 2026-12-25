@@ -254,8 +254,8 @@ describe('figure 1, Drag the satellites', () => {
 describe('figure 2, One distance, one circle', () => {
   const phone = spot(359.75, 269.81)
   const readouts = (sat: gps.Point) => {
-    const seconds = gps.travelTime(sat, phone)
-    return [round(gps.range(seconds)), round(seconds * 1e9)]
+    const { radius, took } = gps.oneSignal(sat, phone)
+    return [round(radius), round(took)]
   }
 
   it('starts at 450 m and 1,500 billionths of a second', () => {
@@ -266,11 +266,8 @@ describe('figure 2, One distance, one circle', () => {
   })
 
   it('has five dashed phones at the same distance, in these places', () => {
-    const radius = gps.range(gps.travelTime(origin, phone))
-    const turned = Array.from({ length: 6 }, (_, k) => {
-      const angle = Math.atan2(phone.y, phone.x) + (k * Math.PI) / 3
-      return spot(radius * Math.cos(angle), radius * Math.sin(angle))
-    })
+    // Closer together only on a circle larger than this one, which has a radius of 450 m.
+    const turned = [phone, ...gps.oneSignal(origin, phone, 450).others]
     for (const other of turned) expect(readouts(spot(phone.x - other.x, phone.y - other.y))).toEqual([450, 1500])
     expect(turned.map(({ x, y }) => [round(180 + 0.36 * y), round(220 - 0.36 * x)])).toEqual([
       [277, 90], [341, 239], [244, 369], [83, 350], [19, 201], [116, 71],
@@ -291,14 +288,20 @@ describe('figure 2, One distance, one circle', () => {
     expect(spread(off.map(([x, y]) => wide(310 + x, 160 + y)))).toEqual([[537, 543], [1792, 1813]])
   })
 
-  it('goes up to 1,139 m in the far corner and down to 100 m, never off the sheet', () => {
-    const corners = [-550, 550].flatMap((x) => [-415, 415].map((y) => gps.distance(spot(x, y), phone)))
-    expect(round(max(...corners))).toBe(1139)
+  it('reads 314 m and 1,046 after two presses of Shift and Up on the narrow drawing, 592 m and 1,974 on the wide one', () => {
+    // 100 m a press. On the narrow drawing the sheet is turned, so that up is right in the world.
+    expect([spot(200, 0), spot(0, -200)].map(readouts)).toEqual([[314, 1046], [592, 1974]])
+  })
+
+  it('goes up to 1,136 m in the far corner and down to 100 m, never off the sheet', () => {
+    const corners = [-550, 550].flatMap((x) => [-410, 410].map((y) => spot(x, y)))
+    expect(readouts(corners[0]!)).toEqual([1136, 3788])
+    expect(max(...corners.map((at) => gps.distance(at, phone)))).toBe(gps.distance(corners[0]!, phone))
     for (let degrees = 0; degrees < 360; degrees++) {
       const angle = (degrees * Math.PI) / 180
       const pushed = gps.apart(spot(phone.x + 9 * Math.cos(angle), phone.y + 9 * Math.sin(angle)), [phone], 100)
       expect(readouts(pushed)).toEqual([100, 334])
-      expect(abs(pushed.x) <= 550 && abs(pushed.y) <= 415).toBe(true)
+      expect(abs(pushed.x) <= 550 && abs(pushed.y) <= 410).toBe(true)
     }
   })
 })

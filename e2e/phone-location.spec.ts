@@ -252,6 +252,135 @@ test.describe('without JavaScript', () => {
 })
 
 // phone-location figure 2: begin
+import { SHEETS } from '@/content/phone-location/figures/circle-state'
+import { phoneLocationFigure2 } from '@/strings/en'
+
+test.describe('figure 2, One distance, one circle', () => {
+  const words = phoneLocationFigure2
+  const { time, distance, unit } = words.readouts
+  /** Metres from the middle of the sheet. The first is the phone, and the second is past the corner furthest from it. */
+  const [PHONE, OFF_THE_SHEET] = [{ x: 359.75, y: 269.81 }, { x: -590, y: -470 }]
+  const handleOf = (figure: Locator) => figure.getByRole('slider', { name: words.satellite, exact: true })
+  const send = (figure: Locator, to: { x: number; y: number }) =>
+    drag(figure, handleOf(figure), toStage(SHEETS[layoutOf(figure.page())], to))
+
+  /** All that the figure says. The numbers are pinned in tests/gps/essay.test.ts. */
+  async function says(figure: Locator, took: string, metres: string) {
+    await expect(verdictOf(figure)).toHaveText(words.verdict)
+    await expect(readout(figure, time)).toHaveText(`${took}\u00a0${unit}`)
+    await expect(readout(figure, distance)).toHaveText(`${metres}\u00a0m`)
+    await expect(captionOf(figure)).toHaveText(words.caption({ time: took, distance: `${metres}\u00a0m` }))
+    await expect(handleOf(figure)).toHaveAttribute('aria-valuetext', words.at(`${metres} metres`))
+  }
+
+  /** How far the phone and the dashed phones are from the line of the circle, in drawing units. */
+  const offCircle = (figure: Locator) =>
+    figure.locator('.stage-layout:visible').evaluate((stage) => {
+      const circle = stage.querySelector('.stage circle')!
+      const [x, y, r] = ['cx', 'cy', 'r'].map((name) => Number(circle.getAttribute(name))) as [number, number, number]
+      return [...stage.querySelectorAll<SVGElement>('.mark.stage-mark:has(> rect)')].map(({ style }) => {
+        const [across, up] = ['--x', '--y'].map((name) => Number(style.getPropertyValue(name))) as [number, number]
+        return Math.abs(Math.hypot(across - x, up - y) - r)
+      })
+    })
+
+  test('moves the circle with the satellite, and the phone stays on it', async ({ page }) => {
+    const figure = await open(page, 2)
+    const isWide = layoutOf(page) === 'wide'
+    await says(figure, '1,500', '450')
+    // The one yellow thing is the hub of the satellite, and it stays the only one.
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(1)
+    await expect(figure.locator('.stage-layout .line-past')).toHaveCount(5)
+
+    // Straight up, by 60 units.
+    await drag(figure, handleOf(figure), { x: isWide ? 310 : 180, y: 160 }, { release: false })
+    await expect(readout(figure, distance)).toHaveText(isWide ? /^5(3[7-9]|4[0-3])\u00a0m$/ : /^3(2[89]|3[0-6])\u00a0m$/)
+    await expect(readout(figure, time)).toHaveText(isWide ? /^1,(79[2-9]|80\d|81[0-3])\u00a0/ : /^1,(09[4-9]|1[01]\d|120)\u00a0/)
+    await expect(verdictOf(figure)).toHaveText(words.verdict)
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(1)
+    const off = await offCircle(figure)
+    expect(off.length).toBeGreaterThan(1)
+    expect(Math.max(...off)).toBeLessThan(0.05)
+    await expect(spokenBy(figure)).toBeEmpty()
+
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText(/^Somewhere on this circle\. Signal took 1,\d{3} billionths of\sa\ssecond\. Distance \d{3} metres\.$/)
+    await reset(figure)
+    await says(figure, '1,500', '450')
+    await expect(handleOf(figure)).toBeFocused()
+  })
+
+  test('gets there with the arrow keys too, and Reset puts everything back', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    await handleOf(figure).focus()
+    await page.keyboard.press('Shift+ArrowUp')
+    await page.keyboard.press('Shift+ArrowUp')
+    await (layoutOf(page) === 'wide' ? says(figure, '1,974', '592') : says(figure, '1,046', '314'))
+    await reset(figure)
+    await expect(handleOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps the satellite off the phone and on the sheet, with other places that fit on show', async ({ page }) => {
+    const figure = await open(page, 2)
+    const stage = figure.locator('.stage-layout:visible')
+    const between = stage.locator('.stage-label').filter({ hasText: /^[\d,]+\sm$/ })
+    await expect(between).toHaveText('450\u00a0m')
+    await send(figure, PHONE)
+    await says(figure, '334', '100')
+    // So close, there is no room for the distance between the two, and only the readout gives it.
+    await expect(between).toHaveCount(0)
+    await send(figure, OFF_THE_SHEET)
+    await says(figure, '3,788', '1,136')
+    await expect(between).toHaveText('1,136\u00a0m')
+    // Both numbers still point at something: the phone, and a dashed one.
+    await expect(stage.locator('.leader')).toHaveCount(2)
+    expect(Math.max(...(await offCircle(figure)))).toBeLessThan(0.05)
+  })
+
+  test('keeps its height wherever the satellite goes, and nothing scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 2)
+    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
+      await reset(figure)
+      const seen: number[] = []
+      const look = async (metres: string) => {
+        await expect(readout(figure, distance)).toHaveText(`${metres}\u00a0m`)
+        const { height, overflow } = await figure.evaluate((element) => ({
+          // Firefox gives a height that differs in the seventh digit.
+          height: Math.round(element.getBoundingClientRect().height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }))
+        expect(overflow, `${width} px, ${metres} m`).toBeLessThanOrEqual(0)
+        seen.push(height)
+      }
+      await look('450')
+      await send(figure, PHONE)
+      await look('100')
+      await send(figure, OFF_THE_SHEET)
+      await look('1,136')
+      expect(new Set(seen).size, `${width} px: ${seen.join(', ')}`).toBe(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the satellite, the circle, the six phones on it and the words, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      const stage = figure.locator('.stage-layout:visible')
+      await expect(stage.locator('.handle-look')).toHaveCount(1)
+      await expect(stage.locator('.stage circle')).toHaveCount(1)
+      expect(await offCircle(figure)).toHaveLength(6)
+      await expect(verdictOf(figure)).toHaveText(words.verdict)
+      await expect(captionOf(figure)).toHaveText(words.caption({ time: '1,500', distance: '450\u00a0m' }))
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-location figure 2: end
 // phone-location figure 3: begin
 // phone-location figure 3: end
