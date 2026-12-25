@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# local tooling, never published
+.local/
+.worktrees/
+.claude/
+.vercel/
+.env*
+
+# OS
+.DS_Store
+Thumbs.db
