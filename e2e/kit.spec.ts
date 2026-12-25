@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { builtEssays } from '@/content'
 import { kit, kitPage } from '@/strings/en'
 import { expect, test } from './test'
 
@@ -1124,6 +1125,27 @@ for (const theme of THEMES)
   })
 
 test.describe('words outside the figures', () => {
+  test('every block of a page has its space above it, whatever kind it is', async ({ page }) => {
+    for (const path of [KIT, '/lab/placeholder', '/about', ...builtEssays().map(({ slug }) => `/${slug}`)]) {
+      // Leaving sooner cuts the figures' files off, and the page says so in the console.
+      await page.goto(path, { waitUntil: 'networkidle' })
+      for (const width of [360, 1280]) {
+        await page.setViewportSize({ width, height: 800 })
+        const odd = await page.locator('.essay-body').evaluate((body) =>
+          [...body.children].flatMap((block, i, all) => {
+            const before = all[i - 1]
+            const isBig = block.matches('h2, .figure-slot') || before?.matches('.figure-slot')
+            const wanted = !before ? 0 : isBig ? 48 : before.matches('h2') ? 16 : 24
+            const { marginBlockStart, marginBlockEnd } = getComputedStyle(block)
+            const isRight = marginBlockStart === `${wanted}px` && marginBlockEnd === '0px'
+            return isRight ? [] : [`${block.outerHTML.slice(0, 60)}: ${marginBlockStart} above, not ${wanted}px, and ${marginBlockEnd} below`]
+          }),
+        )
+        expect(odd, `${path} at ${width}`).toEqual([])
+      }
+    }
+  })
+
   const word = (page: Page) => page.locator('.term-word').first()
   const definition = (page: Page) => page.locator('.term-definition').first()
 
