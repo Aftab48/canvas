@@ -68,6 +68,32 @@ describe('a payment that works', () => {
     expect(result.steps.every((step) => step.outcome === 'ok' && step.wait === null && !step.afterwards)).toBe(true)
   })
 
+  it('carries what the notes list for each hop, and the banks approve with 00', () => {
+    expect(result.steps.map((step) => step.carries)).toEqual([
+      ['shopAddress', 'shopName', 'amount'],
+      ['shopAddress'],
+      ['shopAddress'],
+      ['shopName'],
+      ['shopName'],
+      ['pin'],
+      ['yourAddress', 'yourAccount', 'shopAddress', 'amount', 'pin'],
+      ['shopAddress', 'yourAddress', 'yourName', 'amount'],
+      ['shopAccount'],
+      ['yourAccount', 'amount', 'pin'],
+      ['result', 'approvalNumber'],
+      ['shopAccount', 'amount'],
+      ['result', 'approvalNumber'],
+      ['result'],
+      ['result'],
+      [],
+      ['result'],
+    ])
+    expect(result.steps.filter((step) => step.code).map((step) => [step.id, step.code])).toEqual([
+      ['debitReply', '00'],
+      ['creditReply', '00'],
+    ])
+  })
+
   it('locks the PIN with the switch key first and your bank key after', () => {
     const locks = result.steps.filter((step) => step.carries.includes('pin')).map((step) => [step.id, step.pinLockedFor])
     expect(locks).toEqual([
@@ -239,6 +265,11 @@ describe('faults', () => {
       ...putBack,
     ])
     // Whether the shop has the money is unknown from the silence until its bank answers.
+    expect(books({ fault: 'creditUnanswered', branch: 'checkSaysDeclined' }, 'creditCheck', 'debitReversalReply')).toEqual([
+      ['creditCheck', 'creditRequested', 'taken', null],
+      ['creditCheckReply', 'creditRequested', 'taken', 0],
+      ...putBack,
+    ])
     expect(books({ fault: 'creditUnanswered', branch: 'undoSaysNotCredited' }, 'creditReply', 'debitReversalReply')).toEqual([
       ...['creditReply', 'creditCheck', 'creditCheckReply', 'creditUndo'].map((id) => [id, 'creditRequested', 'taken', null]),
       ['creditUndoReply', 'creditRequested', 'taken', 0],

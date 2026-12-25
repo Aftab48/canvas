@@ -307,7 +307,7 @@ export function run(payment: Payment, options: RunOptions = {}): Run {
   const go = (id: HopId, change: Change = {}, { outcome = 'ok', code = null, wait = null }: How = {}) => {
     // A refusal arrives, but without what the hop would have carried.
     if (outcome === 'ok') arrived.add(id)
-    now = { ...now, ...change, sees: outcome === 'ok' ? seesNow() : now.sees }
+    now = { ...now, ...change, sees: seesNow() }
     const carries: Step['carries'] = outcome === 'refused' ? ['result'] : HOPS[id].carries
     steps.push({ ...HOPS[id], ...now, id, carries, outcome, code, wait, afterwards, illustrativeStartMs: clock })
     clock += HOPS[id].illustrativeMs

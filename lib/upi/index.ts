@@ -26,7 +26,8 @@
  *   Default: `visibility('app').pin`, a sealed box.
  *   Reader: types a PIN and moves the lens.
  *   Asks for: `visibility(actor, hop).pin`, `reveal(payment, 'pin', sight, typed)`, `pinProblem(typed)`, and
- *   `HOPS[hop].pinLockedFor` for whose key is on the box. The switch does open the PIN.
+ *   `HOPS[sight.since].pinLockedFor` for whose key is on the box as it reaches that actor. The switch does open the
+ *   PIN, and `HOPS.debitRequest.pinLockedFor` is the key it locks it with again.
  *
  * Figure 5, Break a hop.
  *   Default: `run(SAMPLE_PAYMENT, { fault: 'creditUnanswered' })`, which goes to pending.
