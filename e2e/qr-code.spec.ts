@@ -468,7 +468,7 @@ test.describe('figure 7, Cover it with a logo', () => {
       // Shrunk where it is, and then half over the marker, which has the longest caption.
       await widthOf(figure).fill('24')
       await drag(page, figure, [[0.343, 0.343], [0.24, 0.3]])
-      await expect(captionOf(figure)).toHaveText(caption.lost(1, 2, 13))
+      await expect(captionOf(figure)).toHaveText(caption.lost)
       await measure()
       expect([...heights], `${width} px`).toHaveLength(1)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)

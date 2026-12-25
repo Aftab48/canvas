@@ -178,12 +178,7 @@ export const qrCodeFigure7 = {
       blocks === 1
         ? `The logo breaks ${worst} bytes and this code can repair only ${limit}, so the message can’t be rebuilt.`
         : `The worst block has lost ${worst} bytes and can repair only ${limit}, so the message can’t be rebuilt.`,
-    lost: (blocks: number, worst: number, limit: number) =>
-      `The logo sits on a corner marker, so this page’s reader can’t find the code, though ${
-        blocks === 1
-          ? `the message could be rebuilt with ${worst} of the code’s ${limit} repairs`
-          : `no block needs more than ${worst} of its ${limit} repairs`
-      }.`,
+    lost: 'The logo sits on a corner marker, so this page’s reader can’t find the code, though it could still rebuild the message.',
     lostSpared:
       'The logo sits on a corner marker, so this page’s reader can’t find the code, though the message is untouched.',
     neither: (markers: number) =>

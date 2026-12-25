@@ -92,8 +92,7 @@ function captionOf(state: State, { code, covered, findings, answers }: ReturnTyp
     case 'scans':
       return caption.scans(blocks.length, covered.length, plural(bytesChanged, words.bytes[0]!, words.bytes[1]!), worst.changed.length, worst.limit)
     case 'beyond':
-    case 'lost':
-      return caption[key](blocks.length, worst.changed.length, worst.limit)
+      return caption.beyond(blocks.length, worst.changed.length, worst.limit)
     case 'neither':
       return caption.neither(answers.lost)
     default:
@@ -118,7 +117,7 @@ export default function CoverItWithALogo() {
       number={7}
       title={words.title}
       caption={captionOf(state, shown)}
-      captionRoom={[words.caption.lost(1, 13, 13)]}
+      captionRoom={[words.caption.lost, words.caption.neither(2)]}
       sayCaption
       description={words.description(
         size,
