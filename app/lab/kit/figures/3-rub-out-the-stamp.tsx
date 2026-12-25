@@ -43,7 +43,7 @@ function reduce(state: State, action: Action): State {
 }
 
 const sizes = {
-  wide: { plate: { x: 40, y: 30, side: 340 }, tiles: [420, 520, 620], tileY: 90, tile: 80 },
+  wide: { plate: { x: 40, y: 28, side: 340 }, tiles: [420, 520, 620], tileY: 90, tile: 80 },
   narrow: { plate: { x: 24, y: 16, side: 238 }, tiles: [16, 80, 144], tileY: 270, tile: 48 },
 }
 
@@ -73,7 +73,10 @@ export default function RubOutTheStamp() {
       description="A printed stamp of a key, 9 squares a side, with a round eraser lying on it. Three tiles beside it show the stamps to choose from."
       onReset={() => dispatch({ type: 'reset' })}
       readouts={<Readout label="Dark squares left" value={`${left} of ${all}`} />}
-      keyItems={[{ mark: 1, text: 'The dark squares, which the eraser takes out' }]}
+      keyItems={[
+        { mark: 1, text: 'The dark squares, which the eraser takes out' },
+        { mark: 2, text: 'The light margin round a print', when: 'narrow' },
+      ]}
     >
       <Stage
         wide={{ height: 400 }}
@@ -112,6 +115,14 @@ export default function RubOutTheStamp() {
                 to={target}
                 casing
                 className="print"
+                area
+              />
+              <Callout
+                n={2}
+                at={layout.name === 'wide' ? { x: 440, y: 330 } : { x: 310, y: 215 }}
+                to={{ x: plate.x + plate.side - 20, y: layout.name === 'wide' ? 330 : 215 }}
+                name="The light margin round a print"
+                plate={{ ...plate, width: plate.side, height: plate.side }}
                 area
               />
               <Handle

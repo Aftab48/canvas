@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStage } from './context'
 import { fmt } from './format'
-import { clamp, constrain, keyTarget, nearest, type Move, type Point, type Rect } from './geometry'
+import { clamp, constrain, keyTarget, nearest, type Layout, type Move, type Point, type Rect } from './geometry'
 import { atOnce } from './hand'
 import { Disc } from './Mark'
 import { vars } from './style'
@@ -99,7 +99,7 @@ export function Handle({
     y: clamp(y, edge, layout.height - edge),
   })
 
-  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, at, layout)
+  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, move, at, layout)
 
   function send(phase: How['phase'], by: How['by'], points: Point[]) {
     const path = points.map((point) => (hasStops ? onStage(point) : constrain(move, point, at)))
@@ -277,11 +277,18 @@ export function Handle({
 
 const warned = new Set<string>()
 
-/** Development only: a handle whose middle is under 22 px from the stage's edge loses part of its touch area there. */
-function warnNearEdge(name: string, { x, y }: Point, { width, height, px, name: layout }: ReturnType<typeof useStage>['layout']) {
-  const edge = EDGE / px - 0.1
+/** Development only: a handle whose middle can come closer than 22 px to the stage's edge loses part of its touch area there. */
+function warnNearEdge(name: string, move: Move, at: Point, { width, height, px, name: layout }: Layout) {
+  const edge = EDGE / px - 0.5
+  const furthest =
+    move.kind === 'stops'
+      ? move.stops
+      : move.kind === 'line'
+        ? [move.from, move.to].map((end) => ({ ...at, [move.axis]: end }))
+        : [0, 1].map((i) => ({ x: move.bounds.x[i]!, y: move.bounds.y[i]! }))
+  const near = furthest.find(({ x, y }) => x < edge || x > width - edge || y < edge || y > height - edge)
   const key = `${layout} ${name}`
-  if ((x >= edge && x <= width - edge && y >= edge && y <= height - edge) || warned.has(key)) return
+  if (!near || warned.has(key)) return
   warned.add(key)
-  console.warn(`The handle "${name}" is closer than ${Math.round(edge)} units to the edge of its ${layout} drawing, at ${x}, ${y}.`)
+  console.warn(`The handle "${name}" can go to ${near.x}, ${near.y}, under ${Math.ceil(edge)} units from the edge of its ${layout} drawing.`)
 }

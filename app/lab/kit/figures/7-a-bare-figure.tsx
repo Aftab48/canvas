@@ -2,7 +2,7 @@
 
 import { useReducer } from 'react'
 import { Figure } from '@/kit/Figure'
-import { percent } from '@/kit/format'
+import { fmt, percent } from '@/kit/format'
 import { Handle } from '@/kit/Handle'
 import { Readout } from '@/kit/Readout'
 import { Stage } from '@/kit/Stage'
@@ -30,17 +30,18 @@ export default function ABareFigure() {
         narrow={{ height: 300 }}
         art={({ width }) => (
           <>
-            <path d={`M${width / 2 - 14} 250V40A14 14 0 0 1 ${width / 2 + 14} 40V250`} />
-            <path className="line-detail" d={`M${width / 2} 250V${240 - share * 190}`} />
+            <path d={`M${width / 2 - 14} 236V40A14 14 0 0 1 ${width / 2 + 14} 40V236A24 24 0 1 1 ${width / 2 - 14} 236Z`} />
+            <circle className="line-detail" cx={width / 2} cy={256} r={14} />
+            <path className="line-detail" d={`M${width / 2} 242V${fmt(230 - share * 180)}`} />
           </>
         )}
         marks={({ width }) => (
           <Handle
             name="Mercury"
             value={percent(share)}
-            at={{ x: width / 2, y: 240 - share * 190 }}
-            move={{ kind: 'line', axis: 'y', step: 1.9, from: 240, to: 50 }}
-            onMove={({ y }) => move((240 - y) / 190)}
+            at={{ x: width / 2, y: fmt(230 - share * 180) }}
+            move={{ kind: 'line', axis: 'y', step: 1.8, from: 230, to: 50 }}
+            onMove={({ y }) => move((230 - y) / 180)}
           />
         )}
       />

@@ -1,5 +1,6 @@
 'use client'
 
+import { Balloon } from '@/kit/Balloon'
 import { Callout } from '@/kit/Callout'
 import { Dimension } from '@/kit/Dimension'
 import { Figure } from '@/kit/Figure'
@@ -152,6 +153,9 @@ export default function ReadTheMarks() {
                 Paid
               </Label>
               <Label at={isWide ? { x: 320, y: 382 } : { x: 300, y: 500 }}>Changed</Label>
+              <Label at={isWide ? { x: 420, y: 382 } : { x: 60, y: 622 }} anchor="start">
+                <Balloon n={5} /> A balloon and its name in one label
+              </Label>
               {isWide && (
                 <Label at={{ x: 810, y: 290 }} bare>
                   {'Large, with\na screen'}

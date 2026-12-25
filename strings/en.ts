@@ -51,6 +51,22 @@ export const kit = {
   } satisfies Record<string, [one: string, many: string]>,
 }
 
+/** The example figure in kit/README.md, which is also figure 8 of the kit's demo page. */
+export const kitExample = {
+  title: 'Fill the jar',
+  handle: 'Water line',
+  handleAt: (level: number) => `${level} per cent full`,
+  readouts: { level: 'Filled' },
+  verdict: { full: 'Full to the brim', room: 'Room for more', empty: 'Empty' },
+  caption: {
+    start: 'The jar is less than half full, and one pull on the water line fills it.',
+    room: (left: number) => `The jar takes another ${left}% before it runs over.`,
+    full: 'Any more and it runs over.',
+  },
+  key: ['The brim', 'The water line'],
+  description: 'A glass jar seen from the front, open at the top. The water in it stands at 40 per cent of its height.',
+}
+
 /** The kit's words for the page around the figures. No figure downloads these. */
 export const kitPage = {
   sources: 'Sources',

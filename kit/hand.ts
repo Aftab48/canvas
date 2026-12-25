@@ -9,7 +9,7 @@ export const hand = {
 }
 
 // This file runs on the server too, where there is no reader.
-if (typeof document === 'object')
+if (typeof document === 'object') {
   for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const)
     addEventListener(
       type,
@@ -21,6 +21,8 @@ if (typeof document === 'object')
       },
       true,
     )
+  addEventListener('keydown', () => (hand.pointing = false), true)
+}
 
 /**
  * Makes a change and draws it at once, with nothing settling into place. For a handle's own moves, which have to show in

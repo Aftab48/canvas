@@ -107,6 +107,21 @@ export function keyTarget(move: Move, at: Point, key: string, far: boolean): Poi
   return constrain(move, { x: at.x + arrow[0] * distance, y: at.y + arrow[1] * distance }, at)
 }
 
+/** The point some way along a route, from 0 to 1. */
+export function along(points: readonly Point[], progress: number): Point {
+  const lengths = points.slice(1).map((point, i) => Math.hypot(point.x - points[i]!.x, point.y - points[i]!.y))
+  let left = lengths.reduce((sum, length) => sum + length, 0) * progress
+  for (const [i, length] of lengths.entries()) {
+    const [from, to] = [points[i]!, points[i + 1]!]
+    if (left <= length || i === lengths.length - 1) {
+      const share = length ? left / length : 0
+      return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
+    }
+    left -= length
+  }
+  return points[0]!
+}
+
 /** M10 20L30 40, for the `d` of a path. */
 export const pathOf = (points: readonly Point[]) => points.map(({ x, y }, i) => `${i ? 'L' : 'M'}${fmt(x)} ${fmt(y)}`).join('')
 
@@ -128,8 +143,8 @@ export function leaderPoints(at: Point, to: Point): Point[] {
 
 export const degrees = (from: Point, to: Point) => (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI
 
-/** A label's size in CSS pixels, near enough to decide whether it fits. A character of 13 px Barlow Semi Condensed is about 6.5 px wide. */
-const labelSize = (text: string) => ({ width: text.length * 6.5 + 8, height: 16 })
+/** A label's size in CSS pixels, near enough to decide whether it fits. A character of 13 px Barlow Semi Condensed is 5 to 6 px wide. */
+const labelSize = (text: string) => ({ width: text.length * 6 + 8, height: 16 })
 
 /** What an arrow needs beside a value before it stops looking like one, and how far a flipped arrow reaches out, in px. */
 const ROOM = 24

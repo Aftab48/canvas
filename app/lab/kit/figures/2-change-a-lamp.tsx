@@ -3,7 +3,7 @@
 import { useReducer } from 'react'
 import { Dimension } from '@/kit/Dimension'
 import { Figure } from '@/kit/Figure'
-import { clock } from '@/kit/format'
+import { clock, fmt } from '@/kit/format'
 import { nearest, type Layout, type Point } from '@/kit/geometry'
 import { Handle } from '@/kit/Handle'
 import { Hatch } from '@/kit/Hatch'
@@ -35,13 +35,13 @@ function reduce(state: State, action: Action): State {
 }
 
 const sizes = {
-  wide: { from: 48, to: 832, line: 76, foot: 320, lamps: [100, 270, 440, 610, 780], top: 200, ladder: 296 },
-  narrow: { from: 28, to: 332, line: 70, foot: 296, lamps: [40, 110, 180, 250, 320], top: 190, ladder: 270 },
+  wide: { from: 48, to: 832, line: 72, foot: 320, lamps: [100, 270, 440, 610, 780], top: 200, ladder: 296 },
+  narrow: { from: 28, to: 332, line: 60, foot: 296, lamps: [40, 110, 180, 250, 320], top: 190, ladder: 270 },
 }
 
 const onLine = ({ name }: Layout, minute: number) => {
   const { from, to, line } = sizes[name]
-  return { x: from + (minute / 1440) * (to - from), y: line }
+  return { x: fmt(from + (minute / 1440) * (to - from)), y: line }
 }
 
 export default function ChangeALamp() {
@@ -113,7 +113,7 @@ export default function ChangeALamp() {
                 format={(value) => (value === 1440 ? '24:00' : clock(value))}
                 line="object"
               />
-              <Dimension from={{ x: dawn.x, y: line + 40 }} to={{ x: dusk.x, y: line + 40 }}>
+              <Dimension from={{ x: dawn.x, y: line + 52 }} to={{ x: dusk.x, y: line + 52 }}>
                 Lamps off
               </Dimension>
               <Cross at={{ x: (from + dawn.x) / 2, y: line - 20 }} size={12} />

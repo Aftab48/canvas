@@ -5,7 +5,7 @@ import { Balloon } from '@/kit/Balloon'
 import { Callout } from '@/kit/Callout'
 import { Choice } from '@/kit/Choice'
 import { Figure } from '@/kit/Figure'
-import { clock, duration } from '@/kit/format'
+import { clock, duration, fmt } from '@/kit/format'
 import { Label } from '@/kit/Label'
 import { Mark } from '@/kit/Mark'
 import { breakStrokes } from '@/kit/objects/breakStrokes'
@@ -44,6 +44,8 @@ export default function SetEveryControl() {
   const needed = NEEDED[heat] + (full ? 2 : 0)
   const boils = minutes >= needed
   const level = full ? 60 : 24
+  /** The kettle narrows by 16 units from its foot to its lid, 100 above it. */
+  const slope = fmt((level * 16) / 100)
   const error = label.trim() === '' ? 'The cup needs a name' : undefined
 
   return (
@@ -160,7 +162,7 @@ export default function SetEveryControl() {
             <path className="line-context" d="M-120 72H120" />
             <path className="solid" d="M62 0L104 -28L112 -20L68 40" />
             <path className="solid" d="M-60 -40H60L76 60H-76Z" />
-            <path className="line-detail" d={`M${-76 + (level * 16) / 100} ${60 - level}H${76 - (level * 16) / 100}`} />
+            <path className="line-detail" d={`M${-76 + slope} ${60 - level}H${76 - slope}`} />
             <path d="M-40 -40C-40 -84 40 -84 40 -40" />
             {boils && <path className="line-detail" d="M116 -40Q108 -48 116 -56T116 -72M126 -40Q118 -48 126 -56T126 -72" />}
             {whistle && <path className={fresh ? 'live' : 'solid'} d="M100 -31L108 -37L118 -23L110 -17Z" />}

@@ -3,6 +3,7 @@
 import { useReducer } from 'react'
 import { Callout } from '@/kit/Callout'
 import { Figure } from '@/kit/Figure'
+import { fmt } from '@/kit/format'
 import type { Layout, Point } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
@@ -125,7 +126,7 @@ export default function PostALetter() {
           const [phone, office, van, door] = places[name] as [Point, Point, Point, Point]
           const way = (stop: number) => (stop > reach ? 'past' : stop === step && step > 0 && arrived ? 'live' : 'subject')
           const [from, to] = link(office, van)
-          const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
+          const middle = { x: fmt((from.x + to.x) / 2), y: fmt((from.y + to.y) / 2) }
           return (
             <>
               {broken && (
