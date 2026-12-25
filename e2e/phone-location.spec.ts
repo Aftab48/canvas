@@ -346,7 +346,7 @@ test.describe('figure 2, One distance, one circle', () => {
 
   test('keeps its height wherever the satellite goes, and nothing scrolls sideways', async ({ page }) => {
     const figure = await open(page, 2)
-    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
+    for (const width of [340, 360, 390, 412, 430, 450, 480, 760, 1280]) {
       await page.setViewportSize({ width, height: 800 })
       await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
       await reset(figure)

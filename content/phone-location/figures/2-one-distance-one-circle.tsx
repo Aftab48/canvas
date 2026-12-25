@@ -8,6 +8,7 @@ import { fmt, length, thousands } from '@/kit/format'
 import { along, type Layout, type Point } from '@/kit/geometry'
 import { Readout } from '@/kit/Readout'
 import { Stage } from '@/kit/Stage'
+import { vars } from '@/kit/style'
 import { alongRay, distance, oneSignal } from '@/lib/gps'
 import { phoneLocationFigure2 as words } from '@/strings/en'
 import { balloons, isOnName, pointedAt, ROWS, type Scene } from './circle-places'
@@ -74,7 +75,10 @@ export default function OneDistanceOneCircle() {
       readouts={
         <>
           <Readout value={words.verdict} />
-          <Readout label={readouts.time} value={printed.time} unit={readouts.unit} />
+          {/* A row of its own at every width, or on a large phone the distance would slip in beside a short time. */}
+          <div style={vars({ flexBasis: '100%' })}>
+            <Readout label={readouts.time} value={printed.time} unit={readouts.unit} />
+          </div>
           <Readout label={readouts.distance} value={printed.distance} spoken={spoken} room={LONGEST.distance} />
         </>
       }
