@@ -496,7 +496,7 @@ export const phoneLocationFigure1 = {
   verdict: { ...grades, 'two-places': 'Two places fit' },
   caption: {
     start: ({ miss }: LayoutInWords) =>
-      `With satellites spread round the phone, the dot lands ${miss} from where it should be; crowded to one side, they would stretch the oval.`,
+      `With satellites spread round the phone, the dot is ${miss} off; crowded to one side, they would stretch the oval.`,
     again: ({ miss }: LayoutInWords) => `Same satellites, new timings: this time the dot is ${miss} off, and the oval is the same size.`,
     tight: ({ miss, reach }: LayoutInWords) =>
       `The satellites cover enough of the circle round the phone to hold the oval to ${reach}, and the dot is ${miss} off.`,
