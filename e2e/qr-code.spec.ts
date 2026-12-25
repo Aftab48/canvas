@@ -261,7 +261,8 @@ test.describe('figure 2, Find the parts', () => {
     const figure = await open(page, 2)
     for (const width of [360, 412, 430, 760, 1280]) {
       await page.setViewportSize({ width, height: 740 })
-      await expect(figure.locator('.stage-layout')).toHaveCount(1)
+      // The other drawing comes a frame after the window has crossed 700 px.
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
       const heights = new Set([Math.round((await figure.boundingBox())!.height)])
       for (const part of [...PARTS, ...PARTS]) {
         const wasOn = await switchOf(figure, part).isChecked()
@@ -422,7 +423,8 @@ test.describe('figure 3, Spell it in squares', () => {
     const figure = await open(page, 3)
     for (const width of [360, 412, 430, 760, 1280]) {
       await page.setViewportSize({ width, height: 740 })
-      await expect(figure.locator('.stage-layout')).toHaveCount(1)
+      // The other drawing comes a frame after the window has crossed 700 px.
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
       const heights = new Set<number>()
       const measure = async () => heights.add(Math.round((await figure.boundingBox())!.height))
       // The longest text there is, at each step, and then other hints and captions.
