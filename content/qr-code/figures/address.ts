@@ -1,4 +1,4 @@
-import { applyDamage, canLocate, compareDamage, decode, encode, scanVerdict, type EncodeOptions, type Level, type QrCode } from '@/lib/qr'
+import { applyDamage, canLocate, compareDamage, decode, encode, LEVELS, scanVerdict, type EncodeOptions, type Level, type QrCode } from '@/lib/qr'
 
 /** What every code of this essay says, apart from the ones a reader types in figure 3. */
 export const ADDRESS = 'https://canvas.aftabalam.tech/qr-code'
@@ -15,6 +15,9 @@ export function codeAt(level: Level, options: Omit<EncodeOptions, 'level'> = {})
   known.set(key, code)
   return code
 }
+
+/** The most blocks the address's code has at any level, for the room that the key of figures 1 and 7 keeps. */
+export const mostBlocks = () => Math.max(...LEVELS.map((level) => codeAt(level).blocks.length))
 
 /** What a reader makes of a code once these squares have turned light, for figures 1, 5 and 7. */
 export function examine(code: QrCode, squares: Iterable<number>) {

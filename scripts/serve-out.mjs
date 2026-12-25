@@ -26,7 +26,8 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
-  '.xml': 'application/xml; charset=utf-8',
+  // No charset: Vercel sends none for this one, and the file names its own.
+  '.xml': 'application/xml',
 }
 
 const HEADERS = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'vercel.json'), 'utf8')).headers.map(

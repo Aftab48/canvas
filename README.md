@@ -8,7 +8,7 @@ It lives at https://canvas.aftabalam.tech.
 
 | # | Essay | State |
 | --- | --- | --- |
-| 1 | How a QR code survives damage | Coming |
+| 1 | [How a QR code survives damage](https://canvas.aftabalam.tech/qr-code) | Published |
 | 2 | How a UPI payment travels | Coming |
 | 3 | How your phone finds you | Coming |
 | 4 | How a blood request finds a donor | Coming |
@@ -39,6 +39,8 @@ That serves the site at http://localhost:3000. `npm run dev:lab` does the same a
 
 The first end-to-end run needs the browsers: `npx playwright install chromium firefox webkit`. To test on another port, set `CANVAS_PORT`.
 
+`npm run share` draws the picture each essay shows when its link is pasted into a chat, into `public/share/`. Run it again, and commit the result, when an essay's title or the resting state of its first figure changes. Nothing else notices a picture that is out of date.
+
 ## How it is built
 
 Every page is static HTML, written by Next.js at build time. Nothing runs on a server afterwards.
@@ -57,6 +59,8 @@ tests/      unit tests
 e2e/        end-to-end tests
 docs/       design research, design decisions, facts and sources, handover
 ```
+
+Figures are assembled from the kit, so that all of them reset, answer the keyboard and shrink to a phone in the same way. [kit/README.md](kit/README.md) says how to build one, around a complete example.
 
 The design is recorded in [docs/DESIGN.md](docs/DESIGN.md) and the references behind it in [docs/design-research.md](docs/design-research.md). Every fact the essays rely on, with the source that settled it, is in [docs/FACTS.md](docs/FACTS.md). [docs/HANDOVER.md](docs/HANDOVER.md) says what is live and what is left to do.
 
