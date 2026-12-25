@@ -930,6 +930,31 @@ test.describe('two layouts', () => {
     }
   })
 
+  test('a high-contrast mode shows which option is chosen', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const figure = await open(page, 5)
+    const heat = figure.getByRole('group', { name: 'Heat' })
+    // That mode takes away every gradient and background, so the foot of the box itself has to say it.
+    const feet = () =>
+      heat.locator('span').evaluateAll((options) =>
+        options.map((option) => {
+          const { borderBottomWidth, borderBottomColor } = getComputedStyle(option)
+          return `${borderBottomWidth} ${borderBottomColor}`
+        }),
+      )
+    const [thin, thick] = ['1px rgb(255, 255, 255)', '3px rgb(255, 255, 255)']
+    for (const theme of THEMES) {
+      await setTheme(page, theme)
+      await heat.getByRole('radio', { name: 'Low' }).check()
+      expect(await feet()).toEqual([thick, thin, thin])
+      await heat.getByRole('radio', { name: 'High' }).check()
+      expect(await feet()).toEqual([thin, thin, thick])
+    }
+    await page.emulateMedia({ forcedColors: 'none' })
+    expect(new Set((await feet()).map((foot) => foot.split(' ')[0]))).toEqual(new Set(['1px']))
+  })
+
   test('hydration keeps the drawing the reader sees, and shifts nothing', async ({ page }) => {
     let release = () => {}
     const released = new Promise<void>((resolve) => (release = resolve))

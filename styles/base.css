@@ -348,6 +348,13 @@ input[type='range']:focus-visible::-moz-range-thumb {
   background: linear-gradient(var(--ink) 0 0) bottom / 100% var(--line-ring) no-repeat;
 }
 
+/* A high-contrast mode takes that bar away, as it does every gradient, so there the box has a thicker foot. */
+@media (forced-colors: active) {
+  .choice-row input:checked + span {
+    border-block-end: var(--line-ring) solid var(--ink);
+  }
+}
+
 .choice-row input:active + span {
   background-color: var(--signal);
   color: var(--on-signal);
