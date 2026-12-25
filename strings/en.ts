@@ -676,7 +676,7 @@ export const upiPaymentFigure6 = {
     settled: (bank: string, due: string) => `${bank} ${due}`,
   },
   description: (place: string, rows: string, isSettled: boolean) =>
-    `A day of payments between four invented banks stands on a scale from 21:00 one evening to 21:00 the next, with a line for each payment and a handle for the time. ${place}. Under it each bank has a bar to the left for what its customers sent and a bar to the right for what they received. ${rows}. ${
+    `A day of payments between four invented banks stands on a scale from 21:00 one evening to 21:00 the next, with a line for each payment, a mark at the close of each of ten settlement rounds and a handle for the time. ${place}. Under the scale each bank has a bar to the left for what its customers sent and a bar to the right for what they received. ${rows}. ${
       isSettled ? 'Each pair of bars has shrunk to the difference between the two.' : 'Nothing has been settled yet.'
     }`,
 }
