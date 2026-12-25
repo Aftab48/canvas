@@ -524,6 +524,30 @@ export const phoneLocationFigure1 = {
 // phone-location figure 5: begin
 // phone-location figure 5: end
 // phone-location figure 6: begin
+export const phoneLocationFigure6 = {
+  title: 'Bunch them up',
+  satellite,
+  at: (hour: number) => `${hour} o’clock from the phone`,
+  readouts: { covered: 'Directions covered', reach: dotReadouts.reach },
+  degrees: (value: number) => `${value}°`,
+  spokenDegrees: (value: number) => `${value} degrees`,
+  verdict: grades,
+  caption: {
+    start: () =>
+      'With satellites all round the phone, twenty readings land close together; with the satellites bunched up, the same timing noise would throw them much further.',
+    spread: ({ reach }: { reach: string }) =>
+      `The satellites still cover about half the ring or more, so nearly all the readings stay within ${reach} of the phone.`,
+    /** `times` is 1.5 or a whole number from 2. */
+    stretched: ({ reach, times, isMore }: { reach: string; times: number; isMore: boolean }) =>
+      `The timing noise hasn’t changed, but the oval now reaches ${reach}, ${isMore ? 'more than ' : ''}${
+        times === 1.5 ? 'one and a half times' : times === 2 ? 'twice' : `${times} times`
+      } as far as when the satellites were spread out.`,
+  },
+  key: [truePlace, 'The oval: 19\u00a0readings\u00a0in\u00a020 should land inside it'],
+  note: 'The ring shows the direction of each satellite, not its distance.',
+  description: (hours: readonly number[], covered: string, reach: string) =>
+    `A ring with four satellites on it and the phone in its middle. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}, which covers ${covered} of the ring. Twenty small dots mark twenty position readings, and the oval round them reaches ${reach} from where the phone really is.`,
+}
 // phone-location figure 6: end
 // phone-location figure 7: begin
 // phone-location figure 7: end
