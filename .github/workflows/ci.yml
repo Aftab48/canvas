@@ -25,10 +25,14 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      # The build the live host runs. The end-to-end step makes its own lab build afterwards.
+      # The build the live host runs: Next, then scripts/islands.mjs, which also fails on a broken link or an
+      # unknown script. The end-to-end step makes its own lab build afterwards, by the same path.
       - run: npm run build
-      - name: Check that no lab page is in the live build
-        run: test ! -e out/lab
+      - name: Check that the live build has no lab page and nothing of Next's browser code
+        run: |
+          test ! -e out/lab
+          test -z "$(find out/_next -name '*.js')"
+          test -z "$(grep -rlE '__next_f|TURBOPACK|/_next/[^"]*\.js|placeholder/1' out)"
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e
       - run: npm run budgets
