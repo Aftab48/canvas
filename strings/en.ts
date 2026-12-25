@@ -248,6 +248,39 @@ export const qrCodeFigure3 = {
     path: 'A line snakes up and down over the rest to show where the other bits go.',
     finished: 'Beside it is the finished code, in which some of the squares have been flipped.',
   },
+
+export const qrCodeFigure5 = {
+  title: 'Spread the damage',
+  scratch: { name: 'Scratch', at: coin.at },
+  shuffle: 'Blocks shuffled',
+  strips: 'Repairs each block can make',
+  readouts: {
+    /** The same words as in figure 1. */
+    repairs: 'Repairs used, worst block',
+    bytes: 'Bytes broken',
+    of: (part: string, whole: string) => `${part} of ${whole}`,
+  },
+  verdict: {
+    scans: 'Still scans',
+    'not-found': 'Cannot be found',
+    'format-unreadable': 'Cannot be read',
+    'beyond-repair': 'Cannot be read',
+    'wrong-message': 'Reads the wrong text',
+  },
+  caption: {
+    on: (bytes: number, worst: number, limit: number) =>
+      `The scratch breaks ${bytes} bytes, but the shuffle shares them out, so no block loses more than ${worst} of the ${limit} it can repair.`,
+    offFails: (worst: number, limit: number) => `With the shuffle off, one block has lost ${worst} bytes, and it can repair only ${limit}.`,
+    offScans: (worst: number, limit: number) =>
+      `With the shuffle off, it scans only because the scratch falls across two blocks, and the worst of them has used ${worst} of its ${limit} repairs.`,
+  },
+  key: stripKey,
+  swatches: (blocks: number) => `The dark squares of blocks 1 to ${blocks}`,
+  note: 'With the shuffle off this is no longer a real QR code, and only this page’s reader knows how to read it.',
+  description: (shuffled: boolean, limit: number, lost: readonly number[], verdict: string) =>
+    `A QR code printed on a sticker, with one upright scratch on it. Its ${lost.length} blocks are told apart by colour, and three of them also by a notch in each dark square. ${
+      shuffled ? 'They are mixed together all over the code' : 'Each stands in an upright band of its own, the first at the right'
+    }. Each has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}. ${verdict}.`,
 }
 // qr-code: end
 
