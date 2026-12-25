@@ -377,7 +377,7 @@ describe('figure 3, Three circles, one point', () => {
       captions[loose.caption]++
       // "Circle C misses the second one by {miss}": never by nothing.
       if (loose.caption === 'one-place') expect(loose.miss).toBeGreaterThan(0)
-      // "In line with A and B, or nearly": the second crossing is the phone mirrored in that line.
+      // "About in line with A and B": the second crossing is the phone mirrored in that line.
       if (loose.caption === 'close') expect(offLine(phone, a, b)).toBeLessThan(10.001)
       // "With the satellites in a line": out of line there is only one place.
       if (loose.caption === 'two-places') expect(loose.inLine).toBe(true)

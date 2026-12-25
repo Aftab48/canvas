@@ -389,12 +389,12 @@ test.describe('figure 3, Three circles, one point', () => {
 
   test('keeps its height in every state, and nothing scrolls sideways', async ({ page }) => {
     const figure = await open(page, 3)
-    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
       await page.setViewportSize({ width, height: 800 })
       await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
       await reset(figure)
       const seen = new Map<string, number>()
-      const look = async (name: string, caption: string) => {
+      const look = async (name: string, caption: string | RegExp) => {
         await expect(captionOf(figure)).toHaveText(caption)
         const { height, overflow } = await figure.evaluate((element) => ({
           height: Math.round(element.getBoundingClientRect().height),
@@ -421,6 +421,11 @@ test.describe('figure 3, Three circles, one point', () => {
       await press(page, 'up', 1, true)
       await press(page, 'up', 8)
       await look('touch', caption.touch())
+      await reset(figure)
+      // The other end of the readout from the 0 m above: A and B close to the top of the ground, and their second crossing far off it.
+      await send(figure, words3.satellite('A'), -200, -400)
+      await send(figure, words3.satellite('B'), 200, -400)
+      await look('four digits', /^Circles A and B cross in two places, but circle C misses the second one by 1,0\d\d\u00a0m, which leaves one\.$/)
       expect(new Set(seen.values()).size, `${width} px: ${JSON.stringify([...seen])}`).toBe(1)
     }
   })
