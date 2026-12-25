@@ -145,6 +145,84 @@ export const qrCodeFigure1 = {
         : `Each of its ${lost.length} blocks has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}.`
     } ${verdict}.`,
 }
+
+export const qrCodeFigure7 = {
+  title: 'Cover it with a logo',
+  logo: { name: 'Logo', at: (column: number, row: number) => `Middle at column ${column}, row ${row}` },
+  width: 'Logo width',
+  levels,
+  strips: 'Repairs each block can make',
+  readouts: {
+    found: 'Found',
+    read: 'Read',
+    yes: 'yes',
+    no: 'no',
+    /** The same words as in figure 1, at every level. */
+    repairs: 'Repairs used, worst block',
+    of: (part: string, whole: string) => `${part} of ${whole}`,
+  },
+  verdict: {
+    scans: 'Still scans',
+    'not-found': 'Cannot be found',
+    'beyond-repair': 'Cannot be read',
+    neither: 'Cannot be found or read',
+  },
+  bytes: ['byte', 'bytes'],
+  caption: {
+    spared: (squares: number) => `The logo covers ${squares} squares and doesn’t break a single byte.`,
+    scans: (blocks: number, squares: number, broken: string, worst: number, limit: number) =>
+      blocks === 1
+        ? `The logo covers ${squares} squares and breaks ${broken}, and this code can repair ${limit}.`
+        : `The logo covers ${squares} squares, and the block it hit hardest has used ${worst} of its ${limit} repairs.`,
+    beyond: (blocks: number, worst: number, limit: number) =>
+      blocks === 1
+        ? `The logo breaks ${worst} bytes and this code can repair only ${limit}, so the message can’t be rebuilt.`
+        : `The worst block has lost ${worst} bytes and can repair only ${limit}, so the message can’t be rebuilt.`,
+    lost: (blocks: number, worst: number, limit: number) =>
+      `The logo sits on a corner marker, so this page’s reader can’t find the code, though ${
+        blocks === 1
+          ? `the message could be rebuilt with ${worst} of the code’s ${limit} repairs`
+          : `no block needs more than ${worst} of its ${limit} repairs`
+      }.`,
+    lostSpared:
+      'The logo sits on a corner marker, so this page’s reader can’t find the code, though the message is untouched.',
+    neither: (markers: number) =>
+      `The logo sits on ${markers === 1 ? 'a corner marker' : 'two corner markers'}, and what is left of the message can’t be rebuilt either.`,
+    level: (level: string, size: number, answer: string) =>
+      `At level ${level} the code has ${size} squares a side, and under the same logo it ${answer}.`,
+  },
+  /** How the caption after a change of level ends. */
+  answer: {
+    scans: 'still scans',
+    'not-found': 'can’t be found',
+    'beyond-repair': 'can’t be read',
+    neither: 'can’t be found or read',
+  },
+  key: stripKey,
+  /** Beside a tick, after the line about the strips. */
+  marker: 'A corner marker that this page’s reader can find',
+  description: (
+    size: number,
+    logo: { width: string; column: number; row: number },
+    markers: number,
+    lost: readonly number[],
+    limit: number,
+    verdict: string,
+  ) =>
+    `A QR code printed on a sticker, ${size} squares a side, under a square logo ${logo.width} as wide as the code, with its middle at column ${
+      logo.column
+    }, row ${logo.row}. ${
+      markers === 0
+        ? 'Each of the three corner markers has a tick beside it.'
+        : markers === 1
+          ? 'One of the three corner markers has a cross beside it, because it can’t be found.'
+          : 'Two of the three corner markers have a cross beside them, because they can’t be found.'
+    } ${
+      lost.length === 1
+        ? `A strip of ${limit} boxes stands for the bytes the code can repair, and it has lost ${lost[0]}.`
+        : `Each of its ${lost.length} blocks has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}.`
+    } ${verdict}.`,
+}
 // qr-code: end
 
 // upi-payment: begin
