@@ -78,17 +78,27 @@ describe.each(LAYOUTS)('the $name drawing, with the phone at every fourth metre'
   })
 
   it('keeps the balloons on the stage and off the phone, the dot, the satellites, the crosses and each other', () => {
+    /** The nearest that a balloon ever comes to each kind of thing, in pixels between their middles. */
+    const least = { edge: Infinity, phone: Infinity, dot: Infinity, satellite: Infinity, cross: Infinity, balloon: Infinity }
+    const see = (kind: keyof typeof least, gap: number) => (least[kind] = Math.min(least[kind], gap))
     for (const { map } of maps)
       for (const [i, { at }] of map.balloons.entries()) {
-        expect(Math.min(at.x, width - at.x, at.y, height - at.y) * px).toBeGreaterThanOrEqual(12 - 1e-6)
-        expect(away(at, map.phone)).toBeGreaterThanOrEqual(26)
-        if (map.dot) expect(away(at, map.dot.at)).toBeGreaterThanOrEqual(15)
+        see('edge', Math.min(at.x, width - at.x, at.y, height - at.y) * px)
+        see('phone', away(at, map.phone))
+        if (map.dot) see('dot', away(at, map.dot.at))
         for (const { state, points } of map.signals) {
-          expect(away(at, points[0])).toBeGreaterThanOrEqual(20)
-          if (state === 'blocked') expect(away(at, points[1]!)).toBeGreaterThanOrEqual(15)
+          see('satellite', away(at, points[0]))
+          if (state === 'blocked') see('cross', away(at, points[1]!))
         }
-        for (const other of map.balloons.slice(i + 1)) expect(away(at, other.at)).toBeGreaterThanOrEqual(18)
+        for (const other of map.balloons.slice(i + 1)) see('balloon', away(at, other.at))
       }
+    // Half of a balloon is 9, of the phone's disc 17, of the dot and a cross 6, and of a satellite 11 at its flattest.
+    expect(least.edge).toBeGreaterThan(9)
+    expect(least.phone).toBeGreaterThan(9 + 17)
+    expect(least.dot).toBeGreaterThan(9 + 6)
+    expect(least.satellite).toBeGreaterThan(9 + 11)
+    expect(least.cross).toBeGreaterThan(9 + 6)
+    expect(least.balloon).toBeGreaterThan(9 + 9)
   })
 
   it('has every leader exactly level, upright or at 45 degrees, or the kit would bend it', () => {
