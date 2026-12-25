@@ -20,7 +20,9 @@
  *      found    = canLocate(damaged)                    also says which corner is lost
  *      read     = decode(damaged)
  *      verdict  = scanVerdict(code, found, read)
- *      readouts = set.size, and compareDamage(code, damaged).worst: changed.length of limit
+ *      report   = compareDamage(code, damaged)
+ *      readouts = set.size, and report.worst: changed.length of limit
+ *      caption  = scratchCaption(verdict, report, whether the last action changed the level), a key
  *    A new level is a new grid, so the old squares mean other places. The scratches stay on the sticker: keep the
  *    strokes as fractions of the sticker, light margin included, and repaint the Set from them at the new size.
  * 2. Find the parts. State: which layers are on.
@@ -100,11 +102,13 @@ export {
   compareDamage,
   logoSquares,
   scanVerdict,
+  scratchCaption,
   scratchSquares,
   type BlockDamage,
   type DamageReport,
   type Point,
   type ScanVerdict,
+  type ScratchCaption,
 } from './damage'
 
 /** The six layers figure 2 switches on and off, and `spare` for the seven squares left over. */

@@ -32,6 +32,7 @@ function outcome(code: qr.QrCode, squares: ReadonlySet<number> | readonly number
     limit: report.worst.limit,
     bytes: report.bytesChanged,
     format: report.formatBitsChanged,
+    report,
   }
 }
 
@@ -179,6 +180,60 @@ describe('figure 1, Scratch the code, and the opening of the contents page', () 
       [195, 11, 11, 'scans'],
       [211, 12, 11, 'beyond-repair'],
     ])
+  })
+
+  describe('has the caption', () => {
+    const captionOf = (level: qr.Level, squares: readonly number[], afterLevelChange = false) => {
+      const { verdict, report } = outcome(codes[level], squares)
+      return [qr.scratchCaption(verdict, report, afterLevelChange), verdict]
+    }
+    /** The zigzag, and then more scratches, each a list of points. */
+    const and = (size: number, ...more: (readonly qr.Point[])[]) => [ZIGZAG, ...more].flatMap((points) => scratch(size, points))
+    /** The three key presses of the test above, as fractions of the sticker. */
+    const DOWN = { x: COIN.x, y: COIN.y + 10 / 45 }
+    const LEFT = { x: DOWN.x - 10 / 45, y: DOWN.y }
+    const FURTHER = { x: DOWN.x - 20 / 45, y: DOWN.y }
+
+    it('scans, lastRepair and beyond as the repairs run out at level H', () => {
+      expect(captionOf('H', and(37))).toEqual(['scans', 'scans'])
+      expect(captionOf('H', and(37, [COIN, DOWN]))).toEqual(['scans', 'scans'])
+      expect(show('H', and(37, [COIN, DOWN, LEFT]))).toEqual([195, 11, 11, 'scans'])
+      expect(captionOf('H', and(37, [COIN, DOWN, LEFT]))).toEqual(['lastRepair', 'scans'])
+      expect(captionOf('H', and(37, [COIN, DOWN, FURTHER]))).toEqual(['beyond', 'beyond-repair'])
+    })
+
+    it('notFound for a scratch across any of the three corners, at every level', () => {
+      for (const level of qr.LEVELS) {
+        for (const corner of [
+          [{ x: 0.05, y: 0.17 }, { x: 0.3, y: 0.17 }],
+          [{ x: 0.7, y: 0.17 }, { x: 0.95, y: 0.17 }],
+          [{ x: 0.05, y: 0.83 }, { x: 0.3, y: 0.83 }],
+        ])
+          expect(captionOf(level, scratch(codes[level].size, corner))).toEqual(['notFound', 'not-found'])
+      }
+    })
+
+    it('format for scratches through both copies of the format strip', () => {
+      const strip = 12.5 / 45
+      const squares = and(37, [{ x: 0.07, y: strip }, { x: 0.93, y: strip }], [{ x: strip, y: 0.07 }, { x: strip, y: 0.93 }])
+      expect(captionOf('H', squares)).toEqual(['format', 'format-unreadable'])
+    })
+
+    it('wrong for damage at level L that the check bytes repair into another text', () => {
+      // Solved for, byte by byte: 400,000 random scratches on top of the zigzag at level L never led to this.
+      const squares = [132, 219, 266, 268, 280, 307, 326, 346, 352, 365, 378, 386, 407, 437, 445, 468, 497, 498, 501, 648]
+      const { damaged, worst, limit } = outcome(codes.L, squares)
+      expect([worst, limit]).toEqual([14, 7])
+      expect(qr.decode(damaged)).toMatchObject({ ok: true, text: "hvups://cac&as'4ftabAlam,Tech#6Lmck$e" })
+      expect(captionOf('L', squares)).toEqual(['wrong', 'wrong-message'])
+    })
+
+    it('level after a change of level, whether the code survives it or not, until the next scratch', () => {
+      expect(captionOf('Q', and(33), true)).toEqual(['level', 'scans'])
+      expect(captionOf('M', and(29), true)).toEqual(['level', 'beyond-repair'])
+      expect(captionOf('Q', and(33))).toEqual(['scans', 'scans'])
+      expect(captionOf('M', and(29))).toEqual(['beyond', 'beyond-repair'])
+    })
   })
 
   it('shows 11%, then 14%, then 17% damage on the contents page', () => {
