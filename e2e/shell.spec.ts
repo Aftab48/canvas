@@ -260,9 +260,10 @@ test.describe('figures as islands', () => {
       await page.getByRole('button', { name: 'Step' }).click()
       await page.getByRole('button', { name: 'Reset' }).click()
       await page.getByRole('radio', { name: 'pencil' }).check()
+      await page.getByRole('combobox', { name: 'Grade' }).selectOption('H')
       release()
       await expectLive(page, 3)
-      expect(await state(page)).toEqual({ ...start, colour: 'pencil' })
+      expect(await state(page)).toEqual({ ...start, colour: 'pencil', grade: 'H' })
       await expect(page.getByRole('slider')).toHaveValue('40')
     })
 
