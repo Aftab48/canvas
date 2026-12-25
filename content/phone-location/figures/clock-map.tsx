@@ -4,7 +4,7 @@ import { fmt, length } from '@/kit/format'
 import { pathOf, type Layout } from '@/kit/geometry'
 import { Mark } from '@/kit/Mark'
 import { Over } from '@/kit/Stage'
-import { distance, type ClockReading, type Point } from '@/lib/gps'
+import { alongRay, distance, type ClockReading, type Point } from '@/lib/gps'
 import { PUZZLE, SHEETS, STEPS } from './clock-state'
 import { RangeTag } from './marks'
 import { Dot, MapPhone, Satellite } from './shapes'
@@ -46,7 +46,9 @@ export function Circles({ layout, clock }: { layout: Layout; clock: ClockReading
   return satellites.map(({ x, y }, i) => <circle key={i} cx={fmt(x)} cy={fmt(y)} r={fmt(clock.radii[i]! * sheet.scale)} />)
 }
 
-/** Pixels from the middle of the phone that its symbol covers, whichever way a line leaves it. */
+/** Half the phone on a map, at one pixel to the unit. */
+const EDGE: Point = { x: 6, y: 12 }
+/** Pixels from the middle of the phone that it covers at most, whichever way a line leaves it. */
 const COVERED = 13
 /** A reach line shorter than this, in pixels, is turned round by the kit: it points at its end from outside. */
 const SHORTEST = 16
@@ -68,12 +70,12 @@ export function ClockMarks({ layout: { name, px }, clock, dot, step, names }: Cl
   const miss = clock.miss * sheet.scale
   const size = Math.abs(miss)
   /** From the middle of the phone towards the edge of circle `i`. */
-  const towards = (i: number, by: number) => add(phone, ways[i]!, miss < 0 ? -by : by)
+  const towards = (i: number, by: number): Point => add({ x: 0, y: 0 }, ways[i]!, miss < 0 ? -by : by)
   // While the phone solves, the dot is the thing to watch, and the lines would lie under it.
   const isMeasured = step === null && clock.state !== 'meet'
   const isShort = isMeasured && miss < 0
   /** A place on A's line, clear of the phone, of the arrowhead and of the value. */
-  const line = towards(0, size * px < SHORTEST ? (COVERED + SHORTEST / 2) / px : (size + 8) / 2)
+  const line = add(phone, towards(0, size * px < SHORTEST ? (COVERED + SHORTEST / 2) / px : (size + 8) / 2))
   const at = dot && toStage(sheet, dot)
   const before = steps.slice(0, step ?? 0)
   const inColumn = (n: number, y: number, to?: Point) => <Callout n={n} at={{ x: NAMES.x, y }} to={to} name={names[n - 1]} wrap={NAMES.wrap} />
@@ -93,7 +95,7 @@ export function ClockMarks({ layout: { name, px }, clock, dot, step, names }: Cl
           their parts there as they do on a phone. */}
       {(!isWide || isShort) && (
         <>
-          <Callout n={1} at={add(phone, { x: -26, y: isShort && !isWide ? 26 : -26 }, 1 / px)} to={phone} />
+          <Callout n={1} at={add(phone, isShort && !isWide ? { x: -32, y: 32 } : { x: -26, y: -26 }, 1 / px)} to={phone} />
           {isMeasured && <Callout n={2} at={add(line, isWide ? { x: 0, y: 32 } : { x: 32, y: 0 }, 1 / px)} to={line} />}
         </>
       )}
@@ -101,7 +103,12 @@ export function ClockMarks({ layout: { name, px }, clock, dot, step, names }: Cl
         satellites.map((_, i) => (
           // A long line starts at the edge of the phone. From the middle, the value of the steepest one would fit in its line
           // and the other two would not.
-          <Dimension key={i} from={size * px > 36 ? towards(i, COVERED - 1) : phone} to={towards(i, Math.max(size, COVERED / px))} reach>
+          <Dimension
+            key={i}
+            from={size * px > 36 ? add(phone, alongRay(towards(i, 1), EDGE, EDGE)) : phone}
+            to={add(phone, towards(i, Math.max(size, COVERED / px)))}
+            reach
+          >
             {length(Math.abs(clock.miss))}
           </Dimension>
         ))}
