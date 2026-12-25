@@ -5,9 +5,19 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 
 export const site = {
   name: 'Canvas',
-  description: 'Essays on how everyday systems work, with figures you can scratch, drag and break.',
+  subject: 'How everyday systems work',
+  /** For a search result, a chat or a browser's tab. The page itself has no headline. */
+  title: 'Canvas: how everyday systems work',
+  description:
+    'Essays on how everyday systems work, starting with the QR code. The figures run the real mechanism, so you can drag things about and see what breaks.',
   pageTitle: (title: string) => `${title} | Canvas`,
+  /** An essay's promise as the sentence that a search result, a chat and the feed print. */
+  promise: (promise: string) => `${promise}.`,
   about: 'About',
+  aboutPage: {
+    title: 'About Canvas',
+    description: 'Who is behind these essays, how their figures work, and where to find the code.',
+  },
   theme: { label: 'Theme', system: 'System', paper: 'Paper', blueprint: 'Blueprint' },
   coming: 'Coming',
   readingTime: (minutes: number) => `${minutes} min`,
@@ -71,6 +81,20 @@ export const kitPage = {
   sources: 'Sources',
   /** Takes an ISO date: `2026-12-25` becomes "checked 25 Dec 2026". */
   checked: (iso: string) => `checked ${date.format(new Date(iso))}`,
+}
+
+/**
+ * What each share image shows, for somebody who can't see it, by the name of its file in public/share/. An essay's line
+ * goes under its own comment, so that essays written at the same time never touch the same lines.
+ */
+export const shareAlt: Record<string, string> = {
+  site: 'The name Canvas beside a QR code that a coin has scratched',
+  // qr-code
+  'qr-code': 'A QR code on a sticker, with a zigzag scratched through the middle by a yellow coin',
+  // upi-payment
+  // phone-location
+  // blood-donor
+  // phone-ring
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
