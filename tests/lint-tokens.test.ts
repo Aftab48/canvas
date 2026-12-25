@@ -14,12 +14,16 @@ describe('CSS outside tokens.css', () => {
     ['--local: tomato', 'raw colour'],
     ['transition: opacity 200ms', 'raw duration'],
     ['animation-delay: .5s', 'raw duration'],
+    ['animation-delay: -200ms', 'raw duration'],
+    ['transition: opacity 1e3ms', 'raw duration'],
     ['transition: opacity var(--t-quick) ease-out', 'raw easing'],
     ['transition-timing-function: cubic-bezier(0.2, 0, 0, 1)', 'raw easing'],
     ['font-family: Barlow, sans-serif', 'raw font family'],
     ['font-size: 14px', 'raw font size'],
     ['font-size: 1.2em', 'raw font size'],
     ['font: 400 19px/30px Literata', 'raw font'],
+    [`background: url("data:image/svg+xml,%3Cpath stroke='%23BF311B'/%3E")`, 'raw colour'],
+    [`background: url(data:image/svg+xml;utf8,<path stroke='red'/>)`, 'raw colour'],
   ])('catches %s', (declaration, message) => {
     expect(css(declaration)).toEqual([message])
   })
@@ -43,6 +47,12 @@ describe('CSS outside tokens.css', () => {
     'aspect-ratio: 880 / 400',
   ])('allows %s', (declaration) => {
     expect(css(declaration)).toEqual([])
+  })
+
+  it('lets a font property use only the names tokens.css defines', () => {
+    const tokens = new Set(['--size-label'])
+    expect(checkCss('.a { font-size: var(--size-label) }', tokens)).toEqual([])
+    expect(checkCss('.a { --mine: 13px; font-size: var(--mine) }', tokens)).toHaveLength(1)
   })
 
   it('ignores comments, selectors and the family named by @font-face', () => {
@@ -73,6 +83,27 @@ describe('TSX', () => {
     [`<animate dur="2s" />`, 'raw duration'],
     [`node.animate(frames, { duration: 200 })`, 'raw duration'],
     [`node.animate(frames, { duration, easing: 'ease' })`, 'raw easing'],
+    [`node.animate([{ opacity: 0, easing: 'ease' }], timing)`, 'raw easing'],
+    [`<p style={{ backgroundImage: 'linear-gradient(red, blue)' }} />`, 'raw colour'],
+    [`<p style={{ WebkitTextFillColor: 'red' }} />`, 'raw colour'],
+    [`<stop stop-color="red" />`, 'raw colour'],
+    [`<text font-size="13" />`, 'raw font size'],
+    ['<circle fill={`#${code}`} />', 'raw colour'],
+    ['const wash = `rgb(${r} 0 0)`', 'raw colour'],
+    [`const RULE = '1px solid #fff'`, 'raw colour'],
+    [`export const WARNING = 'tomato'`, 'raw colour'],
+    [`const COLOURS = { ok: 'green' }; const dot = <circle fill={COLOURS[kind]} />`, 'raw colour'],
+    [`const SIZE = 13; const label = <text fontSize={SIZE} />`, 'raw font size'],
+    [`const SIZES = { small: 12 } as const; const label = <text fontSize={SIZES.small} />`, 'raw font size'],
+    [`const size = (n) => { return n ? 13 : 'var(--size)' }; const label = <text fontSize={size(1)} />`, 'raw font size'],
+    [`function Label({ size = 13 }) { return <text fontSize={size} /> }`, 'raw font size'],
+    [`const FACE = 'Barlow'; const label = <text fontFamily={FACE} />`, 'raw font family'],
+    [`const font = 'Barlow'; const label = <p style={{ font }} />`, 'raw font'],
+    [`const SLOW = 200; node.animate(frames, { duration: SLOW })`, 'raw duration'],
+    [`node.setAttribute('fill', 'red')`, 'raw colour'],
+    [`node.style.setProperty('font-size', '13px')`, 'raw font size'],
+    [`gradient.addColorStop(0, 'red')`, 'raw colour'],
+    ["const sheet = <style>{`.a { transition: all 1s }`}</style>", 'raw duration'],
   ])('catches %s', (source, message) => {
     expect(tsx(source)).toEqual([message])
   })
@@ -86,7 +117,11 @@ describe('TSX', () => {
     `<circle fill="url(#hatch)" />`,
     `<a href="#fade">red</a>`,
     `<p className="red" title="It takes 200ms" />`,
-    `const call = { duration: 200, colour: 'red' }`,
+    `const call = { duration: 200, kind: 'card' }`,
+    `type Light = 'red' | 'green'; if (light === 'red') stop()`,
+    `const points = points.map((point) => point.x); const line = <path stroke={points} />`,
+    'document.querySelector(`#${id}`)',
+    `<style>{'.needs-js{display:none!important}'}</style>`,
   ])('allows %s', (source) => {
     expect(tsx(source)).toEqual([])
   })
@@ -95,6 +130,8 @@ describe('TSX', () => {
 describe('MDX', () => {
   it('refuses inline styling in an essay', () => {
     expect(checkMdx('Some words.\n\n<p style={{ margin: 0 }}>Hi</p>')).toHaveLength(1)
+    expect(checkMdx('<p\nstyle={{ margin: 0 }}>Hi</p>')).toHaveLength(1)
+    expect(checkMdx('<text fontSize="13" />')).toHaveLength(1)
     expect(checkMdx('The style is plain, and #fff is a colour.')).toEqual([])
   })
 })
