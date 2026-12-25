@@ -165,6 +165,14 @@ h2 {
     text-decoration-color: var(--ink-soft);
     text-underline-offset: var(--line-link);
     cursor: pointer;
+    position: relative;
+  }
+
+  /* 44 px to the finger, over the lines above and below. */
+  .term-word::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, (100% - var(--touch)) / 2);
   }
 
   .term-word[aria-expanded='true'] {
@@ -251,6 +259,8 @@ h2 {
 }
 
 .sources a {
+  /* Over the second line of the same source, which would cover part of the target. */
+  position: relative;
   padding-block: calc((var(--touch) - 1lh) / 2);
   color: var(--ink);
 }
