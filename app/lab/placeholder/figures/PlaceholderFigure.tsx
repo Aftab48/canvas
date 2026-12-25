@@ -1,13 +1,24 @@
 'use client'
 
 import { useReducer } from 'react'
-import { kit } from '@/strings/en'
+import { Callout } from '@/kit/Callout'
+import { Dimension } from '@/kit/Dimension'
+import { Figure } from '@/kit/Figure'
+import { dotsPath } from '@/kit/geometry'
+import { Readout } from '@/kit/Readout'
+import { Slider } from '@/kit/Slider'
+import { Stage } from '@/kit/Stage'
 
 const START = 40
 
 type Action = { type: 'move'; to: number } | { type: 'reset' }
 
 const reduce = (_: number, action: Action) => (action.type === 'move' ? action.to : START)
+
+/** Where a position from 0 to 100 falls on the drawing. */
+const along = (position: number) => 40 + position * 8
+
+const percent = (position: number) => `${position}%`
 
 interface Props {
   number: number
@@ -17,42 +28,62 @@ interface Props {
   dots?: number
 }
 
+/** The one figure with a single layout. It has no text in the drawing but marks that keep their size, so it can shrink. */
 export function PlaceholderFigure({ number, title, caption, dots = 0 }: Props) {
   const [position, dispatch] = useReducer(reduce, START)
-  const id = `figure-${number}`
+  const x = along(position)
   return (
-    <figure className="figure" id={id} aria-labelledby={`${id}-title`}>
-      <div className="figure-head">
-        <h3 className="figure-title" id={`${id}-title`}>
-          <span className="figure-number">{kit.figure(number)}</span> {title}
-        </h3>
-        <button type="button" className="figure-reset needs-js" onClick={() => dispatch({ type: 'reset' })}>
-          {kit.reset}
-        </button>
-      </div>
-      <svg className="stage" viewBox="0 0 880 400" role="img" aria-label="A dot on a horizontal line">
-        {Array.from({ length: dots }, (_, i) => (
-          <circle key={i} cx={40 + (i % 40) * 20} cy={40 + Math.floor(i / 40) * 20} r={2} />
-        ))}
-        <line x1={40} y1={200} x2={840} y2={200} stroke="currentColor" />
-        <circle className="figure-dot" cx={40 + position * 8} cy={200} r={24} />
-      </svg>
-      <div className="figure-controls needs-js">
-        <label>
-          Position{' '}
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={position}
-            onChange={(event) => dispatch({ type: 'move', to: Number(event.target.value) })}
-          />
-        </label>
-      </div>
-      <p className="readout">
-        Position <output>{`${position}%`}</output>
-      </p>
-      <figcaption className="figure-caption">{caption}</figcaption>
-    </figure>
+    <Figure
+      number={number}
+      title={title}
+      caption={caption}
+      description="A dot on a horizontal rail, 40 per cent of the way along."
+      onReset={() => dispatch({ type: 'reset' })}
+      controls={
+        <Slider
+          label="Position"
+          value={position}
+          min={0}
+          max={100}
+          format={percent}
+          onChange={(to) => dispatch({ type: 'move', to })}
+        />
+      }
+      readouts={<Readout label="Along the rail" value={percent(position)} />}
+      keyItems={[
+        { mark: 1, text: 'The dot' },
+        { mark: 2, text: 'The rail it slides along' },
+      ]}
+    >
+      <Stage
+        wide={{ height: 400 }}
+        art={() => (
+          <>
+            {dots > 0 && (
+              <path
+                className="dots line-context"
+                d={dotsPath(Array.from({ length: dots }, (_, i) => ({ x: 40 + (i % 40) * 20, y: 40 + Math.floor(i / 40) * 20 })))}
+              />
+            )}
+            <rect x={40} y={192} width={800} height={16} />
+            <path className="line-detail" d={`M40 184V88M${x} 168V88`} />
+            <circle className="line-past" cx={along(START)} cy={200} r={24} />
+            {/* The slider moves the dot, so it is yellow only once the reader has changed it. */}
+            <g className={position === START ? 'solid' : 'live'}>
+              <circle className="figure-dot" cx={x} cy={200} r={24} />
+            </g>
+          </>
+        )}
+        marks={() => (
+          <>
+            <Dimension from={{ x: 40, y: 96 }} to={{ x, y: 96 }}>
+              {percent(position)}
+            </Dimension>
+            <Callout n={1} at={{ x: x + 64, y: 264 }} to={{ x: x + 17, y: 217 }} />
+            <Callout n={2} at={{ x: 184, y: 312 }} to={{ x: 80, y: 208 }} />
+          </>
+        )}
+      />
+    </Figure>
   )
 }

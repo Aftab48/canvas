@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { labFigures } from '@/app/lab/loaders'
 import { builtEssays, contentsRows, essays, findEssay, nextPublished, type EssayMeta } from '@/content'
+import { figures } from '@/content/loaders'
 
 const essay = (slug: string, status: EssayMeta['status']): EssayMeta => {
   const base = { slug, title: `Title of ${slug}`, promise: `Promise of ${slug}` }
@@ -55,4 +57,10 @@ describe('helpers', () => {
     expect(findEssay('b', list)?.title).toBe('Title of b')
     expect(findEssay('missing', list)).toBeUndefined()
   })
+})
+
+it('registers every figure under the slug and number in its file name', () => {
+  // scripts/islands.mjs finds a figure's code by its file name, and the page finds it by its id.
+  for (const [id, load] of Object.entries({ ...figures, ...labFigures }))
+    expect(String(load)).toContain(`${id.replace('/', '/figures/')}-`)
 })
