@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Callout } from '@/kit/Callout'
 import type { Layout } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
@@ -72,10 +73,10 @@ export function RepairMarks({ layout, top, blocks }: StripsProps) {
   return blocks.map((block, i) => {
     const { x, y } = stripPlace(layout, top, i, blocks.length)
     return (
-      <span key={i}>
+      <Fragment key={i}>
         <Callout n={i + 1} at={{ x: x + balloon, y }} />
         {isLost(block) && <Cross at={{ x: x + first + (block.limit - 1) * pitch + width, y }} dx={8} />}
-      </span>
+      </Fragment>
     )
   })
 }
@@ -104,7 +105,8 @@ export function LostParts({ code, findings, scale }: { code: QrCode; findings: F
   const lines = outlinePath(squares, size) + parts.map(({ cross }) => cross).join('')
   return (
     <>
-      <Hatch name="lost" scale={scale}>
+      {/* The strip is one square wide. A code whose corner is lost gets no verdict on its strip, so there is one or the other. */}
+      <Hatch name="lost" scale={scale} close={verdict === 'format-unreadable'}>
         <path d={darkPath(damaged.map((dark) => 1 - dark), size, (square) => squares.has(square))} />
       </Hatch>
       <path className="casing" d={lines} />

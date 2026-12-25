@@ -134,6 +134,16 @@ test.describe('figure 1, Scratch the code', () => {
     await expect(figure.locator('.stage .print path.fault')).toHaveCount(1)
   })
 
+  test('scratches through both copies of the format strip leave a code that is found and makes no sense', async ({ page }) => {
+    const figure = await open(page, 1)
+    const row = 12.5 / 45
+    await drag(page, figure, [[0.07, row], [0.93, row]])
+    await drag(page, figure, [[row, 0.07], [row, 0.93]])
+    await expect(verdictOf(figure)).toHaveText(verdict['format-unreadable'])
+    await expect(captionOf(figure)).toHaveText(caption.format)
+    await expect(figure.locator('.stage .print path.fault')).toHaveCount(1)
+  })
+
   test('another protection level prints another code under the same scratches', async ({ page }) => {
     const figure = await open(page, 1)
     for (const [level, size, painted, used, now] of [
