@@ -1,0 +1,679 @@
+/**
+ * The numbers essay 1 prints, worked out by the library from the exact inputs its figures use. A caption, a readout, a
+ * description, an end-to-end test or a sentence may state a number only if it is pinned here. If one of these fails,
+ * the words that quote it are wrong too.
+ */
+import { decodeQR } from 'qr/decode.js'
+import { describe, expect, it } from 'vitest'
+import * as qr from '@/lib/qr'
+import { ADDRESS, mustEncode, toPicture } from './helpers'
+
+const codes = Object.fromEntries(qr.LEVELS.map((level) => [level, mustEncode(ADDRESS, { level })])) as Record<
+  qr.Level,
+  qr.QrCode
+>
+
+/** What the readouts of figures 1, 5 and 7 show for a set of damaged squares. */
+function outcome(code: qr.QrCode, squares: ReadonlySet<number> | readonly number[]) {
+  const damaged = qr.applyDamage(code.modules, squares)
+  const located = qr.canLocate(damaged)
+  const decoded = qr.decode(damaged, { interleave: code.interleave })
+  const report = qr.compareDamage(code, damaged)
+  return {
+    damaged,
+    located,
+    /** Squares painted or covered, whatever colour they were. */
+    squares: new Set(squares).size,
+    verdict: qr.scanVerdict(code, located, decoded),
+    /** How reading alone went, as if the code had been found. */
+    reading: qr.scanVerdict(code, { ...located, found: true }, decoded),
+    lost: report.blocks.map((block) => block.changed.length),
+    worst: report.worst.changed.length,
+    limit: report.worst.limit,
+    bytes: report.bytesChanged,
+    format: report.formatBitsChanged,
+  }
+}
+
+/** Whether the second, independent decoder reads the address off a picture of the code. */
+function secondReaderReads(modules: qr.Modules, pixelsPerSquare?: number): boolean {
+  try {
+    return decodeQR(toPicture(modules, pixelsPerSquare), { timeLimit: Infinity }) === ADDRESS
+  } catch {
+    return false
+  }
+}
+
+const rowAndCol = (size: number) => (square: number) => [Math.floor(square / size), square % size]
+const countBy = <T extends string>(items: readonly T[]) => {
+  const counts: Partial<Record<T, number>> = {}
+  for (const item of items) counts[item] = (counts[item] ?? 0) + 1
+  return counts
+}
+
+describe('the codes of this page', () => {
+  it('have these sizes, bytes, blocks, repairs and masks', () => {
+    const rows = qr.LEVELS.map((level) => {
+      const { version, size, blocks, mask } = codes[level]
+      const { totalBytes, limit } = qr.versionInfo(version, level)
+      return [level, version, size, size * size, totalBytes, blocks.length, limit, mask]
+    })
+    expect(rows).toEqual([
+      ['L', 3, 29, 841, 70, 1, 7, 2],
+      ['M', 3, 29, 841, 70, 1, 13, 2],
+      ['Q', 4, 33, 1089, 100, 2, 13, 2],
+      ['H', 5, 37, 1369, 134, 4, 11, 6],
+    ])
+  })
+
+  it('compare the way the prose says', () => {
+    // 63% more squares at H than at M, and 44 repairs in all out of 134 bytes, about one in three.
+    expect(Math.round((1369 / 841 - 1) * 100)).toBe(63)
+    expect(codes.H.blocks.reduce((sum, block) => sum + block.limit, 0)).toBe(44)
+    // On a sticker 3 cm across, margin included, a square is 0.8 mm at M and two thirds of a millimetre at H.
+    expect([codes.M, codes.H].map(({ size }) => (30 / (size + 8)).toFixed(2))).toEqual(['0.81', '0.67'])
+  })
+})
+
+describe('figure 1, Scratch the code, and the opening of the contents page', () => {
+  /** Fractions of the sticker, light margin included. */
+  const ZIGZAG = [
+    { x: 0.35, y: 0.6 },
+    { x: 0.73, y: 0.31 },
+    { x: 0.34, y: 0.73 },
+    { x: 0.71, y: 0.48 },
+  ] as const
+  const COIN = ZIGZAG[3]
+
+  const inSquares = (size: number, { x, y }: qr.Point) => ({ x: x * (size + 8) - 4, y: y * (size + 8) - 4 })
+  const stroke = (size: number, from: qr.Point, to: qr.Point) =>
+    qr.scratchSquares(size, inSquares(size, from), inSquares(size, to), (size + 8) / 18)
+  const scratch = (size: number, points: readonly qr.Point[]) =>
+    points.slice(1).flatMap((to, i) => stroke(size, points[i]!, to))
+  const show = (level: qr.Level, squares: readonly number[]) => {
+    const { squares: painted, worst, limit, verdict } = outcome(codes[level], squares)
+    return [painted, worst, limit, verdict]
+  }
+
+  it('starts at level H with 145 squares painted, 28 of 134 bytes broken, 7 in every block, and scans', () => {
+    const start = outcome(codes.H, scratch(37, ZIGZAG))
+    expect(start).toMatchObject({ squares: 145, bytes: 28, lost: [7, 7, 7, 7], limit: 11, verdict: 'scans' })
+    expect(secondReaderReads(start.damaged)).toBe(true)
+    // The scratches cross data squares and nothing else.
+    expect(new Set(scratch(37, ZIGZAG).map((square) => codes.H.roles[square]))).toEqual(new Set(['message', 'check']))
+  })
+
+  it('has the same scratches scan at H and Q and kill the code at M and L', () => {
+    expect(qr.LEVELS.map((level) => show(level, scratch(codes[level].size, ZIGZAG)))).toEqual([
+      [102, 20, 7, 'beyond-repair'],
+      [102, 20, 13, 'beyond-repair'],
+      [121, 12, 13, 'scans'],
+      [145, 7, 11, 'scans'],
+    ])
+    expect(outcome(codes.Q, scratch(33, ZIGZAG))).toMatchObject({ lost: [12, 12], bytes: 24 })
+  })
+
+  it('paints the same default squares in every browser: no square is on the edge of the brush', () => {
+    for (const { size } of Object.values(codes)) {
+      const squares = new Set(scratch(size, ZIGZAG))
+      for (const nudge of [-0.0008, 0.0008]) {
+        const other = ZIGZAG.slice(1).flatMap((to, i) =>
+          qr.scratchSquares(size, inSquares(size, ZIGZAG[i]!), inSquares(size, to), (size + 8) / 18 + nudge),
+        )
+        expect(new Set(other)).toEqual(squares)
+      }
+    }
+  })
+
+  it('rests the coin on column 28, row 18', () => {
+    const { x, y } = inSquares(37, COIN)
+    expect([Math.floor(x) + 1, Math.floor(y) + 1]).toEqual([28, 18])
+  })
+
+  const FIRST = { x: 0.4, y: 0.85 }
+  const SECOND = { x: 0.8, y: 0.65 }
+
+  it('goes on scanning after one long drag, and dies on the next', () => {
+    expect(show('H', scratch(37, [...ZIGZAG, FIRST]))).toEqual([188, 9, 11, 'scans'])
+    expect(show('H', scratch(37, [...ZIGZAG, FIRST, SECOND]))).toEqual([229, 12, 11, 'beyond-repair'])
+  })
+
+  it('paints the same squares however many events a straight drag arrives in', () => {
+    const [from, to] = [COIN, FIRST]
+    for (const events of [2, 7, 25, 120]) {
+      const points = Array.from({ length: events + 1 }, (_, i) => ({
+        x: from.x + ((to.x - from.x) * i) / events,
+        y: from.y + ((to.y - from.y) * i) / events,
+      }))
+      expect(new Set(scratch(37, points))).toEqual(new Set(stroke(37, from, to)))
+    }
+  })
+
+  it('gives those drags the same verdicts when the pointer lands up to half a pixel off, but not the same squares', () => {
+    // On a phone the sticker is 315 px wide. The end-to-end test may rely on the verdicts and on these ranges.
+    const off = [-0.5, 0, 0.5].flatMap((x) => [-0.5, 0, 0.5].map((y) => ({ x: x / 315, y: y / 315 })))
+    const near = (point: qr.Point, by: qr.Point) => ({ x: point.x + by.x, y: point.y + by.y })
+    const after = off.map((by) => show('H', scratch(37, [...ZIGZAG, near(FIRST, by)])))
+    const range = (shown: ReturnType<typeof show>[], column: 0 | 1) => {
+      const values = shown.map((row) => Number(row[column]))
+      return [Math.min(...values), Math.max(...values)]
+    }
+    expect(new Set(after.map((row) => row[3]))).toEqual(new Set(['scans']))
+    expect([range(after, 0), range(after, 1)]).toEqual([[188, 191], [9, 9]])
+    const dead = off.flatMap((by) => off.map((by2) => show('H', scratch(37, [...ZIGZAG, near(FIRST, by), near(SECOND, by2)]))))
+    expect(new Set(dead.map((row) => row[3]))).toEqual(new Set(['beyond-repair']))
+    expect([range(dead, 0), range(dead, 1)]).toEqual([[229, 240], [12, 13]])
+  })
+
+  it('dies on the third key press: Shift and Down, then Shift and Left twice', () => {
+    const squares = scratch(37, ZIGZAG)
+    let at = inSquares(37, COIN)
+    const shown = [[0, 10], [-10, 0], [-10, 0]].map(([dx, dy]) => {
+      const to = { x: at.x + dx!, y: at.y + dy! }
+      squares.push(...qr.scratchSquares(37, at, to, 45 / 18))
+      at = to
+      return show('H', squares)
+    })
+    expect(shown).toEqual([
+      [165, 8, 11, 'scans'],
+      [195, 11, 11, 'scans'],
+      [211, 12, 11, 'beyond-repair'],
+    ])
+  })
+
+  it('shows 11%, then 14%, then 17% damage on the contents page', () => {
+    expect([145, 188, 229].map((painted) => Math.round((painted / 1369) * 100))).toEqual([11, 14, 17])
+  })
+})
+
+describe('figure 2, Find the parts', () => {
+  const { roles, size, modules } = codes.M
+  const layers = roles.map((role) => qr.LAYER_OF[role])
+  const counts = { corners: 192, timing: 26, alignment: 25, format: 31, message: 352, check: 208, spare: 7 }
+
+  it('has these squares in each part', () => {
+    expect(countBy(layers)).toEqual(counts)
+    const share = (squares: number) => ((squares / 841) * 100).toFixed(1)
+    expect(Object.values(counts).map(share)).toEqual(['22.8', '3.1', '3.0', '3.7', '41.9', '24.7', '0.8'])
+  })
+
+  it('reads 352 and 42% at first, 544 and 65% with the corner markers, 834 and 99% with all six', () => {
+    const all = 841 - counts.spare
+    const readouts = [counts.message, counts.message + counts.corners, all].map((on) => [on, Math.round((on / 841) * 100)])
+    expect(readouts).toEqual([[352, 42], [544, 65], [834, 99]])
+  })
+
+  it('has seven spare squares at the left edge, four of them dark', () => {
+    const spare = [...roles.keys()].filter((square) => layers[square] === 'spare')
+    expect(spare.map(rowAndCol(size))).toEqual([[17, 0], [18, 0], [18, 1], [19, 0], [19, 1], [20, 0], [20, 1]])
+    expect(spare.filter((square) => modules[square])).toHaveLength(4)
+  })
+
+  it('has the message on the right and the check bytes on the left, each cut up by the timing lines', () => {
+    const areas = (layer: qr.Layer) => {
+      const left = new Set([...roles.keys()].filter((square) => layers[square] === layer))
+      const found: number[][] = []
+      for (const start of left) {
+        const area = [start]
+        left.delete(start)
+        for (const square of area) {
+          const col = square % size
+          for (const next of [square - size, square + size, col ? square - 1 : -1, col < size - 1 ? square + 1 : -1]) {
+            if (left.delete(next)) area.push(next)
+          }
+        }
+        const cols = area.map((square) => square % size)
+        found.push([area.length, Math.min(...cols), Math.max(...cols)])
+      }
+      return found
+    }
+    // Squares, first column, last column.
+    expect(areas('message')).toEqual([[48, 13, 20], [304, 13, 28]])
+    expect(areas('check')).toEqual([[24, 9, 12], [119, 7, 14], [65, 0, 5]])
+  })
+
+  it('has each part where its leader ends', () => {
+    const ends = [[3, 0], [10, 6], [22, 24], [8, 28], [14, 26], [14, 4], [19, 0]] as const
+    expect(ends.map(([row, col]) => layers[row * size + col])).toEqual(Object.keys(counts))
+  })
+})
+
+describe('figure 3, Spell it in squares', () => {
+  const START = 'Chai at 4 pm'
+  const mustSpell = (text: string) => {
+    const stream = qr.toBits(text)
+    if (!stream.ok) throw new Error(`${text} is too long`)
+    return stream
+  }
+  /** Squares laid at steps 1 to 5. */
+  const laid = (text: string) => {
+    const { parts } = mustSpell(text)
+    const upTo = (kinds: qr.BitPartKind[]) =>
+      parts.filter((part) => kinds.includes(part.kind)).reduce((sum, part) => sum + part.length, 0)
+    const header = upTo(['mode', 'length'])
+    const letters = upTo(['mode', 'length', 'character'])
+    const message = upTo(['mode', 'length', 'character', 'terminator', 'padding'])
+    return [header + (text ? 8 : 0), letters, message, message + upTo(['check']), 208]
+  }
+  const padding = (text: string) => mustSpell(text).parts.filter((part) => part.kind === 'padding').length
+  const readsBack = (text: string) => {
+    const read = qr.decode(mustEncode(text, { version: 1, level: 'L' }).modules)
+    return read.ok ? read.text : read.reason
+  }
+
+  it('lays 20, 108, 152 and 208 of 208 squares for "Chai at 4 pm", 12 of 17 characters', () => {
+    expect(laid(START)).toEqual([20, 108, 152, 208, 208])
+    expect(mustSpell(START)).toMatchObject({ characterCount: 12, byteCount: 12, capacity: 17 })
+    // The 12 characters fill 96 squares and leave room for 5 padding bytes.
+    expect([12 * 8, padding(START)]).toEqual([96, 5])
+    expect(mustSpell(START).parts.filter((part) => part.kind === 'check')).toHaveLength(7)
+  })
+
+  it('has C as byte 67, 0100 0011, on eight squares at the right edge above the 12 of the header', () => {
+    const { parts, bits } = mustSpell(START)
+    const first = parts.find((part) => part.kind === 'character')!
+    expect(first).toMatchObject({ character: 'C', value: 67, start: 12 })
+    expect(bits.subarray(12, 20).join('')).toBe('01000011')
+    expect(first.squares.map(rowAndCol(21))).toEqual([
+      [14, 20], [14, 19], [13, 20], [13, 19], [12, 20], [12, 19], [11, 20], [11, 19],
+    ])
+    const header = parts.slice(0, 2).flatMap((part) => part.squares)
+    expect(header).toHaveLength(12)
+    expect(header.map(rowAndCol(21)).every(([row, col]) => row! >= 15 && col! >= 19)).toBe(true)
+    for (const text of ['a', 'Hi', ' ', 'abcdefghijklmnopq']) {
+      expect(mustSpell(text).parts.find((part) => part.kind === 'character')!.squares).toEqual(first.squares)
+    }
+    expect(mustSpell(' ').parts[2]).toMatchObject({ character: ' ', value: 32 })
+  })
+
+  it('snakes up and down ten columns two squares wide', () => {
+    const turns: number[][] = []
+    for (const square of qr.placementPath(1)) {
+      const [row, col] = rowAndCol(21)(square) as [number, number]
+      // The timing line fills column 6, so the pairs to its left start at an odd column.
+      const right = col > 6 ? col + (col % 2) : col - (col % 2) + 1
+      const last = turns.at(-1)
+      if (last?.[0] === right) last[2] = row
+      else turns.push([right, row, row])
+    }
+    // Right-hand column of the pair, first row, last row.
+    expect(turns).toEqual([
+      [20, 20, 9], [18, 9, 20], [16, 20, 9], [14, 9, 20], [12, 20, 0],
+      [10, 0, 20], [8, 12, 9], [5, 9, 12], [3, 12, 9], [1, 9, 12],
+    ])
+  })
+
+  it('has the counts of the end-to-end test: "Hi" is 2 of 17 characters and 28 of 208 squares', () => {
+    expect(laid('Hi')).toEqual([20, 28, 152, 208, 208])
+    expect(mustSpell('Hi').characterCount).toBe(2)
+  })
+
+  it('copes with no text, one character and seventeen', () => {
+    expect([laid(''), padding('')]).toEqual([[12, 12, 152, 208, 208], 17])
+    expect([laid('a'), padding('a')]).toEqual([[20, 20, 152, 208, 208], 16])
+    expect([laid('abcdefghijklmnopq'), padding('abcdefghijklmnopq')]).toEqual([[20, 148, 152, 208, 208], 0])
+    // One step for each part would have been 27 steps.
+    expect(mustSpell('abcdefghijklmnopq').parts).toHaveLength(27)
+  })
+
+  it('reads the finished code back', () => {
+    for (const text of [START, 'Hi', 'a', '', ' ', 'abcdefghijklmnopq']) expect(readsBack(text)).toBe(text)
+  })
+
+  it('flips 104 squares at step 5, 60 of them to dark, the first letter included', () => {
+    const { modules, mask, roles } = mustEncode(START, { version: 1, level: 'L' })
+    const { bits } = mustSpell(START)
+    const flipped = qr.placementPath(1).filter((square, bit) => modules[square] !== bits[bit])
+    expect([mask, flipped.length, flipped.filter((square) => modules[square]).length]).toEqual([1, 104, 60])
+    expect(qr.placementPath(1).slice(12, 20).map((square) => modules[square]).join('')).toBe('10001111')
+    expect(flipped.every((square) => roles[square] === 'message' || roles[square] === 'check')).toBe(true)
+  })
+
+  it('says how many bytes other characters take', () => {
+    expect(['e', '\u00e9', '\u{1f600}'].map((character) => qr.toBytes(character).length)).toEqual([1, 2, 4])
+  })
+})
+
+describe('figure 4, Corrupt a byte', () => {
+  const MESSAGE = 'Seat 14B'
+  const SEED = 5
+  const START = [5, 7]
+  const run = (checks: number, positions: readonly number[]) => {
+    const block = qr.rsEncode(qr.toBytes(MESSAGE), checks)
+    const wrong = positions.filter((position) => position < block.length)
+    const received = qr.corruptBytes(block, wrong, SEED)
+    const result = qr.rsDecode(received, checks)
+    return { block, wrong, received, result, outcome: qr.repairOutcome(block, received, result) }
+  }
+  const text = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(0, 8))
+  /** Every way to corrupt a block of this many bytes. */
+  const choices = (length: number) =>
+    Array.from({ length: 1 << length }, (_, bits) => Array.from({ length }, (_, i) => i).filter((i) => (bits >> i) & 1))
+
+  it('arrives as "Seat I4W" and is repaired to "Seat 14B" with 4 check bytes', () => {
+    const start = run(4, START)
+    expect([text(start.received), text(start.result.bytes)]).toEqual(['Seat I4W', MESSAGE])
+    expect([...start.block.subarray(8)]).toEqual([184, 20, 80, 184])
+    expect(START.map((i) => [start.block[i], start.received[i]])).toEqual([[49, 73], [66, 87]])
+    expect(start.result).toMatchObject({ ok: true, changed: START, limit: 2 })
+    expect([start.wrong.length, start.block.length, start.outcome]).toEqual([2, 12, 'repaired'])
+  })
+
+  it('has this verdict and this many repairs at every place of the slider', () => {
+    const slider = Array.from({ length: 9 }, (_, checks) => {
+      const { outcome, result, wrong, block } = run(checks, START)
+      return [checks, outcome, result.limit, `${wrong.length} of ${block.length}`]
+    })
+    expect(slider).toEqual([
+      [0, 'unnoticed', 0, '2 of 8'],
+      [1, 'beyond-repair', 0, '2 of 9'],
+      [2, 'beyond-repair', 1, '2 of 10'],
+      [3, 'beyond-repair', 1, '2 of 11'],
+      [4, 'repaired', 2, '2 of 12'],
+      [5, 'repaired', 2, '2 of 13'],
+      [6, 'repaired', 3, '2 of 14'],
+      [7, 'repaired', 3, '2 of 15'],
+      [8, 'repaired', 4, '2 of 16'],
+    ])
+  })
+
+  it('cannot repair a third wrong byte, whichever it is, until there are 6 check bytes', () => {
+    const others = Array.from({ length: 12 }, (_, i) => i).filter((i) => !START.includes(i))
+    expect(others).toHaveLength(10)
+    for (const third of others) {
+      expect(run(4, [...START, third]).outcome).toBe('beyond-repair')
+      expect(run(6, [...START, third]).outcome).toBe('repaired')
+    }
+    // The end-to-end test taps the "e".
+    expect([run(4, [...START, 1]).wrong.length, run(4, [...START, 1]).block.length]).toEqual([3, 12])
+  })
+
+  it('turns the other letters into these bytes', () => {
+    const { received } = run(4, [0, 1, 2, 3, 4, 5, 6, 7])
+    // Only 124 "|", 73 "I" twice and 87 "W" can be printed.
+    expect([...received.subarray(0, 8)]).toEqual([124, 73, 205, 176, 134, 73, 15, 87])
+  })
+
+  it('repairs into the wrong message for 3 of the 45 pairs with 2 check bytes, "e" and the first "t" among them', () => {
+    const pairs = choices(10).filter((pair) => pair.length === 2)
+    expect(pairs).toHaveLength(45)
+    const wrong = pairs.filter((pair) => run(2, pair).outcome === 'wrong-message')
+    expect(wrong).toEqual([[1, 3], [1, 8], [6, 8]])
+    // It keeps both wrong bytes and spoils the space between the words.
+    const { received, result } = run(2, [1, 3])
+    expect(result.changed).toEqual([4])
+    expect([...result.bytes.subarray(0, 8)]).toEqual([83, 73, 97, 176, 200, 49, 52, 66])
+    expect([received[4], result.bytes[4]]).toEqual([32, 200])
+  })
+
+  it('with 4 check bytes repairs any two, and takes at least five wrong bytes to give a wrong message', () => {
+    for (const wrong of choices(12)) {
+      const { outcome } = run(4, wrong)
+      if (wrong.length === 0) expect(outcome).toBe('intact')
+      else if (wrong.length <= 2) expect(outcome).toBe('repaired')
+      else if (wrong.length <= 4) expect(outcome).toBe('beyond-repair')
+      else expect(['beyond-repair', 'wrong-message']).toContain(outcome)
+    }
+  })
+
+  it('notices nothing with no check bytes, and with one check byte misses a single combination', () => {
+    for (const wrong of choices(8)) expect(run(0, wrong).outcome).toBe(wrong.length ? 'unnoticed' : 'intact')
+    const missed = choices(9).filter((wrong) => run(1, wrong).outcome === 'unnoticed')
+    expect(missed).toEqual([[1, 2, 4, 5, 6, 8]])
+    expect(choices(9).filter((wrong) => run(1, wrong).outcome === 'beyond-repair')).toHaveLength(510)
+    // From two check bytes up the wrong bytes never cancel out.
+    for (const checks of [2, 3, 4, 5, 6, 7, 8]) {
+      expect(choices(8 + checks).filter((wrong) => run(checks, wrong).outcome === 'unnoticed')).toEqual([])
+    }
+  })
+})
+
+describe('figure 5, Spread the damage', () => {
+  const on = mustEncode(ADDRESS, { level: 'H', mask: 6 })
+  const off = mustEncode(ADDRESS, { level: 'H', mask: 6, interleave: false })
+  const scratch = (x: number, y: number) => qr.scratchSquares(37, { x, y: y - 8 }, { x, y: y + 8 }, 5)
+  const START = scratch(16.5, 18.5)
+
+  it('hides 101 squares: columns 14 to 18, rows 8 to 28', () => {
+    const [rows, cols] = [0, 1].map((i) => START.map((square) => rowAndCol(37)(square)[i]!))
+    expect(START).toHaveLength(101)
+    expect([Math.min(...cols!), Math.max(...cols!), Math.min(...rows!), Math.max(...rows!)]).toEqual([14, 18, 8, 28])
+  })
+
+  it('costs the shuffled blocks 5, 4, 5 and 4 bytes and scans, and one unshuffled block 17, which kills it', () => {
+    const shuffled = outcome(on, START)
+    expect(shuffled).toMatchObject({ lost: [5, 4, 5, 4], bytes: 18, limit: 11, verdict: 'scans' })
+    expect(secondReaderReads(shuffled.damaged)).toBe(true)
+    expect(outcome(off, START)).toMatchObject({ lost: [0, 0, 17, 0], bytes: 17, limit: 11, verdict: 'beyond-repair' })
+  })
+
+  it('survives unshuffled five squares to the left, with 10 of 11 repairs used', () => {
+    expect(outcome(off, scratch(11.5, 18.5))).toMatchObject({ lost: [0, 0, 6, 10], bytes: 16, verdict: 'scans' })
+    expect(outcome(on, scratch(11.5, 18.5))).toMatchObject({ lost: [4, 5, 5, 3], bytes: 17, verdict: 'scans' })
+  })
+
+  it('scans at all 323 places when shuffled, and at 134 of them when not', () => {
+    const places = Array.from({ length: 19 }, (_, x) => x + 9.5).flatMap((x) =>
+      Array.from({ length: 17 }, (_, y) => scratch(x, y + 10.5)),
+    )
+    expect(places).toHaveLength(323)
+    const shuffled = places.map((squares) => outcome(on, squares))
+    expect(countBy(shuffled.map((place) => place.verdict))).toEqual({ scans: 323 })
+    const worst = shuffled.map((place) => place.worst)
+    expect([Math.min(...worst), Math.max(...worst)]).toEqual([4, 6])
+    // The scratch reaches one copy of the format strip at most, and no dark square of a corner marker.
+    expect(shuffled.every(({ format }) => Math.min(...format) === 0 && Math.max(...format) <= 3)).toBe(true)
+    expect(places.flat().some((square) => on.roles[square] === 'finder')).toBe(false)
+
+    const whole = places.map((squares) => outcome(off, squares))
+    expect(countBy(whole.map((place) => place.verdict))).toEqual({ scans: 134, 'beyond-repair': 189 })
+    // It survives only where the scratch falls across more than one block.
+    const survivors = whole.filter((place) => place.verdict === 'scans')
+    expect(survivors.every(({ lost }) => lost.filter(Boolean).length > 1)).toBe(true)
+  })
+
+  it('needs its mask given, because the encoder would pick 6 shuffled and 2 unshuffled', () => {
+    expect([codes.H.mask, mustEncode(ADDRESS, { level: 'H', interleave: false }).mask]).toEqual([6, 2])
+  })
+
+  it('lays the unshuffled blocks in four upright bands, the first at the right, with a balloon under each', () => {
+    const bands = off.blocks.map((_, block) => {
+      const cols = off.places.flatMap((place, square) => (place?.block === block ? [square % 37] : []))
+      return [Math.min(...cols), Math.max(...cols)]
+    })
+    // Neighbours share a ragged edge.
+    expect(bands).toEqual([[27, 36], [19, 28], [11, 20], [0, 12]])
+    expect([32, 23, 15, 9].map((col) => off.places[35 * 37 + col]?.block)).toEqual([0, 1, 2, 3])
+  })
+})
+
+describe('figure 6, Pick a mask', () => {
+  const { M: code } = codes
+  const eight = qr.compareMasks(code)
+  const marks = (mask: qr.Mask, rule: qr.PenaltyMark['rule']) =>
+    qr.penaltyMarks(eight[mask]!.modules).filter((mark) => mark.rule === rule)
+
+  it('scores the eight masks like this, and the encoder keeps mask 2', () => {
+    expect(eight.map(({ penalty: { runs, patches, lookalikes, balance, total } }) => [runs, patches, lookalikes, balance, total])).toEqual([
+      [301, 282, 120, 0, 703],
+      [287, 297, 40, 0, 624],
+      [256, 237, 40, 0, 533],
+      [303, 249, 80, 0, 632],
+      [297, 228, 120, 10, 655],
+      [272, 285, 0, 0, 557],
+      [312, 258, 120, 0, 690],
+      [297, 258, 200, 0, 755],
+    ])
+    expect(code.mask).toBe(2)
+    expect(755 - 533).toBe(222)
+  })
+
+  it('reads the same address off all eight', () => {
+    for (const { modules } of eight) expect(qr.decode(modules)).toMatchObject({ ok: true, text: ADDRESS })
+  })
+
+  it('has this many runs, patches and stripes to mark', () => {
+    const count = (rule: qr.PenaltyMark['rule']) => qr.MASKS.map((mask) => marks(mask, rule).length)
+    expect(count('runs')).toEqual([66, 65, 61, 74, 68, 66, 70, 66])
+    expect(count('patches')).toEqual([94, 99, 79, 83, 76, 95, 86, 86])
+    expect(count('lookalikes')).toEqual([3, 1, 1, 2, 3, 0, 3, 5])
+    expect(qr.MASKS.flatMap((mask) => marks(mask, 'lookalikes').map((mark) => mark.squares.length))).toEqual(Array(18).fill(11))
+  })
+
+  it('has real corner markers behind the one stripe of mask 2 and four of the five of mask 7', () => {
+    const real = (mask: qr.Mask) =>
+      marks(mask, 'lookalikes').filter(({ squares }) => squares.filter((square) => code.roles[square] === 'finder').length === 7)
+    expect([real(2).length, real(7).length]).toEqual([1, 4])
+  })
+
+  it('draws the pattern of a mask on a tile of 12 by 12', () => {
+    const tile = qr.applyMask(new Uint8Array(144), 2, Array<qr.Role>(144).fill('message'))
+    expect(tile.every((dark, square) => dark === Number((square % 12) % 3 === 0))).toBe(true)
+  })
+})
+
+describe('figure 7, Cover it with a logo', () => {
+  /** `percent` of the code's width, with the centre held so that the logo stays on the code. */
+  const cover = (level: qr.Level, percent: number, x = codes[level].size / 2, y = x) => {
+    const { size } = codes[level]
+    const side = (percent / 100) * size
+    const hold = (at: number) => Math.min(size - side / 2, Math.max(side / 2, at))
+    return outcome(codes[level], qr.logoSquares(size, { x: hold(x), y: hold(y) }, side))
+  }
+
+  it('starts at 49 squares covered and 8 of 13 repairs used, found and read', () => {
+    const start = cover('M', 24)
+    expect(start).toMatchObject({ squares: 49, worst: 8, limit: 13, located: { found: true }, reading: 'scans', verdict: 'scans' })
+    expect(secondReaderReads(start.damaged)).toBe(true)
+  })
+
+  it('gives the default logo this verdict at the other levels', () => {
+    const shown = qr.LEVELS.map((level) => cover(level, 24)).map(({ squares, worst, limit, verdict }) => [squares, worst, limit, verdict])
+    expect(shown).toEqual([
+      [49, 9, 7, 'beyond-repair'],
+      [49, 8, 13, 'scans'],
+      [49, 5, 13, 'scans'],
+      [81, 4, 11, 'scans'],
+    ])
+  })
+
+  it('scans centred up to 20% of the width at L, 34% at M, 42% at Q and 43% at H, and never beyond', () => {
+    const widest = { L: 20, M: 34, Q: 42, H: 43 }
+    for (const level of qr.LEVELS) {
+      for (let percent = 8; percent <= 60; percent++) {
+        expect(cover(level, percent).verdict).toBe(percent <= widest[level] ? 'scans' : 'beyond-repair')
+      }
+    }
+    // Squares covered and worst block, at the last width that scans and the first that does not.
+    const edge = qr.LEVELS.map((level) =>
+      [widest[level], widest[level] + 1].map((percent) => cover(level, percent)).flatMap(({ squares, worst }) => [squares, worst]),
+    )
+    expect(edge).toEqual([[25, 6, 49, 9], [81, 11, 121, 18], [169, 13, 225, 17], [225, 10, 289, 12]])
+  })
+
+  it('grows in jumps at M: 9 by 9 squares from 28% to 34%, 11 by 11 from 35%', () => {
+    expect([27, 28, 34, 35, 40].map((percent) => Math.sqrt(cover('M', percent).squares))).toEqual([7, 9, 9, 11, 11])
+    // The end-to-end test sets 40.
+    expect(cover('M', 40)).toMatchObject({ located: { found: true }, reading: 'beyond-repair', verdict: 'beyond-repair' })
+  })
+
+  it('over a corner marker is not found, though it reads with 0 of 13 repairs used', () => {
+    const corners = [[0, 0, 'topLeft'], [29, 0, 'topRight'], [0, 29, 'bottomLeft']] as const
+    for (const [x, y, corner] of corners) {
+      const covered = cover('M', 24, x, y)
+      expect(covered).toMatchObject({ squares: 49, worst: 0, limit: 13, reading: 'scans', verdict: 'not-found' })
+      const all = { topLeft: true, topRight: true, bottomLeft: true }
+      expect(covered.located).toEqual({ ...all, [corner]: false, found: false })
+    }
+  })
+
+  it('still scans in the fourth corner, with 5 of 13 repairs used, and 6 centred on the alignment marker', () => {
+    expect(cover('M', 24, 29, 29)).toMatchObject({ worst: 5, verdict: 'scans' })
+    expect(cover('M', 24, 22.5, 22.5)).toMatchObject({ worst: 6, verdict: 'scans' })
+  })
+
+  it('loses a corner marker when it reaches the middle row or column: 8 squares out from the centre at L and M, 10 at Q, 11 at H', () => {
+    for (const [across, down] of [[-1, -1], [1, -1], [-1, 1]] as const) {
+      const steps = qr.LEVELS.map((level) => {
+        const centre = codes[level].size / 2
+        for (let step = 0; step < centre; step++) {
+          const { verdict, reading } = cover(level, 24, centre + step * across, centre + step * down)
+          if (verdict !== 'scans' && verdict !== 'beyond-repair') return [step, verdict, reading]
+        }
+        return []
+      })
+      expect(steps).toEqual([8, 8, 10, 11].map((step) => [step, 'not-found', 'scans']))
+    }
+  })
+
+  it('can be neither found nor read from a width of 32% at M, and hides both format copies only from 59%', () => {
+    const { size } = codes.M
+    const least: Partial<Record<string, number>> = {}
+    for (let percent = 60; percent >= 8; percent--) {
+      const half = (percent / 200) * size
+      const tried = new Set<string>()
+      for (let y = half; y <= size - half; y += 0.5) {
+        for (let x = half; x <= size - half; x += 0.5) {
+          const squares = qr.logoSquares(size, { x, y }, half * 2)
+          const place = `${squares[0]} ${squares.at(-1)}`
+          if (tried.has(place)) continue
+          tried.add(place)
+          const { located, reading, worst, limit } = outcome(codes.M, squares)
+          least[`${located.found ? 'found' : 'lost'}, ${reading}`] = percent
+          // Where the format is lost, so is the message: "can't be rebuilt either" is true of both.
+          if (reading !== 'scans') expect(worst).toBeGreaterThan(limit)
+        }
+      }
+    }
+    // The narrowest logo that gives each pair of answers. A code that is found is never one whose format is lost.
+    expect(least).toEqual({
+      'found, scans': 8,
+      'found, beyond-repair': 25,
+      'lost, scans': 8,
+      'lost, beyond-repair': 32,
+      'lost, format-unreadable': 59,
+    })
+  })
+})
+
+describe('single squares', () => {
+  it('reads the code with any one square outside the corner markers changed, either way, at all four levels', () => {
+    for (const code of Object.values(codes)) {
+      let tried = 0
+      code.roles.forEach((role, square) => {
+        if (role === 'finder') return
+        const changed = code.modules.slice()
+        changed[square]! ^= 1
+        expect(qr.scanVerdict(code, qr.canLocate(changed), qr.decode(changed))).toBe('scans')
+        tried++
+      })
+      expect(tried).toBe(code.size ** 2 - 147)
+    }
+  })
+
+  it('is stopped by any one of 27 dark squares going light: those on the middle row and column of each marker', () => {
+    // Nine squares in each marker, by row and column of the marker.
+    const cross = [[0, 3], [2, 3], [3, 0], [3, 2], [3, 3], [3, 4], [3, 6], [4, 3], [6, 3]] as const
+    for (const code of Object.values(codes)) {
+      const far = code.size - 7
+      const expected = [[0, 0], [0, far], [far, 0]]
+        .flatMap(([top, left]) => cross.map(([row, col]) => (top! + row) * code.size + left! + col))
+        .sort((a, b) => a - b)
+      const stops = [...code.modules.keys()].filter((square) => outcome(code, [square]).verdict !== 'scans')
+      expect(stops).toEqual(expected)
+      expect(stops).toHaveLength(27)
+    }
+  })
+
+  it('stops the second reader with the same 27 squares, though at H not in a picture of every size', () => {
+    const stopped = (pixelsPerSquare: number) =>
+      qr.LEVELS.map((level) => {
+        const code = codes[level]
+        const stops = [...code.modules.keys()].filter((square) => outcome(code, [square]).verdict !== 'scans')
+        return stops.filter((square) => !secondReaderReads(qr.applyDamage(code.modules, [square]), pixelsPerSquare)).length
+      })
+    for (const pixels of [4, 5, 8, 10]) expect(stopped(pixels)).toEqual([27, 27, 27, 27])
+    // At 6 pixels a square it still reads the level H code without 24 of them, so no sentence may say "always".
+    expect(stopped(6)).toEqual([27, 27, 27, 3])
+  })
+})

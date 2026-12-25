@@ -28,9 +28,8 @@ const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 
 export const randomText = (random: Random, length: number) =>
   Array.from({ length }, () => random.pick(Array.from(LETTERS))).join('')
 
-/** A picture of the code for a decoder that reads photographs: 6 pixels a square and the 4-square margin. */
-export function toPicture(modules: qr.Modules) {
-  const scale = 6
+/** A picture of the code for a decoder that reads photographs, `scale` pixels a square, with the 4-square margin. */
+export function toPicture(modules: qr.Modules, scale = 6) {
   const size = Math.sqrt(modules.length)
   const width = (size + 8) * scale
   const data = new Uint8ClampedArray(width * width * 4).fill(255)
