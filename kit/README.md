@@ -312,7 +312,7 @@ These go in `art`:
 
 | Object | `x`, `y` | Its other props, in drawing units |
 | --- | --- | --- |
-| `Phone` | Its middle | `width`; it is twice as tall. `way?`. Children are drawn on the screen, around the middle. `phoneScreen(width)` is the screen for a clip path |
+| `Phone` | Its middle | `width`; it is twice as tall. `way?`. Children are drawn on the screen, around the middle, and the camera lies over them. `lit?` makes the screen yellow for something that has just come in, with the camera in the ink for yellow; what you draw on it takes `on-signal`. `phoneScreen(width)` is the screen for a clip path |
 | `Envelope` | Its middle | `width?` (24), two thirds of that tall. `way?` |
 | `Padlock` | The middle of its body, near enough | `scale?` (1 is 24 wide and 28 tall), `open?`, `way?` |
 | `SoundArcs` | The point where the sound leaves the object | `turn?` in degrees clockwise from the right, so -90 is up. `heights?` of the two arcs (10 and 18), `gaps?` between them and the point (4 and 8) |
