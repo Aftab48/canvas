@@ -232,6 +232,199 @@ test('its contents row leads there, and shows a still that nobody can grab', asy
 })
 
 // upi-payment figure 2: begin
+import { darkPath } from '@/kit/objects/Sticker'
+import { encode } from '@/lib/qr'
+import { CODE_LIMITS, SAMPLE_LINK, SHOP_CODE, type CodeField } from '@/lib/upi'
+import { upiPaymentFigure2 } from '@/strings/en'
+
+test.describe('figure 2, Read the shop’s code', () => {
+  const { title, fields, hint, verdict, error, readouts, warning, noAmount, caption, note, say, pieces } = upiPaymentFigure2
+  const START = 'upi://pay?pa=meenastores@examplepay&pn=Meena%20Stores'
+  const fieldOf = (figure: Locator, field: CodeField) => figure.getByRole('textbox', { name: fields[field], exact: true })
+  /** The line under a field, which is what a screen reader hears with it. */
+  const helpOf = (figure: Locator, field: CodeField) =>
+    figure.locator('.field').filter({ hasText: fields[field] }).locator('.control-help')
+  /** Not the verdict, which has the word in it too. */
+  const link = (figure: Locator) => figure.locator('.readout:not(.verdict)').filter({ hasText: readouts.link }).locator('output')
+  const payer = (figure: Locator) => readout(figure, readouts.payer)
+  /** The pieces of the link, which are the only large words on the drawing. */
+  const written = (figure: Locator) => figure.locator('.stage-layout:visible .label-large')
+  const fresh = (figure: Locator) => figure.locator('.stage-layout:visible .label-live')
+  /** Checks the squares, the pieces beside them and the two readouts against one link. */
+  async function holds(figure: Locator, text: string, squares: number) {
+    const code = encode(text, SHOP_CODE)
+    if (!code.ok) throw new Error(`${text} should fit`)
+    expect(code.size).toBe(squares)
+    await expect(figure.locator('.stage-layout:visible .stage .dark')).toHaveAttribute('d', darkPath(code.modules, code.size))
+    await expect(labels(figure).filter({ hasText: `${squares} squares` })).toBeVisible()
+    expect((await written(figure).allTextContents()).join('')).toBe(text)
+    await expect(link(figure)).toHaveText(`${text.length}\u00a0${readouts.characters}`)
+    await expect(payer(figure)).toHaveText(text.includes('&am=') ? readouts.fixed : readouts.open)
+  }
+
+  test('takes an amount into the link and grows the code, and keeps the drawing when the amount is wrong', async ({ page }) => {
+    const figure = await open(page, 2)
+    await holds(figure, START, 29)
+    await expect(verdictOf(figure)).toHaveText(verdict.good)
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    await expect(labels(figure).filter({ hasText: noAmount })).toBeVisible()
+    await expect(fresh(figure)).toHaveCount(0)
+
+    await fieldOf(figure, 'am').fill('180')
+    await holds(figure, `${START}&am=180.00&cu=INR`, 33)
+    await expect(fresh(figure)).toHaveText('am=180.00&cu=INR')
+    await expect(verdictOf(figure)).toHaveText(verdict.good)
+    await expect(captionOf(figure)).toHaveText(caption.amount('₹180'))
+    await expect(figure.locator('#figure-2-description')).toContainText('an amount of 180 rupees')
+    await expect(spokenBy(figure)).toHaveText(
+      `${say('33 squares')}. ${verdict.good}. ${readouts.link} 70\u00a0${readouts.characters}. ${readouts.payer} ${readouts.fixed}. ${caption.amount('₹180')}`,
+    )
+
+    // In one go. Typed letter by letter, it passes through a good 1.
+    await fieldOf(figure, 'am').fill('1,000')
+    await expect(verdictOf(figure)).toHaveText(verdict.notANumber)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(fieldOf(figure, 'am')).toHaveAttribute('aria-invalid', 'true')
+    await expect(helpOf(figure, 'am')).toContainText(error.notANumber)
+    await expect(captionOf(figure)).toHaveText(caption.problem)
+    await holds(figure, `${START}&am=180.00&cu=INR`, 33)
+    await expect(fresh(figure)).toHaveText('am=180.00&cu=INR')
+
+    await fieldOf(figure, 'am').fill('')
+    await holds(figure, START, 29)
+    await expect(captionOf(figure)).toHaveText(caption.noAmount)
+    await expect(fresh(figure)).toHaveText(noAmount)
+    await expect(helpOf(figure, 'am')).toHaveText(hint.am)
+  })
+
+  test('takes the amount, the name and the address from the keyboard, in that order', async ({ page }) => {
+    const figure = await open(page, 2)
+    await button(figure, kit.reset).focus()
+    await page.keyboard.press('Tab')
+    await expect(fieldOf(figure, 'am')).toBeFocused()
+    await page.keyboard.type('180')
+    await holds(figure, `${START}&am=180.00&cu=INR`, 33)
+
+    await page.keyboard.press('Tab')
+    await expect(fieldOf(figure, 'pn')).toBeFocused()
+    await page.keyboard.press('End')
+    await page.keyboard.type(' 2')
+    await holds(figure, 'upi://pay?pa=meenastores@examplepay&pn=Meena%20Stores%202&am=180.00&cu=INR', 33)
+    await expect(fresh(figure)).toHaveText('pn=Meena%20Stores%202&')
+    await expect(captionOf(figure)).toHaveText(caption.pn)
+    // On the sticker too, whose shop has the same address and so still does not exist.
+    await expect(labels(figure).filter({ hasText: /^Meena Stores 2$/ })).toBeVisible()
+    await expect(labels(figure).filter({ hasText: warning.invented })).toBeVisible()
+
+    await page.keyboard.press('Tab')
+    await expect(fieldOf(figure, 'pa')).toBeFocused()
+    await page.keyboard.press('Home')
+    await page.keyboard.type('the ')
+    // A space can't stand in an address, so it is not even in the field.
+    await expect(fieldOf(figure, 'pa')).toHaveValue('themeenastores@examplepay')
+    await expect(fresh(figure)).toHaveText('pa=themeenastores@examplepay&')
+    await expect(captionOf(figure)).toHaveText(caption.pa)
+    await expect(labels(figure).filter({ hasText: warning.typed })).toBeVisible()
+    await expect(labels(figure).filter({ hasText: warning.invented })).toHaveCount(0)
+  })
+
+  test('says what is wrong with each field, and lets the first of the link be the verdict', async ({ page }) => {
+    const figure = await open(page, 2)
+    await fieldOf(figure, 'pn').fill('मीना स्टोर्स')
+    await expect(verdictOf(figure)).toHaveText(verdict.tooBig)
+    await expect(helpOf(figure, 'pn')).toContainText(error.tooBig)
+    await holds(figure, START, 29)
+    await expect(fresh(figure)).toHaveCount(0)
+
+    await fieldOf(figure, 'pn').fill('')
+    await fieldOf(figure, 'am').fill('0')
+    await expect(verdictOf(figure)).toHaveText(verdict.noName)
+    await expect(helpOf(figure, 'am')).toContainText(error.notPositive)
+    await fieldOf(figure, 'pa').fill('meenastores')
+    await expect(verdictOf(figure)).toHaveText(verdict.badAddress)
+    await expect(helpOf(figure, 'pa')).toContainText(error.badAddress)
+    await expect(helpOf(figure, 'pn')).toContainText(error.noName)
+    await holds(figure, START, 29)
+  })
+
+  test('Reset puts the invented shop back and moves the focus to the amount', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    await fieldOf(figure, 'pa').fill('asha@examplepay')
+    await fieldOf(figure, 'am').fill('12.5')
+    await fieldOf(figure, 'pn').fill('')
+    await expect(verdictOf(figure)).toHaveText(verdict.noName)
+    await button(figure, kit.reset).click()
+    await expect(fieldOf(figure, 'am')).toBeFocused()
+    for (const [field, value] of [['am', ''], ['pn', SAMPLE_LINK.pn], ['pa', SAMPLE_LINK.pa]] as const)
+      await expect(fieldOf(figure, field)).toHaveValue(value)
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps its height and its words on the drawing, whatever is typed', async ({ page }) => {
+    const figure = await open(page, 2)
+    /** As wide, as long or as wrong as each field can be. */
+    const texts: [CodeField, string][] = [
+      ['am', '9'.repeat(CODE_LIMITS.am)],
+      ['pn', 'W'.repeat(CODE_LIMITS.pn)],
+      ['pa', `${'m'.repeat(CODE_LIMITS.pa - 7)}@WWWWWW`],
+      ['pn', '&&&&&&&& Meena Stores'],
+      ['pn', 'मीना स्टो'],
+      ['pn', 'मीना स्टोर्स'],
+      ['pa', 'मीना'],
+      ['am', '1,000'],
+      ['pa', ''],
+    ]
+    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
+      await button(figure, kit.reset).click()
+      const heights = new Set([Math.round((await figure.boundingBox())!.height)])
+      for (const [field, text] of texts) {
+        await fieldOf(figure, field).fill(text)
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        const outside = await figure.locator('.stage-layout:visible').evaluate((stage) => {
+          const within = (inner: DOMRect, outer: DOMRect) => inner.left >= outer.left && inner.right <= outer.right
+          const words = [...stage.querySelectorAll('.stage-label')]
+          const plate = stage.querySelector('.stage .print > rect')!.getBoundingClientRect()
+          return words
+            .filter((label) => !within(label.getBoundingClientRect(), label.matches('.print') ? plate : stage.getBoundingClientRect()))
+            .map(({ textContent }) => textContent)
+        })
+        expect(outside, `${text} at ${width} px`).toEqual([])
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test('scrolls nothing sideways at 360 px, at rest or with the longest texts', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    const figure = await open(page, 2)
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(await overflow()).toBeLessThanOrEqual(0)
+    await fieldOf(figure, 'pn').fill('W'.repeat(CODE_LIMITS.pn))
+    await fieldOf(figure, 'pa').fill(`${'m'.repeat(CODE_LIMITS.pa - 7)}@WWWWWW`)
+    await expect(verdictOf(figure)).toHaveText(verdict.good)
+    expect(await overflow()).toBeLessThanOrEqual(0)
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the sticker and the link in it with the caption, and no field that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      await expect(figure.getByRole('heading', { name: title })).toBeVisible()
+      await holds(figure, START, 29)
+      await expect(labels(figure).filter({ hasText: warning.invented })).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible').getByText(pieces.am)).toHaveCount((await figure.locator('.stage-wide').isVisible()) ? 1 : 0)
+      await expect(captionOf(figure)).toHaveText(caption.start)
+      await expect(figure.locator('.figure-note')).toHaveText(note)
+      for (const control of await figure.locator('input, button').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // upi-payment figure 2: end
 // upi-payment figure 3: begin
 // upi-payment figure 3: end
