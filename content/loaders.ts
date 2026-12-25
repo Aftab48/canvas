@@ -10,6 +10,7 @@ export const figures: Figures = {
   // qr-code: begin
   'qr-code/0': () => import('./qr-code/figures/0-opening'),
   'qr-code/1': () => import('./qr-code/figures/1-scratch-the-code'),
+  'qr-code/6': () => import('./qr-code/figures/6-pick-a-mask'),
   // qr-code: end
 
   // upi-payment: begin
