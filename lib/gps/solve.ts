@@ -20,7 +20,7 @@ export interface CoarseEstimate extends Point {
 export interface Estimate extends Point {
   /**
    * The phone's clock error as a distance, in metres: positive when the clock is ahead and every circle is too big.
-   * Null when no satellite was heard, because then nothing is known about the clock. `nanoseconds(bias)` for display.
+   * Null when no satellite was heard and the clock was not known beforehand. `nanoseconds(bias)` for display.
    */
   bias: number | null
 }
@@ -318,7 +318,7 @@ export function solve(
       status: 'coarse-only',
       estimate: { x: coarse.x, y: coarse.y, bias: knownBias },
       residuals: measuredRanges.map(() => null),
-      covariance: { xx: variance, xy: 0, yy: variance, xb: 0, yb: 0, bb: knownBias === null ? null : 0, sigma },
+      covariance: { xx: variance, xy: 0, yy: variance, xb: 0, yb: 0, bb: null, sigma },
       iterations: [],
       used,
     }

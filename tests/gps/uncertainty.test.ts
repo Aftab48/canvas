@@ -135,10 +135,12 @@ describe('dilution', () => {
   })
 
   it('says nothing about the satellites when none was heard', () => {
-    const fix = gps.solve([phone], [null], { coarse: { x: 1, y: 2, sigma: 20 } })
-    const drawn = ellipse(fix.covariance)
-    expect(drawn.radius).toBeCloseTo(20 * 2.447747, 4)
-    expect(drawn).toMatchObject({ dilution: null, grade: null })
+    for (const options of [{}, { knownClockError: 0 }]) {
+      const fix = gps.solve([phone], [null], { ...options, coarse: { x: 1, y: 2, sigma: 20 } })
+      const drawn = ellipse(fix.covariance)
+      expect(drawn.radius).toBeCloseTo(20 * 2.447747, 4)
+      expect(drawn).toMatchObject({ dilution: null, grade: null })
+    }
   })
 
   it('counts a known clock as no uncertainty', () => {
