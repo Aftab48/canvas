@@ -1,4 +1,5 @@
 import { Callout } from '@/kit/Callout'
+import { fmt } from '@/kit/format'
 import type { Layout } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
 import { figureId } from '@/kit/ids'
@@ -23,12 +24,18 @@ export function rimAt(sky: Sheet, satellite: Point): Point {
   return add(sky, alongRay(satellite, edge, edge))
 }
 
+/**
+ * To hundredths. The server and a browser can disagree about the last digit of a sine, and then they would also disagree
+ * about the best place for a balloon, or whether a leader has a bend.
+ */
+const rounded = ({ x, y }: Point): Point => ({ x: fmt(x), y: fmt(y) })
+
 /** The line of an oval as 144 points, spread so that no stretch of a long and narrow one is left without any. */
 export const lineOf = (oval: Ellipse, centre: Point) =>
   Array.from({ length: 144 }, (_, i) => {
     const turn = (i * Math.PI) / 72
     const way = Math.atan2(oval.semiMinor * Math.sin(turn), oval.semiMajor * Math.cos(turn))
-    return onEdge(oval, centre, oval.angle + (way * 180) / Math.PI)
+    return rounded(onEdge(oval, centre, oval.angle + (way * 180) / Math.PI))
   })
 
 interface MapProps {
@@ -67,7 +74,7 @@ export function MapMarks({ layout, at, reading, dot, moved, names }: MapProps & 
       </>
     )
   const { oval } = reading
-  const place = add(CENTRE, dot, SCALE)
+  const place = rounded(add(CENTRE, dot, SCALE))
   // The dot has a radius of 6 px, and stays on the screen as a whole.
   const isSeen = isOnScreen(place, 6 / layout.px)
   const edge = { x: HALF.x - 5, y: HALF.y - 5 }
