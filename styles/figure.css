@@ -373,6 +373,11 @@
   display: grid;
 }
 
+/* The token of a route. In a line of text it would stand on the baseline, 2 px above the line it travels on. */
+.stage-mark:not(.stage-label) > .mark:only-child {
+  display: block;
+}
+
 /* A part of the drawing that a finger can use, over a picture of its own. */
 .stage-area {
   inline-size: max(var(--touch), var(--width) / var(--stage-width) * 100cqi);

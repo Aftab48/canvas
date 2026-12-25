@@ -37,6 +37,16 @@ const placeOf = (grip: Locator) =>
     return { x: Number(style.getPropertyValue('--x')), y: Number(style.getPropertyValue('--y')) }
   })
 
+/** The point that something on the stage stands at, in pixels of the window. */
+const pointOf = (mark: Locator) =>
+  mark.evaluate((element) => {
+    const { left, top, width, height } = element.closest('.stage-layout')!.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    const number = (name: string) => Number(style.getPropertyValue(name))
+    const scale = width / number('--stage-width')
+    return { x: left + number('--x') * scale, y: top + height / 2 + (number('--y') - number('--stage-height') / 2) * scale }
+  })
+
 const middleOf = async (target: Locator) => {
   const { x, y, width, height } = (await target.boundingBox())!
   return { x: x + width / 2, y: y + height / 2 }
@@ -862,6 +872,14 @@ test.describe('motion', () => {
     expect([...seen].sort((a, b) => a - b)).toEqual(seen)
   })
 
+  test('a token stands with its middle on the route', async ({ page }) => {
+    const figure = await open(page, 9)
+    const bus = figure.locator('.stage-mark:has(> .mark)').filter({ has: page.locator('rect') })
+    const [point, middle] = [await pointOf(bus), await middleOf(bus.locator('.mark'))]
+    expect(middle.x).toBeCloseTo(point.x, 1)
+    expect(middle.y).toBeCloseTo(point.y, 1)
+  })
+
   test('a step taken while the letter is on its way does not count as its arrival', async ({ page }) => {
     const figure = await open(page, 4)
     const verdict = figure.locator('.verdict')
@@ -1147,16 +1165,12 @@ test.describe('two layouts', () => {
 
   test('a label keeps clear of what it names when the reader has larger text', async ({ page }) => {
     const figure = await open(page, 9)
+    const label = figure.locator('.stage-label')
     /** From the bus's stop up to the middle of the words, and to their foot. */
-    const above = () =>
-      figure.locator('.stage-label').evaluate((label) => {
-        const { width, height, top } = label.offsetParent!.getBoundingClientRect()
-        const { style } = label as HTMLElement
-        const scale = width / Number(getComputedStyle(label).getPropertyValue('--stage-width'))
-        const point = top + height / 2 + (Number(style.getPropertyValue('--y')) - 150) * scale
-        const box = label.getBoundingClientRect()
-        return { middle: point - (box.top + box.height / 2), foot: point - box.bottom }
-      })
+    const above = async () => {
+      const [point, { y, height }] = [await pointOf(label), (await label.boundingBox())!]
+      return { middle: point.y - (y + height / 2), foot: point.y - (y + height) }
+    }
     const normal = await above()
     expect(normal.middle).toBeCloseTo(24, 1)
     await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
