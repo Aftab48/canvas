@@ -66,7 +66,7 @@ The message names and the handling of the PIN come from public NPCI documents of
 
 That circular carries a "Confidential" watermark, although NPCI lists it on [its public circulars page][npci-circulars] and publishes the file on its own site. This project links to it and hosts no copy. Two older circulars, OC 214 and OC 197, support the bank timers and the ten cycles without it.
 
-NPCI has rebuilt its site and refuses plain downloads of its older files, so several links go to the Internet Archive's copies of them.
+NPCI has rebuilt its site and refuses plain downloads, so several links go to the Internet Archive's copies of its files.
 
 ### Verify before publishing
 
