@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
 import { codeAt } from '@/content/qr-code/figures/address'
 import { PARTS, type Level, type Part } from '@/lib/qr'
-import { qrCodeFigure0, qrCodeFigure1, qrCodeFigure2 } from '@/strings/en'
+import { kit, qrCodeFigure0, qrCodeFigure1, qrCodeFigure2, qrCodeFigure3 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/qr-code'
@@ -284,6 +284,155 @@ test.describe('figure 2, Find the parts', () => {
   })
 })
 
+test.describe('figure 3, Spell it in squares', () => {
+  const { start, field, readouts, verdict, caption, key } = qrCodeFigure3
+  const fieldOf = (figure: Locator) => figure.getByRole('textbox', { name: field.label })
+  const button = (figure: Locator, name: string) => figure.getByRole('button', { name, exact: true })
+  const stepIs = (figure: Locator, step: number) => expect(figure.locator('.stepper-count')).toHaveText(kit.step(step, 5))
+  const characters = (figure: Locator) => readout(figure, readouts.characters)
+  const laid = (figure: Locator) => readout(figure, readouts.laid)
+
+  test('spells what is typed, letter by letter, and reads the finished code back', async ({ page }) => {
+    const figure = await open(page, 3)
+    await stepIs(figure, 1)
+    await expect(fieldOf(figure)).toHaveValue(start)
+    await expect(characters(figure)).toHaveText('12 of 17')
+    await expect(laid(figure)).toHaveText('20 of 208')
+    await expect(captionOf(figure)).toHaveText(caption.first('C', 67))
+    await expect(verdictOf(figure)).toHaveText('')
+    await expect(figure.locator('.stage .live[d^=M]')).toHaveCount(0)
+
+    await fieldOf(figure).fill('Hi')
+    await stepIs(figure, 2)
+    await expect(characters(figure)).toHaveText('2 of 17')
+    await expect(laid(figure)).toHaveText('28 of 208')
+    await expect(captionOf(figure)).toHaveText(caption.letters(2, 16))
+    // The letters are yellow in their row, on the grid and in the large drawing of the first.
+    await expect(figure.locator('.stage .live[d^=M]')).toHaveCount(3)
+    await expect(spokenBy(figure)).toHaveText(
+      `${kit.step(2, 5)}. ${readouts.characters} 2 of 17. ${readouts.laid} 28 of 208. ${caption.letters(2, 16)}`,
+    )
+
+    const path = figure.locator('.figure-key li', { hasText: key.path })
+    for (const [step, squares, words] of [
+      [3, '152 of 208', caption.padding(15)],
+      [4, '208 of 208', caption.check],
+      [5, '208 of 208', caption.mask],
+    ] as const) {
+      await expect(verdictOf(figure)).toHaveText('')
+      await button(figure, kit.next).click()
+      await stepIs(figure, step)
+      await expect(laid(figure)).toHaveText(squares)
+      await expect(captionOf(figure)).toHaveText(words)
+      // The check bytes are the hatched ones. With them the path is full, and its line in the key goes.
+      await expect(figure.locator('.stage pattern')).toHaveCount(step === 4 ? 1 : 0)
+      await expect(path).toHaveCSS('visibility', step < 4 ? 'visible' : 'hidden')
+    }
+    await expect(verdictOf(figure)).toHaveText(verdict('Hi'))
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+  })
+
+  test('works from the keyboard: type, then Tab to the steps', async ({ page }) => {
+    const figure = await open(page, 3)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(fieldOf(figure)).toBeFocused()
+    await page.keyboard.press('End')
+    await page.keyboard.type('!')
+    await stepIs(figure, 2)
+    await expect(characters(figure)).toHaveText('13 of 17')
+    await expect(laid(figure)).toHaveText('116 of 208')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(button(figure, kit.next)).toBeFocused()
+    for (const step of [3, 4, 5]) {
+      await page.keyboard.press('Enter')
+      await stepIs(figure, step)
+    }
+    await expect(verdictOf(figure)).toHaveText(verdict(`${start}!`))
+  })
+
+  test('leaves out what takes more than one byte and says so, and copes with no text at all', async ({ page }) => {
+    const figure = await open(page, 3)
+    await expect(figure.locator('.control-help')).toHaveText(field.hint)
+    await fieldOf(figure).fill('नमस्ते')
+    await expect(fieldOf(figure)).toHaveValue('')
+    await expect(figure.locator('.control-help')).toHaveText(field.dropped)
+    await expect(characters(figure)).toHaveText('0 of 17')
+    await expect(laid(figure)).toHaveText('12 of 208')
+    await expect(captionOf(figure)).toHaveText(caption.none)
+    await expect(spokenBy(figure)).toContainText(field.dropped)
+    await button(figure, kit.back).click()
+    await expect(captionOf(figure)).toHaveText(caption.empty)
+    for (let i = 0; i < 4; i++) await button(figure, kit.next).click()
+    await expect(verdictOf(figure)).toHaveText(verdict(''))
+
+    await fieldOf(figure).fill('a')
+    await expect(figure.locator('.control-help')).toHaveText(field.hint)
+    await expect(captionOf(figure)).toHaveText(caption.one)
+    // What is too long is cut, and that is no reason for the other hint.
+    await fieldOf(figure).fill('abcdefghijklmnopqrstuvwxyz')
+    await expect(fieldOf(figure)).toHaveValue('abcdefghijklmnopq')
+    await expect(figure.locator('.control-help')).toHaveText(field.hint)
+    await button(figure, kit.next).click()
+    await expect(captionOf(figure)).toHaveText(caption.full)
+  })
+
+  test('typing stops Play', async ({ page }) => {
+    const figure = await open(page, 3)
+    await button(figure, kit.next).click()
+    await button(figure, kit.play).click()
+    await expect(button(figure, kit.pause)).toBeVisible()
+    await fieldOf(figure).fill('Hi')
+    await expect(button(figure, kit.play)).toBeVisible()
+    // Longer than Play would have stayed on the step.
+    await page.waitForTimeout(1800)
+    await stepIs(figure, 2)
+  })
+
+  test('keeps its height at every step, whatever the text', async ({ page }) => {
+    const figure = await open(page, 3)
+    for (const width of [360, 412, 430, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-layout')).toHaveCount(1)
+      const heights = new Set<number>()
+      const measure = async () => heights.add(Math.round((await figure.boundingBox())!.height))
+      // The longest text there is, at each step, and then other hints and captions.
+      await fieldOf(figure).fill('W'.repeat(17))
+      for (const step of [2, 3, 4, 5]) {
+        await stepIs(figure, step)
+        await measure()
+        if (step < 5) await button(figure, kit.next).click()
+      }
+      for (const text of [start, '', 'नमस्ते']) {
+        await fieldOf(figure).fill(text)
+        await stepIs(figure, 2)
+        await measure()
+      }
+      await button(figure, kit.back).click()
+      await stepIs(figure, 1)
+      await measure()
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+    // Seventeen wide letters stay in the column of the readouts too.
+    await fieldOf(figure).fill('W'.repeat(17))
+    for (let i = 0; i < 3; i++) await button(figure, kit.next).click()
+    const [words, column] = [await verdictOf(figure).locator('output > span').boundingBox(), await figure.boundingBox()]
+    expect(words!.x + words!.width).toBeLessThanOrEqual(column!.x + column!.width + 0.5)
+  })
+
+  test('Reset spells the first text again and moves the focus to the field', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await drawn(figure)
+    await fieldOf(figure).fill('नमस्ते Asha')
+    await button(figure, kit.next).click()
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(fieldOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+})
+
 test.describe('the opening of the contents page', () => {
   const { readouts, line, reset, say } = qrCodeFigure0
   const scans = (figure: Locator) => readout(figure, readouts.scans)
@@ -367,6 +516,7 @@ const gestures: Record<number, (page: Page, figure: Locator) => Promise<void>> =
   0: (page, figure) => drag(page, figure, [COIN, FIRST, SECOND]),
   1: (page, figure) => drag(page, figure, [COIN, FIRST, SECOND]),
   2: (_, figure) => figure.getByRole('switch', { name: qrCodeFigure2.parts.corners }).click(),
+  3: (_, figure) => figure.getByRole('textbox').fill('Hi'),
 }
 
 for (const [figure, gesture] of Object.entries(gestures)) {
@@ -426,6 +576,7 @@ test.describe('without JavaScript', () => {
     [0, qrCodeFigure0.line.scans, '.handle-look'],
     [1, qrCodeFigure1.caption.scans(28, 134), '.handle-look'],
     [2, qrCodeFigure2.caption.start(352, 841), '.stage .line-past'],
+    [3, qrCodeFigure3.caption.first('C', 67), '.stage .line-route'],
   ] as const)
     test(`figure ${n} shows its code, its words and no control that would do nothing`, async ({ page }) => {
       await page.goto(n ? ESSAY : '/')
