@@ -1,0 +1,289 @@
+/*
+ * The figure: its frame, its stage, the marks drawn on the stage, and the rows under it.
+ * docs/DESIGN.md lists every class here and what it promises. The kit builds on these names.
+ */
+.figure {
+  padding-block: var(--s1) var(--s3);
+  border-block-start: var(--rule-heavy);
+  border-block-end: var(--rule);
+  scroll-margin-block-start: var(--s3);
+}
+
+.figure-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-block-size: var(--touch);
+}
+
+.figure-title {
+  font: var(--type-figure);
+}
+
+.figure-number {
+  margin-inline-end: var(--s1);
+  font-weight: 400;
+}
+
+/* 44 px to the finger, 32 px to the eye. */
+.figure-reset {
+  position: relative;
+  z-index: 0;
+  flex: none;
+  border-color: transparent;
+  background: none;
+}
+
+.figure-reset::before {
+  content: '';
+  position: absolute;
+  inset: 5px -1px;
+  z-index: -1;
+  border: var(--line-detail) solid var(--ink-soft);
+  border-radius: var(--radius);
+  transition: background-color var(--t-quick) var(--ease);
+}
+
+.figure-reset:is(:hover, :active) {
+  border-color: transparent;
+  background: none;
+}
+
+.figure-reset:hover::before {
+  border-color: var(--ink);
+}
+
+.figure-reset:active::before {
+  background-color: var(--signal);
+}
+
+.figure-reset:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+/* The live area. Its size comes from the numbers of its layout, so the page keeps its shape before a figure wakes up.
+   The two gradients are flat hairlines: this is the 8 px grid of the drafting paper. */
+.figure-stage {
+  position: relative;
+  container-type: inline-size;
+  margin-block: var(--s1) var(--s2);
+  aspect-ratio: var(--stage-width) / var(--stage-height);
+  background-image: linear-gradient(var(--grid-line)), linear-gradient(90deg, var(--grid-line));
+  background-size: var(--s1) var(--s1);
+}
+
+@media (width < 700px) {
+  /* The width has to be written out. If it were auto, the least height would widen the stage through its ratio. */
+  .figure-stage {
+    inline-size: calc(100% + var(--edge) * 2);
+    min-block-size: var(--stage-min);
+    margin-inline: calc(var(--edge) * -1);
+  }
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--line-object);
+  stroke-linejoin: round;
+}
+
+/* No line gets thinner or thicker with the drawing. */
+.stage :where(path, line, circle, ellipse, rect, polyline, polygon) {
+  vector-effect: non-scaling-stroke;
+}
+
+.line-detail,
+.leader {
+  stroke-width: var(--line-detail);
+}
+
+.line-context,
+.line-past {
+  stroke: var(--ink-soft);
+  stroke-width: var(--line-detail);
+}
+
+.line-past {
+  stroke-dasharray: var(--dash-past);
+}
+
+.line-route {
+  stroke-width: var(--line-detail);
+  stroke-dasharray: var(--dash-route);
+}
+
+.leader-dot {
+  stroke-width: var(--leader-dot);
+  stroke-linecap: round;
+}
+
+.live {
+  fill: var(--signal);
+}
+
+/* Marks that keep their real size, laid over the drawing at a point given in drawing units. The drawing is centred in
+   the stage, so heights are measured from the middle. */
+.stage-mark {
+  position: absolute;
+  inset-inline-start: calc(var(--x) / var(--stage-width) * 100cqi);
+  inset-block-start: calc(50% + (var(--y) - var(--stage-height) / 2) / var(--stage-width) * 100cqi);
+  translate: -50% -50%;
+}
+
+.stage-label {
+  padding-inline: calc(var(--s1) / 2);
+  background: var(--paper);
+  font: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.balloon {
+  display: inline-grid;
+  place-content: center;
+  inline-size: var(--balloon);
+  block-size: var(--balloon);
+  border: var(--line-detail) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--type-label);
+  vertical-align: 0.1em;
+}
+
+.balloon-wide {
+  inline-size: var(--balloon-wide);
+  block-size: var(--balloon-wide);
+}
+
+/* A dimension line from --x1 to --x2 at height --y, with its value in a break in the line. */
+.dimension {
+  --tail: 0px;
+  --turn: 0deg;
+  /* An arrowhead is the corner of a square stood on its point; this puts the point on the mark. */
+  --tip: calc(var(--arrow) * 0.2071);
+  position: absolute;
+  inset-inline-start: calc(var(--x1) / var(--stage-width) * 100cqi - var(--tail));
+  inset-block-start: calc(50% + (var(--y) - var(--stage-height) / 2) / var(--stage-width) * 100cqi);
+  inline-size: calc((var(--x2) - var(--x1)) / var(--stage-width) * 100cqi + var(--tail) * 2);
+  border-block-start: var(--line-detail) solid var(--ink);
+}
+
+.dimension::before,
+.dimension::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc((var(--arrow) + var(--line-detail)) / -2);
+  inset-inline-start: var(--tip);
+  inline-size: var(--arrow);
+  block-size: var(--arrow);
+  border: solid var(--ink);
+  border-width: var(--line-detail) 0 0 var(--line-detail);
+  rotate: calc(var(--turn) - 45deg);
+}
+
+.dimension::after {
+  inset-inline: auto var(--tip);
+  rotate: calc(var(--turn) + 135deg);
+}
+
+.dimension > .stage-label {
+  position: absolute;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+}
+
+/* Too short for the value: the arrows move outside and point in, and the value stands beside them. */
+.dimension-tight {
+  --tail: var(--s2);
+  --turn: 180deg;
+  --tip: calc(var(--tail) - var(--arrow) * 1.2071);
+}
+
+.dimension-tight > .stage-label {
+  inset-inline-start: 100%;
+  translate: 0 -50%;
+}
+
+/* Under the stage. Readouts start on the same line as the margin notes do. */
+.figure-panel {
+  display: grid;
+  gap: var(--s2) var(--gutter);
+}
+
+@media (width >= 700px) {
+  .figure-panel {
+    grid-template-columns: minmax(0, 1fr) var(--margin);
+  }
+
+  .figure-readouts {
+    grid-column: 2;
+  }
+}
+
+.figure-controls {
+  display: grid;
+  gap: var(--s2);
+}
+
+.slider-name {
+  display: block;
+  line-height: calc(var(--s1) * 3);
+}
+
+.figure-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: var(--s1) var(--s3);
+}
+
+.readout {
+  color: var(--ink-soft);
+  font: var(--type-control);
+  white-space: nowrap;
+}
+
+.readout output {
+  margin-inline-start: calc(var(--s1) / 2);
+  color: var(--ink);
+  font: var(--type-readout);
+  font-variant-numeric: tabular-nums;
+}
+
+.readout .unit {
+  font-weight: 400;
+}
+
+.figure-legend {
+  margin-block-start: var(--s2);
+}
+
+.figure-caption {
+  max-inline-size: var(--column);
+  color: var(--ink-soft);
+  font: var(--type-caption);
+  text-wrap: pretty;
+}
+
+.figure-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  margin-block-start: var(--s2);
+  list-style: none;
+  font: var(--type-label);
+}
+
+.figure-key li {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
