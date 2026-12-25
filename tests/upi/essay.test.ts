@@ -269,28 +269,23 @@ describe("figure 2, Read the shop's code", () => {
 })
 
 describe('figure 3, Look up the address', () => {
-  const FIELDS = ['shopAddress', 'shopName', 'shopAccount'] as const
-  const NOT_DOCUMENTED = 'Not documented'
-  const card = (actor: upi.Actor) =>
-    FIELDS.map((field) => {
-      const sight = visibility(actor)[field]
-      return sight.access === 'unconfirmed' ? NOT_DOCUMENTED : (upi.reveal(SAMPLE_PAYMENT, field, sight) ?? sight.access)
-    })
+  const looks = ACTORS.map((actor) => upi.lookUp(SAMPLE_PAYMENT, actor))
 
   it('shows these cards', () => {
     const [address, name, account] = ['meenastores@examplepay', 'Meena Stores', '000000004271']
-    expect(ACTORS.map(card)).toEqual([
+    expect(looks[0]!.rows.map(({ field }) => field)).toEqual(['shopAddress', 'shopName', 'shopAccount'])
+    expect(looks.map(({ rows }) => rows.map(({ access, text }) => (access === 'reads' ? text : access)))).toEqual([
       [address, name, 'no'],
-      [address, name, NOT_DOCUMENTED],
+      [address, name, 'unconfirmed'],
       [address, name, account],
-      [NOT_DOCUMENTED, NOT_DOCUMENTED, NOT_DOCUMENTED],
-      [NOT_DOCUMENTED, name, account],
+      ['unconfirmed', 'unconfirmed', 'unconfirmed'],
+      ['unconfirmed', name, account],
       [address, name, account],
     ])
   })
 
   it('says no once, to you about the account number, of which an app may show the last four digits', () => {
-    const cells = ACTORS.flatMap((actor) => FIELDS.map((field) => ({ actor, field, ...visibility(actor)[field] })))
+    const cells = ACTORS.flatMap((actor, i) => looks[i]!.rows.map((row) => ({ actor, ...row, note: visibility(actor)[row.field].note })))
     expect(cells.filter(({ access }) => access === 'no')).toMatchObject([
       { actor: 'you', field: 'shopAccount', note: 'appShowsLastFour' },
     ])
@@ -299,17 +294,14 @@ describe('figure 3, Look up the address', () => {
   })
 
   it('draws the route of the hop that told each party', () => {
-    const routes = ACTORS.map((actor) => {
-      const sights = visibility(actor)
-      const field = (['shopAccount', 'shopName', 'shopAddress'] as const).find(
-        (one) => sights[one].access === 'reads' && sights[one].since,
-      )
-      const since = field && sights[field].since
-      return since ? [HOPS[since].from, HOPS[since].to] : null
-    })
+    const routes = looks.map(({ toldBy }) => toldBy && [toldBy.from, toldBy.to])
     expect(routes).toEqual([['switch', 'app'], ['you', 'app'], ['shopApp', 'switch'], null, ['switch', 'theirBank'], null])
     // One scan brings your app both the address and the name.
     expect([visibility('app').shopAddress.since, visibility('app').shopName.since]).toEqual(['scan', 'scan'])
+  })
+
+  it('has the name on the phone, and no money gone, when the look-up is over', () => {
+    expect(works.steps.find(({ id }) => id === 'nameReplyApp')).toMatchObject({ appShows: 'payeeName', shopShows: 'waiting', money: 'yours' })
   })
 })
 

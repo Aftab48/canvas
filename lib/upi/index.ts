@@ -54,6 +54,7 @@ export * from './net'
 // upi-payment figure 2: begin
 // upi-payment figure 2: end
 // upi-payment figure 3: begin
+export * from './look-up'
 // upi-payment figure 3: end
 // upi-payment figure 4: begin
 // upi-payment figure 4: end
