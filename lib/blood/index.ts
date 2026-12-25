@@ -116,6 +116,7 @@ export { matchCaption, whereabouts } from './words'
 // blood-donor figure 4: begin
 // blood-donor figure 4: end
 // blood-donor figure 5: begin
+export { firstStops, ruleNumber, rulesCaption, standings, type Standing } from './last-switch'
 // blood-donor figure 5: end
 // blood-donor figure 6: begin
 // blood-donor figure 6: end

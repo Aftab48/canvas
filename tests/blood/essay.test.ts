@@ -352,19 +352,32 @@ describe('figure 5, Apply the rules', () => {
   const start = without()
   /** Every setting of the six switches. */
   const settings = Array.from({ length: 64 }, (_, bits) => RULES.filter((_, i) => (bits >> i) & 1))
-  const digit = (result: blood.Eligibility) => (result.failed[0] ? RULES.indexOf(result.failed[0]) + 1 : 0)
+  const atRest = blood.standings(start, null, now)
 
   it('starts with 64 of 111, and 47 stopped', () => {
     expect([start.eligible, start.donors.length, start.donors.length - start.eligible]).toEqual([64, 111, 47])
   })
 
   it('names first rule 1 for 13 people, 2 for 4, 3 for 11, 4 for 14, 5 for 3 and 6 for 2', () => {
-    const digits = start.donors.map(({ result }) => digit(result))
-    expect([1, 2, 3, 4, 5, 6].map((rule) => digits.filter((one) => one === rule).length)).toEqual([13, 4, 11, 14, 3, 2])
+    expect(blood.firstStops(atRest)).toEqual([13, 4, 11, 14, 3, 2].map((people, i) => ({ number: i + 1, people })))
+    expect(blood.ruleNumber('gap')).toBe(4)
+  })
+
+  it('counts everybody once in its description, and leaves out a rule that stops nobody first', () => {
+    for (const rules of settings) {
+      const result = blood.applyRules('O+', DONORS, { now, rules })
+      const stops = blood.firstStops(blood.standings(result, null, now))
+      expect(stops.reduce((sum, { people }) => sum + people, result.eligible)).toBe(111)
+      expect(stops.map(({ number }) => number)).toEqual(rules.map(blood.ruleNumber))
+      // So "no rule is on" and "all of them can be asked" are the same state.
+      expect(result.eligible === 111).toBe(rules.length === 0)
+    }
+    const people = blood.firstStops(blood.standings(without('gap'), 'gap', now)).map((rule) => rule.people)
+    expect(people).toEqual([13, 4, 11, 7, 2])
   })
 
   it('draws these digits in the circles, 0 for a plain ring, 12 to a row on a phone', () => {
-    expect(start.donors.map(({ result }) => digit(result)).join('').match(/.{1,12}/g)).toEqual([
+    expect(atRest.map(({ number }) => number).join('').match(/.{1,12}/g)).toEqual([
       ...['103000000100', '044003003000', '100004000003', '123033140504', '050024300020'],
       ...['100430006100', '350400040014', '001603101400', '014040000001', '420'],
     ])
@@ -392,6 +405,11 @@ describe('figure 5, Apply the rules', () => {
     expect(without(rule).eligible).toBe(left)
   })
 
+  it('with the wait and the haemoglobin limit both off leaves 81, 7 of them held back by the second', () => {
+    const both = without('gap', 'haemoglobin')
+    expect([both.eligible, both.rules.haemoglobin.onlyThis]).toEqual([81, 7])
+  })
+
   it('with every rule off leaves all 111, 17 of whom gave blood too recently', () => {
     const none = without(...RULES)
     expect([none.eligible, none.rules.gap.breaks]).toEqual([111, 17])
@@ -404,16 +422,27 @@ describe('figure 5, Apply the rules', () => {
     expect(least).toEqual([9, 2, 8, 10, 3, 2])
   })
 
-  it('brings back as many people as the caption says, for every switch in every setting', () => {
+  it('brings back as many people as the caption says, each with the number of the last switch, in every setting', () => {
     for (const rules of settings) {
       const result = blood.applyRules('O+', DONORS, { now, rules })
-      for (const last of RULES.filter((rule) => !rules.includes(rule))) {
-        const back = result.donors.filter(
-          (one) => one.result.eligible && !blood.eligible(one.donor, { now, rules: [last] }).eligible,
-        )
-        expect(back).toHaveLength(result.rules[last].onlyThis)
+      for (const last of RULES) {
+        const people = blood.standings(result, last, now)
+        const back = people.filter(({ state }) => state === 'back')
+        // Switching a rule on brings nobody back.
+        expect(back).toHaveLength(rules.includes(last) ? 0 : result.rules[last].onlyThis)
+        expect(back.every(({ number }) => number === blood.ruleNumber(last))).toBe(true)
+        expect(people.filter(({ state }) => state === 'stopped')).toHaveLength(111 - result.eligible)
       }
     }
+  })
+
+  it('has one caption for each state: all on, all off, and what the last switch did in between', () => {
+    expect(blood.rulesCaption(RULES, null)).toBe('all-on')
+    for (const on of settings)
+      for (const last of RULES) {
+        const between = on.includes(last) ? 'on' : 'off'
+        expect(blood.rulesCaption(on, last)).toBe(on.length === 6 ? 'all-on' : on.length === 0 ? 'all-off' : between)
+      }
   })
 
   it('keeps 16 people among the 64 who have a result missing, because that stops nobody', () => {
