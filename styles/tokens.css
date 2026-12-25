@@ -1,0 +1,143 @@
+/*
+ * Every colour, size and duration on the site, as custom properties. docs/DESIGN.md explains each one.
+ * Nothing outside this file may write one directly; scripts/lint-tokens.mjs checks.
+ */
+:root {
+  color-scheme: light;
+
+  /* Colour, paper theme */
+  --paper: #f1f3ef;
+  --ink: #16263a;
+  --ink-soft: #4a5969;
+  --grid: #d5dbd7;
+  --signal: #ffd21f;
+  --on-signal: #16263a;
+  --fault: #bf311b;
+  --pass: #0b7564;
+  --kind-1: #2a62c9;
+  --kind-2: #7043c4;
+  --kind-3: #a8540a;
+
+  /* Faces. Each stack is the web font, then the borrowed rupee sign, then a system font scaled to match. */
+  --serif: 'Literata', 'Literata Fallback', 'Literata Fallback Android', serif;
+  --sans: 'Barlow', 'Barlow Rupee', 'Barlow Fallback', sans-serif;
+  --sans-semi: 'Barlow Semi Condensed', 'Barlow Semi Condensed Rupee', 'Barlow Semi Condensed Fallback', sans-serif;
+  --sans-condensed: 'Barlow Condensed', 'Barlow Condensed Fallback', sans-serif;
+
+  /* Type roles, for the `font` property. Sizes are in rem so that a reader's own default text size counts. */
+  --type-title: 600 2.75rem / 2.875rem var(--sans-condensed); /* 44/46 */
+  --type-entry: 600 2.125rem / 2.25rem var(--sans-condensed); /* 34/36 */
+  --type-section: 600 1.625rem / 1.875rem var(--sans-semi); /* 26/30 */
+  --type-body: 400 1.1875rem / 1.875rem var(--serif); /* 19/30 */
+  --type-note: 400 0.9375rem / 1.375rem var(--serif); /* 15/22 */
+  --type-caption: italic 400 1rem / 1.5rem var(--serif); /* 16/24 */
+  --type-figure: 600 1.0625rem / 1.375rem var(--sans-semi); /* 17/22 */
+  --type-label: 500 0.8125rem / 1rem var(--sans-semi); /* 13/16 */
+  --type-readout: 600 1.0625rem / 1.5rem var(--sans); /* 17/24 */
+  --type-control: 500 0.9375rem / 1.25rem var(--sans); /* 15/20 */
+
+  /* Spacing, on an 8 px unit */
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 32px;
+  --s6: 48px;
+  --s8: 64px;
+
+  /* Layout */
+  --page: 880px;
+  --column: 620px;
+  --margin: 240px;
+  --gutter: 20px;
+  --edge: 16px;
+  --touch: 44px;
+  --theme-width: 5.5rem;
+  --radius: 2px;
+
+  /* Lines */
+  --line-object: 1.5px;
+  --line-detail: 1px;
+  --line-fine: 0.5px;
+  --line-ring: 3px;
+  --rule-heavy: var(--line-object) solid var(--ink);
+  --rule: var(--line-fine) solid var(--ink);
+  --grid-line: var(--grid) var(--line-fine), transparent 0;
+  --line-link: 0.14em;
+  --dash-past: 4 3;
+  --dash-route: 10 3 2 3;
+
+  /* Drawing marks, in real pixels at every scale */
+  --balloon: 18px;
+  --balloon-wide: 22px;
+  --leader-dot: 5px;
+  --arrow: 6px;
+  --thumb: 24px;
+  --tick: 6px;
+
+  /* The stage, in drawing units. A layout sets its own two numbers. */
+  --stage-width: 880;
+  --stage-height: 400;
+  --stage-min: 300px;
+
+  /* Motion */
+  --t-quick: 120ms;
+  --t-move: 240ms;
+  --t-travel: 600ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* A screen with fewer than 1.5 dots to the pixel draws both rules 1 px thick and may drop a half-pixel grid line
+   altogether. Here the heavy rule takes 2 px, and the fine lines take a whole pixel at half strength. */
+@media (resolution < 1.5dppx) {
+  :root {
+    --rule-heavy: 2px solid var(--ink);
+    --rule: 1px solid color-mix(in srgb, var(--ink) 50%, var(--paper));
+    --grid-line: var(--grid) 0, transparent 1px;
+  }
+}
+
+@media (width < 700px) {
+  :root {
+    --type-title: 600 2.125rem / 2.25rem var(--sans-condensed); /* 34/36 */
+    --type-entry: 600 1.75rem / 2rem var(--sans-condensed); /* 28/32 */
+    --type-body: 400 1.125rem / 1.8125rem var(--serif); /* 18/29 */
+  }
+}
+
+/* The blueprint values appear twice, because CSS cannot share one block between a media query and a selector.
+   e2e/design.spec.ts checks that the two copies agree. */
+[data-theme='blueprint'] {
+  color-scheme: dark;
+  --paper: #123a66;
+  --ink: #eaf0f5;
+  --ink-soft: #afc0d2;
+  --grid: #24508a;
+  --fault: #ff9580;
+  --pass: #5fd6c1;
+  --kind-1: #9cc2ff;
+  --kind-2: #cdb6ff;
+  --kind-3: #ffb876;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --paper: #123a66;
+    --ink: #eaf0f5;
+    --ink-soft: #afc0d2;
+    --grid: #24508a;
+    --fault: #ff9580;
+    --pass: #5fd6c1;
+    --kind-1: #9cc2ff;
+    --kind-2: #cdb6ff;
+    --kind-3: #ffb876;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-quick: 0s;
+    --t-move: 0s;
+    --t-travel: 0s;
+  }
+}

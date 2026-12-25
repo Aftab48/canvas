@@ -1,0 +1,464 @@
+# Facts and sources
+
+Each essay on this site makes claims that somebody could check. This file lists them, with the wording an essay may use, the source that settled each one and the date it was read. Every source was opened on 25 December 2026 unless a row says otherwise. A second pass then checked each row again and corrected several, and the tables give the corrected wording.
+
+A row has one of four statuses:
+
+- **confirmed**: the source says it, and the essay may too.
+- **softened**: the brief's stronger claim is not supported, so the essay may say only the weaker wording given here.
+- **cut**: the essay does not say it.
+- **open**: it needs a person, or it could not be settled.
+
+Rows starting with V are the items the essay's brief asked to have verified before publishing. An item that covers more than one question is split into a, b and c. Rows starting with F are facts the essay relies on, including a few that came up in the brief's figures and build notes. "Worked out here" marks arithmetic done for this project from sourced figures. Where this file says what an essay or a figure does, it describes what that essay must do when it is published, and some are not built yet.
+
+## Essay 1: How a QR code survives damage
+
+ISO/IEC 18004:2006, the second edition of the QR code standard, was read in full in [the copy posted by Public.Resource.Org][iso2006]. Its tables were also compared with three independent reproductions: [Thonky's tutorial][thonky-table], [Project Nayuki's generator][nayuki] and [the ZXing source][zxing-version]. The current edition is ISO/IEC 18004:2024. It is sold, and only [ISO's official preview][iso2024] was seen, so nothing here has been checked against its tables. The preview's foreword lists two main changes, to print-quality grading and to a clarified reference decoding algorithm.
+
+Page numbers are the ones printed in the 2006 standard.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1. Blocks and check bytes per block | Any value in Table 9 for versions 1 to 6. For example, a version 3 code at level M is one block of 70 bytes, 44 data and 26 check bytes, and can repair 13. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], ISO/IEC, Table 9 (pp. 38, 39) and Table 7 (pp. 33, 34). All 24 rows agree with [Thonky][thonky-table], [Nayuki][nayuki] and [ZXing][zxing-version]. Byte capacities agree with [Denso Wave's table][denso-capacity]. | 25 Dec 2026 |
+| V2. Mask constant and penalty weights | The 15 format bits are combined with 101010000010010 (hex 5412). The four penalty weights are 3, 3, 40 and 10. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], clause 6.9.1 (p. 55), Annex C (p. 78), clause 6.8.2.1 (p. 53) and Table 11 (p. 54). [Nayuki][nayuki], ZXing ([constant][zxing-format], [weights][zxing-mask]) and Thonky ([constant][thonky-format], [weights][thonky-mask]) use the same values. | 25 Dec 2026 |
+| V3. The encoder against three published vectors and a second implementation | Nothing yet. The published vectors have been found and reproduced by a throwaway encoder; the site's own encoder still has to pass them. | open | Vectors: [ISO/IEC 18004:2006][iso2006], Annex I.2 (pp. 94 to 96) and Figure 1 (p. 7); Thonky's [version 1][thonky-coding] and [version 5][thonky-final] examples; [Reed-Solomon codes for coders][wikiversity], Wikiversity; [ZXing's encoder tests][zxing-tests]. | 25 Dec 2026 |
+
+The first line of page 55 says the mask with the highest score is chosen. That sentence belongs to the clause on Micro QR; for an ordinary QR code the lowest score wins (pp. 50 and 54).
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. Size | A version *v* code has 17 + 4*v* squares a side: 21 for version 1, 29 for version 3, 177 for version 40. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.1.1 (p. 9). [Information capacity and versions of the QR Code][denso-version], Denso Wave. | 25 Dec 2026 |
+| F2. The four levels | Levels L, M, Q and H repair about 7%, 15%, 25% and 30% of the code's bytes. | confirmed, with "about" and "of the code's bytes" | [ISO/IEC 18004:2006][iso2006], clause 5.1 f (p. 6) and Table 8 (p. 37). [Error Correction Feature][denso-ec], Denso Wave. | 25 Dec 2026 |
+| F3. Reed-Solomon | Every two check bytes buy back one corrupted byte, wherever it is in the block. With a formula: up to half as many, rounded down. The arithmetic runs over a field of 256 elements. | confirmed, with a correction for small codes below | [ISO/IEC 18004:2006][iso2006], clauses 6.5.1 (p. 37) and 6.5.2 (p. 45), and note b to Table 9 (p. 44). [Error Correction Feature][denso-ec], Denso Wave. | 25 Dec 2026 |
+| F4. Version 1 | It holds 26 bytes: 19 data and 7 check bytes at level L, 9 and 17 at level H. | confirmed | [ISO/IEC 18004:2006][iso2006], Table 9 (p. 38). | 25 Dec 2026 |
+| F5. Format information | Level and mask are 15 bits with their own error correction, stored twice near the corner markers. Each copy survives up to 3 wrong bits. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 6.9.1 and Figure 25 (pp. 55, 56), Annex C (p. 78). | 25 Dec 2026 |
+| F6. Masks | There are eight. The encoder scores each on four penalty rules and keeps the lowest score. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 6.8 and Table 10 (p. 50), clause 6.8.2.1 (p. 53), Table 11 (p. 54). | 25 Dec 2026 |
+| F7. Quiet margin | A light margin four squares wide is required all round. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.7 (p. 17). [Point for determining the code area][denso-area], Denso Wave. | 25 Dec 2026 |
+| F8. No single square matters, three corners matter completely | "Blank out any one corner square and none of the four readers tried could read the code." Usable once the site's own test has run, with the number of readers that test covers. | softened | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16) and clause 11 b (p. 63), for reading from the three corners. The result with four software readers is this project's own trial. | 25 Dec 2026 |
+| F9. The corner marker's ratio | Dark, light, dark, light, dark in the ratio 1:1:3:1:1 through the centre. Denso Wave says its team surveyed printed matter and picked the ratio that turned up least often. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16), Figure 12 (p. 17), clause 11 b (p. 63). [History of QR Code][denso-history], Denso Wave. | 25 Dec 2026 |
+
+On F2, the share is of all bytes, message and check bytes together, and not of the picture's area. It varies by version (10% for version 3 at L, 32.8% for version 5 at H), and it counts in full only if the damage is spread evenly between blocks.
+
+On F4, the 19 and the 9 are bytes, not letters. A short header comes first, so the longest messages are 17 and 7 bytes.
+
+### Where the brief was corrected
+
+- **Three corners matter completely.** This holds for the readers tried, not for every reader that could exist. A cleverer one might infer a missing corner, and losing a few squares of a corner is not always fatal. Say "could not read", because some readers got past the finding step and failed later.
+- **Check bytes in small codes.** For three small codes the standard promises less than half: version 1 at L is rated at 2 repairs, version 1 at M at 4 and version 2 at L at 4, where halving gives 3, 5 and 5. The four readers tried all repaired the larger number.
+- **Version 3 for figure 1.** The essay's own address is 37 bytes long. Version 3 holds 53 bytes at L and 42 at M, but only 32 at Q and 24 at H, so the code has to grow to 33 squares a side at Q and 37 at H.
+- **Which mask the encoder picks.** Real encoders count the penalties differently and choose different masks for the same message, and the code still scans. The essay does not say that every encoder picks the same one.
+- **Seventeen characters in figure 3.** The limit is 17 bytes. An accented letter such as "é" takes two and most emoji take four.
+
+### Still open
+
+- The site's own encoder tests (V3) and its corner test (F8) must pass before the essay claims either.
+- The tables of the 2024 edition were not seen, and neither the 2000 nor the 2015 edition was opened.
+- No official statement was found of how a given phone's camera copes with a damaged code, so the essay makes no claim about particular phones.
+- Denso Wave [asks publications and websites][denso-faq] that use the words "QR Code" to say that it is their registered trademark. One line on the site covers it.
+
+## Essay 2: How a UPI payment travels
+
+The message names and the handling of the PIN come from public NPCI documents of 2016, 2017 and 2021; the current versions go to members only. Timers, cycles and roles come from NPCI's consolidated circular of 18 September 2026.
+
+That circular carries a "Confidential" watermark, although NPCI lists it on [its public circulars page][npci-circulars] and publishes the file on its own site. This project links to it and hosts no copy. Two older circulars, OC 214 and OC 197, support the bank timers and the ten cycles without it.
+
+NPCI has rebuilt its site and refuses plain downloads, so several links go to the Internet Archive's copies of its files.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1. Order and names of the messages | Your app's bank asks the switch to pay (ReqPay). The switch asks the shop's side which account the address means (ReqAuthDetails, answered by RespAuthDetails). It asks your bank to take the money out (ReqPay, type DEBIT) and their bank to put it in (ReqPay, type CREDIT), each answered by RespPay. Then it tells both sides (RespPay to yours, ReqTxnConfirmation to the shop's). | confirmed, from documents of 2016 and 2017 | [API and Technology Specifications v1.2][upi-spec], NPCI, pp. 22-23, 35-36 and 61. [UPI Procedural Guidelines][upi-pg], NPCI, copy hosted by YASHADA, p. 38. | 25 Dec 2026 |
+| V2a. How the PIN is locked, and who holds the key | "The PIN is locked on the phone with the switch's key. The switch opens it, locks it again with your bank's key, and passes it on. Your app and its bank carry a box they cannot open, and only your bank checks whether the PIN is right." Date it: "as NPCI's published guidelines describe it". | confirmed, and it overturns the brief | [UPI Procedural Guidelines v1.6][upi-pg16], NPCI, December 2016, p. 13 and Annexure VI part A (p. 35). [Common Library Specifications v1.7][upi-cl], NPCI, copy hosted by Razorpay, p. 11, for the first key. [Consolidated Circular][upi-cc], NPCI, p. 8 item 3.5, for who checks it. | 25 Dec 2026 |
+| V2b. Who can see the shop's account number | "A payment address is a nickname. The shop's payment bank turns it into an account number and tells the switch. Your app only needs the nickname to pay." | softened | [UPI Procedural Guidelines][upi-pg], NPCI, pp. 9 and 38. [API and Technology Specifications v1.2][upi-spec], NPCI, pp. 30-31 and 41-42. | 25 Dec 2026 |
+| V3a. Timeout lengths | The switch gives a bank 15 seconds to answer a debit or credit request, and 10 seconds to answer a status check, a reversal or an address check. As of 18 September 2026. | confirmed | [Consolidated Circular][upi-cc], NPCI, p. 15, table in 12.1. First set by [OC 214][upi-oc214], NPCI, 26 April 2025. | 25 Dec 2026 |
+| V3b. Automatic reversal | If your account was debited and the other person's was not credited, the money must be credited or sent back by the day after the payment. If you paid a shop and it got no confirmation, the reversal must happen within five days. After that the bank owes 100 rupees for each day of delay, without your having to ask. | confirmed | [Harmonisation of Turn Around Time, RBI/2019-20/67][rbi-tat], Reserve Bank of India, annex row 4 and paragraph 5. [Consolidated Circular][upi-cc], NPCI, p. 35 section 31, tells UPI members to follow it. | 25 Dec 2026 |
+| V3c. When a credit counts without a reply | If the shop's bank never answers the credit request, the switch checks once and then asks it to undo the credit. If there is still no usable answer, the payment is treated as "deemed approved" and settled as a success, and the bank must later credit the money or return it. | confirmed | [OC 45][upi-oc45], NPCI, 2018, pp. 3-4. [OC 79][upi-oc79], NPCI, 2017, Annexure A. [OC 17][upi-oc17], NPCI, 2017, Annexure II. [OC 104][upi-oc104], NPCI, 2021, for the single check. | 25 Dec 2026 |
+| V4. Settlement cycles | Banks settle payments ten times a day, plus two cycles a day kept for disputes and corrections. As of 18 September 2026. | confirmed | [Consolidated Circular][upi-cc], NPCI, p. 51, Annexure E, and p. 34 section 29. [OC 197][upi-oc197], NPCI, 14 June 2024: ten cycles from 1 August 2024, up from eight. | 25 Dec 2026 |
+| V5. Fields in a payment link | The code holds a link that starts `upi://pay?` and carries the payee's address and name, and optionally an amount, a note and a reference. It normally carries an address, not an account number. | confirmed, against v1.6 of November 2017, which is marked as a draft | [UPI Linking Specifications v1.6][upi-link], NPCI, pp. 5-6 and 11. [OC 18][upi-oc18], NPCI, 2017, Table 1. | 25 Dec 2026 |
+| V6a. Volume | In November 2026 UPI carried 24,715 million payments worth 31.13 lakh crore rupees, with 763 banks live. | confirmed | [UPI Product Statistics][upi-stats], NPCI, row November 2026. | 25 Dec 2026 |
+| V6b. Transaction limits | The ordinary limit is 1 lakh rupees a payment, with higher limits for some kinds of verified merchant. The essay does not need it, so it is better left out. | confirmed | [UPI frequently asked questions][upi-faq], NPCI, page 3. [OC 185B][upi-oc185b], NPCI, 28 August 2025. | 25 Dec 2026 |
+
+On V1, NPCI's documents disagree with each other about the final notices: the worked example of a push payment sends RespPay to both sides, while the table of messages says the second provider is told through the confirmation message. The essay follows the table and does not say which notice goes first.
+
+The times in V3a are the longest waits allowed, not measured speeds. On V3b, say "the bank owes" and not "you are paid", because the penalty for a late credit goes to the person who should have received it.
+
+On V6a, the month works out here at about 824 million payments a day, or about 9,500 a second, averaging about 1,260 rupees. It was not a record: October 2026 was higher, at 25,466.70 million.
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. Who runs UPI | NPCI owns and operates UPI. A payment service provider (PSP) bank connects to it and gives apps access. | confirmed | [UPI roles and responsibilities][upi-roles], NPCI. [Consolidated Circular][upi-cc], NPCI, p. 42. | 25 Dec 2026 |
+| F2. The two banks | The remitter bank debits the payer's account and checks the PIN. The beneficiary bank receives the credit. | confirmed | [UPI Product Booklet][upi-booklet], NPCI, p. 13. [Consolidated Circular][upi-cc], NPCI, pp. 8, 39 and 41. | 25 Dec 2026 |
+| F3. Two factors | The payment checks the phone itself and, usually, the PIN. A fingerprint or face check on the phone can now replace the PIN. | confirmed, with that addition | [UPI Product Booklet][upi-booklet], NPCI, p. 10. [Consolidated Circular][upi-cc], NPCI, p. 8 items 3.4-3.5 and p. 13 section 9. | 25 Dec 2026 |
+| F4. Settlement | NPCI works out each member's net position and settles it through accounts at the Reserve Bank of India, in rupees. | confirmed | [UPI Settlement Process][upi-settle], NPCI, pp. 2-3. [Consolidated Circular][upi-cc], NPCI, p. 34 section 29. | 25 Dec 2026 |
+
+"Device fingerprint" in NPCI's booklet means a record that identifies the phone and has nothing to do with a finger. On F4, small banks settle through a sponsor bank's account, and the real net figure also includes fees and corrections, which figure 6 leaves out.
+
+### Where the brief was corrected
+
+- **The PIN as a sealed box.** The brief had everyone between the phone and the bank carrying a box they can't open. NPCI's guidelines say the switch opens it with its own key and locks it again for your bank, so figure 4 has to show that. The guidelines also let one bank that is both the app's bank and the payer's bank check the PIN itself; the essay's example keeps them separate.
+- **Who knows the account number.** The brief said only the shop's side can turn the address into an account number and that your app never sees it. The switch and the shop's bank both receive the number, and the reply to the payer's side has an optional field for it that no public document explains. The essay does not write "never sees".
+- **No account number in the code.** The format does allow an address built from an account number and branch code. Payment banks must no longer put complete account numbers in the addresses they issue ([Consolidated Circular][upi-cc], p. 8 item 4.3), so "normally" is the right word.
+- **The payee's name in the code.** Apps must show the name fetched from the bank side and not the one in the code ([OC 101A][upi-oc101a], NPCI, 24 April 2025). Changing the name in figure 2 changes the drawing but would not fool a real app.
+- **The address lookup.** There is one more exchange before the PIN: the app looks up the address to show who will be paid (ReqValAdd, RespValAdd). The names are official. That the lookup is routed through the switch to the shop's payment bank is inferred from the circular's list of who must answer it.
+- **"Every party has agreed".** This fails for a deemed approval, where the shop's bank never answered. A truer line is "Paid means the accounts have been changed. The banks settle with each other later."
+- **What "pending" looks like.** Since 30 June 2025, when the shop's payment bank and its account bank are the same, the switch reports a deemed approval as a plain success ([OC 39A][upi-oc39a], NPCI). A silent bank does not always look pending to the shopper.
+- **The shop's app.** The address book is held by the shop's payment bank, not its app. In the same way, your messages are sent by your app's bank and not by the app on your phone.
+- **Dead links.** The three NPCI addresses in the brief no longer work. The links in this section replace them.
+
+### Still open
+
+- NPCI's current procedural guidelines and technical specification go to members only. The public text about the PIN is about ten years old, so the essay dates it.
+- Whether the payer's side ever receives the shop's account number is not settled by any public document.
+- OC 222 of September 2025, which split disputes into their own cycles, could not be opened: the archived file is an empty page. Other sites disagree on its start date, so the essay gives none.
+- Real timings for each hop are not published. "Real speed" in figure 1 is illustrative and says so.
+- Nobody has tried the link from figure 2 in a real payment app. NPCI also publishes no complete list of address endings, so the invented ones were checked only against the lists that could be found.
+- Any comparison with India's population needs a source first; that figure was not checked.
+
+## Essay 3: How your phone finds you
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1. Open-sky accuracy of a phone | About 5 metres on average under open sky, and about 17 metres in towns and cities, in a 2015 study of more than a thousand tests with people's own phones. The United States government still gives the open-sky figure, 4.9 m, as typical. | confirmed, as an average | [GPS Accuracy][gps-accuracy], GPS.gov, no date on the page; [the archived page][gps-accuracy-old] was last modified on 3 March 2022. [The World's First GPS MOOC & Worldwide Lab using Smartphones][gps-mooc], van Diggelen and Enge, Stanford PNT symposium, November 2015, slide 11. | 25 Dec 2026 |
+| V2a. Systems a current phone uses | A current phone listens to several systems at once. Apple lists six for the iPhone 17 and iPhone 18 Pro sold in India: GPS, GLONASS, Galileo, QZSS, BeiDou and NavIC. Google lists the same six for the Pixel 10 in India. | confirmed, for those models | [iPhone 17 Technical Specifications][iphone17], Apple. [iPhone 18 Pro Technical Specifications][iphone18], Apple. [Pixel 10 specs][pixel10], Google. | 25 Dec 2026 |
+| V2b. Satellites in service | As of December 2026: GPS 32, GLONASS 23, Galileo 27, BeiDou 37, QZSS 5, NavIC 4. In prose, "more than 110 across the four global systems" ages better. | confirmed on the date checked | Each operator's own status page, listed in the table below. | 25 Dec 2026 |
+| V2c. NavIC | As of December 2026, NavIC has four working satellites, which is the bare minimum for a position. Phones that support it use it alongside the others. It fell to three earlier in 2026, until a new satellite entered service on 3 December 2026. | confirmed | [Update on GSLV-F18/NVS-03 Mission][isro-nvs03], ISRO, 4 December 2026. [Operational status of NavIC constellation][pib-navic], Press Information Bureau, 29 July 2026. [IRNSS-1F mission life][isro-1f], ISRO, 13 March 2026. | 25 Dec 2026 |
+| V3a. Relativity and the clocks | Relativity makes the satellites' clocks gain about 38 millionths of a second a day on clocks on the ground. Engineers correct for it. | confirmed | [Relativistic Effects in the Global Positioning System][ashby-aapt], Neil Ashby, AAPT, equations 23, 30 and 34. [IS-GPS-200N][is-gps], US Space Force, section 3.3.1.1, gives the same net figure. | 25 Dec 2026 |
+| V3b. The error that would cause | In that time radio travels more than 11 kilometres, so left alone, each day would add about that much error to every measured distance. | softened: distance, not position | [Relativity and the Global Positioning System][ashby-pt], Neil Ashby, Physics Today, May 2002. [Inside the box: GPS and relativity][misra], Pratap Misra, GPS World, 9 October 2023. | 25 Dec 2026 |
+
+On V1, 4.9 m is a mean, so many fixes were worse. The essay does not say "at most", "always" or "95% of the time". The 16.8 m town and city average rests on the slides alone.
+
+On V2a, the list depends on where a phone is sold: Google gives only GPS, GLONASS and Galileo for US versions of the Pixel 9 and 10 ([Pixel hardware specifications][pixel-hw]). The essay does not say "every phone". India's Department of Space said in February 2026 that more than 60 handset models support NavIC ([Press Information Bureau][pib-phones], 12 February 2026).
+
+The counts behind V2b:
+
+| System | Run by | In service | Source and its own date |
+| --- | --- | --- | --- |
+| GPS | United States | 32 | [Operational Advisory 358][navcen-advisory], US Coast Guard Navigation Center, 24 December 2026 |
+| GLONASS | Russia | 23 | [GLONASS constellation status][glonass], Roscosmos, 25 December 2026 |
+| Galileo | European Union | 27 | [Constellation Information][galileo], European GNSS Service Centre, live page with no date |
+| BeiDou | China | 37 | [BDS Constellation Status][beidou], CSNO Test and Assessment Research Center, 25 December 2026 |
+| QZSS | Japan | 5 | [Constellation Information][qzss], Cabinet Office, Government of Japan, 22 December 2026 |
+| NavIC | India | 4 | [Update on GSLV-F18/NVS-03 Mission][isro-nvs03], ISRO, 4 December 2026 |
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. Speed of radio | Radio travels at the speed of light, 299,792 km a second: 30 cm in a billionth of a second, 300 m in a millionth. | confirmed; exact in a vacuum | [Speed of light in vacuum][nist-c], NIST. [Metre][bipm-metre], BIPM. | 25 Dec 2026 |
+| F2. Orbit and travel time | GPS satellites orbit about 20,200 km up and circle the Earth twice a day. A signal from directly overhead takes about 67 thousandths of a second. | confirmed; the travel time is worked out here | [Space Segment][gps-space], GPS.gov. [GPS Frequently Asked Questions][navcen-faq], US Coast Guard Navigation Center. | 25 Dec 2026 |
+| F3. Four unknowns | A real receiver solves for three numbers of position and one clock error, so it needs at least four satellites. | confirmed | [GPS Frequently Asked Questions][navcen-faq], US Coast Guard Navigation Center. [FAQ on Navigation][isro-faq], ISRO, question 12. | 25 Dec 2026 |
+| F4. Relativity | As V3a and V3b. | clock figure confirmed, 11 km softened | As V3a and V3b. | 25 Dec 2026 |
+| F5. Orbit details and assisted GPS | Each GPS satellite broadcasts its own orbit details at 50 bits a second, repeating every 30 seconds. "Listening to that from space takes about half a minute. Your phone fetches the same details over the mobile network instead, so it can fix its position much sooner. That is called assisted GPS." | first sentence confirmed, for the original GPS signal; "in seconds" softened | [IS-GPS-200N][is-gps], US Space Force, sections 20.3.1 and 20.3.2. [GPS Navigation Message][navipedia], ESA Navipedia. [TS 38.305][etsi-38305], 3GPP and ETSI, section 8.1.1. | 25 Dec 2026 |
+| F6. Wi-Fi and cell towers | Phones combine satellites with nearby Wi-Fi hotspots, cell towers and motion sensors, which helps particularly indoors and near large buildings. | confirmed; no accuracy in metres was found, so none is given | [Manage your Android device's location settings][google-location], Google. [Location Services and Privacy][apple-location], Apple. | 25 Dec 2026 |
+| F7. The circle round the dot | In Google Maps a pale blue circle appears round the dot when the app is unsure, and you could be anywhere inside it. Separately, Android gives apps an accuracy radius with a 68% chance of holding your true position. | confirmed, as two separate facts | [Google Maps Help][google-maps], Google. [Location, getAccuracy()][android-location], Android Developers. | 25 Dec 2026 |
+
+On F7, no source says that Google Maps draws exactly Android's 68% radius, so the essay keeps the two sentences apart. For figure 7, [GPS.gov][gps-accuracy] lists blocked and reflected signals among the causes of a wrong position. [Groves and others][groves], University College London, 2016, describe what the figure models: when only the reflection arrives, the measured distance is too long by the extra path.
+
+### Where the brief was corrected
+
+- **Eleven kilometres a day.** This is error in the measured distance to each satellite, not in your position. Every satellite's clock gains by the same amount, and a receiver already solves for one shared clock error. Ashby and Misra disagree about the effect on position, so the essay states only the part both support.
+- **A first fix "in seconds".** The sources say that help from the network shortens the start, and no typical figure was found. The nearest is a pass mark for 4G phones, at most 20 seconds in ideal test conditions ([TS 36.171][etsi-36171], 3GPP and ETSI, table 5.6).
+- **Satellites in a line.** A line is not bad in itself. The fix gets worse when the satellites bunch in one direction as seen from the phone, or when the phone is near the line they make. Figure 6 is captioned by direction (worked out here).
+- **Three satellites on a flat map.** With the phone's clock error unknown, three satellites can fit two different points perfectly. A fourth removes the second answer (worked out here).
+
+### Still open
+
+- Satellite counts change from week to week. Recheck every row of the V2b table on the day the essay is published: Galileo's GSAT0209 is out until further notice, Japan's QZS07 is still being commissioned, and QZS03 has a planned outage from 26 to 30 December 2026.
+- The paper behind the 4.9 m figure was not read, because its publisher refused the request. The authors' slides were read instead.
+- Misra's article could be read only as extracted text; the site refuses a direct download.
+- How a given phone weighs satellites against Wi-Fi is not published. The blend in figure 7 is a model and says so.
+
+## Essay 4: How a blood request finds a donor
+
+The matching rules were read from the public repository [Aftab48/Haemologix][hx] at commit `8a29de388513794cd9b0cc25e12dba7e2e678d00`, dated 22 December 2026.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1. Share of each blood group | In a study of 9,686 blood donors from five Indian cities, 37.12% were group O, 32.26% B, 22.88% A and 7.74% AB; 94.61% were Rh positive and 5.39% Rh negative. Samples from July 2009 to June 2011, published in 2014. | confirmed; the eight combined shares are worked out here and labelled so | [ABO and Rh (D) group distribution and gene frequency; the first multicentric study in India][blood-india], Agrawal and others, Asian Journal of Transfusion Science, 2014, Table 4. | 25 Dec 2026 |
+| V2. National values for age, weight and haemoglobin | India's national rules ask for a donor between 18 and 65 (no older than 60 for a first donation), at least 45 kg for a 350 ml donation, haemoglobin of at least 12.5 g/dL, and a gap of 90 days for men and 120 days for women. Haemologix's matching is stricter in two places: it asks for 50 kg, and for 13.0 g/dL in men. The figure shows the Haemologix rules. As of December 2026. | confirmed | [Drugs and Cosmetics (Second Amendment) Rules, 2020, G.S.R. 166(E)][gsr166], Gazette of India, copy hosted by CDSCO, PDF pp. 64-65. [Guidelines for Voluntary Blood Donation][nbtc-2024], National Blood Transfusion Council, 2024, pp. 5-7 and 16. [Compliance order][fda-mh], Food and Drug Administration, Maharashtra, 6 August 2026, section 6.6. The [2017 donor selection guidelines][nbtc-2017], National Blood Transfusion Council, were read in the Internet Archive's copy. | 25 Dec 2026 |
+| V3. Platelets and storage life | Nothing beyond "Platelets follow different matching rules, and this essay leaves them out." | cut | The figures need neither. | 25 Dec 2026 |
+| V4. Read-through by a medical reviewer | Nothing. The page stays unlisted and marked "Draft, awaiting medical review". | open | Only a qualified person can settle this. | not done |
+
+On V1, these are donors at centres that agreed to take part, not a random sample of the population, so the essay says "among donors in one study". Shares also differ by region: group O runs from 29.43% in the north to 43.24% in the centre.
+
+The study doesn't publish the eight combined groups. The table below multiplies each letter's share by the Rh share, which assumes the two are independent. The same method was tried on [a study of 16,925 donors in Delhi][blood-delhi] (Bioinformation, 2023) that does publish all eight, and it came within 0.26 percentage points of each.
+
+| Group | Combined share, worked out here | Dots in a crowd of 100 |
+| --- | --- | --- |
+| O+ | 35.12% | 35 |
+| B+ | 30.52% | 31 |
+| A+ | 21.65% | 22 |
+| AB+ | 7.32% | 7 |
+| O- | 2.00% | 2 |
+| B- | 1.74% | 2 |
+| A- | 1.23% | 1 |
+| AB- | 0.42% | 0 |
+
+AB negative gets no dot because at about 1 in 240 a crowd of 100 would usually contain nobody with it. The caption says so.
+
+The rules behind V2, side by side:
+
+| Rule | National rule | Rule in figure 5 |
+| --- | --- | --- |
+| Age | 18 to 65 | 18 to 65 |
+| Highest age for a first donation | 60 | not modelled |
+| Weight | 45 kg for 350 ml | 50 kg |
+| Haemoglobin, men | 12.5 g/dL | 13.0 g/dL |
+| Haemoglobin, women | 12.5 g/dL | 12.5 g/dL |
+| Gap, men | 90 days | 90 days |
+| Gap, women | 120 days | 120 days |
+
+The CDSCO file prints the older criteria first; the rules in force are on its PDF page 64. For a 450 ml donation the national weight is higher: more than 55 kg in the gazette, 55 kg or more in the 2024 guidelines.
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. Eight groups from two systems | A, B, AB or O, each positive or negative. The sign refers to the D marker only. | confirmed | [Handbook of Transfusion Medicine, 5th edition][uk-handbook], United Kingdom Blood Services, 2013, pp. 8-9, copy at the Infected Blood Inquiry. [Blood types][nhsbt-types], NHS Blood and Transplant. | 25 Dec 2026 |
+| F2. Who can give to whom | "For red cells, O negative can go to any of the eight groups, and an AB positive patient can take from any of them. Plasma turns the letters round: AB plasma can go to anyone, and an O patient can take plasma from anyone. The plus or minus does not matter for plasma." | red cells confirmed; plasma softened to the letter only | [Blood types][nhsbt-types], NHS Blood and Transplant, all eight pages. [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, p. 46. [Handbook of Transfusion Medicine][uk-handbook], p. 22. [National standards for blood centres][dghs-2022], Directorate General of Health Services, 2022, 7.6, 8.12.1 and 8.12.3. | 25 Dec 2026 |
+| F3. The gap between donations | The minimum gap between whole blood donations is 90 days for men and 120 days for women. | confirmed | [G.S.R. 166(E)][gsr166], Gazette of India, Gazette p. 19. Further reading: [The 90 vs 120-day trap][hx-article], Haemologix, 17 September 2026. | 25 Dec 2026 |
+| F4. The matching rules in the code | A donor must be approved, 18 to 65, at least 50 kg and past a gap that depends on sex, with haemoglobin at or above a floor and no result on file other than negative. | confirmed, with corrections below | [donorAgent.ts][hx-donor], Haemologix, lines 159-243. [donorScoring.ts][hx-scoring], Haemologix, lines 10-17. | 25 Dec 2026 |
+| F5. The 35 km radius | "When nobody has set a distance, Haemologix starts a request it rates high urgency at 35 km." | softened | [hospitalAgent.ts][hx-hospital], Haemologix, lines 135-148. | 25 Dec 2026 |
+| F6. Distance | Distance is measured along the curve of the Earth (great-circle distance), rounded to one decimal of a kilometre. | confirmed | [donorAgent.ts][hx-distance], Haemologix, lines 115-136. | 25 Dec 2026 |
+| F7. Who each step alerts | "Each step alerts only people who have not been asked yet." | softened | [donorAgent.ts][hx-dedupe], Haemologix, lines 535-541. [donorNotifyPolicy.ts][hx-notify], Haemologix, line 99. | 25 Dec 2026 |
+| F8. Why a mismatch is attacked | "Your plasma carries antibodies against whichever of A and B your own cells lack. You have them from early infancy, without ever having had a transfusion. The D marker works differently: a D negative patient has no antibody to it at first, and usually makes one after meeting D positive blood." | softened | [Handbook of Transfusion Medicine][uk-handbook], pp. 7-9. [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, p. 47. | 25 Dec 2026 |
+| F9. Rare groups need more steps | "On this invented map, a common group is often covered in the first circle. A rare one can climb to the last circle and still come up short." To be checked against the finished figure, and cut if the figure does not show it. | softened | The 100 km ceiling: [escalationLadder.ts][hx-ladder], Haemologix. The rest describes our own simulation, not real cities. | 25 Dec 2026 |
+| F10. Why the wait protects donors | "The wait gives the body time to rebuild its iron, and women generally take longer to do it." | softened | [Why waiting 16 weeks is better for women][nhsbt-iron], NHS Blood and Transplant. | 25 Dec 2026 |
+
+On F10, no Indian document that was opened gives a reason for the 120 days. The essay credits the UK service and does not say India's rule was set for that reason. It also avoids "time to replace the iron", because the page's own figures work out at 100 to 250 days.
+
+### Where the brief was corrected
+
+- **Plasma is the reverse of red cells.** That is true of the letter and not of the sign. AB plasma, positive or negative, can go to anyone. The plasma half of figure 2 is written from the medical sources above, not ported from Haemologix.
+- **Plasma attacks markers it has never seen.** Antibodies to A and B are there from infancy, but the one to D normally appears only after the body has met D positive cells. The brief's sentence has the D marker the wrong way round.
+- **Weight and haemoglobin.** The brief's 50 kg is Haemologix's figure; the national floor is 45 kg for a 350 ml donation. The national haemoglobin floor is 12.5 g/dL for everyone, while the matching rule asks 13.0 of men. Write "Haemologix's matching", because approving a donor also involves a check on body mass index.
+- **Clear screening results.** A missing result does not exclude a donor. It lowers their place in the ranking, and the blood centre does the testing.
+- **35 km as the default.** It is only the starting distance for a high-urgency request with no distance set. Without one, a critical request starts at 20 km, a medium one at 50 and a low one at 75. The hospital's form always sends a distance and starts at 10 km.
+- **Alerting only the new ring.** A step alerts the best-placed donors not yet asked anywhere in the wider circle, up to a cap, so somebody nearer who missed the cap can be asked at the next step.
+- **Many more steps for rare groups.** By default the circle stops growing at 100 km. From 10 km it goes to 35, 70 and 100, so three widenings is the most any request from the form's starting distance can have.
+- **Two units within the hour.** Indian rules require every unit to be tested before use ([G.S.R. 166(E) with the earlier rules][gsr166], CDSCO copy, PDF p. 33), so a donor who walks in can't usually meet that. "A hospital needs two units of a rare group today" is safer. If the hour stays, it is an hour for finding people.
+- **Where the radius steps live.** The brief points to `escalation.ts`. The arithmetic is in `escalationLadder.ts`.
+
+### Still open
+
+- **The medical review.** The reviewer is asked to look at:
+  - the plasma grid, which ignores the sign and leaves out emergency choices;
+  - the outcomes in figure 3, above all D positive cells meeting a D negative patient for the first time;
+  - the time limit in the opening, given that units are tested before use;
+  - the iron explanation, which comes from the UK;
+  - the choice to show 50 kg and 13.0 g/dL when the national figures are 45 and 12.5;
+  - the word "compatible", which appears before the essay mentions antibody screening.
+- No reviewer is named on the published Haemologix article, so the essay does not mention one.
+- The official address of the 2017 guidelines (naco.gov.in) did not answer. Blogs describe a revised version from February 2025, but no official copy could be opened, so it is not cited.
+- The response rate in figure 7 is an assumption the reader sets. No published rate fit to cite was found.
+- F9 can be settled only once figure 6 is built.
+
+## Essay 5: How a phone decides to ring
+
+Pager's rules were read from the public repository [Aftab48/Pager][pager] at commit `47d6f341346f406304a558d6bee39b742c254c71`, dated 24 December 2026.
+
+The essay names Android 17 and December 2026. Statements about Android come from its documentation and, where a row says so, from Android 17's published source code. None of them has been tried on a phone.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1a. How a dozing phone treats push messages | A phone left still, unplugged and with its screen off goes into Doze after a while. A normal-priority push waits until the phone leaves Doze or opens a short maintenance window. Firebase tries to deliver a high-priority push at once, and it may wake the phone. | confirmed | [Set and manage Android message priority][fcm-priority], Firebase, updated 18 December 2026. [Power management resource limits][power-limits], Android Developers. [Optimize for Doze and App Standby][doze], Android Developers. | 25 Dec 2026 |
+| V1b. How high priority is limited | High priority is meant for things the user sees. If an app keeps using it for messages that show no notification, Google may treat its messages as normal. That judgement looks at 7 days of behaviour, per installed copy of the app. | softened: no page gives a number | [Set and manage Android message priority][fcm-priority], Firebase. [Power management resource limits][power-limits], Android Developers. | 25 Dec 2026 |
+| V2. Who may use a full-screen intent | Android 14 reserved taking over the whole screen for apps that make calls or set alarms. Google Play enforces this by removing the permission, at install, from apps that do neither, and the user can grant or withdraw it in Settings. If the phone is locked or its screen is off, the call screen opens. If you are using the phone, you get a banner with answer and decline buttons that stays until you deal with it. Without the permission, the banner lasts 60 seconds. | confirmed | [Full-screen intent limits][fsi], Android Open Source Project, updated 16 December 2026. [Notification.Builder.setFullScreenIntent][set-fsi], Android Developers. [Behavior changes: apps targeting Android 14][android14], Android Developers. | 25 Dec 2026 |
+| V3a. Time to show the notification | Once the app starts its call service, Android's documentation gives it five seconds to show the notification. | confirmed, as the documented limit | [Services overview][services], Android Developers, updated 23 December 2026. [ANRs][anr], Android Developers. [Telecom library for calling apps][telecom], Android Developers, sets a second five-second limit for apps that register calls. | 25 Dec 2026 |
+| V3b. What happens if it misses | An app that misses the limit can be crashed by the system. | softened: "can", and not at exactly five seconds | [Troubleshoot foreground services][fgs-trouble], Android Developers. [ActivityManagerConstants.java][am-constants], Android 17 source, where the default is 30 seconds and then 10 more. | 25 Dec 2026 |
+| V3c. Starting the service from a push | An app in the background may not normally start such a service. Receiving a high-priority push is one of the exceptions, and it is brief. If the push was lowered to normal priority, that exception no longer applies. | confirmed; the length of "brief" is not published | [Restrictions on starting a foreground service from the background][fgs-bg], Android Developers, updated 22 December 2026. | 25 Dec 2026 |
+| V4. Do Not Disturb, vibrate and silent | Do Not Disturb silences sound and vibration unless the user has let the app, or that kind of call, through. A call notification that is held back still sits in the list, but by default it does not open the full screen or pop up as a banner. Vibrate mode turns the ringtone off and buzzes. Silent mode does neither. | confirmed; the default hiding of screen and banner rests on Android's source code | [About notifications][notifications], Android Developers. [NotificationManager][notif-manager] and [NotificationManager.Policy][notif-policy], Android Developers. [AudioManager][audio-manager], Android Developers. [Set up Do Not Disturb and other modes][google-dnd], Google Help. `ZenModeConfig.java`, Android 17 source. | 25 Dec 2026 |
+| V5. Battery managers added by phone makers | Some phone makers add their own battery managers, which can stop an app from running in the background whatever the rules above say. This varies by maker. Google's compatibility rules for Android 17 allow it, but require the maker to tell the user when a restriction is applied automatically, to let the user switch it off for each app, and to publish how it works. | confirmed; "can", not "will" | [Android 17 Compatibility Definition][cdd17], Android Open Source Project, section 3.5.1. [App power management][app-mgmt], Android Open Source Project. [App Standby Buckets][buckets], Android Developers. | 25 Dec 2026 |
+
+On V4, the user can allow calls from anyone, from contacts or from starred contacts, allow a second call from the same person within 15 minutes, or allow chosen apps. "Unless you have let the app through" is true whatever defaults a maker ships. The essay does not claim that Pager's second ring gets through as a repeat caller.
+
+On V5, those duties apply only where the maker's mechanism is stricter than Android's own "restricted" setting, and they have exceptions. The essay writes "the rules require", not "your phone will tell you", and names no maker.
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. How often Pager checks | Pager checks for new email about every 30 seconds and decides between a call, a message, the daily digest, or nothing. | confirmed; 30 seconds is the checking interval, not the time to a ring | [README.md][pager-readme], Pager, line 13. [server/pager.ts][pager-server], Pager, lines 142-145. [server/decide.ts][pager-decide], Pager, line 5. | 25 Dec 2026 |
+| F2. A missed call | A missed call rings once more, three minutes later, then becomes a message in the app. Declining does not ring again: it goes straight to a message. | confirmed, with that condition | [README.md][pager-readme], Pager, line 19. [server/pager.ts][pager-missed], Pager, lines 695-714. | 25 Dec 2026 |
+| F3. The rules and their defaults | Quiet hours from 23:00 to 08:00, no call for an event over 30 minutes old, one call per thread in 2 hours, and at most 5 calls a day by default. | confirmed, with the additions below | [server/decide.ts][pager-decide], Pager, lines 10-22 and 129-154. | 25 Dec 2026 |
+| F4. The relay | Server, push network, phone, app, screen, voice: six stops and five handovers. The push carries only a call ID. | confirmed, with one earlier step below | [server/pager.ts][pager-relay], Pager, lines 660-668. [server/phone.ts][pager-phone], Pager. [PushService.kt and CallService.kt][pager], Pager. | 25 Dec 2026 |
+| F5. What the phone app uses | Firebase Cloud Messaging, a service of the phone-call and microphone types, a call-style notification with a full-screen intent on a high-importance channel, and the ringtone set on that channel. | confirmed, with two corrections below | [Pager source][pager], AndroidManifest.xml and CallService.kt. | 25 Dec 2026 |
+| F6. The Android version | Android 17 is API level 37, released on 16 June 2026. | confirmed | [uses-sdk element][uses-sdk], Android Developers. [Android 17 is Here][android17], Android Developers' Blog, 16 June 2026. [Behaviour changes for all apps][android17-all] and [for apps targeting 17][android17-target], Android Developers. | 25 Dec 2026 |
+| F7. An app that plays its own ringtone | On Android 17, an app that plays sound with no screen showing and no foreground service running makes no sound and gets no error. Pager lets the notification carry the ringtone, which avoids this. | confirmed | [Background audio hardening][bg-audio], Android Developers, updated 22 December 2026. | 25 Dec 2026 |
+| F8. Battery Saver | Battery Saver restricts apps in the background, and the phone's maker decides exactly how. Ordinary alerts may arrive late. An app the owner has exempted from battery optimisation, as Pager asks to be, is let off the background limit. | softened: no page says that an urgent push still rings for an app without the exemption | [Power management][power-pie], Android Developers. [Use Battery Saver on a Pixel phone][pixel-saver], Google Help. [Restrictions on background starts][fgs-bg], Android Developers. | 25 Dec 2026 |
+
+The gaps between maintenance windows in figure 4 are Android 17's default values (1, 2, 4, then 6 hours), read from [its source code][doze-config]. [Android's guide to Doze][doze-aosp] says only that they grow to a few hours, so the figure calls them defaults.
+
+### Where the brief was corrected
+
+- **A sleeping phone collects ordinary alerts for later.** Firebase's servers hold them, not the phone ([Set the lifespan of a message][fcm-lifespan], Firebase).
+- **High-priority alerts are rationed.** Google can take the privilege away, but no current page gives a number an app may send.
+- **The system shuts the app down.** Five seconds is the documented limit, and the published code is more forgiving. Figure 5 says "missed the five seconds Android allows" and never "killed at 5.0 s".
+- **Four steps against one deadline.** In Pager only showing the call notification races the clock. Waking comes before the clock starts, the system plays the ringtone with the notification, and the voice connects while it rings.
+- **Which apps get the full screen by default.** The rule is meant for calling and alarm apps, but Android itself leaves the permission on, and Google Play then removes it from the others. Pager is installed by hand and not from Play, so it should start with the permission; that is inferred, not tested.
+- **The wake lock.** Pager's only wake lock turns the screen off when the phone is at your ear. The push does the waking.
+- **The ringtone.** Pager does not play it. The system does, from the notification channel.
+- **The list of gates.** The brief gave no number for the daily limit, which is 5. It also left out a master switch that is off by default, a rule that sends bulk mail to the digest, a minimum confidence of 0.8 for calls the model proposes, and "night calls" for the always-call list.
+- **"No call: quiet hours".** The app's full words are "no call: quiet hours, held until 08:00".
+- **The first step of the relay.** Before it sends the push, the server starts the voice agent and waits until it is ready.
+- **The second ring.** It follows a missed call, or one the phone could not start or join. It does not go through the rules again, so it can fall inside quiet hours.
+
+### Still open
+
+- Nothing about Android here has been tried on a real phone. The owner can settle Battery Saver and silent mode by pressing Pager's test call in each state.
+- No official page says what happens to a call when Battery Saver is on and the app has no exemption. Figure 1 shows the exempt case and says so.
+- That the call screen still lights up on a silent or vibrating phone is inferred, because the pages speak only of sound and vibration.
+- Whether a push lowered to normal priority can still ring for an app with the battery exemption is inferred from two entries on one list.
+- Firebase is moving from priorities to message types. Its page still called the new format [a preview][fcm-v2] on the date checked, so recheck it before a later update.
+- Android 18 was in beta in December 2026 and nothing was checked against it. Pager will also change, which is why this file cites a commit.
+
+[iso2006]: https://law.resource.org/pub/us/cfr/ibr/inc/iec/iec.18004.2006.pdf
+[iso2024]: https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec18004%7Bed4.0%7Den.pdf
+[denso-version]: https://www.qrcode.com/en/about/version.html
+[denso-capacity]: https://www.qrcode.com/en/about/versionPage/versionPage1_10.html
+[denso-ec]: https://www.qrcode.com/en/about/error_correction.html
+[denso-area]: https://www.qrcode.com/en/howto/code.html
+[denso-faq]: https://www.qrcode.com/en/faq.html
+[denso-history]: https://www.qrcode.com/en/history/
+[nayuki]: https://raw.githubusercontent.com/nayuki/QR-Code-generator/master/typescript-javascript/qrcodegen.ts
+[thonky-table]: https://www.thonky.com/qr-code-tutorial/error-correction-table
+[thonky-coding]: https://www.thonky.com/qr-code-tutorial/error-correction-coding
+[thonky-format]: https://www.thonky.com/qr-code-tutorial/format-version-tables
+[thonky-mask]: https://www.thonky.com/qr-code-tutorial/data-masking
+[thonky-final]: https://www.thonky.com/qr-code-tutorial/structure-final-message
+[zxing-version]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/decoder/Version.java
+[zxing-format]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/decoder/FormatInformation.java
+[zxing-mask]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/encoder/MaskUtil.java
+[zxing-tests]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/test/java/com/google/zxing/qrcode/encoder/EncoderTestCase.java
+[wikiversity]: https://en.wikiversity.org/wiki/Reed%E2%80%93Solomon_codes_for_coders
+
+[npci-circulars]: https://www.npci.org.in/circulars/upi
+[upi-cc]: https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf
+[upi-spec]: https://web.archive.org/web/20160411175127/http://npci.org.in/documents/Payme_ntInterface-API%20Technology_Specifications-v1_2_march_16.pdf
+[upi-pg]: https://www.yashada.org/yashada_2019/pdfs/e_library_cit/edpri_UPI_Procedural_Guidelines.pdf
+[upi-pg16]: https://web.archive.org/web/20200413132629/https://www.npci.org.in/sites/default/files/UPI-PG-RBI_Final.pdf
+[upi-cl]: https://razorpay.com/docs/build/browser/assets/images/upi-common-library-spec-android-17.pdf
+[upi-link]: https://web.archive.org/web/20200921110005/https://www.npci.org.in/sites/default/files/UPI%20Linking%20Specs_ver%201.6.pdf
+[rbi-tat]: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693&Mode=0
+[upi-stats]: https://www.npci.org.in/product/upi/product-statistics
+[upi-roles]: https://www.npci.org.in/product/upi/roles-responsibilities
+[upi-faq]: https://www.npci.org.in/faqs/upi
+[upi-booklet]: https://web.archive.org/web/20241007101808/https://www.npci.org.in/PDF/npci/upi/Product-Booklet.pdf
+[upi-settle]: https://web.archive.org/web/20221208221051/https://www.npci.org.in/PDF/npci/others/UPI-Settlement-Process.pdf
+[upi-oc17]: https://web.archive.org/web/20250810073617/https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular-17-Debit-Reversals-and-Deemed-Approval_0.pdf
+[upi-oc18]: https://web.archive.org/web/20250925165349/https://www.npci.org.in/PDF/npci/upi/circular/2017/Circular18_BankCompliances_to_enbaleUPIMerchantecosystem_0.pdf
+[upi-oc39a]: https://web.archive.org/web/20250919115348/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OC-No.-39-A-FY-2025-26-Handling-of-Deemed-Approval-Deemed-Acceptance-or-DA-status-in-UPI-for-P2M-transaction-where-Acquiring-PSP-and-Merchant-Bank-are-the-same.pdf
+[upi-oc45]: https://web.archive.org/web/20250806100333/https://www.npci.org.in/PDF/npci/upi/circular/2018/UPI%20OC%2045%20-%20Solutions%20to%20reduce%20deemed%20approved%20transaction.pdf
+[upi-oc79]: https://web.archive.org/web/20250805103651/https://www.npci.org.in/PDF/npci/imps/circular/2017/IMPS-I-OC-79-I-FY-16-17-I-Implementation-of-deemed-approved-process-in-UPI-&-Segregation-of-UPI-and-IMPS-settlements.pdf
+[upi-oc101a]: https://web.archive.org/web/20250429075608/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OC-No-101-A-FY-2025-26-Strengthening-beneficiary-name-verification-and-display-during-UPI-transactions.pdf
+[upi-oc104]: https://web.archive.org/web/20241006080521/https://www.npci.org.in/PDF/npci/upi/circular/2021/UPI-OC-104-Revising-the-number-of-Check-TXNs-in-UPI.pdf
+[upi-oc185b]: https://web.archive.org/web/20250909040533/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OCNo185B-FY2025-26-Addendum-to-OC185A-Implementation-of-higher-per-transaction-limit-for-specific-categories-in-UPI.pdf
+[upi-oc197]: https://web.archive.org/web/20240714022114/https://www.npci.org.in/PDF/npci/upi/circular/2024/UPI-OC-No-197-FY-24-25-Implementation-of-10-settlement-cycles-&-revised-business-day-cutover.pdf
+[upi-oc214]: https://web.archive.org/web/20250915195259/https://www.npci.org.in/PDF/npci/upi/circular/2025/UPI-OC-No-214-FY-2025-26-Reduction-in-response-time-of-UPI-Transaction.pdf
+
+[gps-accuracy]: https://www.gps.gov/gps-accuracy
+[gps-accuracy-old]: https://archive.gps.gov/systems/gps/performance/accuracy/
+[gps-mooc]: https://web.stanford.edu/group/scpnt/pnt/PNT15/2015_Presentation_Files/I15-vanDiggelen-GPS_MOOC-Smartphones.pdf
+[gps-space]: https://www.gps.gov/space-segment
+[navcen-faq]: https://www.navcen.uscg.gov/gps-frequently-asked-questions
+[navcen-advisory]: https://www.navcen.uscg.gov/sites/default/files/gps/opsadvisory/current_opsadvisory.oa1
+[is-gps]: https://www.navcen.uscg.gov/sites/default/files/pdf/gps/IS-GPS-200N.pdf
+[glonass]: https://glonass-iac.ru/en/sostavOG/
+[galileo]: https://www.gsc-europa.eu/system-service-status/constellation-information
+[beidou]: https://www.csno-tarc.cn/status/constellation?lang=en
+[qzss]: https://sys.qzss.go.jp/dod/en/constellation.html
+[isro-nvs03]: https://www.isro.gov.in/Update_on_GSLV_F18_NVS_03.html
+[isro-1f]: https://www.isro.gov.in/IRNSS-F_successfully.html
+[isro-faq]: https://www.isro.gov.in/FAQ_Navigation.html
+[pib-navic]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2291079&reg=48&lang=1
+[pib-phones]: https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2227029&reg=3&lang=2
+[iphone17]: https://www.apple.com/in/iphone-17/specs/
+[iphone18]: https://www.apple.com/in/iphone-18-pro/specs/
+[pixel10]: https://store.google.com/in/product/pixel_10_specs?hl=en-IN
+[pixel-hw]: https://support.google.com/pixelphone/answer/7158570
+[ashby-aapt]: https://www.aapt.org/doorway/tgru/articles/ashbyarticle.pdf
+[ashby-pt]: https://physicstoday.aip.org/features/relativity-and-the-global-positioning-system
+[misra]: https://www.gpsworld.com/inside-the-box-gps-and-relativity/
+[nist-c]: https://physics.nist.gov/cgi-bin/cuu/Value?c
+[bipm-metre]: https://www.bipm.org/en/si-base-units/metre
+[navipedia]: https://gssc.esa.int/navipedia/index.php/GPS_Navigation_Message
+[etsi-38305]: https://www.etsi.org/deliver/etsi_ts/138300_138399/138305/17.00.00_60/ts_138305v170000p.pdf
+[etsi-36171]: https://www.etsi.org/deliver/etsi_ts/136100_136199/136171/18.00.00_60/ts_136171v180000p.pdf
+[google-location]: https://support.google.com/android/answer/3467281
+[google-maps]: https://support.google.com/maps/answer/2839911
+[apple-location]: https://www.apple.com/legal/privacy/data/en/location-services/
+[android-location]: https://developer.android.com/reference/android/location/Location
+[groves]: https://discovery.ucl.ac.uk/id/eprint/1524033/2/Groves_INC2016%20Groves%20et%20al%20EDITED.pdf
+
+[blood-india]: https://pmc.ncbi.nlm.nih.gov/articles/PMC4140055/
+[blood-delhi]: https://pmc.ncbi.nlm.nih.gov/articles/PMC10563568/
+[gsr166]: https://cdsco.gov.in/opencms/resources/UploadCDSCOWeb/2018/UploadBloodBank/Guidelines_for_blood_bank-merged-with-GSR-166E-dated-11.03.2020.pdf
+[nbtc-2024]: https://dghs.mohfw.gov.in/uploads/assets/LObdj4B2n7cnlXdHGOqgsP47FOkbuWeyLU3Vt6u0.pdf
+[nbtc-2017]: https://web.archive.org/web/20260219051416/https://naco.gov.in/sites/default/files/Letter%20reg.%20%20guidelines%20for%20blood%20donor%20selection%20%26%20referral%20-2017.pdf
+[fda-mh]: https://cdnbbsr.s3waas.gov.in/s3e14d02262d6510598edccb6180462efd/uploads/2026/08/202608271011311791.pdf
+[dghs-2022]: https://clinicalestablishments.mohfw.gov.in/sites/default/files/2022-07/1491_1.pdf
+[uk-handbook]: https://www.infectedbloodinquiry.org.uk/sites/default/files/2023-06-28%20Oral%20Evidence%20Docs%20-%20Rows%20not%20downloaded%20copy/2023-06-28%20Oral%20Evidence%20Docs%20-%20Rows%20not%20downloaded%20copy/RLIT0000812%20-%20Handbook%20of%20Transfusion%20Medicine%20-%2001%20Jan%202013.pdf
+[who-handbook]: https://iris.who.int/server/api/core/bitstreams/6bc292eb-88b2-4dd8-84f3-9cee8afe9eca/content
+[nhsbt-types]: https://www.blood.co.uk/why-give-blood/blood-types/
+[nhsbt-iron]: https://www.blood.co.uk/news-and-campaigns/the-donor-magazine-summer-2018/why-waiting-16-weeks-is-better-for-women
+[hx-article]: https://www.haemologix.in/learn/blood-donation-gap-90-120-days
+[hx]: https://github.com/Aftab48/Haemologix/tree/8a29de388513794cd9b0cc25e12dba7e2e678d00
+[hx-donor]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/donorAgent.ts#L159
+[hx-distance]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/donorAgent.ts#L115
+[hx-dedupe]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/donorAgent.ts#L535
+[hx-scoring]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/donorScoring.ts#L10
+[hx-hospital]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/hospitalAgent.ts#L135
+[hx-notify]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/ml/policy/donorNotifyPolicy.ts#L99
+[hx-ladder]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/ml/policy/escalationLadder.ts
+
+[pager]: https://github.com/Aftab48/Pager/tree/47d6f341346f406304a558d6bee39b742c254c71
+[pager-readme]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/README.md
+[pager-decide]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/server/decide.ts
+[pager-server]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/server/pager.ts#L142
+[pager-missed]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/server/pager.ts#L695
+[pager-relay]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/server/pager.ts#L660
+[pager-phone]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/server/phone.ts
+[fcm-priority]: https://firebase.google.com/docs/cloud-messaging/android-message-priority
+[fcm-lifespan]: https://firebase.google.com/docs/cloud-messaging/customize-messages/setting-message-lifespan
+[fcm-v2]: https://firebase.google.com/docs/cloud-messaging/send/v2-api
+[power-limits]: https://developer.android.com/topic/performance/power/power-details
+[doze]: https://developer.android.com/training/monitoring-device-state/doze-standby
+[doze-aosp]: https://source.android.com/docs/core/power/platform_mgmt
+[doze-config]: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/core/res/res/values/config_device_idle.xml
+[fsi]: https://source.android.com/docs/core/permissions/fsi-limits
+[set-fsi]: <https://developer.android.com/reference/android/app/Notification.Builder#setFullScreenIntent(android.app.PendingIntent,%20boolean)>
+[android14]: https://developer.android.com/about/versions/14/behavior-changes-14
+[services]: https://developer.android.com/develop/background-work/services
+[anr]: https://developer.android.com/topic/performance/issues/anr
+[telecom]: https://developer.android.com/develop/connectivity/telecom/voip-app/telecom
+[fgs-trouble]: https://developer.android.com/develop/background-work/services/fgs/troubleshooting
+[fgs-bg]: https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
+[am-constants]: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/services/core/java/com/android/server/am/ActivityManagerConstants.java
+[notifications]: https://developer.android.com/develop/ui/compose/notifications
+[notif-manager]: https://developer.android.com/reference/android/app/NotificationManager
+[notif-policy]: https://developer.android.com/reference/android/app/NotificationManager.Policy
+[audio-manager]: https://developer.android.com/reference/android/media/AudioManager
+[google-dnd]: https://support.google.com/android/answer/9069335
+[cdd17]: https://source.android.com/docs/compatibility/17/android-17-cdd
+[app-mgmt]: https://source.android.com/docs/core/power/app_mgmt
+[buckets]: https://developer.android.com/topic/performance/appstandby
+[uses-sdk]: https://developer.android.com/guide/topics/manifest/uses-sdk-element
+[android17]: https://developer.android.com/blog/posts/android-17-is-here
+[android17-all]: https://developer.android.com/about/versions/17/behavior-changes-all
+[android17-target]: https://developer.android.com/about/versions/17/behavior-changes-17
+[bg-audio]: https://developer.android.com/about/versions/17/changes/bg-audio
+[power-pie]: https://developer.android.com/about/versions/pie/power
+[pixel-saver]: https://support.google.com/pixelphone/answer/6187458

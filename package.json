@@ -1,0 +1,42 @@
+{
+  "name": "canvas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive explainers of everyday systems",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "dev:lab": "node scripts/lab.mjs dev",
+    "build": "next build && node scripts/islands.mjs",
+    "build:lab": "node scripts/lab.mjs build",
+    "lint": "eslint . && node scripts/lint-tokens.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "budgets": "node scripts/budgets.mjs",
+    "serve": "node scripts/serve-out.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@mdx-js/loader": "3.1.1",
+    "@next/mdx": "16.5.3",
+    "@playwright/test": "1.66.1",
+    "@types/mdx": "2.0.14",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "rolldown": "1.6.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
