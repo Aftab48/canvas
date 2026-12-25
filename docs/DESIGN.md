@@ -191,7 +191,7 @@ The frame, and what is under the stage:
 
 | Class | What it does |
 | --- | --- |
-| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay. From 1100 px its stage takes the prose column, and its controls, readouts and Reset stand in the margin column beside that |
+| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay. Below 1100 px its caption comes straight under the drawing, then the controls and readouts, then Reset, which from 700 px stands at the right-hand end of the readouts' row. From 1100 px the stage takes the prose column with the caption under it, and the margin column beside it has the controls, the readouts one above the other, and Reset level with the foot of the stage |
 | `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
 | `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
@@ -296,6 +296,7 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 28. **Essay 3's button says "Measure again"** where the spec wrote "New noise". The spec's own rule is that a control says what it does in the reader's terms, and nobody has met noise yet at that point.
 29. **In essay 4, donors whose group can't be used are small soft dots,** and only a donor of the right group who is ruled out or too far keeps the spec's dashed outline. Dashing them all would put 294 dashed rings on a phone.
 30. **On a handle with stops, Shift and an arrow go to the first or the last stop.** The spec has ten units for Shift, and no handle here has more than eight stops, so ten of them would always be the end anyway. A handle that moves freely or along a line keeps the spec's one and ten.
+31. **A bare figure has its caption straight under the drawing, ahead of the controls and readouts,** where the spec's wireframe puts it after them. It has no title line, so the caption is what tells the reader what to do.
 
 ## Token reference
 
