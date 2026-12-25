@@ -43,12 +43,15 @@ export function RepairBoxes({ layout, top, blocks, before }: StripsProps & { bef
   const box = `h${width}v${height}h${-width}z`
   const strike = `m0 ${height}l${width} ${-height}`
   /** The same thing drawn in each box of a strip, from one number to another. */
+  const place = (i: number, n: number) => {
+    const { x, y } = stripPlace(layout, top, i, blocks.length)
+    return `M${x + first + n * pitch} ${y - height / 2}`
+  }
   const each = (draw: (block: BlockDamage, i: number) => [shape: string, from: number, to: number]) =>
     blocks
       .map((block, i) => {
-        const { x, y } = stripPlace(layout, top, i, blocks.length)
         const [shape, from, to] = draw(block, i)
-        return Array.from({ length: Math.max(0, to - from) }, (_, n) => `M${x + first + (from + n) * pitch} ${y - height / 2}${shape}`).join('')
+        return Array.from({ length: Math.max(0, to - from) }, (_, n) => place(i, from + n) + shape).join('')
       })
       .join('')
   /** How many boxes were struck off before the last action, and how many are now. */
@@ -61,12 +64,21 @@ export function RepairBoxes({ layout, top, blocks, before }: StripsProps & { bef
       <path className="solid line-detail" d={each((block) => [box, 0, block.limit])} />
       {blocks.some(isLost) && (
         <Hatch name="spent" close>
-          <path d={each((block) => [box, 0, isLost(block) ? block.limit : 0])} />
+          {blocks.map((block, i) => isLost(block) && <path key={i} d={each((one, at) => [box, 0, at === i ? one.limit : 0])} />)}
         </Hatch>
       )}
       <path d={each((block, i) => [strike, 0, used(block, i)[0]])} />
-      <path className="live" d={each((block, i) => [box, ...used(block, i)])} />
-      <path className="on-signal" d={each((block, i) => [strike, ...used(block, i)])} />
+      {/* Each repair that the last action used is struck by itself, when its byte goes. */}
+      {blocks.flatMap((block, i) => {
+        const [from, to] = used(block, i)
+        return Array.from({ length: to - from }, (_, n) => (
+          <Fragment key={`${i} ${from + n}`}>
+            <path className="live" stroke="none" d={place(i, from + n) + box} />
+            <path d={place(i, from + n) + box} />
+            <path className="on-signal drawn" pathLength={1} d={place(i, from + n) + strike} />
+          </Fragment>
+        ))
+      })}
     </>
   )
 }
@@ -90,31 +102,36 @@ export function LostParts({ code, findings, scale }: { code: QrCode; findings: F
   const { size, roles } = code
   const { damaged, located, verdict } = findings
   const far = size - 7
-  const corner = (left: number, top: number) => ({
+  const corner = (name: string, left: number, top: number) => ({
+    name,
     squares: Array.from({ length: 49 }, (_, i) => (top + Math.floor(i / 7)) * size + left + (i % 7)),
     cross: `M${left} ${top}l7 7m0 -7l-7 7`,
   })
   const parts = [
-    !located.topLeft && corner(0, 0),
-    !located.topRight && corner(far, 0),
-    !located.bottomLeft && corner(0, far),
+    !located.topLeft && corner('top-left', 0, 0),
+    !located.topRight && corner('top-right', far, 0),
+    !located.bottomLeft && corner('bottom-left', 0, far),
     verdict === 'format-unreadable' && {
+      name: 'format',
       squares: [...roles.keys()].filter((square) => roles[square] === 'format'),
       cross: 'M7 7l3 3m0 -3l-3 3',
     },
   ].filter((part) => part !== false)
   if (parts.length === 0) return null
 
-  const squares = new Set(parts.flatMap((part) => part.squares))
-  const lines = outlinePath(squares, size) + parts.map(({ cross }) => cross).join('')
-  return (
-    <>
-      {/* The strip is one square wide. A code whose corner is lost gets no verdict on its strip, so there is one or the other. */}
-      <Hatch name="lost" scale={scale} close={verdict === 'format-unreadable'}>
-        <path d={darkPath(damaged.map((dark) => 1 - dark), size, (square) => squares.has(square))} />
-      </Hatch>
-      <path className="casing" d={lines} />
-      <path className="fault" d={lines} />
-    </>
-  )
+  // Each part is a group of its own, so that the one which is lost now has its hatching and its cross ruled in.
+  return parts.map(({ name, squares, cross }) => {
+    const own = new Set(squares)
+    const lines = outlinePath(own, size) + cross
+    return (
+      <g key={name} className="ruled">
+        {/* The strip is one square wide. */}
+        <Hatch name={`lost-${name}`} scale={scale} close={name === 'format'}>
+          <path d={darkPath(damaged.map((dark) => 1 - dark), size, (square) => own.has(square))} />
+        </Hatch>
+        <path className="casing" d={lines} />
+        <path className="fault" d={lines} />
+      </g>
+    )
+  })
 }

@@ -172,6 +172,7 @@ export default function CoverItWithALogo() {
       <Stage
         wide={{ height: 420 }}
         narrow={{ height: 392 }}
+        print={level}
         art={(layout) => {
           const { plate, square } = printOn(layout, size)
           const [home, card] = [START, state].map((logo) => cardPath(logo, size))
@@ -186,9 +187,12 @@ export default function CoverItWithALogo() {
                   </>
                 )}
                 <LostParts code={code} findings={inSight} scale={square} />
-                <path className="casing" d={card} />
-                <path className="live" d={card} />
-                <circle cx={fmt(centre.x * size)} cy={fmt(centre.y * size)} r={fmt(0.003 * width * size)} />
+                <g className="handle-art">
+                  <path className="casing" d={card} />
+                  <path className="live" stroke="none" d={card} />
+                  <path d={card} />
+                  <circle cx={fmt(centre.x * size)} cy={fmt(centre.y * size)} r={fmt(0.003 * width * size)} />
+                </g>
               </Sticker>
               <RepairBoxes layout={layout} top={PLACES[layout.name].strips} blocks={blocks} before={before} />
             </>

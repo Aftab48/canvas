@@ -123,6 +123,7 @@ export default function PickAMask() {
       <Stage
         wide={{ height: 420 }}
         narrow={{ height: 320 }}
+        print={`${mask} ${rule}`}
         art={(layout) => {
           const { plate, tiles } = PLACES[layout.name]
           const { side, inset } = tiles
@@ -145,13 +146,9 @@ export default function PickAMask() {
                   const isOn = one.mask === mask
                   return (
                     <g key={one.mask}>
-                      <rect
-                        className={isOn ? (last === 'mask' ? 'live' : 'solid') : 'solid line-context'}
-                        x={x}
-                        y={y}
-                        width={side}
-                        height={side}
-                      />
+                      <rect className={isOn ? 'solid' : 'solid line-context'} x={x} y={y} width={side} height={side} />
+                      {isOn && last === 'mask' && <path className="live" stroke="none" d={`M${x} ${y}h${side}v${side}h${-side}z`} />}
+                      {isOn && <path d={`M${x} ${y}h${side}v${side}h${-side}z`} />}
                       <path
                         className="dark"
                         style={vars({ fill: isOn ? 'var(--ink)' : 'var(--ink-soft)' })}
