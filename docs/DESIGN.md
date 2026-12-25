@@ -49,7 +49,7 @@ Two families with separate jobs. Literata is for reading. Barlow is for everythi
 | Body | `--type-body` | Literata 400 | 19/30, phone 18/29 |
 | Margin note, sources | `--type-note` | Literata 400 | 15/22 |
 | Caption | `--type-caption` | Literata 400 italic | 16/24 |
-| Figure title, site name | `--type-figure` | Barlow Semi Condensed 600 | 17/22 |
+| Figure title, site name, characters of a message on a drawing | `--type-figure` | Barlow Semi Condensed 600 | 17/22 |
 | Drawing label, key, balloon | `--type-label` | Barlow Semi Condensed 500 | 13/16 |
 | Readout | `--type-readout` | Barlow 600, tabular figures | 17/24 |
 | Control label, meta line | `--type-control` | Barlow 500 | 15/20 |
@@ -191,13 +191,14 @@ The frame, and what is under the stage:
 
 | Class | What it does |
 | --- | --- |
-| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay |
+| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay. From 1100 px its stage takes the prose column, and its controls, readouts and Reset stand in the margin column beside that |
 | `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
 | `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
-| `.control-columns`, `.switches`, `.control-pair` | Two columns of controls from 1100 px, a stack of switches with no gaps, two choices side by side |
+| `.control-columns`, `.control-halves`, `.control-pair`, `.switches`, `.buttons` | Two columns of controls from 1100 px, two columns at every width, two choices side by side, a stack of switches with no gaps, buttons in a row. A button that stands straight in the controls or in one of the first two is as wide as its words |
 | `.readout`, `.verdict` | A name and its value, both of which may wrap. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
 | `.caption-place`, `.caption-room` | The caption lies on top of the longest one it can become, which is invisible, so the page below keeps still |
+| `[data-room]` | The same for a verdict, a value, a help line or an error. The longest text is in the attribute, and the words that count are in one element inside |
 | `.figure-legend`, `.figure-caption`, `.figure-key`, `.figure-note` | The italic caption, the callout key, and one plain line about what the figure rests on |
 | `.key-narrow`, `.key-gone` | A key, or one line of it, that shows only under 700 px, and a line that is invisible but keeps its room |
 
@@ -208,15 +209,17 @@ The stage and the marks on it:
 | `.figure-stage` | The live area: the 8 px grid, square corners, no border. Edge to edge under 700 px |
 | `.stage-layout`, with `.stage-wide` or `.stage-narrow` | One of the two drawings. It takes its shape from `--stage-width` and `--stage-height`, in its own drawing units, clips what leaves it, and is never under 300 px tall on a phone. The narrow one stops growing at 480 px and stands in the middle |
 | `.stage`, `.stage-over` | The SVG, and more SVG over the marks. Lines default to object lines, and no stroke scales with the drawing |
-| `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text |
+| `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text. A `<text>` in it is a 13 px letter in weight 600, centred on its point |
 | `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels |
-| `.stage-label`, with `.label-soft`, `.label-strong`, `.label-bare`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Bare has no backing |
-| `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button |
+| `.stage-label`, with `.label-soft`, `.label-strong`, `.label-large`, `.label-bare`, `.label-live`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Large is 17 px. Bare has no backing, and live has a yellow one with an ink outline |
+| `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button. It stays transparent while it is pressed or switched off |
 | `.handle-place`, `.handle-look`, `.handle`, `.handle-catch` | A handle: where it stands, its picture, the transparent box over that which takes the finger and the focus, and the area from which a press or a sideways rub brings it to the finger. Only `.handle` keeps a finger from scrolling the page |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
+| `.line-live`, `.line-live-edge` | A 2 px yellow line, and the 5 px ink line that goes under it on the same path |
 | `.solid`, `.live`, `.dark` | Filled with the page colour to hide what is behind, the yellow fill, and the solid ink of a print |
+| `.kind-1`, `.kind-2`, `.kind-3` | Filled with the colour of one of up to three kinds, which also differ in pattern or shape |
 | `.pass`, `.fault`, `.hatch` | The verdict colours on a line, and the lines of a hatch pattern |
-| `.on-signal` | Lines and words on yellow, which take `--on-signal` in both themes |
+| `.on-signal`, `.on-dark` | Lines and words on yellow, which take `--on-signal` in both themes, and on a dark square, which take the page or plate colour |
 | `.print` | Keeps the paper theme's colours, for a printed thing and whatever is drawn on it |
 | `.casing` | A wider line in the plate's colour under a line that crosses printed squares |
 | `.leader`, `.leader-dot`, `.dots` | A callout's line, its 5 px end dot, and many dots as one path, 5 px across or the size in `--dot` |
@@ -238,6 +241,8 @@ Controls and words:
 `button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time. One that is switched off has a dashed outline and soft ink, and an option that can't be chosen is struck through.
 
 Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area.
+
+A high-contrast mode replaces the colours of text and boxes and leaves an SVG alone. `--paper`, `--ink` and `--ink-soft` therefore become the mode's own two colours there, or a reader who chose the paper theme on a dark system would get navy lines on black. A print keeps its light plate.
 
 ## The stage on phones
 
@@ -290,6 +295,7 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 27. **Dashed also means "not here for now":** a donor who is ruled out, a part switched off, a door nobody reached, a button that can't be pressed. It's the spec's "hidden", stretched a little.
 28. **Essay 3's button says "Measure again"** where the spec wrote "New noise". The spec's own rule is that a control says what it does in the reader's terms, and nobody has met noise yet at that point.
 29. **In essay 4, donors whose group can't be used are small soft dots,** and only a donor of the right group who is ruled out or too far keeps the spec's dashed outline. Dashing them all would put 294 dashed rings on a phone.
+30. **On a handle with stops, Shift and an arrow go to the first or the last stop.** The spec has ten units for Shift, and no handle here has more than eight stops, so ten of them would always be the end anyway. A handle that moves freely or along a line keeps the spec's one and ten.
 
 ## Token reference
 
@@ -323,7 +329,7 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--type-body` | `400 1.1875rem / 1.875rem var(--serif)`; `400 1.125rem / 1.8125rem var(--serif)` | Prose |
 | `--type-note` | `400 0.9375rem / 1.375rem var(--serif)` | Margin note, sources |
 | `--type-caption` | `italic 400 1rem / 1.5rem var(--serif)` | Figure caption |
-| `--type-figure` | `600 1.0625rem / 1.375rem var(--sans-semi)` | Figure title, site name |
+| `--type-figure` | `600 1.0625rem / 1.375rem var(--sans-semi)` | Figure title, site name, large label |
 | `--type-label` | `500 0.8125rem / 1rem var(--sans-semi)` | Drawing label, balloon, key |
 | `--type-readout` | `600 1.0625rem / 1.5rem var(--sans)` | Readout value |
 | `--type-control` | `500 0.9375rem / 1.25rem var(--sans)` | Control label, meta line, header |
