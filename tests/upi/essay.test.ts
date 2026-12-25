@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { clock, list, rupees } from '@/kit/format'
 import * as qr from '@/lib/qr'
 import * as upi from '@/lib/upi'
+import { upiPaymentFigure1 } from '@/strings/en'
 
 const { ACTORS, BANKS, FAULTS, HOPS, MAIN_HOPS, SAMPLE_PAYMENT, run, visibility } = upi
 
@@ -18,12 +19,11 @@ const EVERY_RUN = [undefined, ...FAULT_IDS].flatMap((fault) =>
     [false, true].map((sameShopBank) => run(SAMPLE_PAYMENT, { fault, branch, sameShopBank })),
   ),
 )
-/** What the account strips print. The plus sign is the figure's own: `rupees` writes only the minus. */
-const strip = (paise: number | null) => (paise === null ? '?' : `${paise > 0 ? '+' : ''}${rupees(paise)}`)
+/** What the account strips print. The plus sign comes from the strings: `rupees` writes only the minus. */
+const strip = (paise: number | null) => upiPaymentFigure1.map.strip[upi.changeOf(paise)](rupees(paise ?? 0))
 const strips = (now: upi.Snapshot) => [strip(now.yourChangePaise), strip(now.shopChangePaise)]
-/** Which of the four things on the map that show a state have changed. */
-const changed = (before: upi.Snapshot, now: upi.Snapshot) =>
-  (['yourChangePaise', 'shopChangePaise', 'shopShows', 'appShows'] as const).filter((key) => before[key] !== now[key])
+/** Which of the four things on the map that show a state a step has changed, the one to mark first. */
+const changedAt = (result: upi.Run, at: number) => upi.changedBetween(upi.after(result, at - 1), upi.after(result, at))
 
 describe('the party map of figures 1, 3, 4 and 5', () => {
   it('has balloons 1 to 6 in the order of ACTORS', () => {
@@ -54,8 +54,10 @@ describe('the party map of figures 1, 3, 4 and 5', () => {
 })
 
 describe('figure 1, Follow one payment', () => {
+  const { readouts, verdict } = upiPaymentFigure1
+  const caption = upiPaymentFigure1.caption({ amount: '₹180', messages: 14, address: 'a@b', shop: 'Meena Stores' })
   const at = (step: number) => works.steps[step - 1]!
-  const messagesBy = (step: number) => works.steps.slice(0, step).filter(({ message }) => message).length
+  const messagesBy = (step: number) => upi.messagesBy(works, step - 1)
 
   it('has 17 steps and 14 messages among six parties, five of whom send or receive one', () => {
     expect([works.steps.length, MAIN_HOPS.length]).toEqual([17, 17])
@@ -66,6 +68,7 @@ describe('figure 1, Follow one payment', () => {
   })
 
   it('counts the messages like this, step by step', () => {
+    expect(messagesBy(0)).toBe(0)
     expect(works.steps.map((_, i) => messagesBy(i + 1))).toEqual([0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14])
   })
 
@@ -80,7 +83,7 @@ describe('figure 1, Follow one payment', () => {
   })
 
   it('changes at most one thing on the map in a step', () => {
-    const changes = works.steps.map((step, i) => changed(i ? works.steps[i - 1]! : works.start, step))
+    const changes = works.steps.map((_, i) => changedAt(works, i))
     expect(changes.flatMap((keys, i) => (keys.length ? [[i + 1, ...keys]] : []))).toEqual([
       [1, 'appShows'],
       [5, 'appShows'],
@@ -93,23 +96,35 @@ describe('figure 1, Follow one payment', () => {
   })
 
   it('gives these seven verdicts, and one of them for every moment', () => {
-    const verdict = ({ appShows, money }: upi.Snapshot) =>
-      appShows === 'ready' ? 'not sent'
-      : appShows === 'lookingUp' ? 'looking up'
-      : appShows === 'payeeName' ? 'ready for the PIN'
-      : appShows === 'paid' ? 'paid'
-      : appShows === 'waiting' ? { yours: 'on its way', taken: 'taken', shops: 'in the shop', unknown: null, returned: null }[money]
-      : null
-    expect([works.start, ...works.steps].map(verdict)).toEqual([
-      'not sent',
-      ...Array<string>(4).fill('looking up'),
-      'ready for the PIN',
-      ...Array<string>(5).fill('on its way'),
-      'taken',
-      'taken',
-      ...Array<string>(4).fill('in the shop'),
-      'paid',
+    const { ready, lookingUp, payeeName, yours, taken, shops, paid } = verdict
+    expect([works.start, ...works.steps].map((now) => verdict[upi.followVerdict(now)])).toEqual([
+      ready,
+      ...Array<string>(4).fill(lookingUp),
+      payeeName,
+      ...Array<string>(5).fill(yours),
+      ...Array<string>(2).fill(taken),
+      ...Array<string>(4).fill(shops),
+      paid,
     ])
+    expect(new Set(Object.values(verdict)).size).toBe(7)
+  })
+
+  it('has a caption for the start, for each step, and for a replay while it runs and when it is over', () => {
+    expect([-1, 0, 10, 16].map((step) => upi.followCaption(step, 'no'))).toEqual(['start', 'scan', 'debitReply', 'paidScreen'])
+    expect([upi.followCaption(6, 'running'), upi.followCaption(16, 'over')]).toEqual(['replaying', 'replayed'])
+    expect(Object.keys(caption)).toEqual(['start', 'replaying', 'replayed', ...MAIN_HOPS])
+    expect(works.steps.map(({ id }) => id)).toEqual(MAIN_HOPS)
+  })
+
+  it('has a label for what every step says, the hop itself in a payment that works', () => {
+    expect(works.steps.map(upi.sayingOf)).toEqual(MAIN_HOPS)
+    // And in every other payment, for figure 5.
+    for (const { steps } of EVERY_RUN) for (const step of steps) expect(upiPaymentFigure1.map.says[upi.sayingOf(step)]).toBeTruthy()
+  })
+
+  it('names the messages like this', () => {
+    const name = (step?: upi.Step) => readouts.names[upi.officialName(step)](step?.message ?? '', step?.type ?? '')
+    expect([undefined, at(1), at(2), at(10)].map(name)).toEqual(['none yet', 'none, not a message', 'ReqValAdd', 'ReqPay, type DEBIT'])
   })
 
   it('has changed both accounts at step 13, when neither phone nor shop has heard', () => {
@@ -492,7 +507,7 @@ describe('figure 5, Break a hop', () => {
   it('changes a strip and the speaker at once only when a late record comes in', () => {
     const doubles = OFFERED.flatMap(({ result }) =>
       result.steps.flatMap((step, i) => {
-        const keys = changed(i ? result.steps[i - 1]! : result.start, step)
+        const keys = changedAt(result, i)
         return keys.length > 1 ? [`${step.id}: ${keys.join(', ')}`] : []
       }),
     )

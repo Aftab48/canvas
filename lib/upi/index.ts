@@ -9,7 +9,8 @@
  *   Reader: sends, steps, or plays at real speed.
  *   Asks for: `steps` (17 hops, each with sender, receiver, message name and the state after it), `phases` for a
  *   shorter stepper, `MAIN_STATES` for a progress rail, and `stepAt(run, ms)` for the replay, whose
- *   timings are invented.
+ *   timings are invented. `after`, `changedBetween`, `messagesBy`, `followVerdict` and `followCaption` say what the
+ *   map marks and which words a step gets.
  *
  * Figure 2, Read the shop's code.
  *   Default: `toLink(SAMPLE_LINK)`.
@@ -46,5 +47,6 @@ export * from './hops'
 export { visibility, reveal, pinProblem } from './visibility'
 export type { Access, PinProblem, Sight, SightNote, Sights } from './visibility'
 export * from './run'
+export * from './telling'
 export * from './link'
 export * from './net'
