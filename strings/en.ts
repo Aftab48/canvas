@@ -112,8 +112,8 @@ export const qrCodeFigure1 = {
   strips: 'Repairs each block can make',
   readouts: {
     squares: 'Squares damaged',
-    repairs: 'Repairs used',
-    repairsWorst: 'Repairs used, worst block',
+    /** The same at every level, also where the code is a single block, so that the readout keeps its place. */
+    repairs: 'Repairs used, worst block',
     of: (part: string, whole: string) => `${part} of ${whole}`,
   },
   verdict: {
@@ -130,7 +130,7 @@ export const qrCodeFigure1 = {
     beyond: (blocks: number, lost: number, limit: number) =>
       blocks === 1
         ? `The scratches have broken ${lost} bytes and this code can repair only ${limit}, so the message can’t be rebuilt.`
-        : `One block has lost ${lost} bytes and can repair only ${limit}, so the message can’t be rebuilt.`,
+        : `The worst block has lost ${lost} bytes and can repair only ${limit}, so the message can’t be rebuilt.`,
     notFound: 'A scratch has crossed a corner marker, and without all three this page’s reader can’t find the code.',
     format: 'The scratches hit both copies of the squares that say how to read this code, so the rest makes no sense.',
     wrong: 'The repair landed on a different text, which almost never happens.',

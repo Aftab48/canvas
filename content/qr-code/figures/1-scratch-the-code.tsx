@@ -21,6 +21,9 @@ const PLACES = {
   wide: { plate: { x: 24, y: 36, side: 360 }, ruler: 20, strips: 164 },
 }
 
+/** Every square of the largest code, for the room its readout keeps. */
+const MOST_SQUARES = thousands(codeAt('H').size ** 2)
+
 function captionOf({ level, last }: State, { verdict, report }: Findings) {
   const { version, size } = codeAt(level)
   const { changed, limit } = report.worst
@@ -69,10 +72,15 @@ export default function ScratchTheCode() {
       readouts={
         <>
           <Readout value={words.verdict[verdict]} tone={verdict === 'scans' ? 'pass' : 'fault'} />
-          <Readout label={words.readouts.squares} value={words.readouts.of(thousands(hit.size), thousands(size ** 2))} />
           <Readout
-            label={blocks.length > 1 ? words.readouts.repairsWorst : words.readouts.repairs}
+            label={words.readouts.squares}
+            value={words.readouts.of(thousands(hit.size), thousands(size ** 2))}
+            room={words.readouts.of(MOST_SQUARES, MOST_SQUARES)}
+          />
+          <Readout
+            label={words.readouts.repairs}
             value={words.readouts.of(thousands(worst.changed.length), thousands(worst.limit))}
+            room={words.readouts.of('99', '99')}
           />
         </>
       }

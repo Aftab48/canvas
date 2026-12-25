@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
+import { codeAt } from '@/content/qr-code/figures/address'
 import type { Level } from '@/lib/qr'
 import { qrCodeFigure0, qrCodeFigure1 } from '@/strings/en'
 import { expect, test } from './test'
@@ -168,6 +169,20 @@ test.describe('figure 1, Scratch the code', () => {
     await expect(squares(figure)).toHaveText(before)
   })
 
+  test('another level moves nothing under the figure on a phone', async ({ page }) => {
+    const figure = await open(page, 1)
+    for (const width of [360, 412, 430]) {
+      await page.setViewportSize({ width, height: 740 })
+      const heights = new Set<number>()
+      for (const level of ['H', 'Q', 'M', 'L'] as const) {
+        await levelOf(figure, level).check()
+        await expect(figure.locator('.stage-label', { hasText: qrCodeFigure1.width(codeAt(level).size) })).toBeVisible()
+        heights.add(Math.round((await figure.boundingBox())!.height))
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
   test('Reset puts everything back and moves the focus to the coin', async ({ page }) => {
     const figure = await open(page, 1)
     const before = await drawn(figure)
@@ -235,7 +250,12 @@ test.describe('the opening of the contents page', () => {
     const [stage, words, answer] = [await box('.figure-stage'), await box('.figure-caption'), await box('.figure-readouts')]
     expect(words.y - (stage.y + stage.height)).toBeLessThan(24)
     if (page.viewportSize()!.width < 1100) expect(answer.y).toBeGreaterThan(words.y + words.height)
-    else expect(answer.x).toBeCloseTo(stage.x + 640, 0)
+    else {
+      expect(answer.x).toBeCloseTo(stage.x + 640, 0)
+      const [first, second] = await figure.locator('.readout').all()
+      expect((await second!.boundingBox())!.y).toBeGreaterThan((await first!.boundingBox())!.y)
+      expect((await second!.boundingBox())!.x).toBeCloseTo(answer.x, 0)
+    }
   })
 })
 
