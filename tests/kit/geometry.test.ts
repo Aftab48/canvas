@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  along,
   constrain,
   dimensionShape,
   dotsPath,
@@ -192,4 +193,19 @@ describe('dimension lines', () => {
 it('writes paths with two decimals', () => {
   expect(pathOf([p(1 / 3, 2), p(4, 5.006)])).toBe('M0.33 2L4 5.01')
   expect(dotsPath([p(1, 2), p(3, 4)])).toBe('M1 2h.01M3 4h.01')
+})
+
+describe('a route', () => {
+  const corner = [p(0, 0), p(30, 0), p(30, 10)]
+
+  it('is as long as all its pieces', () => {
+    expect(along(corner, 0)).toEqual(p(0, 0))
+    expect(along(corner, 0.5)).toEqual(p(20, 0))
+    expect(along(corner, 0.75)).toEqual(p(30, 0))
+    expect(along(corner, 1)).toEqual(p(30, 10))
+  })
+
+  it('survives having no length', () => {
+    expect(along([p(5, 5), p(5, 5)], 0.5)).toEqual(p(5, 5))
+  })
 })

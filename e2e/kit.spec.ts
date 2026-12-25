@@ -4,7 +4,7 @@ import { expect, test } from './test'
 
 /** Every part of the kit, as small figures on one page. Each one is also alone at /lab/figure/kit/<n>. */
 const KIT = '/lab/kit'
-const FIGURES = [1, 2, 3, 4, 5, 6, 7]
+const FIGURES = [1, 2, 3, 4, 9, 5, 6, 8, 7]
 const THEMES = ['paper', 'blueprint'] as const
 
 const isWide = (page: Page) => page.viewportSize()!.width >= 700
@@ -455,6 +455,7 @@ test.describe('Reset', () => {
     [4, (page) => page.getByRole('switch').press('Space'), (page) => page.getByRole('button', { name: kit.next })],
     [5, (page) => page.getByRole('switch', { name: 'Filled' }).press('Space'), (page) => page.getByRole('slider', { name: 'Time on the ring' })],
     [7, (page) => handle(page, 'Mercury').press('End'), (page) => handle(page, 'Mercury')],
+    [8, (page) => handle(page, 'Water line').press('End'), (page) => handle(page, 'Water line')],
   ]
   for (const [n, change, first] of cases)
     test(`puts figure ${n} back exactly as it was and focuses its first control`, async ({ page }) => {
@@ -550,6 +551,30 @@ test.describe('motion', () => {
     expect([...seen].sort((a, b) => a - b)).toEqual(seen)
   })
 
+  test('a replay runs once, moves its token without drawing the figure again, and stops when the figure is scrolled away', async ({ page }) => {
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const slot = page.locator('[data-figure="kit/9"]')
+    await slot.scrollIntoViewIfNeeded()
+    await expect(slot).toHaveAttribute('data-live', 'true')
+    const bus = slot.locator('.stage-mark:has(> .mark)').filter({ has: page.locator('rect') })
+    const verdict = slot.locator('.verdict')
+    const start = isWide(page) ? 160 : 60
+    expect(await x(bus)).toBe(start)
+    await slot.getByRole('button', { name: 'Send the bus' }).click()
+    await expect(verdict).toHaveText('On its way round')
+    await expect.poll(() => x(bus)).toBeGreaterThan(start + 100)
+    await expect(verdict).toHaveText('Back at the stop', { timeout: 6000 })
+    expect(await x(bus)).toBe(start)
+
+    await slot.getByRole('button', { name: 'Send the bus' }).click()
+    await expect.poll(() => x(bus)).toBeGreaterThan(start + 50)
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await expect(verdict).toHaveText('Stopped, because you looked away')
+    const there = await x(bus)
+    await page.waitForTimeout(400)
+    expect(await x(bus)).toBe(there)
+  })
+
   test('things settle into a new place, but never while they are dragged', async ({ page }) => {
     const figure = await open(page, 1)
     const pin = handle(page, 'Pin')
@@ -589,6 +614,9 @@ test.describe('motion', () => {
     const route = figure.locator('.stage-over .line-route').first()
     await expect(route).toHaveAttribute('d', isWide(page) ? 'M144 170L286 170' : 'M124 90L236 90')
     await expect(figure.locator('.verdict')).toHaveText('On its way')
+
+    await page.locator('#figure-9').getByRole('button').last().click()
+    await expect(page.locator('#figure-9 .verdict')).toHaveText('Back at the stop', { timeout: 300 })
 
     await page.locator('#figure-1').getByRole('button', { name: 'Swap them' }).click()
     await expect(handle(page, 'Pin')).toHaveAttribute('aria-valuetext', 'column 13, row 8')
@@ -820,7 +848,7 @@ test.describe('without JavaScript', () => {
       const figure = page.locator(n === 7 ? '#bare' : `#figure-${n}`)
       await expect(figure.locator('.stage-layout:visible svg.stage')).toHaveCount(1)
       await expect(figure.locator('.figure-caption').first()).toBeVisible()
-      await expect(figure.locator('.stage-layout:visible .handle-look').first()).toBeVisible({ visible: [1, 2, 3, 7].includes(n) })
+      await expect(figure.locator('.stage-layout:visible .handle-look').first()).toBeVisible({ visible: [1, 2, 3, 7, 8].includes(n) })
     }
     for (const control of await page.locator('main :is(input, button, select, [role=slider], .handle-catch)').all())
       await expect(control).toBeHidden()

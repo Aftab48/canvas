@@ -314,7 +314,7 @@
   block-size: var(--balloon-wide);
 }
 
-.stage-mark > .balloon {
+.stage-mark:not(.stage-label) > .balloon {
   display: grid;
 }
 
@@ -486,6 +486,7 @@
   margin-inline-start: calc(var(--s1) / 2);
 }
 
+/* A no-break space stands in front. In Barlow it is a fifth of an em, as wide as the thin space that Barlow lacks. */
 .unit {
   font-weight: 400;
 }
