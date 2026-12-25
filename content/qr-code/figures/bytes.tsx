@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { memo, type Dispatch, type ReactNode } from 'react'
 import type { Layout, Point } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
@@ -48,7 +48,7 @@ export const PLACES = {
     message: { label: 34, y: 54 },
     checks: { label: 153, y: 173 },
     repairs: { y: 254, width: 24, height: 28 },
-    after: { label: 93, x: 576, y: 113, pitch: 35, height: 60, patch: [2, 8] },
+    after: { label: 93, x: 576, y: 113, pitch: 35, height: 60, patch: [0, 9] },
     arrow: [{ x: 538, y: 143 }, { x: 566, y: 143 }],
   },
 } as const
@@ -94,23 +94,24 @@ export function ByteBoxes(props: BlockProps) {
   const bands = pathOf(checks.map((one) => ({ ...one, y: one.y + one.height - byte.foot, height: byte.foot })))
   const spoilt = after.filter(({ fate }) => fate === 'wrong')
   const [first] = after
+  const strikes = (live: boolean) =>
+    repairs
+      .filter(({ isUsed, isLive }) => isUsed && isLive === live)
+      .map(({ x, y, width, height }) => `M${x} ${y + height}l${width} ${-height}`)
+      .join('')
   return (
     <>
       <path className="solid" d={pathOf(bytes)} />
       <path className="live" d={pathOf(faces.filter(({ isLive, isWrong }) => isLive && !isWrong))} />
-      {wrong.length > 0 && (
-        <Hatch name="wrong">
-          <path d={pathOf(wrong)} />
-        </Hatch>
-      )}
+      <Hatch name="wrong">
+        <path d={pathOf(wrong)} />
+      </Hatch>
       {/* The value stands clear of the hatching. Yellow under the lines themselves would swallow them in blueprint. */}
       <path className="solid" stroke="none" d={pathOf(wrong.filter(({ isLive }) => !isLive), byte.patch)} />
       <path className="live line-detail" d={pathOf(wrong.filter(({ isLive }) => isLive), byte.patch)} />
-      {checks.length > 0 && (
-        <Hatch name="check" kind="plain">
-          <path d={bands} />
-        </Hatch>
-      )}
+      <Hatch name="check" kind="plain">
+        <path d={bands} />
+      </Hatch>
       <path className="line-detail" d={bands} />
       <path d={pathOf(bytes)} />
 
@@ -120,24 +121,18 @@ export function ByteBoxes(props: BlockProps) {
         d={repairs.map(({ x, y, width }) => `M${x} ${y}V${checks[0]!.y + byte.height}m${width} 0V${y}`).join('')}
       />
       <path className="solid line-detail" d={pathOf(repairs)} />
-      {isLost && repairs.length > 0 && (
-        <Hatch name="spent">
-          <path d={pathOf(repairs)} />
-        </Hatch>
-      )}
-      {!isLost && <path className="live line-detail" d={pathOf(repairs.filter(({ isLive }) => isLive))} />}
-      {repairs.map(
-        ({ x, y, width, height, isUsed, isLive }, i) =>
-          isUsed && <path key={i} className={isLive ? 'on-signal' : undefined} d={`M${x} ${y + height}l${width} ${-height}`} />,
-      )}
+      <Hatch name="spent">
+        <path d={pathOf(isLost ? repairs : [])} />
+      </Hatch>
+      <path className="live line-detail" d={pathOf(repairs.filter(({ isLive }) => isLive && !isLost))} />
+      <path d={strikes(false)} />
+      <path className="on-signal" d={strikes(true)} />
 
       <path d={`M${arrow[0].x} ${arrow[0].y}L${arrow[1].x} ${arrow[1].y}`} />
       <path className="solid" stroke="none" d={pathOf(after)} />
-      {spoilt.length > 0 && (
-        <Hatch name="spoilt">
-          <path d={pathOf(spoilt)} />
-        </Hatch>
-      )}
+      <Hatch name="spoilt">
+        <path d={pathOf(spoilt)} />
+      </Hatch>
       <path className="solid" stroke="none" d={pathOf(spoilt, strip.patch)} />
       {/* One strip, so that it doesn't look like something to tap. Dashed when nothing came out of the repair. */}
       <path
@@ -149,6 +144,12 @@ export function ByteBoxes(props: BlockProps) {
 }
 
 const middleOf = ({ x, y, width, height }: Box) => ({ x: x + width / 2, y: y + height / 2 })
+
+/**
+ * Marks that come and go together. When one comes or goes, the browser works out the style of everything in the same
+ * parent again, and for all the marks of this drawing that takes a slowed phone 30 ms at every tap.
+ */
+const Group = ({ children }: { children: ReactNode }) => <div style={{ display: 'contents' }}>{children}</div>
 
 /** A character with its number under it, or the number alone. */
 function Value({ at, value, isCheck = false, isLive = false }: { at: Point; value: number; isCheck?: boolean; isLive?: boolean }) {
@@ -173,21 +174,54 @@ function Value({ at, value, isCheck = false, isLive = false }: { at: Point; valu
   )
 }
 
-interface MarksProps extends BlockProps {
+/** Low enough for the focus ring of a byte to fit in between. */
+const under = (box: Box) => ({ at: { x: middleOf(box).x, y: box.y + box.height }, dy: 12 })
+
+interface ArrivedProps extends Byte, Box {
+  layout: Layout
+  i: number
+  /** What a screen reader calls it. */
+  name: string
+  dispatch: Dispatch<{ type: 'tap'; byte: number }>
+}
+
+/** A byte as it arrived, with the button that corrupts it. A tap changes one or two of them, so the others are left alone. */
+const Arrived = memo(function Arrived({ layout, i, name, dispatch, isWrong, isCheck, ...one }: ArrivedProps) {
+  const { pitch, width, foot } = PLACES[layout.name].byte
+  const gap = pitch - width
+  return (
+    <Group>
+      <Value {...one} isCheck={isCheck} at={middleOf(isCheck ? { ...one, height: one.height - foot } : one)} />
+      {isWrong && <Cross {...under(one)} />}
+      <Spot x={one.x - gap / 2} y={one.y - gap / 2} width={pitch} height={one.height + gap}>
+        <button type="button" className="ring-close" aria-pressed={isWrong} aria-label={name} onClick={() => dispatch({ type: 'tap', byte: i })} />
+      </Spot>
+    </Group>
+  )
+})
+
+/** A byte that came out of the repair, with a tick if it was put right and a cross if it is still wrong. */
+const Returned = memo(function Returned({ value, fate, ...cell }: Box & { value: number; fate: ByteFate }) {
+  return (
+    <Group>
+      <Value value={value} at={middleOf(cell)} />
+      {fate === 'repaired' && <Tick {...under(cell)} />}
+      {fate === 'wrong' && <Cross {...under(cell)} />}
+    </Group>
+  )
+})
+
+interface MarksProps extends BlockProps, Pick<ArrivedProps, 'dispatch'> {
   words: { received: string; checks: string; none: string; after: string }
-  /** The accessible name of a byte. */
   nameOf: (byte: Byte, i: number) => string
-  onTap: (byte: number) => void
 }
 
 /** In `marks`: the names of the rows, the values, a sign under each byte that needs one, and the buttons. */
-export function ByteMarks({ words, nameOf, onTap, ...block }: MarksProps) {
+export function ByteMarks({ words, nameOf, dispatch, ...block }: MarksProps) {
   const { layout, isLost } = block
   const { byte, message, checks, after: strip, arrow } = PLACES[layout.name]
   const { bytes, repairs, after } = boxesOf(block)
-  /** Low enough for the focus ring of the byte above it. */
-  const under = (box: Box) => ({ at: { x: box.x + box.width / 2, y: box.y + box.height }, dy: 12 })
-  const gap = byte.pitch - byte.width
+  const arrived = bytes.map((one, i) => <Arrived key={i} layout={layout} i={i} name={nameOf(one, i)} dispatch={dispatch} {...one} />)
   return (
     <>
       <Label at={{ x: byte.x, y: message.label }} anchor="start">
@@ -196,34 +230,24 @@ export function ByteMarks({ words, nameOf, onTap, ...block }: MarksProps) {
       <Label at={{ x: byte.x, y: checks.label }} anchor="start">
         {words.checks}
       </Label>
-      {bytes.length === after.length && (
-        <Label at={{ x: byte.x, y: checks.y + byte.height / 2 }} anchor="start" soft>
-          {words.none}
-        </Label>
-      )}
       <Label at={{ x: strip.x, y: strip.label }} anchor="start">
         {words.after}
       </Label>
       <Arrowhead className="" at={arrow[1]} from={arrow[0]} />
-      {bytes.map((one, i) => (
-        <Fragment key={i}>
-          <Value {...one} at={middleOf(one.isCheck ? { ...one, height: one.height - byte.foot } : one)} />
-          {one.isWrong && <Cross {...under(one)} />}
-        </Fragment>
-      ))}
-      {isLost && repairs.map((one, i) => <Cross key={i} at={{ x: one.x + one.width, y: middleOf(one).y }} dx={9} />)}
       {after.map((one, i) => (
-        <Fragment key={i}>
-          <Value value={one.value} at={middleOf(one)} />
-          {one.fate === 'repaired' && <Tick {...under(one)} />}
-          {one.fate === 'wrong' && <Cross {...under(one)} />}
-        </Fragment>
+        <Returned key={i} {...one} />
       ))}
-      {bytes.map((one, i) => (
-        <Spot key={i} x={one.x - gap / 2} y={one.y - gap / 2} width={byte.pitch} height={byte.height + gap}>
-          <button type="button" className="ring-close" aria-pressed={one.isWrong} aria-label={nameOf(one, i)} onClick={() => onTap(i)} />
-        </Spot>
-      ))}
+      {arrived.slice(0, after.length)}
+      <Group>
+        {arrived.length > after.length ? (
+          arrived.slice(after.length)
+        ) : (
+          <Label at={{ x: byte.x, y: checks.y + byte.height / 2 }} anchor="start" soft>
+            {words.none}
+          </Label>
+        )}
+      </Group>
+      <Group>{isLost && repairs.map((one, i) => <Cross key={i} at={{ x: one.x + one.width, y: middleOf(one).y }} dx={9} />)}</Group>
     </>
   )
 }

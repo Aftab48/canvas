@@ -134,7 +134,7 @@ export default function CorruptAByte() {
             {...picture}
             words={words.rows}
             nameOf={({ value, isCheck, isWrong }, i) => words.byte(i + 1, block.length, nameOf(value, isCheck), value, isWrong)}
-            onTap={(byte) => dispatch({ type: 'tap', byte })}
+            dispatch={dispatch}
           />
         )}
       />
