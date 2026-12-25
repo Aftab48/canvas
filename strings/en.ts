@@ -526,7 +526,7 @@ export const phoneLocationFigure2 = {
     `The signal took ${time} billionths of a second, so the phone is ${distance} from the satellite, and so is every other point on the circle.`,
   key: ['The phone', 'Places that fit just as well'],
   description: (distance: string) =>
-    `A satellite with a circle round it. The phone stands on the circle, ${distance} from the satellite. Dashed phones stand at other places on the same circle, at the same distance, and nothing in the signal tells them apart from the real one.`,
+    `A satellite with a circle round it. The phone stands on the circle, ${distance} from the satellite. Dashed phones stand at other places on the same circle, at the same distance, and the timing of one signal can’t tell them apart from the real one.`,
 }
 // phone-location figure 2: end
 // phone-location figure 3: begin
