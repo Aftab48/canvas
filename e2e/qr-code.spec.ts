@@ -1,0 +1,311 @@
+import type { Locator, Page } from '@playwright/test'
+import { contentsRows } from '@/content'
+import type { Level } from '@/lib/qr'
+import { qrCodeFigure0, qrCodeFigure1 } from '@/strings/en'
+import { expect, test } from './test'
+
+const ESSAY = '/qr-code'
+
+/** Opens the page a reader gets, scrolls to a figure and waits until React runs it. The contents page has figure 0. */
+async function open(page: Page, n: number) {
+  await page.goto(n ? ESSAY : '/')
+  const figure = page.locator(n ? `#figure-${n}` : '#opening')
+  await figure.scrollIntoViewIfNeeded()
+  await expect(page.locator(`[data-figure="qr-code/${n}"]`)).toHaveAttribute('data-live', 'true')
+  return figure
+}
+
+type Fraction = readonly [x: number, y: number]
+
+/** Presses at the first place, given in fractions of the sticker, and goes straight through the others. */
+async function drag(page: Page, figure: Locator, [first, ...rest]: readonly Fraction[], { release = true } = {}) {
+  const plate = figure.locator('.stage-layout:visible .stage .print > rect').first()
+  // The mouse only reaches what is on the screen.
+  await plate.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const { x, y, width, height } = (await plate.boundingBox())!
+  const on = ([across, down]: Fraction) => [x + across * width, y + down * height] as const
+  if (first) {
+    await page.mouse.move(...on(first))
+    await page.mouse.down()
+  }
+  for (const place of rest) await page.mouse.move(...on(place), { steps: 10 })
+  if (release) await page.mouse.up()
+}
+
+/** Where the coin rests, and the two places that tests/qr/essay.test.ts drags it to. */
+const COIN = [0.71, 0.48] as const
+const FIRST = [0.4, 0.85] as const
+const SECOND = [0.8, 0.65] as const
+
+const coinOf = (figure: Locator) => figure.getByRole('slider', { name: qrCodeFigure1.coin.name, exact: true })
+const verdictOf = (figure: Locator) => figure.locator('.verdict')
+const readout = (figure: Locator, label: string) => figure.locator('.readout').filter({ hasText: label }).locator('output')
+const spokenBy = (figure: Locator) => figure.locator('[role=status]')
+const captionOf = (figure: Locator) => figure.locator('p.figure-caption')
+
+/** The two numbers of a readout such as "188 of 1,369". */
+const numbers = async (output: Locator) => (await output.innerText()).split(' of ').map((number) => Number(number.replace(',', '')))
+
+/** The figure as it is drawn, one element to a line, without what it has read out. */
+const drawn = (figure: Locator) =>
+  figure.evaluate((element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelector('[role=status]')!.textContent = ''
+    // The order of the attributes and the spaces in a style depend on whether React wrote the element or changed it.
+    const line = ({ tagName, attributes }: Element) =>
+      [tagName, ...[...attributes].map(({ name, value }) => `${name}=${name === 'style' ? value.replace(/\s|;$/g, '') : value}`).sort()].join(' ')
+    return [copy.textContent, ...[...copy.querySelectorAll('*')].map(line)].join('\n')
+  })
+
+const isWithin = (value: number | undefined, [least, most]: readonly [number, number]) => {
+  expect(value).toBeGreaterThanOrEqual(least)
+  expect(value).toBeLessThanOrEqual(most)
+}
+
+test.describe('figure 1, Scratch the code', () => {
+  const { verdict, readouts, caption, levels } = qrCodeFigure1
+  const squares = (figure: Locator) => readout(figure, readouts.squares)
+  const repairs = (figure: Locator) => readout(figure, readouts.repairs)
+  const levelOf = (figure: Locator, level: Level) => figure.getByRole('radio', { name: levels[level], exact: true })
+
+  test('goes on scanning under a long scratch, and dies of the next one before the coin is lifted', async ({ page }) => {
+    const figure = await open(page, 1)
+    await expect(verdictOf(figure)).toHaveText(verdict.scans)
+    await expect(squares(figure)).toHaveText('145 of 1,369')
+    await expect(repairs(figure)).toHaveText('7 of 11')
+    await expect(captionOf(figure)).toHaveText(caption.scans(28, 134))
+
+    // Half a pixel changes the count, so these are the ranges that tests/qr/essay.test.ts pins for a pointer.
+    await drag(page, figure, [COIN, FIRST], { release: false })
+    await expect(verdictOf(figure)).toHaveText(verdict.scans)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    isWithin((await numbers(squares(figure)))[0], [188, 191])
+    await expect(repairs(figure)).toHaveText('9 of 11')
+
+    const plate = (await figure.locator('.stage-layout:visible .stage .print > rect').first().boundingBox())!
+    await page.mouse.move(plate.x + SECOND[0] * plate.width, plate.y + SECOND[1] * plate.height, { steps: 10 })
+    await expect(verdictOf(figure)).toHaveText(verdict['beyond-repair'])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    isWithin((await numbers(squares(figure)))[0], [229, 240])
+    const [lost, limit] = await numbers(repairs(figure))
+    isWithin(lost, [12, 13])
+    expect(limit).toBe(11)
+    await expect(captionOf(figure)).toHaveText(caption.beyond(4, lost!, 11))
+    // The block that is lost has a cross behind its strip, beside the one in the verdict.
+    await expect(figure.locator('.stage-layout .fault')).not.toHaveCount(0)
+
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toContainText(`${verdict['beyond-repair']}. ${readouts.squares}`)
+  })
+
+  test('is scratched with the arrow keys, ten squares at a time with Shift', async ({ page }) => {
+    const figure = await open(page, 1)
+    const coin = coinOf(figure)
+    await expect(coin).toHaveAttribute('aria-valuetext', 'Column 28, row 18')
+    await coin.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(coin).toHaveAttribute('aria-valuetext', 'Column 28, row 19')
+    await page.keyboard.press('ArrowUp')
+    await expect(coin).toHaveAttribute('aria-valuetext', 'Column 28, row 18')
+    await figure.getByRole('button', { name: 'Reset' }).click()
+
+    for (const [key, at, painted, used, now] of [
+      ['Shift+ArrowDown', 'Column 28, row 28', '165 of 1,369', '8 of 11', verdict.scans],
+      ['Shift+ArrowLeft', 'Column 18, row 28', '195 of 1,369', '11 of 11', verdict.scans],
+      ['Shift+ArrowLeft', 'Column 8, row 28', '211 of 1,369', '12 of 11', verdict['beyond-repair']],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(coin).toHaveAttribute('aria-valuetext', at)
+      await expect(squares(figure)).toHaveText(painted)
+      await expect(repairs(figure)).toHaveText(used)
+      await expect(verdictOf(figure)).toHaveText(now)
+      if (used === '11 of 11') await expect(captionOf(figure)).toHaveText(caption.lastRepair)
+    }
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect(coin).toHaveAttribute('aria-valuetext', qrCodeFigure1.coin.inMargin)
+  })
+
+  test('a scratch across a corner marker loses the code, and the marker is crossed out', async ({ page }) => {
+    const figure = await open(page, 1)
+    await drag(page, figure, [[0.05, 0.17], [0.3, 0.17]])
+    await expect(verdictOf(figure)).toHaveText(verdict['not-found'])
+    await expect(captionOf(figure)).toHaveText(caption.notFound)
+    await expect(figure.locator('.stage pattern')).toHaveCount(1)
+    await expect(figure.locator('.stage .print path.fault')).toHaveCount(1)
+  })
+
+  test('another protection level prints another code under the same scratches', async ({ page }) => {
+    const figure = await open(page, 1)
+    for (const [level, size, painted, used, now] of [
+      ['M', 29, '102 of 841', '20 of 13', 'beyond-repair'],
+      ['L', 29, '102 of 841', '20 of 7', 'beyond-repair'],
+      ['Q', 33, '121 of 1,089', '12 of 13', 'scans'],
+      ['H', 37, '145 of 1,369', '7 of 11', 'scans'],
+    ] as const) {
+      await levelOf(figure, level).check()
+      await expect(squares(figure)).toHaveText(painted)
+      await expect(repairs(figure)).toHaveText(used)
+      await expect(verdictOf(figure)).toHaveText(verdict[now])
+      await expect(captionOf(figure)).toHaveText(caption.level(level, size, now === 'scans'))
+      await expect(figure.locator('.stage-label', { hasText: qrCodeFigure1.width(size) })).toBeVisible()
+    }
+    // A scratch of the reader's own comes along too.
+    await drag(page, figure, [COIN, FIRST])
+    const before = await squares(figure).innerText()
+    await levelOf(figure, 'Q').check()
+    expect((await numbers(squares(figure)))[0]).toBeGreaterThan(121)
+    await levelOf(figure, 'H').check()
+    await expect(squares(figure)).toHaveText(before)
+  })
+
+  test('Reset puts everything back and moves the focus to the coin', async ({ page }) => {
+    const figure = await open(page, 1)
+    const before = await drawn(figure)
+    await levelOf(figure, 'M').check()
+    await drag(page, figure, [COIN, FIRST, SECOND])
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(coinOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+})
+
+test.describe('the opening of the contents page', () => {
+  const { readouts, line, reset, say } = qrCodeFigure0
+  const scans = (figure: Locator) => readout(figure, readouts.scans)
+  const damage = (figure: Locator) => readout(figure, readouts.damage)
+
+  test('says that it still scans until it does not', async ({ page }) => {
+    const figure = await open(page, 0)
+    const before = await drawn(figure)
+    expect(line.scans).toBe('Scratch it. It still scans.')
+    await expect(captionOf(figure)).toHaveText(line.scans)
+    await expect(scans(figure)).toHaveText(readouts.yes)
+    await expect(damage(figure)).toHaveText('11%')
+
+    await drag(page, figure, [COIN, FIRST])
+    await expect(damage(figure)).toHaveText('14%')
+    await expect(scans(figure)).toHaveText(readouts.yes)
+    await expect(captionOf(figure)).toHaveText(line.scans)
+    await expect(spokenBy(figure)).toHaveText(`${say(readouts.yes, '14%')}.`)
+
+    await drag(page, figure, [FIRST, SECOND])
+    // 229 to 240 squares, which is 17% or 18%.
+    await expect(damage(figure)).toHaveText(/^1[78]%$/)
+    await expect(scans(figure)).toHaveText(readouts.no)
+    await expect(captionOf(figure)).toHaveText(line.dead)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${say(readouts.no, '1[78]%')}\\. ${line.dead}$`))
+
+    await figure.getByRole('button', { name: reset }).click()
+    await expect(coinOf(figure)).toBeFocused()
+    await expect(captionOf(figure)).toHaveText(line.scans)
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('is scratched with the arrow keys as well', async ({ page }) => {
+    const figure = await open(page, 0)
+    await coinOf(figure).focus()
+    for (const [key, share, answer] of [
+      ['Shift+ArrowDown', '12%', readouts.yes],
+      ['Shift+ArrowLeft', '14%', readouts.yes],
+      ['Shift+ArrowLeft', '15%', readouts.no],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(damage(figure)).toHaveText(share)
+      await expect(scans(figure)).toHaveText(answer)
+    }
+    await expect(captionOf(figure)).toHaveText(line.dead)
+  })
+
+  test('stands alone, with its line straight under the drawing', async ({ page }) => {
+    const figure = await open(page, 0)
+    await expect(figure).toHaveAccessibleName(qrCodeFigure0.name)
+    await expect(figure.getByRole('heading')).toHaveCount(0)
+    const box = async (selector: string) => (await figure.locator(selector).first().boundingBox())!
+    const [stage, words, answer] = [await box('.figure-stage'), await box('.figure-caption'), await box('.figure-readouts')]
+    expect(words.y - (stage.y + stage.height)).toBeLessThan(24)
+    if (page.viewportSize()!.width < 1100) expect(answer.y).toBeGreaterThan(words.y + words.height)
+    else expect(answer.x).toBeCloseTo(stage.x + 640, 0)
+  })
+})
+
+test('the row of the essay has its promise and a still that nobody can grab, and the others have none', async ({ page }) => {
+  await page.goto('/')
+  const [essay] = contentsRows()
+  if (!essay || essay.coming) throw new Error('Essay 1 should be published')
+  const row = page.locator('.contents-row').first()
+  await expect(row.locator('.contents-promise')).toHaveText(essay.promise)
+  const still = row.locator('.contents-still')
+  await expect(still).toBeVisible()
+  await expect(still).toHaveAttribute('aria-hidden', 'true')
+  await expect(still.locator('.dark')).toHaveCount(1)
+  await expect(still.locator('.live, text')).toHaveCount(0)
+  await expect(page.locator('.contents-still')).toHaveCount(contentsRows().filter(({ coming }) => !coming).length)
+})
+
+for (const [n, path] of [
+  [0, '/'],
+  [1, ESSAY],
+] as const) {
+  test(`nothing on ${path} scrolls sideways at 360 px, whatever happens to the code`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    const figure = await open(page, n)
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(await overflow()).toBeLessThanOrEqual(0)
+    const { height } = (await figure.boundingBox())!
+    await drag(page, figure, [COIN, FIRST, SECOND])
+    expect(await overflow()).toBeLessThanOrEqual(0)
+    // And nothing under the figure has moved.
+    expect((await figure.boundingBox())!.height).toBe(height)
+  })
+
+  test(`the figure on ${path} wakes up in the drawing the server sent, and shifts nothing`, async ({ page }) => {
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/*.js', async (route) => {
+      await released
+      await route.continue()
+    })
+    await page.goto(path)
+    await page.evaluate(async (slot) => {
+      await document.fonts.ready
+      for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+      const state = window as unknown as { shift: number; kept: Element[] }
+      state.shift = 0
+      const layout = [...document.querySelectorAll(`${slot} .stage-layout`)].find((one) => one.checkVisibility())!
+      state.kept = [...layout.querySelectorAll('svg.stage, .dark, .live, .handle, .line-past')]
+      if (PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) state.shift += (entry as unknown as { value: number }).value
+        }).observe({ type: 'layout-shift' })
+    }, `[data-figure="qr-code/${n}"]`)
+    release()
+    await expect(page.locator(`[data-figure="qr-code/${n}"]`)).toHaveAttribute('data-live', 'true')
+    await page.waitForTimeout(500)
+    const { shift, kept } = await page.evaluate(() => {
+      const state = window as unknown as { shift: number; kept: Element[] }
+      return { shift: state.shift, kept: state.kept.map((element) => element.isConnected) }
+    })
+    expect(shift).toBe(0)
+    expect(kept.length).toBeGreaterThan(4)
+    expect(kept).not.toContain(false)
+  })
+}
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  for (const [path, root, words] of [
+    ['/', '#opening', qrCodeFigure0.line.scans],
+    [ESSAY, '#figure-1', qrCodeFigure1.caption.scans(28, 134)],
+  ] as const)
+    test(`${path} shows the scratched code, its words and no control that would do nothing`, async ({ page }) => {
+      await page.goto(path)
+      const figure = page.locator(root)
+      await expect(figure.locator('.stage-layout:visible svg.stage .dark')).toHaveCount(1)
+      await expect(figure.locator('.stage-layout:visible .handle-look')).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(words)
+      await expect(figure.locator('.figure-readouts')).toBeVisible()
+      for (const control of await figure.locator('button, input, [role=slider], .handle-catch').all()) await expect(control).toBeHidden()
+    })
+})
