@@ -25,9 +25,10 @@
  *      caption  = scratchCaption(verdict, report, whether the last action changed the level), a key
  *    A new level is a new grid, so the old squares mean other places. The scratches stay on the sticker: keep the
  *    strokes as fractions of the sticker, light margin included, and repaint the Set from them at the new size.
- * 2. Find the parts. State: which layers are on.
- *      code = encode(address, { level: 'M' }), then code.roles[square]; LAYER_OF groups roles under the six switches;
- *      countRoles(code.roles) has the number of squares of each.
+ * 2. Find the parts. State: which of the six PARTS are on, and which switch the reader moved last.
+ *      code    = encode(address, { level: 'M' }), then code.roles[square]; LAYER_OF groups the roles under the switches
+ *      squares = squaresOfLayers(code.roles)            the squares of each part, to draw and to count
+ *      caption = partsCaption(on, last), a key
  * 3. Spell it in squares. State: the text and the step.
  *      text   = plainText(input).text                   what the field keeps: plain characters, one byte each, up to 17
  *      stream = toBits(text)                            version 1, level L; ok: false carries the part that fits
@@ -145,4 +146,39 @@ export function countRoles(roles: readonly Role[]): Record<Role, number> {
   }
   for (const role of roles) counts[role]++
   return counts
+}
+
+/** The squares of each layer, for figure 2: what it draws, and how many there are. Together they are the whole code. */
+export function squaresOfLayers(roles: readonly Role[]): Record<Layer, ReadonlySet<number>> {
+  const squares = {
+    corners: new Set<number>(),
+    timing: new Set<number>(),
+    alignment: new Set<number>(),
+    format: new Set<number>(),
+    message: new Set<number>(),
+    check: new Set<number>(),
+    spare: new Set<number>(),
+  }
+  roles.forEach((role, square) => squares[LAYER_OF[role]].add(square))
+  return squares
+}
+
+/** The layers that have a switch in figure 2, in the order of its switches and its balloons. */
+export const PARTS = ['corners', 'timing', 'alignment', 'format', 'message', 'check'] as const satisfies readonly Layer[]
+export type Part = (typeof PARTS)[number]
+
+/** Which caption figure 2 shows. A key of `qrCodeFigure2.caption` in strings/en.ts, where `on` has one for each part. */
+export type PartsCaption = 'start' | 'on' | 'off' | 'all' | 'none'
+
+/**
+ * The caption for the code of figure 2.
+ *
+ * @param on the parts that are switched on
+ * @param last the part whose switch the reader moved last, or null if none has been touched
+ */
+export function partsCaption(on: ReadonlySet<Part>, last: Part | null): PartsCaption {
+  if (last === null) return 'start'
+  if (on.size === 0) return 'none'
+  if (on.size === PARTS.length) return 'all'
+  return on.has(last) ? 'on' : 'off'
 }

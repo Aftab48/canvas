@@ -244,18 +244,50 @@ describe('figure 1, Scratch the code, and the opening of the contents page', () 
 describe('figure 2, Find the parts', () => {
   const { roles, size, modules } = codes.M
   const layers = roles.map((role) => qr.LAYER_OF[role])
+  const squares = qr.squaresOfLayers(roles)
   const counts = { corners: 192, timing: 26, alignment: 25, format: 31, message: 352, check: 208, spare: 7 }
 
   it('has these squares in each part', () => {
     expect(countBy(layers)).toEqual(counts)
-    const share = (squares: number) => ((squares / 841) * 100).toFixed(1)
+    expect(Object.fromEntries(Object.entries(squares).map(([layer, { size: count }]) => [layer, count]))).toEqual(counts)
+    const share = (count: number) => ((count / 841) * 100).toFixed(1)
     expect(Object.values(counts).map(share)).toEqual(['22.8', '3.1', '3.0', '3.7', '41.9', '24.7', '0.8'])
+  })
+
+  it('spends most of what is not the message on finding the code and repairing it', () => {
+    const { corners, timing, alignment, check, message } = counts
+    expect(corners + timing + alignment + check).toBeGreaterThan((841 - message) / 2)
   })
 
   it('reads 352 and 42% at first, 544 and 65% with the corner markers, 834 and 99% with all six', () => {
     const all = 841 - counts.spare
     const readouts = [counts.message, counts.message + counts.corners, all].map((on) => [on, Math.round((on / 841) * 100)])
     expect(readouts).toEqual([[352, 42], [544, 65], [834, 99]])
+  })
+
+  it('has a caption for a part switched on, a part switched off, every part, none, and nothing done yet', () => {
+    const caption = (on: qr.Part[], last: qr.Part | null) => qr.partsCaption(new Set(on), last)
+    expect(caption(['message'], null)).toBe('start')
+    for (const part of qr.PARTS) {
+      const others = qr.PARTS.filter((one) => one !== part)
+      expect(caption([part], part)).toBe('on')
+      expect(caption(others, part)).toBe('off')
+      expect(caption([...qr.PARTS], part)).toBe('all')
+      expect(caption([], part)).toBe('none')
+    }
+  })
+
+  it('says true things about each part', () => {
+    // The format strip is 15 bits written twice, and the square beside it that is always dark.
+    expect(countBy(roles)).toMatchObject({ format: 30, dark: 1 })
+    // The two timing lines alternate, beginning and ending with a dark square.
+    const timing = [...squares.timing]
+    for (const line of [timing.filter((square) => square < 7 * size), timing.filter((square) => square % size === 6)])
+      expect(line.map((square) => modules[square])).toEqual(Array.from({ length: 13 }, (_, i) => (i + 1) % 2))
+    // The message holds the header, the address and some padding.
+    const stream = qr.toBits(ADDRESS, { version: 3, level: 'M' })
+    if (!stream.ok) throw new Error('The address does not fit')
+    expect(countBy(stream.parts.map((part) => part.kind))).toMatchObject({ mode: 1, length: 1, character: 37, padding: 5 })
   })
 
   it('has seven spare squares at the left edge, four of them dark', () => {
@@ -288,8 +320,10 @@ describe('figure 2, Find the parts', () => {
   })
 
   it('has each part where its leader ends', () => {
-    const ends = [[3, 0], [10, 6], [22, 24], [8, 28], [14, 26], [14, 4], [19, 0]] as const
+    const ends = [[3, 0], [9, 6], [23, 24], [8, 28], [14, 27], [12, 3], [19, 0]] as const
     expect(ends.map(([row, col]) => layers[row * size + col])).toEqual(Object.keys(counts))
+    // The two that end in a dot do so on a light square, where the dot can be seen.
+    expect(ends.slice(4, 6).map(([row, col]) => modules[row * size + col])).toEqual([0, 0])
   })
 })
 
