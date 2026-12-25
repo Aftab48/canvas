@@ -195,8 +195,8 @@ export default function SpellItInSquares() {
       }
       readouts={
         <>
-          {/* Seventeen wide letters without a space would run out of the column, and two spaces would print as one. */}
-          <div style={{ flexBasis: '100%', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+          {/* Two spaces would print as one. */}
+          <div style={{ flexBasis: '100%', whiteSpace: 'pre-wrap' }}>
             <Readout
               value={read.ok ? words.verdict.reads(read.text) : words.verdict.unfinished}
               tone={read.ok && read.text === text ? 'pass' : undefined}

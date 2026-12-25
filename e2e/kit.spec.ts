@@ -591,6 +591,30 @@ test.describe('the controls', () => {
     await expect(figure.locator('.readout .unit')).toHaveText('\u00a0parts in a hundred')
   })
 
+  test('a value that goes on the next line starts under its name, and one long word stays in the column', async ({ page }) => {
+    const figure = await open(page, 5)
+    await page.getByRole('textbox', { name: 'Name on the cup' }).fill('W'.repeat(12))
+    const readouts = figure.locator('.figure-readouts')
+    await readouts.evaluate((element) => (element.style.width = '100px'))
+    const row = (label: string) => figure.locator('.readout').filter({ hasText: label })
+    const edges = (label: string) =>
+      row(label).evaluate((element) => {
+        const [name, value] = [element.firstElementChild!, element.querySelector('output')!].map((part) => part.getClientRects()[0]!)
+        return { below: value!.top - name!.top, across: value!.left - name!.left, wider: element.scrollWidth - 100 }
+      })
+    const time = await edges('Time needed')
+    expect(time.below).toBeGreaterThan(15)
+    expect(time.across).toBe(0)
+    expect((await edges('Cup')).wider).toBeLessThanOrEqual(0)
+    // On one line they stand as far apart as ever: a space and 4 px.
+    await readouts.evaluate((element) => (element.style.width = ''))
+    const apart = await row('Time needed').evaluate((element) => {
+      const [name, value] = [element.firstElementChild!, element.querySelector('output')!].map((part) => part.getBoundingClientRect())
+      return value!.left - name!.right
+    })
+    expect(apart).toBeCloseTo(4, 1)
+  })
+
   test('radio buttons laid over the drawing take the keys, in the layout on show', async ({ page }) => {
     const figure = await open(page, 3)
     await expect(figure.getByRole('radiogroup', { name: 'Stamp' }).getByRole('radio')).toHaveCount(3)

@@ -176,7 +176,7 @@ The kit writes all of this markup, so a figure uses components and, for its own 
     <div class="figure-controls needs-js">...</div>
     <div class="figure-readouts">
       <p class="readout verdict"><output aria-live="off">Still scans</output></p>
-      <p class="readout">Errors <output aria-live="off">2</output></p>
+      <p class="readout"><span class="readout-label">Errors </span><output aria-live="off">2</output></p>
     </div>
   </div>
   <figcaption class="figure-legend">
@@ -199,7 +199,7 @@ The frame, and what is under the stage:
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
 | `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
 | `.control-columns`, `.control-halves`, `.control-pair`, `.switches`, `.buttons` | Two columns of controls from 1100 px, two columns at every width, two choices side by side, a stack of switches with no gaps, buttons in a row. A button that stands straight in the controls or in one of the first two is as wide as its words |
-| `.readout`, `.verdict` | A name and its value, both of which may wrap. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
+| `.readout`, `.readout-label`, `.verdict` | A name and its value, both of which may wrap. A value that goes on a line of its own starts under the name, and one long word breaks before it leaves the column. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
 | `.caption-place`, `.caption-room` | The caption lies on top of the longest one it can become, which is invisible, so the page below keeps still |
 | `[data-room]` | The same for a verdict, a value, a help line or an error. The longest text is in the attribute, and the words that count are in one element inside |
 | `.figure-legend`, `.figure-caption`, `.figure-key`, `.figure-note` | The italic caption, the callout key, and one plain line about what the figure rests on |
