@@ -339,3 +339,193 @@ test.describe('without JavaScript', () => {
       for (const control of await figure.locator('button, input, [role=slider], .handle-catch').all()) await expect(control).toBeHidden()
     })
 })
+
+// Imported here, beside the only tests that use it, because each figure's tests are written on a branch of their own.
+import { qrCodeFigure4 } from '@/strings/en'
+
+test.describe('figure 4, Corrupt a byte', () => {
+  const { verdict, readouts, caption, rows, slider } = qrCodeFigure4
+  const wrongBytes = (figure: Locator) => readout(figure, readouts.wrong)
+  const canRepair = (figure: Locator) => readout(figure, readouts.limit)
+  const checkBytes = (figure: Locator) => figure.getByRole('slider', { name: slider, exact: true })
+  /** Counted from 1, as its name does. */
+  const byte = (figure: Locator, n: number) => figure.getByRole('button', { name: new RegExp(`^Byte ${n} of `) })
+  const names = (figure: Locator) => figure.locator('.stage-spot button').evaluateAll((buttons) => buttons.map((button) => button.ariaLabel))
+  /** What stands in the strip under or beside the arrow, spaces left out. */
+  const after = (figure: Locator) =>
+    figure.locator('.stage-layout:visible .label-large').evaluateAll((labels) => labels.slice(-7).map((label) => label.textContent).join(''))
+  /** The yellow parts of the drawing. A path with nothing in it is not one. */
+  const yellow = (figure: Locator) => figure.locator('.stage-layout .live[d^="M"]')
+  const signs = (figure: Locator, tone: 'pass' | 'fault') => figure.locator(`.stage-layout .mark.${tone}`)
+
+  test('a third wrong byte is one too many for 4 check bytes, and 2 more put it right', async ({ page }) => {
+    const figure = await open(page, 4)
+    const before = await drawn(figure)
+    await expect(verdictOf(figure)).toHaveText(verdict.repaired)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(wrongBytes(figure)).toHaveText('2 of 12')
+    await expect(canRepair(figure)).toHaveText('2')
+    await expect(captionOf(figure)).toHaveText(caption.exact('Two bytes are wrong', 4, false))
+    expect(await after(figure)).toBe('Seat14B')
+    await expect(signs(figure, 'fault')).toHaveCount(2)
+    await expect(signs(figure, 'pass')).toHaveCount(2)
+    await expect(yellow(figure)).toHaveCount(0)
+
+    await expect(byte(figure, 2)).toHaveAccessibleName('Byte 2 of 12, character e, 101')
+    await byte(figure, 2).click()
+    await expect(byte(figure, 2)).toHaveAccessibleName('Byte 2 of 12, character I, 73, wrong')
+    await expect(byte(figure, 2)).toHaveAttribute('aria-pressed', 'true')
+    await expect(wrongBytes(figure)).toHaveText('3 of 12')
+    await expect(verdictOf(figure)).toHaveText(verdict['beyond-repair'])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(captionOf(figure)).toHaveText(caption.beyond('Three bytes are wrong', 4, 2))
+    // Nothing is put right: three crosses where the bytes came in, three where they come out, one at each spent repair.
+    await expect(signs(figure, 'fault')).toHaveCount(3 + 3 + 2)
+    await expect(signs(figure, 'pass')).toHaveCount(0)
+    await expect(yellow(figure)).toHaveCount(1)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict['beyond-repair']}. ${readouts.wrong} 3 of 12. ${caption.beyond('Three bytes are wrong', 4, 2)}`,
+    )
+
+    await checkBytes(figure).fill('6')
+    await expect(wrongBytes(figure)).toHaveText('3 of 14')
+    await expect(canRepair(figure)).toHaveText('3')
+    await expect(verdictOf(figure)).toHaveText(verdict.repaired)
+    await expect(captionOf(figure)).toHaveText(caption.exact('Three bytes are wrong', 6, false))
+    expect(await after(figure)).toBe('Seat14B')
+    await expect(signs(figure, 'pass')).toHaveCount(3)
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(byte(figure, 1)).toBeFocused()
+    await expect(wrongBytes(figure)).toHaveText('2 of 12')
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('does the same from the keyboard', async ({ page }) => {
+    const figure = await open(page, 4)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(byte(figure, 1)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Space')
+    await expect(byte(figure, 2)).toBeFocused()
+    await expect(wrongBytes(figure)).toHaveText('3 of 12')
+    await expect(verdictOf(figure)).toHaveText(verdict['beyond-repair'])
+
+    for (let n = 3; n <= 12; n++) {
+      await page.keyboard.press('Tab')
+      await expect(byte(figure, n)).toBeFocused()
+    }
+    await page.keyboard.press('Tab')
+    await expect(checkBytes(figure)).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(wrongBytes(figure)).toHaveText('3 of 13')
+    await expect(verdictOf(figure)).toHaveText(verdict['beyond-repair'])
+    await page.keyboard.press('ArrowRight')
+    await expect(wrongBytes(figure)).toHaveText('3 of 14')
+    await expect(verdictOf(figure)).toHaveText(verdict.repaired)
+
+    await byte(figure, 2).focus()
+    await page.keyboard.press('Enter')
+    await expect(byte(figure, 2)).toHaveAttribute('aria-pressed', 'false')
+    await expect(captionOf(figure)).toHaveText(caption.spare('Two bytes are wrong', 6, 3))
+    await figure.getByRole('button', { name: 'Reset' }).press('Enter')
+    await expect(byte(figure, 1)).toBeFocused()
+    await expect(wrongBytes(figure)).toHaveText('2 of 12')
+  })
+
+  test('says what each number of check bytes makes of the same two wrong bytes', async ({ page }) => {
+    const figure = await open(page, 4)
+    const two = 'Two bytes are wrong'
+    for (const [checks, now, repairs, total, words] of [
+      [0, 'unnoticed', 0, 8, caption.unnoticed],
+      [1, 'beyond-repair', 0, 9, caption.oneCheck],
+      [2, 'beyond-repair', 1, 10, caption.beyond(two, 2, 1)],
+      [3, 'beyond-repair', 1, 11, caption.beyond(two, 3, 1)],
+      [4, 'repaired', 2, 12, caption.exact(two, 4, false)],
+      [5, 'repaired', 2, 13, caption.odd(two, 5, false)],
+      [6, 'repaired', 3, 14, caption.spare(two, 6, 3)],
+      [8, 'repaired', 4, 16, caption.spare(two, 8, 4)],
+    ] as const) {
+      await checkBytes(figure).fill(String(checks))
+      await expect(verdictOf(figure)).toHaveText(verdict[now])
+      await expect(canRepair(figure)).toHaveText(String(repairs))
+      await expect(wrongBytes(figure)).toHaveText(`2 of ${total}`)
+      await expect(captionOf(figure)).toHaveText(words)
+      await expect(figure.locator('.stage-spot button')).toHaveCount(total)
+      await expect(figure.locator('.stage-label', { hasText: rows.none })).toHaveCount(checks === 0 ? 1 : 0)
+    }
+  })
+
+  test('can be led to a wrong message, to damage that cancels out, and back to a message that is whole', async ({ page }) => {
+    const figure = await open(page, 4)
+    for (const n of [6, 8]) await byte(figure, n).click()
+    await expect(verdictOf(figure)).toHaveText(verdict.intact)
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(captionOf(figure)).toHaveText(caption.intact)
+
+    await checkBytes(figure).fill('2')
+    for (const n of [2, 4]) await byte(figure, n).click()
+    await expect(verdictOf(figure)).toHaveText(verdict['wrong-message'])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(captionOf(figure)).toHaveText(caption.wrong)
+    // Two bytes came in wrong, and three come out wrong.
+    await expect(signs(figure, 'fault')).toHaveCount(2 + 3)
+
+    await checkBytes(figure).fill('1')
+    await byte(figure, 4).click()
+    for (const n of [3, 5, 6, 7, 9]) await byte(figure, n).click()
+    await expect(verdictOf(figure)).toHaveText(verdict.unnoticed)
+    await expect(captionOf(figure)).toHaveText(caption.cancelled)
+  })
+
+  test('keeps the damage to a check byte that the slider takes away and brings back', async ({ page }) => {
+    const figure = await open(page, 4)
+    await byte(figure, 12).click()
+    await expect(wrongBytes(figure)).toHaveText('3 of 12')
+    await checkBytes(figure).fill('3')
+    await expect(wrongBytes(figure)).toHaveText('2 of 11')
+    await checkBytes(figure).fill('4')
+    await expect(wrongBytes(figure)).toHaveText('3 of 12')
+    expect((await names(figure)).filter((name) => name?.endsWith(', wrong'))).toHaveLength(3)
+  })
+
+  test('scrolls nowhere sideways and keeps its height in every state', async ({ page }) => {
+    const figure = await open(page, 4)
+    for (const width of [360, 412, 430, 700, 1100]) {
+      await page.setViewportSize({ width, height: 740 })
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      for (let checks = 0; checks <= 8; checks++) {
+        await checkBytes(figure).fill(String(checks))
+        await measure()
+      }
+      for (const n of [1, 2, 3]) {
+        await byte(figure, n).click()
+        await measure()
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows both rows of bytes, the repaired message and its caption, and no button that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-4')
+      const drawing = figure.locator('.stage-layout:visible')
+      for (const words of [rows.received, rows.checks, rows.after]) await expect(drawing.getByText(words, { exact: true })).toBeVisible()
+      await expect(drawing.locator('.label-large')).toHaveText([...'SeatI4W', ...'Seat14B'])
+      await expect(drawing.getByText('184', { exact: true })).toHaveCount(2)
+      await expect(verdictOf(figure)).toHaveText(verdict.repaired)
+      await expect(captionOf(figure)).toHaveText(caption.exact('Two bytes are wrong', 4, false))
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+    })
+  })
+})
