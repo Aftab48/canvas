@@ -1,3 +1,5 @@
+import { terms } from './terms'
+
 /**
  * REGISTER ENHANCERS HERE.
  *
@@ -8,4 +10,6 @@
  * Every page downloads this code, so it counts against the shell's 90 kB. Import neither React nor strings/en.ts:
  * words an enhancer needs belong in the markup, for example in a data attribute.
  */
-export function enhance() {}
+export function enhance() {
+  terms()
+}
