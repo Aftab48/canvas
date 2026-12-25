@@ -356,9 +356,20 @@ test.describe('figure 4, Corrupt a byte', () => {
   /** The yellow parts of the drawing. A path with nothing in it is not one. */
   const yellow = (figure: Locator) => figure.locator('.stage-layout .live[d^="M"]')
   const signs = (figure: Locator, tone: 'pass' | 'fault') => figure.locator(`.stage-layout .mark.${tone}`)
+  /** Each hatching learns the size of the stage a moment after the figure wakes up, and then corrects its pitch. */
+  const hatched = (figure: Locator) =>
+    expect
+      .poll(() =>
+        figure.locator('.stage-layout:visible .stage').evaluate((stage) => {
+          const scale = Math.round(10_000 / (stage as SVGSVGElement).getScreenCTM()!.a) / 10_000
+          return [...stage.querySelectorAll('pattern')].filter((one) => !one.getAttribute('patternTransform')!.startsWith(`scale(${scale})`)).length
+        }),
+      )
+      .toBe(0)
 
   test('a third wrong byte is one too many for 4 check bytes, and 2 more put it right', async ({ page }) => {
     const figure = await open(page, 4)
+    await hatched(figure)
     const before = await drawn(figure)
     await expect(verdictOf(figure)).toHaveText(verdict.repaired)
     await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
