@@ -2,10 +2,12 @@
  * Every colour, size and duration on the site, as custom properties. docs/DESIGN.md explains each one.
  * Nothing outside this file may write one directly; scripts/lint-tokens.mjs checks.
  */
-:root {
-  color-scheme: light;
 
-  /* Colour, paper theme */
+/* Colour, paper theme. A printed sticker keeps these in the blueprint theme too, because the thing drawn is a print:
+   a reader who points a phone at the screen needs dark squares on a light plate. */
+:root,
+.print {
+  color-scheme: light;
   --paper: #f1f3ef;
   --ink: #16263a;
   --ink-soft: #4a5969;
@@ -17,7 +19,9 @@
   --kind-1: #2a62c9;
   --kind-2: #7043c4;
   --kind-3: #a8540a;
+}
 
+:root {
   /* Faces. Each stack is the web font, then the borrowed rupee sign, then a system font scaled to match. */
   --serif: 'Literata', 'Literata Fallback', 'Literata Fallback Android', serif;
   --sans: 'Barlow', 'Barlow Rupee', 'Barlow Fallback', sans-serif;
@@ -35,6 +39,7 @@
   --type-label: 500 0.8125rem / 1rem var(--sans-semi); /* 13/16 */
   --type-readout: 600 1.0625rem / 1.5rem var(--sans); /* 17/24 */
   --type-control: 500 0.9375rem / 1.25rem var(--sans); /* 15/20 */
+  --type-field: 500 1rem / 1.5rem var(--sans); /* 16/24, because an iPhone zooms in on a smaller field */
 
   /* Spacing, on an 8 px unit */
   --s1: 8px;
@@ -52,6 +57,8 @@
   --edge: 16px;
   --touch: 44px;
   --theme-width: 5.5rem;
+  --control-least: 230px;
+  --option: 6.5rem;
   --radius: 2px;
 
   /* Lines */
@@ -70,6 +77,9 @@
   --balloon: 18px;
   --balloon-wide: 22px;
   --leader-dot: 5px;
+  --dot-1: 2.5px;
+  --dot-2: 3px;
+  --dot-3: 4px;
   --arrow: 6px;
   --thumb: 24px;
   --tick: 6px;
@@ -78,12 +88,15 @@
   --stage-width: 880;
   --stage-height: 400;
   --stage-min: 300px;
+  --stage-max: 480px;
 
   /* Motion */
   --t-quick: 120ms;
   --t-move: 240ms;
   --t-travel: 600ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* How long Play stays on a step. It is time to read and nothing moves in it, so reduced motion leaves it alone. */
+  --play-step: 1500ms;
 }
 
 /* A screen with fewer than 1.5 dots to the pixel draws both rules 1 px thick and may drop a half-pixel grid line
@@ -139,5 +152,15 @@
     --t-quick: 0s;
     --t-move: 0s;
     --t-travel: 0s;
+  }
+}
+
+/* A high-contrast mode sets the colours of text and boxes itself, and leaves lines in an SVG alone. With these the
+   drawings follow it too. The doubled selector is as strong as the blueprint rule for a dark system above. */
+@media (forced-colors: active) {
+  :root:root {
+    --paper: Canvas;
+    --ink: CanvasText;
+    --ink-soft: CanvasText;
   }
 }

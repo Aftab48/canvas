@@ -1,6 +1,8 @@
 import type { MDXContent } from 'mdx/types'
 import type { ComponentType, ReactNode } from 'react'
 import type { BuiltEssay } from '@/content'
+import { Balloon } from '@/kit/Balloon'
+import { Sources } from '@/kit/Sources'
 import { Term } from '@/kit/Term'
 import { site } from '@/strings/en'
 
@@ -13,6 +15,7 @@ const essayComponents = (slug: string, Figure: ComponentType<{ id: string }>) =>
   Fig: ({ n }: { n: number }) => <Figure id={`${slug}/${n}`} />,
   Term,
   Note,
+  Balloon,
 })
 
 interface Props {
@@ -37,16 +40,7 @@ export function EssayPage({ meta, Body, Figure, next }: Props) {
         <div className="essay-body">
           <Body components={essayComponents(meta.slug, Figure)} />
         </div>
-        <section className="sources" aria-labelledby="sources">
-          <h2 id="sources">{site.sources}</h2>
-          <ol>
-            {meta.sources.map((source) => (
-              <li key={source.url}>
-                <a href={source.url}>{source.title}</a>, {source.publisher}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Sources sources={meta.sources} checked={meta.factsChecked} />
       </article>
       <nav className="essay-nav" aria-label={site.essayNav}>
         {next && (

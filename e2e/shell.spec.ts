@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import type { Page, Route } from '@playwright/test'
 import { contentsRows } from '@/content'
-import { site } from '@/strings/en'
+import { kitPage, site } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/lab/placeholder'
@@ -91,7 +91,7 @@ test.describe('figures as islands', () => {
     const html = await (await request.get(ESSAY)).text()
     const body = html.replace(/<script.*?<\/script>/gs, '')
     expect(body.match(/<circle class="figure-dot" cx="360"/g)).toHaveLength(2)
-    expect(body.match(/<output>40%<\/output>/g)).toHaveLength(2)
+    expect(body.match(/<output[^>]*>40%<\/output>/g)).toHaveLength(2)
     // React parks content it means to move with a script in <div hidden id="S:0">.
     expect(body).not.toContain('id="S:')
     expect(body.indexOf(SECOND_TITLE)).toBeLessThan(body.indexOf('id="sources"'))
@@ -374,6 +374,8 @@ test.describe('when the shell does not arrive', () => {
     const context = await browser.newContext({ ...project.use, javaScriptEnabled: false })
     const plain = await context.newPage()
     await plain.goto(ESSAY)
+    // A definition opens on focus without any script, so only a browser with JavaScript off shows them all.
+    await plain.locator('.term-definition').evaluateAll((all) => all.forEach((definition) => definition.remove()))
     const layout = (of: Page) =>
       Promise.all(['main', '#figure-1', '#figure-2', '#sources'].map((part) => of.locator(part).boundingBox()))
     await expect.poll(async () => JSON.stringify(await layout(page))).toBe(JSON.stringify(await layout(plain)))
@@ -417,7 +419,7 @@ test.describe('when a figure goes wrong', () => {
   for (const [how, fail] of FAILURES)
     test(`a figure whose files ${how} once still comes alive`, async ({ page }) => {
       const failed: string[] = []
-      // The entry and React are the shell. The rest is the figure's own file and one it shares with the other figure.
+      // The entry and React are the shell. The rest is the figure's own file and those of the kit that it uses.
       await page.route(/\/_islands\/(?!entry|react)/, (route) => {
         const url = route.request().url()
         if (failed.includes(url)) return route.continue()
@@ -425,7 +427,8 @@ test.describe('when a figure goes wrong', () => {
         return fail(route)
       })
       await page.goto(ESSAY)
-      await expect.poll(() => failed.length).toBe(2)
+      const files = (await figure(page, 1).slot.getAttribute('data-needs'))!.split(' ').length
+      await expect.poll(() => failed.length).toBe(files)
       await expect(figure(page, 1).stage).toBeVisible()
       await expectWorking(page, 1)
     })
@@ -450,8 +453,9 @@ test.describe('when a figure goes wrong', () => {
       })
       await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
       await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}${ESSAY}`)
+      const needs = (await figure(page, 1).slot.getAttribute('data-needs'))!.split(' ').length
       await expectWorking(page, 1)
-      expect(refused.size).toBe(2)
+      expect(refused.size).toBe(what === 'shell' ? 2 : needs)
       server.close()
       server.closeAllConnections()
     })
@@ -523,7 +527,7 @@ test.describe('without JavaScript', () => {
       await expect(readout).toBeVisible()
       await expect(root.locator('figcaption')).toBeVisible()
     }
-    await expect(page.getByText(site.sources, { exact: true })).toBeVisible()
+    await expect(page.getByText(kitPage.sources, { exact: true })).toBeVisible()
     for (const control of await page.locator('input, button, select').all()) await expect(control).toBeHidden()
   })
 })
@@ -622,7 +626,7 @@ for (const path of ['/', ESSAY]) {
   test(`the keyboard reaches every control on ${path}`, async ({ page, browserName }) => {
     await page.goto(path, { waitUntil: 'networkidle' })
     const controls = await page.evaluate(() =>
-      [...document.querySelectorAll('a[href], button, input, select')].map((control, i) => {
+      [...document.querySelectorAll('a[href], button, input, select, [tabindex="0"]')].map((control, i) => {
         control.setAttribute('data-stop', String(i))
         return { stop: String(i), link: control.tagName === 'A' }
       }),

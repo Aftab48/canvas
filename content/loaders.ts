@@ -4,4 +4,21 @@ import type { Figures } from '@/kit/FigureSlot'
 // fetch the same figure in the browser. One line per figure:
 //   '<slug>/<n>': () => import('./<slug>/figures/<n>-<kebab-title>'),
 // The path must be written out in full, because the bundlers read it at build time.
-export const figures: Figures = {}
+// An essay's lines go between its two comments and nowhere else, so that essays written at the same time never touch
+// the same lines.
+export const figures: Figures = {
+  // qr-code: begin
+  // qr-code: end
+
+  // upi-payment: begin
+  // upi-payment: end
+
+  // phone-location: begin
+  // phone-location: end
+
+  // blood-donor: begin
+  // blood-donor: end
+
+  // phone-ring: begin
+  // phone-ring: end
+}

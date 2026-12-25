@@ -1,0 +1,394 @@
+# The figure kit
+
+Every figure on this site is assembled from this folder, so all of them reset, announce themselves, answer the keyboard and shrink to a phone in the same way. `docs/DESIGN.md` says how things look and why. This page says how to build with them.
+
+To see all of it working, run `npm run dev:lab` and open `/lab/kit`. Its figures are in `app/lab/kit/figures/`, and each one shows a different part of the kit in use.
+
+## Building a figure, step by step
+
+1. Create `content/<slug>/figures/<n>-<kebab-title>.tsx`. The first line is `'use client'`, there is one default export, and it takes no props. The folder and the number have to match the figure's id, `<slug>/<n>`, because the build finds a figure's code by its file name.
+2. Put its words in `strings/en.ts`, in one `export const <slugInCamelCase>Figure<n> = { ... }` that starts at the beginning of a line. Import that export by name. Never import the whole file: every figure's words would come with it.
+3. Register it with one line in `content/loaders.ts`: `'<slug>/<n>': () => import('./<slug>/figures/<n>-<kebab-title>'),` with the path written out in full.
+4. Place it in the essay's MDX with `<Fig n={3} />`.
+5. Look at it alone at `/lab/figure/<slug>/<n>`, at 360, 760 and 1280 px, in both themes.
+6. Write its end-to-end test (see "Testing a figure" below).
+7. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build:lab`, which prints the figure's size, then `npm run e2e` and `npm run budgets`.
+
+A drawing that several figures of an essay share goes in a file of its own beside them, such as `figures/map.tsx`. It has no number, so the build doesn't take it for a figure. Pure logic belongs in `lib/`.
+
+Every component is imported from the file with its name, as in `@/kit/Stage`. The small parts live with a larger one:
+
+| From | You get |
+| --- | --- |
+| `@/kit/Stage` | `Stage`, `Spot`, `Over` |
+| `@/kit/Mark` | `Mark`, `Disc`, `Tick`, `Cross`, `Arrowhead` |
+| `@/kit/geometry` | The types `Point`, `Rect`, `Layout` and `Move`, and `nearest`, `along`, `clamp`, `snapTo`, `pathOf`, `dotsPath`, `isOnStage` and `degrees` |
+| `@/kit/motion` | `useClock`, `useSettled`, `useReducedMotion`, `useOnScreen`, `tokenMs` |
+| `@/kit/format` | The formatters |
+| `@/kit/ids`, `@/kit/style` | `figureId`, and `vars` for a style with custom properties in it |
+| `@/kit/objects/<Name>` | The shared objects |
+
+## A complete example
+
+This is `app/lab/kit/figures/8-fill-the-jar.tsx`, letter for letter (a unit test compares the two). Its words are `kitExample` in `strings/en.ts`.
+
+```tsx
+'use client'
+
+import { useReducer } from 'react'
+import { Callout } from '@/kit/Callout'
+import { Dimension } from '@/kit/Dimension'
+import { Figure } from '@/kit/Figure'
+import { fmt, percent } from '@/kit/format'
+import type { Layout } from '@/kit/geometry'
+import { Handle } from '@/kit/Handle'
+import { Readout } from '@/kit/Readout'
+import { Stage } from '@/kit/Stage'
+import { kitExample as words } from '@/strings/en'
+
+interface State {
+  /** Per cent of the jar's height. */
+  level: number
+  /** False at rest, when the caption makes the whole point for a reader who never touches the figure. */
+  touched: boolean
+}
+
+type Action = { type: 'fill'; level: number } | { type: 'reset' }
+
+const START: State = { level: 40, touched: false }
+
+const reduce = (_: State, action: Action): State =>
+  action.type === 'reset' ? START : { level: action.level, touched: true }
+
+/** The jar in each drawing. State never holds drawing units, or it would change its meaning at 700 px. */
+const jars: Record<Layout['name'], { left: number; right: number; brim: number; floor: number }> = {
+  wide: { left: 240, right: 440, brim: 60, floor: 340 },
+  narrow: { left: 110, right: 250, brim: 48, floor: 262 },
+}
+
+export default function FillTheJar() {
+  const [{ level, touched }, dispatch] = useReducer(reduce, START)
+  const state = level === 100 ? 'full' : level === 0 ? 'empty' : 'room'
+  const caption = !touched ? words.caption.start : state === 'full' ? words.caption.full : words.caption.room(100 - level)
+
+  return (
+    <Figure
+      number={8}
+      title={words.title}
+      caption={caption}
+      captionRoom={[words.caption.start]}
+      description={words.description}
+      onReset={() => dispatch({ type: 'reset' })}
+      readouts={
+        <>
+          <Readout value={words.verdict[state]} tone={state === 'full' ? 'pass' : undefined} />
+          <Readout label={words.readouts.level} value={percent(level, 100)} />
+        </>
+      }
+      keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
+      keyWhen="narrow"
+    >
+      <Stage
+        wide={{ height: 400 }}
+        narrow={{ height: 300 }}
+        art={({ name }) => {
+          const { left, right, brim, floor } = jars[name]
+          const water = fmt(floor - ((floor - brim) * level) / 100)
+          return (
+            <>
+              <path d={`M${left} ${brim}V${floor}H${right}V${brim}`} />
+              <path className="line-detail" d={`M${left} ${water}H${right}`} />
+            </>
+          )
+        }}
+        marks={({ name }) => {
+          const { left, right, brim, floor } = jars[name]
+          const water = fmt(floor - ((floor - brim) * level) / 100)
+          const isWide = name === 'wide'
+          return (
+            <>
+              <Dimension from={{ x: left - 40, y: floor }} to={{ x: left - 40, y: water }}>
+                {percent(level, 100)}
+              </Dimension>
+              <Callout
+                n={1}
+                at={isWide ? { x: 650, y: 100 } : { x: 310, y: 88 }}
+                to={{ x: right, y: brim }}
+                name={words.key[0]}
+              />
+              <Callout n={2} at={isWide ? { x: 650, y: 200 } : { x: 310, y: 170 }} to={{ x: right + 13, y: water }} name={words.key[1]} />
+              <Handle
+                name={words.handle}
+                value={words.handleAt(level)}
+                at={{ x: right, y: water }}
+                move={{ kind: 'line', axis: 'y', step: (floor - brim) / 100, from: floor, to: brim, snap: true }}
+                onMove={({ y }) => dispatch({ type: 'fill', level: Math.round(((floor - y) / (floor - brim)) * 100) })}
+              />
+            </>
+          )
+        }}
+      />
+    </Figure>
+  )
+}
+```
+
+What to notice in it:
+
+- **State is kept in the world's own units**, here per cent. Drawing units appear only inside `art` and `marks`, which turn state into a place and a handle's place back into state. The window can cross 700 px at any moment, and a coordinate that was right in one drawing means nothing in the other.
+- **`art` is SVG and `marks` is everything over it.** Both get the layout they are drawing for. Read `layout.name` to pick coordinates.
+- **The handle doesn't move itself.** It reports where the reader wants it, the reducer decides, and it is drawn at `at`.
+- The names are written once, in the callouts, and the kit prints them only in the wide drawing. In the narrow one the key has them.
+- Every number that `art` writes into a path went through `fmt()`, and every number a reader sees through a formatter.
+
+## The rules
+
+**The first render is the same everywhere.** The server draws a figure, and later the browser has to draw exactly the same thing before React takes over. So nothing in a render may read `window`, `document`, the clock or `Math.random()`. Read the browser in effects and handlers. Work out coordinates from whole numbers, and round with `fmt()` whatever you write into SVG yourself, because two engines can disagree about the last digit of a sine. The kit rounds every place that you hand to its own parts.
+
+**No `useId`, and no context from outside.** Each figure is its own React root in the built site. For an id call `figureId(number, 'hatch', layout.name)`. Leave the layout out only for something that isn't on the stage. Both layouts are in the server's HTML, and an id used twice breaks clip paths, patterns and radio groups without any error message.
+
+**No words in components.** Everything a reader can see or hear comes from `strings/en.ts`, with curly quotes and apostrophes.
+
+**No raw styles.** Colours, type sizes and durations come from `styles/tokens.css`, through the classes below. The lint stops the build otherwise. If no class fits, write the one-off in the figure with tokens, as in `style={vars({ strokeWidth: 'var(--line-ring)' })}`. The second time somebody needs it, it becomes a class in `styles/figure.css`.
+
+**Yellow means the reader's hand.** At rest it is on what can be dragged, and on slider and switch thumbs. After an action it is also on what that action changed, and on at most one thing that followed from it. Reset clears it. Never use it for an axis, an area on a map or a bar that only counts. Keep a field in your state, such as `last` or `touched`, that is empty at rest.
+
+**Dashes have two meanings, and that is the limit.** `line-past` (4 3) is for what was there, is hidden, was never reached, or isn't in play now. `line-route` (10 3 2 3) is the way something travels. Nothing else is dashed.
+
+**Colour is never the only sign.** `fault` goes with hatching and a cross, `pass` with a tick, and a third kind of thing with a pattern, a letter or its place.
+
+**Nothing moves by itself.** Motion starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen or behind another tab, and obey reduced motion. Never call `setInterval` or write a CSS animation.
+
+## Stage
+
+```tsx
+<Stage wide={{ height: 420 }} narrow={{ height: 308 }} art={(layout) => ...} marks={(layout) => ...} onTap={(point, layout) => ...} />
+```
+
+| Prop | What it is |
+| --- | --- |
+| `wide`, `narrow` | `{ height, width? }` in drawing units. The width is 880 for wide and 360 for narrow unless you give another. It changes the scale of the drawing and not its size on the page: a wide stage of 620 units is meant for a `bare` figure, which is 620 px wide. A narrow drawing is at least 300 tall |
+| `art(layout)` | The SVG: shapes, lines, hatching, the shared objects |
+| `marks(layout)` | What lies over the SVG and keeps its size in pixels: labels, callouts, dimension lines, scales, routes, ticks, handles, buttons on the drawing |
+| `onTap(point, layout)` | A tap on the drawing, in drawing units. It never stops a swipe from scrolling. Give a tap only what a handle or a button can do too, because a keyboard can't tap |
+
+`layout` is `{ name, width, height, px }`. `px` is how many CSS pixels one unit takes in the smallest window that shows this layout: 1 for narrow and 0.70 for wide.
+
+`art` and `marks` are called as plain functions, so don't use a hook directly inside them. Write a component if you need one. And don't hang one ref of your own on something in a drawing: for a moment while the figure wakes up both drawings are there, and the hidden one empties the ref when it goes.
+
+What each layout has to survive:
+
+- The wide drawing is shown at 880 px only from a window of 1100 px. From 700 to 1099 px it is 620 px wide, where a unit is 0.70 px and a 13 px label takes 1.4 times as many units. Check it there.
+- The narrow drawing grows to 480 px and then stands in the middle of its paper.
+- The middle of a handle's touch area stays 22 px inside the stage: 22 units when narrow, 31 when wide. The development server warns in the console when it can go further. Two handles in neighbouring rows are at least 52 units apart when narrow and 64 when wide.
+- Strokes, labels, balloons, marks and touch areas keep their pixel size at every scale. Everything else grows with the drawing.
+
+Paint order is the order you write things in, first at the bottom, and all of `marks` is above all of `art`. For lines that have to go over a mark, put SVG in `<Over>` inside `marks`.
+
+Speed: a drag redraws the figure at every step, so keep a drawing to tens of elements. Many squares or dots are one path. A part that never changes can be a constant outside the component, and React then skips it.
+
+## Figure
+
+`<Figure>` is the frame: title line, stage, controls, readouts, caption and key.
+
+| Prop | What it is |
+| --- | --- |
+| `number`, `title` | "Figure 3" and the title, which is an invitation: "Scratch the code" |
+| `caption` | One sentence about what just happened. At rest it makes the figure's whole point |
+| `description` | Two to five sentences on the figure at rest, for a reader who can't see it. It is the accessible name of the drawing. It may follow the state, and should where the drawing holds facts that neither the caption nor a readout repeats, such as what a card on the stage says |
+| `onReset` | Put the exact default state back. The kit then focuses the first control the reader can use, without any settling. The page scrolls to that control after a key and stays still after a tap |
+| children | The `<Stage>` |
+| `controls`, `readouts` | The two groups under the stage |
+| `captionRoom` | The one or two longest captions the figure can have. Their height is kept, so a new caption moves nothing. The lines above it have a `room` of their own, below |
+| `keyItems` | `{ mark, text, when?, gone? }[]`. `mark` is a number, a pair such as `[1, 4]` for a row of balloons, or a small drawing. `when: 'narrow'` hides a line from 700 px, and `gone` makes it invisible while its part is off the drawing |
+| `keyWhen="narrow"` | Hides the whole key from 700 px, for a figure whose wide drawing names its parts |
+| `note` | One plain line under the key: what the figure rests on, or leaves out |
+| `resetLabel` | "Reset" if left out |
+| `say`, `sayKey`, `sayCaption`, `hold` | See "What a screen reader hears" |
+| `bare`, `id` | For a figure outside an essay: no rules, no number, no title line, and Reset as a plain button at the end. The title becomes its accessible name. From 1100 px its stage takes the 620 px of the prose column, and the controls, the readouts and Reset stand in the margin beside it, so give the wide drawing a width of 620 |
+| `ref` | The figure's element, for `useClock` and `useOnScreen` |
+
+There is no `needs-js` to add: the kit puts it on the controls, on Reset, and on the part of a handle that takes the finger. With JavaScript off the drawing, the readouts, the caption and the key are all still there, so check that the default state explains itself.
+
+### What a screen reader hears
+
+Each figure has one live region. Once the reader has been still for half a second, and never during a drag, it reads out in this order: your `say` if it is a new sentence, the step of a Stepper, the verdict, every readout that changed, and with `sayCaption` the caption if its sentence is a new one. You get all of that without writing anything. It never speaks about the first state.
+
+- `say` is for what the numbers don't tell, for example "A positive." when the reader picks a group and the verdict may stay the same. A verdict or a readout that `say` contains already is not read twice.
+- Change `sayKey` (a counter will do) to have the same words read again, after a button that can be pressed twice.
+- Give a Readout `spoken="4 metres"` when it prints a unit as a symbol.
+- Set `hold` while a replay runs on a clock, as in `hold={state === 'moving'}`. The figure then keeps quiet and reads out what has changed once `hold` is false again. Without it a verdict such as "On its way" is spoken half a second into the replay. A Stepper's Play doesn't need it.
+
+## Handle
+
+`<Handle>` is anything the reader drags, and the only thing that keeps a finger from scrolling the page.
+
+```tsx
+<Handle name="Lens" value="2, your app and its bank" at={point} move={{ kind: 'stops', stops }} onMove={(target, how) => ...} />
+```
+
+| Prop | What it is |
+| --- | --- |
+| `name` | A noun without an article: "Coin", "Satellite A" |
+| `value` | Where it is, in words with units written out. A screen reader says it after every move |
+| `at` | Where your state puts it, in drawing units |
+| `move` | How it may move, one of the three below |
+| `onMove(target, how)` | Where the reader wants it, inside its limits already |
+| `onKey(event)` | For keys that mean something else here. Return a point to go there, `null` to do nothing, or `undefined` for the usual keys |
+| children | What it looks like: a small SVG around 0,0 in pixels, usually a `<Mark>`, or `<Disc>` with a glyph in it. A plain yellow disc if left out. While it is held it is drawn 10% larger, so a thing whose size means something, such as a scratch, belongs in `art`. Then pass `{null}` |
+| `look` | The size of what it looks like, so that the focus ring fits: `{ width, height, dx?, dy?, units?, square? }`. In pixels, or drawing units with `units`. 24 by 24 if left out. `dx` and `dy` move the ring off the point, and the plain disc with it. A picture of your own has to be drawn there: `<Disc dx={13}>`, or a `<Mark>` that is wide enough on both sides of 0,0 |
+| `touch` | What a finger can hold, if that is larger than the look or stands somewhere else, in the same form as `look`. Never under 44 px |
+| `home` | The default place. A dashed outline stays there once the handle has moved. It lies over whatever `art` draws, so for a handle with `{null}` draw it in `art` yourself, under the picture |
+| `catches` | A rectangle of the drawing in which a mouse press, a sideways rub or a tap brings the handle to the pointer. An upward swipe still scrolls |
+| `order` | A higher number is painted on top. For "last touched on top". Tab order doesn't change |
+| `className` | `print` for a handle that lies on a printed plate |
+
+The three ways to move:
+
+- `{ kind: 'free', step, bounds: { x: [from, to], y: [from, to] }, snap? }`. An arrow key moves it by `step`, and ten steps with Shift. With `snap` it keeps to multiples of the step, counted from the bounds.
+- `{ kind: 'line', axis: 'x' | 'y', step, from, to, snap? }`. Along one axis. Home goes to `from` and End to `to`.
+- `{ kind: 'stops', stops, up? }`. Between set places, in the order given. It follows the finger, reports the nearest place on every move, and settles when it is let go. Right and Down go on, Left and Up go back. Home and End go to the first and the last stop, and so does an arrow with Shift. `up: 'next'` turns Up and Down round, for a handle that climbs the page as it goes on.
+
+`how` is `{ phase, by, path, stop, loose }`. A drag sends `start`, any number of `move`, and `end`. A key press is a single call with `by: 'key'` and `phase: 'end'`. A tap is a `start` and an `end` at the same point. So a reducer that begins a new stroke does it on `how.phase === 'start' || how.by === 'key'`. `path` holds every point that a fast pointer passed, and for a key the two ends. `stop` is the number of the place in `stops`, and `loose` is where the finger really is, if something of yours has to follow it.
+
+## Under the stage
+
+Put the control that gives the first result first. The verdict is the first readout. A slider prints its own value, so don't give the same number a readout as well.
+
+| Component | Props |
+| --- | --- |
+| `Slider` | `label`, `value`, `min`, `max`, `step?`, `onChange(value)`, `format?(value)` for the printed text, `spoken?(value)`, `unit?`, `ticks?` (the number of spaces between ticks), `snap?` (values that hold a pointer, never a key), `name?` (below) |
+| `Stepper` | `count`, `step` (from 1), `onStep(step)`, `before?` (words for step 0, "17 steps", which also allows step 0), `reach?` (the last step that can be reached), `onPlay?(playing)`. Play goes on every 1.5 s and stops at the end, off screen, at Reset, and when you change the step yourself. To stop it with a change that leaves the step where it is, give the Stepper another `key` |
+| `Choice` | `label`, `options` (`{ value, text, label?, disabled? }`, two to five), `value` (or `null`), `onChange(value)`, `help?` (keeps its line when it is empty), `room?`, `name?` (below) |
+| `Switch` | `label` (can start with a `<Balloon>`), `on`, `onChange(on)`. Named by the thing, or by a statement that is true when it is on |
+| `Readout` | `label?`, `value`, `unit?` (one word or several), `tone?` (`'pass'` or `'fault'`), `mark?`, `spoken?`, `room?`. Without a label it is the figure's verdict. A tone brings its tick or cross with it |
+| `TextField` | `label`, `value`, `onChange(text)`, `hint?`, `error?`, `room?`, `maxLength?`, `inputMode?`, `name?` (below). It reports every letter. Clean the text in the reducer, store the clean text and draw it at once |
+
+`room` is the longest text that can stand there: a verdict or a value for a `Readout`, a help line for a `Choice`, a hint or an error for a `TextField`. Its height is kept, so nothing under it moves when the words change. A verdict of more than about 37 characters takes two lines on a phone, and a line of help or an error does at about 60. For a verdict that comes only at the last step, write the Readout from the start with `value=""` and its `room`.
+
+`name` is what the kit builds an id from, and it takes the label if you leave it out. Give one in two cases: the label changes while the figure is in use, or two controls of the figure have the same label. Two choices that are both called "Sign" would otherwise be one group of radio buttons, and picking in one would clear the other without any error.
+
+Most phone keyboards compose, which means that they hold on to a word until it is finished and lose letters if somebody changes the field before that. `TextField` takes care of it. Until the word is done the field shows what was typed, and after that it shows your clean text; your figure hears every letter either way.
+
+A plain button is `<button type="button">`, straight in `controls` or in one of the classes below. The stylesheet does the rest, `disabled` included. The kit has no select.
+
+These classes arrange the controls:
+
+| Class | What it does |
+| --- | --- |
+| `buttons` | Two or more buttons in a row, which wraps |
+| `control-columns` | Two columns where there is room (from 1100 px) and one elsewhere |
+| `control-halves` | Two columns at every width. A slider in it has 156 px on the smallest phone, so its name and value have to be short |
+| `control-pair` | Two choices side by side, two thirds and one third wide. Keep both labels short enough for one line, or the rows no longer stand level |
+| `switches` | Switches stacked without gaps, in the same columns as `control-columns` |
+
+## Marks on the drawing
+
+These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing off its place in pixels.
+
+| Component | What it draws |
+| --- | --- |
+| `Label` | Words, 13 px. `at`, `anchor?` (`start`, `middle`, `end`), `dx?`, `dy?`, `soft?` for a name beside its value or a number on a scale, `strong?` for weight 600, `large?` for the characters of a message at 17 px, `live?` for a yellow plate with an ink outline under words that the last action changed, `bare?` for no paper behind the words, `wrap?` in units. `\n` starts a new line. It can hold a `<Balloon>` |
+| `Callout` | A numbered pointer. `<Callout n at to? name? wrap? area? casing? plate? />` has its balloon at a fixed place, and the leader runs level or upright and then at 45 degrees. `<Callout n to offset={[24, -24]} gap? area? />` stands beside a target that moves and changes side at the stage's edge. `area` ends the leader in a dot; without it, end the leader at the edge of the object |
+| `Dimension` | How long something is. `from`, `to`, the value as text, `reach?` for a line that starts at a point with a mark of its own, `beyond?` for the end where the value goes if it doesn't fit. The arrows flip outside by themselves |
+| `Scale` | A line with ticks and numbers. `from`, `to`, `min`, `max`, `ticks`, `format?`, `line?` (`'object'` when a handle rides on it), `before?` for numbers above it or to its left |
+| `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child. Below |
+| `Tick`, `Cross` | `at`, `size?` (10 on or beside an object, 12 standing alone, 24 across an area), `casing?` over print or on hatching, where one arm would be lost among the lines. Without `at` they stand in a line of text |
+| `Arrowhead` | `at` its point, `from` the direction it comes from |
+| `Mark` | Your own small symbol around 0,0 that keeps its size: `at`, `width`, `height`, `turn?`. With `units` it grows with the drawing. Without `at` it can stand in the key. A letter in it is `<text>A</text>`, which the stylesheet sets at 13 px in the middle of its point; inside `<g className="on-signal">` it takes the ink for yellow. Don't put one in a mark with `units`, where it would shrink |
+| `Disc` | The yellow disc of a handle, with a glyph as its child. `size?`, and `dx?` and `dy?` to stand off the point |
+| `Spot` | A native button or radio button over a part of the drawing: `x`, `y` (its top left corner), `width`, `height` in units, never under 44 px. It is transparent, pressed or not, so draw the part in `art`. Radio buttons need `name={figureId(6, 'mask', layout.name)}`, and a `<div role="radiogroup" aria-label="...">` around their Spots. A `<fieldset>` would show the browser's border |
+| `Over` | SVG in drawing units over the marks before it |
+
+`Balloon` is the number on its own. An essay's MDX can print one in a sentence with `import { Balloon } from '@/kit/Balloon'` and `<Balloon n={1} />`. Do that only if both drawings show that balloon.
+
+These go in `art`:
+
+- `<Hatch name="lost" kind="fault">` round the shapes it fills. `fault` always comes with a `<Cross>`. `plain` leans the other way and means a second material, never with a cross; `ink` marks something under attack. `close` is for shapes under 16 px across. The name has to be the only one in the figure. In a scaled group, also give it that group's `scale`.
+- `dotsPath(points)` in a `<path className="dots">` for many dots. They are 5 px across, or a smaller size with `style={vars({ '--dot': 'var(--dot-1)' })}` (2.5, 3 and 4 px). `className="dots line-context"` makes them soft, and `dots line-live` yellow, over larger dots in ink.
+- The shared objects, each in `kit/objects/`. Mind which point `x` and `y` stand for:
+
+| Object | `x`, `y` | Its other props, in drawing units |
+| --- | --- | --- |
+| `Phone` | Its middle | `width`; it is twice as tall. `way?`. Children are drawn on the screen, around the middle. `phoneScreen(width)` is the screen for a clip path |
+| `Envelope` | Its middle | `width?` (24), two thirds of that tall. `way?` |
+| `Padlock` | The middle of its body, near enough | `scale?` (1 is 24 wide and 28 tall), `open?`, `way?` |
+| `SoundArcs` | The point where the sound leaves the object | `turn?` in degrees clockwise from the right, so -90 is up. `heights?` of the two arcs (10 and 18), `gaps?` between them and the point (4 and 8) |
+| `Sticker` | Its top left corner | `side` with the light margin, `size` in squares, `plate?` for a printed plate that holds more than the code. Children are drawn in squares, from the code's corner: `<path className="dark" d={darkPath(modules, size, keep?)}>` |
+| `breakStrokes` | 0,0 | Not a component but the `d` of a path: two slanted strokes, the glyph of a handle that breaks a link |
+
+`way` is one of `subject`, `context`, `past` and `live`.
+
+Classes for your own shapes:
+
+| Class | Draws |
+| --- | --- |
+| none | Object line, 1.5 px |
+| `line-detail` | 1 px ink |
+| `line-context` | 1 px, softer. In the scene and not in play |
+| `line-past` | Dashed |
+| `line-route` | Chain line |
+| `line-live` | 2 px of yellow, over the same path drawn first with `line-live-edge`, which is 5 px of ink. Reads on dark squares and light ones |
+| `solid` | Filled with the page colour, so that it hides what is behind |
+| `live` | Yellow fill. Lines and words on it take `on-signal` |
+| `kind-1`, `kind-2`, `kind-3` | A fill for the first, second and third of up to three kinds. Give each a second sign, such as a hole or a slit of its own |
+| `pass`, `fault` | The two verdict colours, for a line |
+| `casing` | The same path drawn first, wider, in the plate's colour, under a line that crosses print |
+| `print` | On a group or a mark: keeps the paper theme's colours, for a printed thing |
+| `dark` | Solid ink with no outline: the dark squares of a print. With `kind-1` beside it, in that colour |
+| `on-dark` | Lines and words on a dark square. On a print the label is `<Label className="print on-dark">` |
+
+## Motion
+
+| Hook or part | Use it for |
+| --- | --- |
+| `Route` | A token that travels one hop. Below |
+| `useClock(figure, onTick, onEnd?)` | A replay. `figure` is the ref you gave `<Figure>`. `start(length, from?)` and `stop()`, with a tick every frame. The length comes from data or from `tokenMs('--t-travel')`. `onEnd('over')` says that it has run out and `onEnd('left')` that the figure has left the screen. Your own `stop()` calls neither. With reduced motion there is one tick, at the end |
+| `useSettled({ x, y }, now?)` | Numbers that go to a new value over `--t-move`. Draw with what it returns, and compute with your state. It goes there at once during a drag, for a key on a free handle, at Reset, and when `now` is true. After a button, or a key on a slider, it settles. Pass `now` while a clock of yours changes the numbers, or each tick would start a glide of its own. A key that wasn't in the record before, or was `NaN`, appears in its new place |
+| `useReducedMotion()`, `useOnScreen(ref)` | Rarely needed, because everything above asks for itself |
+
+### A token on a route
+
+`<Route points run={trip} progress={0.6} onArrive={...}>` sends its child from the start to `progress` in `--t-travel` each time `run` gets a new value, a counter for example. A Route that comes into the drawing with a `run` travels at once, so `{hop && <Route run={hop.id} ... />}` works. One that is there when the figure wakes up, or when the window crosses 700 px, stands still with its token at `progress`. With reduced motion the line is drawn from end to end and the token stands where it would have stopped.
+
+`onArrive('arrived')` comes when it gets there. `onArrive('cut')` comes if the figure leaves the screen first or the window crosses 700 px, and most figures treat the two alike. A trip that you end yourself says nothing, whether you give another `run`, set it to `null` or take the Route away, so a late arrival can't be taken for the arrival of the next hop.
+
+For a replay on a clock, give the Route a `driver` ref in place of `run` and call it in `onTick` with a place from 0 to 1. That saves drawing the whole figure sixty times a second. Two things to know. Keep `progress` at 0 while the clock runs, or the token flashes at the end of each new hop. And call the driver with 0 at Reset, because React doesn't know that the token has moved and won't put it back. `app/lab/kit/figures/9-send-the-bus-round.tsx` does both.
+
+## Numbers and words
+
+`kit/format.ts` has the only formatters a figure may use: `fmt`, `thousands`, `percent`, `plural`, `count` (a word up to nine, for the start of a sentence), `list`, `rupees` (takes paise), `length` (metres), `duration` (milliseconds) and `clock` (minutes after midnight). The last four that carry a unit take a flag for the spoken form. None of them uses `Intl`, whose output can differ between Node and a browser.
+
+A unit follows its number after a no-break space, `\u00a0`, which the formatters write. In a readout the unit then gets its lighter weight by itself. Per cent and degree signs close up.
+
+## Outside the figures
+
+`Term` and `Sources` belong to the page and not to a figure. In MDX, `<Term definition="a number from 0 to 255">byte</Term>` opens on a tap or on focus, in the margin from 1100 px and in the line below that. With JavaScript off the definition shows in brackets. `<Sources sources={meta.sources} checked={meta.factsChecked} />` is the list that ends an essay.
+
+## Testing a figure
+
+Import `test` and `expect` from `e2e/test.ts`, which fails a test on any console error. Then:
+
+- Wait for `[data-figure="<slug>/<n>"][data-live="true"]` before you touch anything.
+- Find a handle with `page.getByRole('slider', { name: 'Coin', exact: true })` and read its `aria-valuetext`. Its place in drawing units is in `--x` and `--y` on its parent element.
+- Move it with `press('ArrowRight')`, or with the mouse from the middle of its box.
+- After a mouse release, read places with `expect.poll`: a browser reports the release a moment later.
+- Make the figure's main gesture, then expect the verdict: `figure.locator('.verdict')`.
+
+`e2e/kit.spec.ts` tests the kit's own promises, so a figure's test needn't repeat them.
+
+## Checklist
+
+A figure is finished when all of this is true.
+
+- [ ] The default state already shows something true, and the caption at rest says it. With JavaScript off it still makes sense.
+- [ ] The first gesture gives a result, and the title invites it.
+- [ ] Both drawings are done by hand and checked at 360, 620 (a window of 760) and 880 px, in both themes. No label touches another, or leaves the stage.
+- [ ] At rest only what can be grabbed is yellow, and Reset clears the rest.
+- [ ] Every failure has its cross or its hatching, and every colour a second sign.
+- [ ] Tab goes through the handles and controls in the order they matter, and arrows do everything a drag does.
+- [ ] A drag changes the drawing and the readouts while the finger moves.
+- [ ] Handles stay 22 px inside the stage, and the development console is quiet.
+- [ ] `captionRoom` holds the longest caption, and every verdict, help line or error that can wrap has its `room`, so the page doesn't jump.
+- [ ] The words come from `strings/en.ts`, a value that is spoken has its units written out, and the description fits the default state.
+- [ ] It has one end-to-end test of its main gesture and verdict, and it is within 40 kB.
