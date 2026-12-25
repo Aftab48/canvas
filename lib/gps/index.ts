@@ -38,6 +38,9 @@
  *    `reflections` runs `visible` for each satellite and gives the line to draw, the detour and the range, null when
  *    blocked. `solve` takes the nulls, and `coarse: coarseEstimate(phone, sigma, seed)` when the help is on.
  *    `isInside(ellipse, fix.estimate, phone)` is false when the phone is confidently wrong. `isIndoors` says so.
+ *
+ * Where things may stand while they are dragged is in `place.ts`: `alongRay` (1), `apart` (2 and 3), `ontoLine` (3)
+ * and `bunch` (6).
  */
 export * from './range'
 export * from './measure'
@@ -45,3 +48,4 @@ export * from './solve'
 export * from './uncertainty'
 export * from './circles'
 export * from './visible'
+export * from './place'
