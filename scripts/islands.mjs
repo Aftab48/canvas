@@ -36,7 +36,7 @@ export function splitByExport(file) {
   }
 }
 
-/** Bundles `input` for the browser. Used by tests/islands.test.ts as well, with a trial of its own. */
+/** Bundles `input` for the browser and returns the chunks. Used by tests/islands.test.ts as well, with a trial of its own. */
 export async function bundle({ input, strings, ...output }) {
   const build = await rolldown({
     cwd: ROOT,
@@ -54,7 +54,7 @@ export async function bundle({ input, strings, ...output }) {
   })
   const { output: files } = await build.generate({ minify: true, ...output })
   await build.close()
-  return files
+  return files.filter((file) => file.type === 'chunk')
 }
 
 /** React goes in a file of its own, which stays in a reader's cache when an essay changes. */
