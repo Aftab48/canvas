@@ -49,7 +49,7 @@ export function PlaceholderFigure({ number, title, caption, dots = 0 }: Props) {
           onChange={(to) => dispatch({ type: 'move', to })}
         />
       }
-      readouts={<Readout label="Position" value={percent(position)} />}
+      readouts={<Readout label="Along the rail" value={percent(position)} />}
       keyItems={[
         { mark: 1, text: 'The dot' },
         { mark: 2, text: 'The rail it slides along' },

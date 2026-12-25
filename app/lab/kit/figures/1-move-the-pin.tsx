@@ -123,9 +123,12 @@ export default function MoveThePin() {
           const inset = Math.min((1.5 * square) / (Math.max(Math.abs(dx), Math.abs(dy)) || 1), 1)
           return (
             <>
-              <Dimension from={pin} to={{ x: tile.x + dx * inset, y: tile.y + dy * inset }} reach>
-                {length}
-              </Dimension>
+              {/* Closer than this the value would land on the tile. The readout has it. */}
+              {distance > 7 && (
+                <Dimension from={pin} to={{ x: tile.x + dx * inset, y: tile.y + dy * inset }} reach>
+                  {length}
+                </Dimension>
+              )}
               <Handle
                 name="Tile"
                 value={place(state.tile)}

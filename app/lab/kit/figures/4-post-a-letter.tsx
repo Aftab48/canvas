@@ -11,6 +11,7 @@ import { Cross, Mark } from '@/kit/Mark'
 import { Envelope } from '@/kit/objects/Envelope'
 import { Padlock } from '@/kit/objects/Padlock'
 import { Phone } from '@/kit/objects/Phone'
+import { ways } from '@/kit/objects/ways'
 import { Readout } from '@/kit/Readout'
 import { Route } from '@/kit/Route'
 import { Stage } from '@/kit/Stage'
@@ -127,26 +128,26 @@ export default function PostALetter() {
           const way = (stop: number) => (stop > reach ? 'past' : stop === step && step > 0 && arrived ? 'live' : 'subject')
           const [from, to] = link(office, van)
           const middle = { x: fmt((from.x + to.x) / 2), y: fmt((from.y + to.y) / 2) }
+          // The band lies along the link, which runs down the page in the narrow drawing.
+          const [width, height] = name === 'wide' ? [48, 16] : [16, 48]
           return (
             <>
               {broken && (
                 <Hatch name="road">
-                  <rect x={middle.x - 24} y={middle.y - 8} width={48} height={16} />
+                  <rect x={middle.x - width / 2} y={middle.y - height / 2} width={width} height={height} />
                 </Hatch>
               )}
-              <Phone {...phone} width={48} way="subject" />
+              <Phone {...phone} width={48} />
               <Padlock x={phone.x} y={phone.y + 4} scale={0.7} />
-              <g transform={`translate(${office.x} ${office.y})`} className={way(1) === 'past' ? 'line-past' : way(1) === 'live' ? 'live' : 'solid'}>
-                <path d="M-32 -12L0 -32L32 -12V28H-32Z" />
+              <path className={ways[way(1)].outline} transform={`translate(${office.x} ${office.y})`} d="M-32 -12L0 -32L32 -12V28H-32Z" />
+              <g transform={`translate(${van.x} ${van.y})`}>
+                <path className={ways[way(2)].outline} d="M-32 -20H12V16H-32ZM12 -8H24L32 4V16H12" />
+                <circle className={way(2) === 'past' ? 'solid line-context' : 'solid'} cx={-18} cy={18} r={6} />
+                <circle className={way(2) === 'past' ? 'solid line-context' : 'solid'} cx={18} cy={18} r={6} />
               </g>
-              <g transform={`translate(${van.x} ${van.y})`} className={way(2) === 'past' ? 'line-past' : way(2) === 'live' ? 'live' : 'solid'}>
-                <path d="M-32 -20H12V16H-32ZM12 -8H24L32 4V16H12" />
-                <circle cx={-18} cy={18} r={6} />
-                <circle cx={18} cy={18} r={6} />
-              </g>
-              <g transform={`translate(${door.x} ${door.y})`} className={way(3) === 'past' ? 'line-past' : way(3) === 'live' ? 'live' : 'solid'}>
-                <rect x={-20} y={-34} width={40} height={68} />
-                <path className="line-detail" d="M-10 0H10" />
+              <g transform={`translate(${door.x} ${door.y})`}>
+                <rect className={ways[way(3)].outline} x={-20} y={-34} width={40} height={68} />
+                <path className={ways[way(3)].inside} d="M-10 0H10" />
               </g>
             </>
           )
@@ -175,7 +176,7 @@ export default function PostALetter() {
                   </Route>
                 )
               })}
-              {broken && <Cross at={name === 'wide' ? { x: 445, y: 140 } : { x: 312, y: 165 }} size={12} />}
+              {broken && <Cross at={name === 'wide' ? { x: 445, y: 140 } : { x: 304, y: 165 }} size={12} />}
               {balloons.map((at, i) => (
                 <Callout key={i} n={i + 1} at={at} name={STOPS[i]} />
               ))}
