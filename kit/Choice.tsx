@@ -13,6 +13,8 @@ export interface Option<T extends string> {
 export interface ChoiceProps<T extends string> {
   /** What is being chosen. */
   label: string
+  /** What a screen reader calls the group, where the label is too short for it: "Sign of the patient" for "Sign". */
+  spoken?: string
   /** Two to five. */
   options: readonly Option<T>[]
   /** Null while nothing is chosen. */
@@ -22,18 +24,27 @@ export interface ChoiceProps<T extends string> {
   help?: string
   /** The longest help there can be, if that takes more than one line. Its room is kept. */
   room?: string
-  /** For the group's name. Give one if the label changes, or if two choices of a figure have the same one. */
+  /** For its id. Give one if the label changes, or if two choices of a figure have the same label and no `spoken`. */
   name?: string
 }
 
 /** One of two to five options: radio buttons in a row. */
-export function Choice<T extends string>({ label, options, value, onChange, help, room, name = slug(label) }: ChoiceProps<T>) {
+export function Choice<T extends string>({
+  label,
+  spoken,
+  options,
+  value,
+  onChange,
+  help,
+  room,
+  name = slug(spoken ?? label),
+}: ChoiceProps<T>) {
   const { number } = useFigure()
   const group = figureId(number, name)
   const isTight = options.length > 3
   const hasLine = help !== undefined || room !== undefined
   return (
-    <fieldset className="choice" aria-describedby={hasLine ? `${group}-help` : undefined}>
+    <fieldset className="choice" aria-label={spoken} aria-describedby={hasLine ? `${group}-help` : undefined}>
       <legend>{label}</legend>
       <div className={isTight ? 'choice-row choice-tight' : 'choice-row'} style={isTight ? vars({ '--options': options.length }) : undefined}>
         {options.map((option) => (

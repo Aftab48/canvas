@@ -419,6 +419,14 @@ test.describe('the controls', () => {
     expect(await height()).toBe(before)
   })
 
+  test('a choice can have a longer name for a screen reader than the one it prints', async ({ page }) => {
+    const figure = await open(page, 5)
+    const heat = figure.getByRole('group', { name: 'Heat under the kettle', exact: true })
+    await expect(heat.locator('legend')).toHaveText('Heat')
+    await heat.getByRole('radio', { name: 'High' }).check()
+    await expect(figure.locator('.verdict')).toHaveText('Boiling')
+  })
+
   test('two choices can share a row', async ({ page }) => {
     const figure = await open(page, 5)
     const [heat, lid] = await Promise.all((await figure.locator('.control-pair .choice').all()).map((choice) => choice.boundingBox()))
