@@ -738,6 +738,20 @@ describe('figure 5, Spread the damage', () => {
     expect(outcome(off, START)).toMatchObject({ lost: [0, 0, 17, 0], bytes: 17, limit: 11, verdict: 'beyond-repair' })
   })
 
+  it('lays no two bytes of one block one after the other when shuffled, and whole blocks when not', () => {
+    const blocksInOrder = ({ places }: typeof on) => {
+      const order: number[] = []
+      for (const place of places) if (place) order[place.step >> 3] = place.block
+      return order
+    }
+    const shuffled = blocksInOrder(on)
+    expect(shuffled).toHaveLength(134)
+    expect(shuffled.every((block, i) => i === 0 || block !== shuffled[i - 1])).toBe(true)
+    // Unshuffled, the bytes of a block follow one another, so the block changes only three times.
+    const whole = blocksInOrder(off)
+    expect(whole.filter((block, i) => i > 0 && block !== whole[i - 1])).toHaveLength(3)
+  })
+
   it('survives unshuffled five squares to the left, with 10 of 11 repairs used', () => {
     expect(outcome(off, scratch(11.5, 18.5))).toMatchObject({ lost: [0, 0, 6, 10], bytes: 16, verdict: 'scans' })
     expect(outcome(on, scratch(11.5, 18.5))).toMatchObject({ lost: [4, 5, 5, 3], bytes: 17, verdict: 'scans' })
