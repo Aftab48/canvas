@@ -536,15 +536,16 @@ export const bloodDonorFigure1 = {
     'everybody-suits': (counts: Counts, group: string, km: string) =>
       `All ${counts.donors} invented donors have a group that suits ${group}, ${counts.eligible} of them ${liveWithin(counts, km)}`,
     nobody: ({ eligible }: Counts, group: string, km: string) =>
-      `All ${eligible} people who have the right group and pass the rules for ${group} live more than ${km} from this spot.`,
+      `All ${eligible} people who have the right group for ${group} and pass the rules live more than ${km} from the hospital.`,
   },
   key: {
     found: 'Can be asked',
     out: 'Right group, but ruled out or too far',
     wrong: 'Wrong group for this patient',
   },
-  description: (place: keyof typeof places, away: number | null, group: string, people: number, nearest: string) =>
-    `A map of an invented region, 140 by 100 km, with a city, three towns and 300 donors. The hospital stands ${whereIs(place, away)}. A 35 km circle around it holds ${
+  /** Only a screen reader says it, so its units are written out. */
+  description: (place: keyof typeof places, away: number | null, group: string, radius: string, people: number, nearest: string) =>
+    `A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands ${whereIs(place, away)}, and the circle around it has a radius of ${radius}. The circle holds ${
       people === 0
         ? `nobody who can be asked for a patient who is ${group}`
         : `${people} ${people === 1 ? 'person' : 'people'} who can be asked for a patient who is ${group}, and the nearest is ${nearest} away`

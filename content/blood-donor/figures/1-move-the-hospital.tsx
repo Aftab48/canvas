@@ -71,7 +71,7 @@ export default function MoveTheHospital() {
       caption={captionOf(group, counts)}
       captionRoom={LONGEST}
       say={words.say(words.hospital.at(place, km), words.groups[group])}
-      description={words.description(place, km, words.groups[group], counts.inRadius, distance())}
+      description={words.description(place, km, words.groups[group], length(RADIUS_KM * 1000, { spoken: true }), counts.inRadius, distance(true))}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
         <GroupPicker
@@ -130,7 +130,13 @@ export default function MoveTheHospital() {
                   { label: words.sieve.inRadius(RADIUS), people: counts.inRadius },
                 ]}
               />
-              <Hospital layout={layout} at={hospital} onMove={(to) => dispatch({ type: 'move', to })} words={words.hospital} />
+              <Hospital
+                layout={layout}
+                at={hospital}
+                onMove={(to) => dispatch({ type: 'move', to })}
+                nearest={nearest?.donor}
+                words={words.hospital}
+              />
             </>
           )
         }}

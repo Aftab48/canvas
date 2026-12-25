@@ -19,6 +19,8 @@ const verdictOf = (figure: Locator) => figure.locator('.verdict')
 const readout = (figure: Locator, label: string) => figure.locator('.readout').filter({ hasText: label }).locator('output')
 const spokenBy = (figure: Locator) => figure.locator('[role=status]')
 const captionOf = (figure: Locator) => figure.locator('p.figure-caption')
+/** What a screen reader says for the drawing. */
+const descriptionOf = (figure: Locator) => figure.locator('[id$=-description]')
 const pick = (figure: Locator, name: string) => figure.getByRole('radio', { name, exact: true }).check()
 /** How many people are drawn in yellow. Several share a path. */
 const found = (figure: Locator) =>
@@ -85,6 +87,8 @@ test.describe('figure 1, Move the hospital', () => {
   const { hospital, verdict, readouts, caption, groups, say, picker } = bloodDonorFigure1
   const nearest = (figure: Locator) => readout(figure, readouts.nearest)
   const pinOf = (figure: Locator) => handleOf(figure, hospital.name)
+  /** The nearest person, drawn once more so that the stem of the pin doesn't split them in two. */
+  const inFrontOfStem = (figure: Locator) => figure.locator('.stage-layout:visible .stage-over circle.live')
   /** What tests/blood/essay.test.ts pins for O negative from the city. */
   const FROM_CITY = { donors: 300, compatible: 6, eligible: 5, inRadius: 3 }
   const KM = '35\u00a0km'
@@ -95,6 +99,9 @@ test.describe('figure 1, Move the hospital', () => {
     await expect(nearest(figure)).toHaveText('6.6\u00a0km')
     await expect(captionOf(figure)).toHaveText(caption['some-suit'](FROM_CITY, groups['O-'], KM))
     await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the city')
+    await expect(descriptionOf(figure)).toHaveText(
+      'A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands in the city, and the circle around it has a radius of 35 kilometres. The circle holds 3 people who can be asked for a patient who is O negative, and the nearest is 6.6 kilometres away.',
+    )
     await expect.poll(() => found(figure)).toBe(3)
     const before = await drawn(figure)
 
@@ -102,6 +109,7 @@ test.describe('figure 1, Move the hospital', () => {
     await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
     await expect(verdictOf(figure)).toHaveText('1 person can be asked')
     await expect.poll(() => found(figure)).toBe(1)
+    await expect(inFrontOfStem(figure)).toHaveCount(1)
     await expect(captionOf(figure)).toHaveText(caption['some-suit']({ ...FROM_CITY, inRadius: 1 }, groups['O-'], KM))
     await expect(spokenBy(figure)).toBeEmpty()
     await page.mouse.up()
@@ -145,16 +153,20 @@ test.describe('figure 1, Move the hospital', () => {
     await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
     await expect(nearest(figure)).toHaveText(readouts.none)
     await expect(captionOf(figure)).toHaveText(caption.nobody({ ...FROM_CITY, inRadius: 0 }, groups['O-'], KM))
+    await expect(descriptionOf(figure)).toContainText('The circle holds nobody who can be asked for a patient who is O negative.')
     await expect.poll(() => found(figure)).toBe(0)
   })
 
-  test('finds 142 people for AB positive, whom everybody suits', async ({ page }) => {
+  test('finds 142 people for AB positive, whom everybody suits, and none of them hides the place of the pin', async ({ page }) => {
     const figure = await open(page, 1)
     await pick(figure, 'AB')
     await expect(verdictOf(figure)).toHaveText('8 people can be asked')
     await pick(figure, picker.signs['+'].spoken)
     await expect(verdictOf(figure)).toHaveText('142 people can be asked')
     await expect.poll(() => found(figure)).toBe(142)
+    // The nearest of them stands on the hospital's doorstep.
+    await expect(nearest(figure)).toHaveText('0.4\u00a0km')
+    await expect(inFrontOfStem(figure)).toHaveCount(0)
     const counts = { donors: 300, compatible: 300, eligible: 191, inRadius: 142 }
     await expect(captionOf(figure)).toHaveText(caption['everybody-suits'](counts, groups['AB+'], KM))
     await expect(spokenBy(figure)).toContainText(`${say('In the city', 'AB positive')}. 142 people can be asked.`)
@@ -162,7 +174,8 @@ test.describe('figure 1, Move the hospital', () => {
 
   test('keeps its height on a phone, and nothing on the page scrolls sideways', async ({ page }) => {
     const figure = await open(page, 1)
-    for (const width of [360, 412, 430]) {
+    // The fonts of Linux and Android wrap a line elsewhere than those of Windows, so the widths on both sides count too.
+    for (const width of [340, 360, 412, 430, 480]) {
       await page.setViewportSize({ width, height: 740 })
       await expect(figure.locator('.stage-narrow')).toBeVisible()
       const seen = new Set<string>()

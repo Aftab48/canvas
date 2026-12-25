@@ -97,6 +97,19 @@ describe('figure 1, Move the hospital', () => {
     expect(blood.MAP.places.map((place) => matchAt(group, place).counts.inRadius)).toEqual(near)
   })
 
+  it.each([
+    ['O-', [6.6, 1.2, 1.7, 2.9]],
+    ['O+', [0.4, 1.2, 1.2, 1.7]],
+    ['A-', [6.6, 1.2, 0.4, 2.9]],
+    ['A+', [0.4, 1.2, 0.4, 0.9]],
+    ['B-', [6.6, 1.2, 1.7, 2.9]],
+    ['B+', [0.4, 1.2, 0.2, 1.7]],
+    ['AB-', [6.6, 1.2, 0.4, 2.9]],
+    ['AB+', [0.4, 1.2, 0.2, 0.9]],
+  ] as const)('%s: by place, the nearest person who can be asked is %j km away', (group, km) => {
+    expect(blood.MAP.places.map((place) => matchAt(group, place).nearestKm)).toEqual(km)
+  })
+
   it('goes from 3 to 1 on the trip to the far town, and to 6 when the sign changes', () => {
     // The keyboard path: Shift+Right 8 times, Right 4 times, Shift+Up 3 times.
     const end = { x: CITY.x + 8 * 10 + 4, y: CITY.y - 3 * 10 }
@@ -134,7 +147,7 @@ describe('figure 1, Move the hospital', () => {
         const { counts, nearestKm, outcomes } = matchAt(group, place)
         const caption = blood.matchCaption(counts)
         expect(caption === 'nobody').toBe(nearestKm === null)
-        // "All 5 people who have the right group and pass the rules live more than 35 km from this spot."
+        // "All 5 people who have the right group for O negative and pass the rules live more than 35 km from the hospital."
         if (caption === 'nobody') expect(outcomes.filter((one) => one.stage === 'too-far')).toHaveLength(counts.eligible)
         // "All 300 invented donors have a group that suits AB positive."
         else expect(caption).toBe(group === 'AB+' ? 'everybody-suits' : 'some-suit')
