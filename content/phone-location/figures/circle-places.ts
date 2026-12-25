@@ -114,7 +114,7 @@ export function pointedAt({ satellite, phone, others }: Scene) {
  * arrowhead to lie clear. They keep their size in pixels, so on most screens the gap is a little wider.
  */
 const CLEAR: Record<Layout['name'], { satellite: Point; hub: number; phone: Point }> = {
-  narrow: { satellite: { x: 26, y: 11 }, hub: 13, phone: { x: 8, y: 14 } },
+  narrow: { satellite: { x: 26, y: 14 }, hub: 14, phone: { x: 8, y: 14 } },
   wide: { satellite: { x: 33, y: 11 }, hub: 16, phone: { x: 10.5, y: 19 } },
 }
 
