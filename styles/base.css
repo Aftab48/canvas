@@ -44,7 +44,8 @@ body {
 .figure-reset:focus-visible::before,
 .handle:focus-visible::before,
 .switch input:focus-visible::before,
-.choice input:focus-visible + span {
+.choice input:focus-visible + span,
+.sources a:focus-visible::before {
   outline: var(--line-ring) solid var(--signal);
   outline-offset: 2px;
   box-shadow:

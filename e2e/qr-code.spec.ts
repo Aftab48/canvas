@@ -551,6 +551,36 @@ test('the row of the essay has its promise and a still that nobody can grab, and
   await expect(page.locator('.contents-still')).toHaveCount(contentsRows().filter(({ coming }) => !coming).length)
 })
 
+test('every source takes a finger 44 px wide and tall, and its focus ring goes round the words and not over them', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto(ESSAY, { waitUntil: 'networkidle' })
+  const links = page.locator('.sources a')
+  await expect(links).not.toHaveCount(0)
+  await page.keyboard.press('Tab')
+  for (const link of await links.all()) {
+    await link.focus()
+    const { missed, ring, shadow } = await link.evaluate((element) => {
+      const entry = element.closest('li')!
+      entry.scrollIntoView({ block: 'center', behavior: 'instant' })
+      const { x, y, width, height } = entry.getBoundingClientRect()
+      const around = getComputedStyle(element, '::before')
+      return {
+        // The corners of the smallest target, a pixel inside.
+        missed: [1, 43].flatMap((dx) => [1, 43].filter((dy) => document.elementFromPoint(x + dx, y + dy) !== element)).length,
+        ring: { style: around.outlineStyle, wider: parseFloat(around.width) - width, taller: parseFloat(around.height) - height },
+        // A shadow of the link's own is drawn round each of its lines, over the line before.
+        shadow: getComputedStyle(element).boxShadow,
+      }
+    })
+    const title = await link.innerText()
+    expect(missed, title).toBe(0)
+    expect(ring.style, title).toBe('solid')
+    expect(ring.wider, title).toBeCloseTo(0, 0)
+    expect(ring.taller, title).toBeCloseTo(0, 0)
+    expect(shadow, title).toBe('none')
+  }
+})
+
 /** What a reader does first to each figure. */
 const gestures: Record<number, (page: Page, figure: Locator) => Promise<void>> = {
   0: (page, figure) => drag(page, figure, [COIN, FIRST, SECOND]),
