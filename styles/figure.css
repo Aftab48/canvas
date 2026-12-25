@@ -480,8 +480,10 @@
   }
 }
 
+/* The controls stand together at the top, however far down the readouts beside them reach. */
 .figure-controls {
   display: grid;
+  align-content: start;
   gap: var(--s2);
 }
 

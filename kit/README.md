@@ -253,7 +253,7 @@ The three ways to move:
 
 ## Under the stage
 
-Put the control that gives the first result first. The verdict is the first readout. A slider prints its own value, so don't give the same number a readout as well.
+Put the control that gives the first result first. Controls stand together at the top, 16 px apart, however tall the readouts beside them are, so a lone one needs no wrapper. The verdict is the first readout. A slider prints its own value, so don't give the same number a readout as well.
 
 | Component | Props |
 | --- | --- |
