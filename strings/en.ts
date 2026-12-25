@@ -214,8 +214,8 @@ export const qrCodeFigure7 = {
           : 'Two of the three corner markers have a cross beside them, because they can’t be found.'
     } ${
       lost.length === 1
-        ? `A strip of ${limit} boxes stands for the bytes the code can repair, and it has lost ${lost[0]}.`
-        : `Each of its ${lost.length} blocks has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}.`
+        ? `A strip of ${limit} boxes stands for the bytes the code can repair, and the logo has broken ${lost[0]}.`
+        : `Each of the code’s ${lost.length} blocks has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}.`
     } ${verdict}.`,
 }
 // qr-code: end
