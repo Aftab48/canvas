@@ -90,6 +90,14 @@ export function isInside({ semiMajor, semiMinor, angle }: Ellipse, centre: Point
   return (along / semiMajor) ** 2 + (across / semiMinor) ** 2 <= 1
 }
 
+/** The point of the ellipse drawn round `centre` that lies in a direction from there, in degrees from +x towards +y. Figures 1 and 6. */
+export function onEdge({ semiMajor, semiMinor, angle }: Ellipse, centre: Point, degrees: number): Point {
+  const way = (degrees * Math.PI) / 180
+  const turned = way - (angle * Math.PI) / 180
+  const reach = 1 / Math.hypot(Math.cos(turned) / semiMajor, Math.sin(turned) / semiMinor)
+  return { x: centre.x + reach * Math.cos(way), y: centre.y + reach * Math.sin(way) }
+}
+
 /**
  * The lowest horizontal dilution that `count` satellites can give, which is with the satellites evenly round the
  * phone: 2 / sqrt(count). Divide `dilution.horizontal` by it for "8 times worse". Figure 6. Three or more satellites.

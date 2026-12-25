@@ -20,6 +20,14 @@ export function alongRay(offset: Point, inner: Point, outer: Point): Point {
 }
 
 /**
+ * The hour on a clock face laid round `centre` that a point stands at, 1 to 12, with 12 straight up. y points down, so
+ * give it places on the stage: "Satellite B, 1 o'clock from the phone" has to agree with what a reader sees there.
+ * Figures 1 and 6.
+ */
+export const oclock = (centre: Point, point: Point) =>
+  (Math.round((Math.atan2(point.x - centre.x, centre.y - point.y) * 6) / Math.PI) + 12) % 12 || 12
+
+/**
  * Pushes a point straight out from the nearest of the others until it is `gap` away. Farther than that, it stays where
  * it is. Figures 2 and 3. It looks at the nearest one only, so a push can end too close to another: check when there
  * is more than one.

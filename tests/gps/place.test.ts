@@ -46,6 +46,34 @@ describe('alongRay', () => {
   })
 })
 
+describe('oclock', () => {
+  const phone = spot(180, 220)
+
+  it.each([
+    [0, -50, 12],
+    [50, 0, 3],
+    [0, 50, 6],
+    [-50, 0, 9],
+    [30, -52, 1],
+    [-1, -50, 12],
+    [-30, -52, 11],
+  ])('%i across and %i down is %i', (x, y, hour) => {
+    expect(gps.oclock(phone, spot(phone.x + x, phone.y + y))).toBe(hour)
+  })
+
+  it('goes on to the next hour half way, all round, and never says 0', () => {
+    for (let degrees = 0; degrees < 360; degrees++) {
+      const way = ((degrees + 0.5) * Math.PI) / 180
+      const hour = Math.round((degrees + 0.5) / 30) % 12 || 12
+      expect(gps.oclock(phone, spot(phone.x + Math.sin(way), phone.y - Math.cos(way)))).toBe(hour)
+    }
+  })
+
+  it('has an answer on top of the centre', () => {
+    expect(gps.oclock(phone, phone)).toBe(12)
+  })
+})
+
 describe('apart', () => {
   const others = [spot(0, 0), spot(300, 0)]
 

@@ -166,6 +166,22 @@ describe('fan', () => {
   })
 })
 
+describe('onEdge', () => {
+  it('gives the ends of both axes, and a point on the outline in any direction', () => {
+    const drawn = ellipse(block(41, -12, 34), 0.95)
+    const centre = { x: 30, y: -8 }
+    const { angle, semiMajor, semiMinor } = drawn
+    expect(gps.distance(gps.onEdge(drawn, centre, angle), centre)).toBeCloseTo(semiMajor, 9)
+    expect(gps.distance(gps.onEdge(drawn, centre, angle + 90), centre)).toBeCloseTo(semiMinor, 9)
+    for (let degrees = 0; degrees < 360; degrees += 7) {
+      const { x, y } = gps.onEdge(drawn, centre, degrees)
+      expect((((Math.atan2(y - centre.y, x - centre.x) * 180) / Math.PI + 360) % 360)).toBeCloseTo(degrees, 6)
+      const at = (share: number) => ({ x: centre.x + (x - centre.x) * share, y: centre.y + (y - centre.y) * share })
+      expect([at(0.999), at(1.001)].map((point) => gps.isInside(drawn, centre, point))).toEqual([true, false])
+    }
+  })
+})
+
 describe('isInside', () => {
   it('follows the axes of the ellipse', () => {
     const drawn = ellipse(block(41, -12, 34)) // long axis 17.3 at -36.87 degrees, short axis 12.24
