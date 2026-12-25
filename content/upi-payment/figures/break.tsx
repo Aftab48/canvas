@@ -112,7 +112,7 @@ export function breakUnder(places: Places, layout: Layout, point: Point): BreakH
 /** The block of waits: where its words and its lines start, and how many units a second takes. A minute has its own scale. */
 const WAITS = {
   narrow: { x: 16, heading: 374, first: 394, row: 20, atMost: { x: 72, second: 12 }, atLeast: { x: 104, second: 4 } },
-  wide: { x: 300, heading: 304, first: 332, row: 28, atMost: { x: 372, second: 14 }, atLeast: { x: 420, second: 3.5 } },
+  wide: { x: 300, heading: 310, first: 336, row: 26, atMost: { x: 372, second: 14 }, atLeast: { x: 420, second: 3.5 } },
 }
 
 /**

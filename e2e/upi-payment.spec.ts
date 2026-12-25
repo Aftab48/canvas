@@ -393,6 +393,24 @@ test.describe('figure 5, Break a hop', () => {
     await expect(envelopes(figure)).toHaveCount(0)
   })
 
+  test('takes a payment straight to its end when the reader scrolls away from it', async ({ page }) => {
+    const figure = await open(page, 5)
+    const took = await figure.evaluate(async (element, [send, sending]) => {
+      const verdict = () => element.querySelector('.verdict')!.textContent
+      ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === send)!.click()
+      const began = performance.now()
+      do await new Promise(requestAnimationFrame)
+      while (verdict() !== sending)
+      scrollTo(0, 0)
+      do await new Promise(requestAnimationFrame)
+      while (verdict() === sending)
+      return performance.now() - began
+    }, [words.send, verdict.sending])
+    // By itself it would take 3.3 seconds.
+    expect(took).toBeLessThan(2500)
+    await expect(verdictOf(figure)).toHaveText(verdict.pending)
+  })
+
   test('Reset stops a payment on its way, puts everything back and moves the focus to the marker', async ({ page }) => {
     const figure = await open(page, 5)
     const before = await drawn(figure)

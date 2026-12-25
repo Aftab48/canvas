@@ -649,7 +649,7 @@ export const upiPaymentFigure5 = {
   }),
   /** The block under the map. The limits are dated, because NPCI has changed them before. */
   waits: {
-    heading: { atMost: 'Longest waits allowed, September 2026', atLeast: 'Shortest wait allowed, September 2026' },
+    heading: { atMost: 'Longest waits allowed, Sep 2026', atLeast: 'Shortest wait allowed, Sep 2026' },
     names: {
       debitReply: 'Answer',
       debitCheckReply: 'Check',
@@ -660,7 +660,7 @@ export const upiPaymentFigure5 = {
     },
     time: { atMost: (time: string) => time, atLeast: (time: string) => `${time} or more` },
     none: {
-      refused: 'No waiting. The answer came, and it was no.',
+      refused: 'No waiting. The answer was no.',
       silent: 'No published limit for this wait.',
       unreachable: 'No waiting. Out of reach counts as a no.',
     },
