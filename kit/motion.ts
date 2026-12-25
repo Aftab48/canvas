@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { between } from './geometry'
 import { hand } from './hand'
 import { tokenMs } from './tokenMs'
 
@@ -77,7 +78,7 @@ export function glide(token: `--t-${string}`, onFrame: (progress: number) => voi
 /**
  * Numbers that settle into a new value over --t-move: `const shown = useSettled({ x, y, radius })`. They go there at
  * once while the reader drags anything, when a key moves a handle that has no stops, at Reset, with reduced motion, and
- * whenever `now` is true.
+ * whenever `now` is true. So does a number that wasn't there before, or was NaN because its thing wasn't on the drawing.
  */
 export function useSettled<T extends Record<string, number>>(target: T, now = false): T {
   const [passing, setPassing] = useState<T | null>(null)
@@ -91,11 +92,8 @@ export function useSettled<T extends Record<string, number>>(target: T, now = fa
       setPassing(values)
     }
     if (JSON.stringify(from) === key || now || hand.down) return show(null)
-    show(from)
-    return glide('--t-move', (progress) => {
-      const between = Object.entries(to).map(([name, value]) => [name, from[name]! + (value - from[name]!) * progress])
-      show(progress < 1 ? (Object.fromEntries(between) as T) : null)
-    })
+    show(between(from, to, 0) as T)
+    return glide('--t-move', (progress) => show(progress < 1 ? (between(from, to, progress) as T) : null))
   }, [key, now])
   return passing ?? target
 }

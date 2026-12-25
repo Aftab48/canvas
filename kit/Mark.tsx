@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { fmt } from './format'
 import { degrees, type Point } from './geometry'
 import { vars } from './style'
 
@@ -9,8 +10,11 @@ export interface Place {
   dy?: number
 }
 
+/** A bare 0 would spoil the calc() it ends up in, so every offset that is given has its unit. */
+const px = (offset?: number) => (offset === undefined ? undefined : `${fmt(offset)}px`)
+
 export const placeVars = ({ at, dx, dy }: Place) =>
-  ({ '--x': at?.x, '--y': at?.y, '--dx': dx && `${dx}px`, '--dy': dy && `${dy}px` }) as const
+  ({ '--x': at && fmt(at.x), '--y': at && fmt(at.y), '--dx': px(dx), '--dy': px(dy) }) as const
 
 export interface MarkProps extends Place {
   width: number
@@ -20,6 +24,7 @@ export interface MarkProps extends Place {
   /** Degrees, clockwise. */
   turn?: number
   className?: string
+  /** Shapes and lines, and a <text> for a letter: 13 px, in the middle of its x and y. */
   children: ReactNode
 }
 
@@ -66,15 +71,25 @@ export const Cross = sign('M-4 -4L4 4M4 -4L-4 4', 'fault')
 
 /** The open arrowhead: two strokes of 6 px, with its point at `at`, on a line that comes from `from`. */
 export const Arrowhead = ({ at, from, className = 'line-detail' }: { at: Point; from: Point; className?: string }) => (
-  <Mark at={at} width={12} height={12} turn={Math.round(degrees(from, at) * 100) / 100} className={className}>
+  <Mark at={at} width={12} height={12} turn={fmt(degrees(from, at))} className={className}>
     <path d="M-4.24 -4.24L0 0L-4.24 4.24" />
   </Mark>
 )
 
+export interface DiscProps {
+  size?: number
+  /** Move it off the handle's point, in CSS pixels, as `dx` and `dy` of the handle's `look` do with the focus ring. */
+  dx?: number
+  dy?: number
+  children?: ReactNode
+}
+
 /** The yellow disc that says "you can drag this". Its children are a glyph around 0,0, drawn in the ink for yellow. */
-export const Disc = ({ size = 24, children }: { size?: number; children?: ReactNode }) => (
+export const Disc = ({ size = 24, dx = 0, dy = 0, children }: DiscProps) => (
   <Mark width={size} height={size}>
-    <circle className="live" r={size / 2 - 0.75} />
-    <g className="on-signal">{children}</g>
+    <circle className="live" cx={dx} cy={dy} r={size / 2 - 0.75} />
+    <g className="on-signal" transform={dx || dy ? `translate(${dx} ${dy})` : undefined}>
+      {children}
+    </g>
   </Mark>
 )

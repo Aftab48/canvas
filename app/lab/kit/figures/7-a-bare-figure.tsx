@@ -52,6 +52,9 @@ export default function ABareFigure() {
               move={{ kind: 'line', axis: 'y', step: 1.8, from: 230, to: 50 }}
               onMove={({ y }) => set({ height: (230 - y) / 180 })}
             />
+            <Mark at={{ x: width / 2 + 14, y: 230 - mark * 180 }} width={48} height={2}>
+              <path className="line-detail" d="M0 0H24" />
+            </Mark>
             <Handle
               name="Mark"
               value={percent(mark)}
@@ -62,12 +65,7 @@ export default function ABareFigure() {
               // M brings the mark to the mercury.
               onKey={(event) => (event.key === 'm' ? { x: width / 2 + 14, y: fmt(230 - share * 180) } : undefined)}
               onMove={({ y }) => set({ mark: (230 - y) / 180 })}
-            >
-              <Mark width={96} height={24}>
-                <path className="line-detail" d="M0 0H24" />
-                <circle className="live" cx={36} r={11.25} />
-              </Mark>
-            </Handle>
+            />
           </>
         )}
       />

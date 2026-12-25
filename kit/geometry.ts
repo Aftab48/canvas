@@ -107,6 +107,18 @@ export function keyTarget(move: Move, at: Point, key: string, far: boolean): Poi
   return constrain(move, { x: at.x + arrow[0] * distance, y: at.y + arrow[1] * distance }, at)
 }
 
+/**
+ * Every number some way from its old value to its new one, 0 to 1. A number that wasn't there before, or isn't one now,
+ * has nowhere to come from, so it goes at once.
+ */
+export const between = (from: Record<string, number>, to: Record<string, number>, progress: number) =>
+  Object.fromEntries(
+    Object.entries(to).map(([name, value]) => {
+      const start = from[name]!
+      return [name, Number.isFinite(start) && Number.isFinite(value) ? start + (value - start) * progress : value]
+    }),
+  )
+
 /** The point some way along a route, from 0 to 1. */
 export function along(points: readonly Point[], progress: number): Point {
   const lengths = points.slice(1).map((point, i) => Math.hypot(point.x - points[i]!.x, point.y - points[i]!.y))

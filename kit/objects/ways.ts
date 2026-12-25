@@ -1,3 +1,5 @@
+import { fmt } from '../format'
+
 /**
  * The four ways to draw an object. An object keeps one drawing, and only its lines change.
  * - subject: what the figure is about.
@@ -22,4 +24,4 @@ export interface ObjectProps {
   way?: Way
 }
 
-export const moveTo = (x = 0, y = 0) => (x || y ? `translate(${x} ${y})` : undefined)
+export const moveTo = (x = 0, y = 0) => (x || y ? `translate(${fmt(x)} ${fmt(y)})` : undefined)

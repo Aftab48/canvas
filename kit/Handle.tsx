@@ -56,7 +56,7 @@ export interface HandleProps {
   className?: string
 }
 
-/** Half a touch area, in CSS pixels. No handle's middle comes closer than this to the edge of the stage. */
+/** Half a touch area, in CSS pixels. The middle of no touch area comes closer than this to the edge of the stage. */
 const EDGE = 22
 
 /** How far a finger goes sideways, in CSS pixels, before it is a rub and not the start of a scroll. */
@@ -92,14 +92,17 @@ export function Handle({
   const [loose, setLoose] = useState<Point | null>(null)
   const hasStops = move.kind === 'stops'
   const place = loose ?? at
+  /** From the handle's point to the middle of its touch area, in drawing units. */
+  const unit = touch.units ? 1 : layout.px
+  const grab = { x: (touch.dx ?? 0) / unit, y: (touch.dy ?? 0) / unit }
   /** Between stops the finger may go anywhere that keeps the whole touch area on the stage. */
   const edge = EDGE / layout.px
   const onStage = ({ x, y }: Point) => ({
-    x: clamp(x, edge, layout.width - edge),
-    y: clamp(y, edge, layout.height - edge),
+    x: clamp(x, edge - grab.x, layout.width - edge - grab.x),
+    y: clamp(y, edge - grab.y, layout.height - edge - grab.y),
   })
 
-  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, move, at, layout)
+  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, move, at, layout, grab)
 
   function send(phase: How['phase'], by: How['by'], points: Point[]) {
     const path = points.map((point) => (hasStops ? onStage(point) : constrain(move, point, at)))
@@ -170,10 +173,10 @@ export function Handle({
     <div
       className="stage-area handle-catch needs-js"
       style={vars({
-        '--x': catches.x + catches.width / 2,
-        '--y': catches.y + catches.height / 2,
-        '--width': catches.width,
-        '--height': catches.height,
+        '--x': fmt(catches.x + catches.width / 2),
+        '--y': fmt(catches.y + catches.height / 2),
+        '--width': fmt(catches.width),
+        '--height': fmt(catches.height),
       })}
       // The press would take the focus away from the handle again.
       onMouseDown={(event) => event.preventDefault()}
@@ -220,10 +223,10 @@ export function Handle({
         <svg
           className={`mark stage-mark ${className}`}
           style={vars({
-            '--x': home.x,
-            '--y': home.y,
-            '--dx': look.dx && size(look.dx, look.units),
-            '--dy': look.dy && size(look.dy, look.units),
+            '--x': fmt(home.x),
+            '--y': fmt(home.y),
+            '--dx': size(look.dx ?? 0, look.units),
+            '--dy': size(look.dy ?? 0, look.units),
             inlineSize: size(look.width, look.units),
             blockSize: size(look.height, look.units),
           })}
@@ -241,7 +244,7 @@ export function Handle({
       >
         {children !== null && (
           <span className="handle-look" aria-hidden="true">
-            {children ?? <Disc />}
+            {children ?? <Disc dx={look.dx} dy={look.dy} />}
           </span>
         )}
         <div
@@ -279,8 +282,8 @@ export function Handle({
 
 const warned = new Set<string>()
 
-/** Development only: a handle whose middle can come closer than 22 px to the stage's edge loses part of its touch area there. */
-function warnNearEdge(name: string, move: Move, at: Point, { width, height, px, name: layout }: Layout) {
+/** Development only: a touch area whose middle can come closer than 22 px to the stage's edge is cut off there. */
+function warnNearEdge(name: string, move: Move, at: Point, { width, height, px, name: layout }: Layout, grab: Point) {
   const edge = EDGE / px - 0.5
   const furthest =
     move.kind === 'stops'
@@ -288,9 +291,13 @@ function warnNearEdge(name: string, move: Move, at: Point, { width, height, px, 
       : move.kind === 'line'
         ? [move.from, move.to].map((end) => ({ ...at, [move.axis]: end }))
         : [0, 1].map((i) => ({ x: move.bounds.x[i]!, y: move.bounds.y[i]! }))
-  const near = furthest.find(({ x, y }) => x < edge || x > width - edge || y < edge || y > height - edge)
+  const near = furthest
+    .map(({ x, y }) => ({ x: x + grab.x, y: y + grab.y }))
+    .find(({ x, y }) => x < edge || x > width - edge || y < edge || y > height - edge)
   const key = `${layout} ${name}`
   if (!near || warned.has(key)) return
   warned.add(key)
-  console.warn(`The handle "${name}" can go to ${near.x}, ${near.y}, under ${Math.ceil(edge)} units from the edge of its ${layout} drawing.`)
+  console.warn(
+    `The middle of the touch area of the handle "${name}" can go to ${fmt(near.x)}, ${fmt(near.y)}, under ${Math.ceil(edge)} units from the edge of its ${layout} drawing.`,
+  )
 }
