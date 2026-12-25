@@ -134,6 +134,27 @@ test.describe('figure 1, Flip the phone’s state', () => {
     await expect(figure.locator('.stage .live')).toHaveCount(2)
   })
 
+  test('a call on its way lands when the figure leaves the screen, and when the window crosses 700 px', async ({ page }) => {
+    const figure = await open(page, 1)
+    const travelling = figure.locator('.stage-mark .live')
+    await stateOf(figure, 'dnd').check()
+    // A trip of a minute, so that arriving can't be what lands the call.
+    await page.evaluate(() => document.documentElement.style.setProperty('--t-travel', '60000ms'))
+    await button(figure).click()
+    await expect(travelling).toHaveCount(1)
+    await figure.evaluate((element) => (element.style.translate = '0 300vh'))
+    await expect(travelling).toHaveCount(0)
+    await figure.evaluate((element) => (element.style.translate = ''))
+    await expectLanded(figure, 'dnd')
+
+    await button(figure).click()
+    await expect(travelling).toHaveCount(1)
+    await page.setViewportSize({ width: page.viewportSize()!.width < 700 ? 1000 : 500, height: 800 })
+    await expect(travelling).toHaveCount(0)
+    await expect(figure.locator('.stage .live')).toHaveCount(2)
+    await expectLanded(figure, 'dnd')
+  })
+
   test('with reduced motion the call lands at once', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 1)
@@ -160,7 +181,8 @@ test.describe('figure 1, Flip the phone’s state', () => {
 
   test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
     const figure = await open(page, 1)
-    for (const width of [360, 412, 430, 760, 1280]) {
+    // At 645 px the three readouts under the verdict only just fit on one line.
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
       await page.setViewportSize({ width, height: 740 })
       const heights = new Set<number>()
       for (const state of ['in-use', 'dnd', 'saver', 'locked'] as const) {
