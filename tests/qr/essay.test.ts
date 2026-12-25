@@ -408,6 +408,25 @@ describe('figure 4, Corrupt a byte', () => {
     expect([start.wrong.length, start.block.length, start.outcome]).toEqual([2, 12, 'repaired'])
   })
 
+  it('prints these check bytes at every place of the slider, and these once they are corrupted', () => {
+    const every = Array.from({ length: 16 }, (_, i) => i)
+    const rows = Array.from({ length: 9 }, (_, checks) => {
+      const { block, received } = run(checks, every)
+      return [[...block.subarray(8)], [...received.subarray(8)]]
+    })
+    expect(rows).toEqual([
+      [[], []],
+      [[68], [33]],
+      [[226, 166], [135, 7]],
+      [[175, 113, 154], [202, 208, 130]],
+      [[184, 20, 80, 184], [221, 181, 72, 154]],
+      [[95, 240, 95, 203, 127], [58, 81, 71, 233, 153]],
+      [[157, 102, 170, 56, 17, 60], [248, 199, 178, 26, 247, 118]],
+      [[103, 20, 80, 253, 39, 173, 16], [2, 181, 72, 223, 193, 231, 64]],
+      [[174, 115, 253, 24, 92, 237, 35, 238], [203, 210, 229, 58, 186, 167, 115, 226]],
+    ])
+  })
+
   it('has this verdict and this many repairs at every place of the slider', () => {
     const slider = Array.from({ length: 9 }, (_, checks) => {
       const { outcome, result, wrong, block } = run(checks, START)
