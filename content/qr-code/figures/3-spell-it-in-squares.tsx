@@ -81,7 +81,7 @@ const PLACES = {
     plate: { x: 24, y: 26, side: 348 },
     block: { x: 432, y: 160, square: 40 },
     byte: { at: { x: 432, y: 116 }, anchor: 'start' },
-    bits: { at: { x: 560, y: 116 }, anchor: 'start' },
+    bits: { at: { x: 568, y: 116 }, anchor: 'start' },
   },
 } as const
 
