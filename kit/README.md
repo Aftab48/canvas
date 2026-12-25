@@ -205,7 +205,7 @@ Speed: a drag redraws the figure at every step, so keep a drawing to tens of ele
 | `note` | One plain line under the key: what the figure rests on, or leaves out |
 | `resetLabel` | "Reset" if left out |
 | `say`, `sayKey`, `sayCaption`, `hold` | See "What a screen reader hears" |
-| `bare`, `id` | For a figure outside an essay: no rules, no number, no title line, and Reset as a plain button at the end. The title becomes its accessible name. From 1100 px its stage takes the 620 px of the prose column, and the controls, the readouts and Reset stand in the margin beside it, so give the wide drawing a width of 620 |
+| `bare`, `id` | For a figure outside an essay: no rules, no number, no title line, and Reset as a plain button at the end. The title becomes its accessible name. From 1100 px its stage takes the 620 px of the prose column, and the controls, the readouts and Reset stand in the margin beside it, so give the wide drawing a width of 620. Below that the caption stands straight under the drawing, ahead of the controls and readouts, and from 700 px Reset stands at the right-hand end of their row |
 | `ref` | The figure's element, for `useClock` and `useOnScreen` |
 
 There is no `needs-js` to add: the kit puts it on the controls, on Reset, and on the part of a handle that takes the finger. With JavaScript off the drawing, the readouts, the caption and the key are all still there, so check that the default state explains itself.
