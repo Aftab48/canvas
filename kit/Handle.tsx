@@ -142,7 +142,8 @@ export function Handle({
   }
 
   function press(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0) return
+    // Any finger will do, because another one may be resting on the page.
+    if (drag.current || event.button !== 0) return
     const { x, y } = toPoint(event)
     hold(event, at, at.x - x, at.y - y)
   }
@@ -177,7 +178,7 @@ export function Handle({
       // The press would take the focus away from the handle again.
       onMouseDown={(event) => event.preventDefault()}
       onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return
+        if (drag.current || rub.current || event.button !== 0) return
         // A finger or a pen may be about to scroll, so wait and see which way it goes.
         if (event.pointerType === 'mouse') summon(event)
         else rub.current = { pointer: event.pointerId, clientX: event.clientX, clientY: event.clientY }
@@ -208,7 +209,8 @@ export function Handle({
     move.kind === 'stops'
       ? [1, move.stops.length, nearest(move.stops, at) + 1]
       : move.kind === 'line'
-        ? [Math.min(move.from, move.to), Math.max(move.from, move.to), at[move.axis]]
+        ? // From the end that Home goes to, so that the number grows with the value on a line that climbs the page too.
+          [0, Math.abs(move.to - move.from), Math.abs(at[move.axis] - move.from)]
         : [...move.bounds.x, at.x]
   const corner = look.square ? '0px' : '50%'
 

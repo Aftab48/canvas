@@ -10,12 +10,15 @@ export const hand = {
 
 // This file runs on the server too, where there is no reader.
 if (typeof document === 'object') {
+  const held = new Set<number>()
   for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const)
     addEventListener(
       type,
-      ({ isPrimary }) => {
-        if (!isPrimary) return
-        hand.down = type === 'pointerdown'
+      ({ pointerId, button }) => {
+        // The right button opens a menu, and then its release may never arrive.
+        if (type !== 'pointerdown') held.delete(pointerId)
+        else if (button === 0) held.add(pointerId)
+        hand.down = held.size > 0
         if (hand.down) hand.pointing = true
         else setTimeout(() => (hand.pointing = hand.down))
       },
