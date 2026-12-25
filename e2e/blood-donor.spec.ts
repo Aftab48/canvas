@@ -41,6 +41,15 @@ async function dragHospital(page: Page, figure: Locator, east: number, south: nu
   if (release) await page.mouse.up()
 }
 
+/** Under the title: that this is a draft, and what the page is not. The words of the second line are the owner's. */
+async function expectHeaderLines(page: Page) {
+  const header = page.locator('.essay-header')
+  const lines = [site.draft, 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.']
+  for (const line of lines) await expect(header.getByText(line, { exact: true })).toBeVisible()
+  await expect(header.locator('p').nth(-2)).toHaveText(lines[0]!)
+  await expect(header.locator('p').last()).toHaveText(lines[1]!)
+}
+
 /** The figure as it is drawn, one element to a line, without what it has read out. */
 const drawn = (figure: Locator) =>
   figure.evaluate((element) => {
@@ -57,7 +66,7 @@ test.describe('the page', () => {
     await page.goto(ESSAY)
     await expect(page).toHaveTitle(site.pageTitle(meta.title))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(meta.title)
-    await expect(page.locator('.essay-header')).toContainText(site.draft)
+    await expectHeaderLines(page)
     await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
     // The figure comes first, before any explanation.
     await expect(page.locator('.essay-body > *').first()).toHaveAttribute('data-figure', 'blood-donor/1')
@@ -182,6 +191,11 @@ test.describe('figure 1, Move the hospital', () => {
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
+
+  test('says under its title that it is a draft, and who decides about a donation', async ({ page }) => {
+    await page.goto(ESSAY)
+    await expectHeaderLines(page)
+  })
 
   test('figure 1 shows the search from the city, its words and no control that would do nothing', async ({ page }) => {
     await page.goto(ESSAY)

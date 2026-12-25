@@ -26,6 +26,8 @@ export interface BuiltEssay extends EssayBase {
   readingMinutes: number
   /** The number of the figure used as the essay's still and share image. */
   signatureFigure: number
+  /** A plain line or two under the title, for what a reader has to know before the first figure. */
+  note?: string
   sources: Source[]
   /** One plain line under the source list, such as a trademark notice. */
   sourcesNote?: string

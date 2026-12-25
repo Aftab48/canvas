@@ -6,6 +6,7 @@ export const meta: EssayMeta = {
   status: 'unlisted',
   title: 'How a blood request finds a donor',
   promise: 'Who can give to whom, and why so few can be asked',
+  note: 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.',
   published: '2026-12-25',
   updated: '2026-12-25',
   factsChecked: '2026-12-25',
