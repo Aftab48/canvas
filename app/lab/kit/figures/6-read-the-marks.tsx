@@ -29,13 +29,19 @@ const lines = [
 const hatches = ['fault', 'plain', 'ink'] as const
 const ways: Way[] = ['subject', 'context', 'past', 'live']
 
+/** The foot of the sheet: kinds, words on dark and on yellow, a yellow line over print, letters in symbols. */
+const looks = {
+  wide: { kinds: { x: 40, y: 440 }, run: { x: 270, y: 440 }, dark: { x: 440, y: 440 }, large: { x: 520, y: 452 }, changed: { x: 640, y: 452 }, hub: { x: 750, y: 452 } },
+  narrow: { kinds: { x: 24, y: 660 }, run: { x: 216, y: 660 }, dark: { x: 24, y: 708 }, large: { x: 92, y: 720 }, changed: { x: 188, y: 720 }, hub: { x: 276, y: 720 } },
+}
+
 export default function ReadTheMarks() {
   return (
     <Figure
       number={6}
       title="Read the marks"
       caption="Every line, mark and object that the figures share, at rest."
-      description="A sheet of sample marks: five kinds of line, three kinds of hatching, ticks and crosses, dimension lines, callouts, and the shared objects drawn in four ways."
+      description="A sheet of sample marks: five kinds of line, three kinds of hatching, ticks and crosses, dimension lines, callouts, the shared objects drawn in four ways, three kinds of square, and words on yellow and on dark."
       onReset={() => {}}
       keyItems={[
         { mark: [1, 4], text: 'Callouts: to an edge, to an area, bent, and beside its target' },
@@ -51,13 +57,15 @@ export default function ReadTheMarks() {
       ]}
     >
       <Stage
-        wide={{ height: 420 }}
-        narrow={{ height: 640 }}
+        wide={{ height: 500 }}
+        narrow={{ height: 760 }}
         art={({ name }) => {
           const isWide = name === 'wide'
           const hatchAt = (i: number): Point => (isWide ? { x: 300 + i * 64, y: 24 } : { x: 24 + i * 64, y: 180 })
           const phones = isWide ? { x: 80, y: 290, gap: 80 } : { x: 60, y: 440, gap: 80 }
           const things = isWide ? { x: 420, y: 300 } : { x: 60, y: 560 }
+          const { kinds, dark, run } = looks[name]
+          const stripe = `M${run.x + 12} ${run.y + 12}h96`
           return (
             <>
               {lines.map(({ text, className }, i) => (
@@ -90,6 +98,18 @@ export default function ReadTheMarks() {
                 d={dotsPath(Array.from({ length: 6 }, (_, i) => ({ x: things.x + 110 + i * 14, y: things.y + 34 })))}
               />
               {isWide && <Phone x={810} y={290} width={100} />}
+              {[1, 2, 3].map((kind, i) => (
+                <rect key={kind} className={`kind-${kind}`} x={kinds.x + i * 32} y={kinds.y} width={24} height={24} />
+              ))}
+              <circle className="solid line-detail" cx={kinds.x + 44} cy={kinds.y + 12} r={4} />
+              <path className="solid line-detail" d={`M${kinds.x + 68} ${kinds.y + 9}h16v6h-16z`} />
+              <g className="print">
+                <rect className="solid" x={run.x} y={run.y} width={120} height={24} />
+                <path className="dark" d={[12, 24, 60, 72, 96].map((x) => `M${run.x + x} ${run.y}h12v24h-12z`).join('')} />
+                <path className="line-live-edge" d={stripe} />
+                <path className="line-live" d={stripe} />
+                <rect className="dark" {...dark} width={24} height={24} />
+              </g>
               <rect className="line-context" {...(isWide ? { x: 560, y: 24 } : { x: 244, y: 176 })} width={96} height={56} />
             </>
           )
@@ -99,6 +119,7 @@ export default function ReadTheMarks() {
           const signs = isWide ? { x: 312, y: 104 } : { x: 36, y: 252 }
           const sizes = isWide ? { x: 300, y: 150 } : { x: 24, y: 300 }
           const box = isWide ? { x: 560, y: 24 } : { x: 244, y: 176 }
+          const { kinds, dark, large, changed, hub } = looks[name]
           return (
             <>
               {lines.map(({ text }, i) => (
@@ -161,6 +182,28 @@ export default function ReadTheMarks() {
                   {'Large, with\na screen'}
                 </Label>
               )}
+              <Label at={{ x: kinds.x + 104, y: kinds.y + 12 }} anchor="start">
+                Three kinds
+              </Label>
+              <Label at={{ x: dark.x + 12, y: dark.y + 12 }} className="print on-dark">
+                1
+              </Label>
+              <Label at={large} large>
+                A quill
+              </Label>
+              <Label at={changed} live>
+                Just changed
+              </Label>
+              <Mark at={hub} width={24} height={24}>
+                <circle className="solid" r={11.25} />
+                <text>A</text>
+              </Mark>
+              <Mark at={hub} dx={32} width={24} height={24}>
+                <circle className="live" r={11.25} />
+                <g className="on-signal">
+                  <text>B</text>
+                </g>
+              </Mark>
               <span className="stage-mark" style={vars(isWide ? { '--x': 660, '--y': 300 } : { '--x': 300, '--y': 560 })} aria-hidden="true">
                 <Disc>
                   <path d="M-6 0H6M0 -6V6" />

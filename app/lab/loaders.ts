@@ -14,4 +14,5 @@ export const labFigures: Figures = {
   'kit/7': () => import('./kit/figures/7-a-bare-figure'),
   'kit/8': () => import('./kit/figures/8-fill-the-jar'),
   'kit/9': () => import('./kit/figures/9-send-the-bus-round'),
+  'kit/10': () => import('./kit/figures/10-level-the-glasses'),
 }
