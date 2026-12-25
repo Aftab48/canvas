@@ -57,6 +57,7 @@ export * from './judge'
 // phone-location figure 3: begin
 // phone-location figure 3: end
 // phone-location figure 4: begin
+export * from './too-far'
 // phone-location figure 4: end
 // phone-location figure 5: begin
 // phone-location figure 5: end

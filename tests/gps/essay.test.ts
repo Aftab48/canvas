@@ -398,11 +398,8 @@ describe('figure 3, Three circles, one point', () => {
 describe('figure 4, Turn time into distance', () => {
   const metres = (error: number) => gps.range(error * gps.NANOSECOND)
   const verdict = (error: number) => {
-    const m = metres(error)
-    if (m === 0) return 'right'
-    if (m < 0.45) return 'ruler'
-    if (m < 5) return 'less than a car'
-    return m < 50 ? `cars ${round(m / 5)}` : `pitches ${round(m / 50) / 2}`
+    const { verdict, count } = gps.tooFar(metres(error))
+    return count ? `${verdict} ${count}` : verdict
   }
 
   it('turns these errors into these distances', () => {
@@ -416,7 +413,7 @@ describe('figure 4, Turn time into distance', () => {
     const changes: [number, string][] = []
     for (let error = 0; error <= 1000; error++) if (changes.at(-1)?.[1] !== verdict(error)) changes.push([error, verdict(error)])
     expect(changes).toEqual([
-      [0, 'right'], [1, 'ruler'], [2, 'less than a car'],
+      [0, 'right'], [1, 'ruler'], [2, 'part-car'],
       [17, 'cars 1'], [26, 'cars 2'], [42, 'cars 3'], [59, 'cars 4'], [76, 'cars 5'],
       [92, 'cars 6'], [109, 'cars 7'], [126, 'cars 8'], [142, 'cars 9'], [159, 'cars 10'],
       [167, 'pitches 0.5'], [251, 'pitches 1'], [417, 'pitches 1.5'], [584, 'pitches 2'], [751, 'pitches 2.5'], [918, 'pitches 3'],
