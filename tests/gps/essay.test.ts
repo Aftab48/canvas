@@ -589,51 +589,32 @@ describe('figure 6, Bunch them up', () => {
   })
 })
 
-describe('figure 7, Walk into the city', () => {
-  const SATS = [spot(830, 850), spot(-80, 1030), spot(-600, 520), spot(-480, -370), spot(390, -710), spot(1020, -260)]
-  const CITY = [[180, 90, 40, 60], [280, 100, 70, 50], [190, 210, 50, 50], [310, 210, 40, 60]].map(
-    ([x, y, width, height]) => ({ x, y, width, height }) as gps.Building,
-  )
-  const START = spot(166, 180)
+import * as cityMap from '@/content/phone-location/figures/city-map'
+import * as cityState from '@/content/phone-location/figures/city-state'
+import { toStage as placeOn } from '@/content/phone-location/figures/shared'
+import { phoneLocationFigure7 } from '@/strings/en'
 
+describe('figure 7, Walk into the city', () => {
+  const { CITY, FIRST, LAST, MODEL, ROUGH_REACH, SHEETS } = cityState
+  const START = cityState.START.phone
+  const judge = (phone: gps.Point, help = false, reflections = true) => gps.judgeCity(CITY, phone, { help, reflections }, MODEL)
+
+  /** With the help on the library also says what the satellites give alone, which is what the figure shows with it off. */
   function figure(phone: gps.Point, reflections = true) {
-    const signals = gps.measure(SATS, phone, { sigma: NOISE, seed: 1, buildings: CITY, reflections })
-    const answer = (help: boolean) => {
-      const coarse = help ? gps.coarseEstimate(phone, HELP_SPREAD, HELP_SEED) : null
-      const fix = gps.solve(SATS, rangesOf(signals), { start: phone, sigma: CITY_SIGMA, coarse })
-      if (!fix.ok) return { status: fix.status, miss: null, oval: null, inside: false, dot: null }
-      const oval = drawn(fix.covariance)
-      return {
-        status: fix.status,
-        miss: gps.distance(fix.estimate, phone),
-        oval,
-        inside: gps.isInside(oval, fix.estimate, phone),
-        dot: fix.estimate,
-      }
-    }
-    const count = (state: gps.Signal['state']) => signals.filter((signal) => signal.state === state).length
-    return {
-      signals,
-      code: signals.map(({ state }) => ({ direct: 'd', reflected: 'r', blocked: 'b' })[state]).join(''),
-      heard: 6 - count('blocked'),
-      late: count('reflected'),
-      blocked: count('blocked'),
-      indoors: gps.isIndoors(phone, CITY),
-      alone: answer(false),
-      helped: answer(true),
-    }
+    const { dot, ...rest } = judge(phone, true, reflections)
+    return { ...rest, helped: dot, code: rest.signals.map(({ state }) => ({ direct: 'd', reflected: 'r', blocked: 'b' })[state]).join('') }
   }
   type Outcome = ReturnType<typeof figure>
-  const show = ({ status, miss, oval }: Outcome['alone']) => (miss === null ? status : [tenth(miss), round(oval!.radius)])
+  const show = (dot: gps.CityDot | null) => dot && [tenth(dot.miss), round(dot.oval.radius)]
 
-  function walk(from: gps.Point, to: gps.Point, step: number, reflections = true) {
-    const all: Outcome[] = []
-    for (let x = from.x; x <= to.x; x += step) for (let y = from.y; y <= to.y; y += step) all.push(figure(spot(x, y), reflections))
+  const over = <T>(from: gps.Point, to: gps.Point, step: number, at: (place: gps.Point) => T) => {
+    const all: T[] = []
+    for (let x = from.x; x <= to.x; x += step) for (let y = from.y; y <= to.y; y += step) all.push(at(spot(x, y)))
     return all
   }
-  const outdoors = (all: Outcome[]) => all.filter((at) => !at.indoors)
-  const misses = (all: Outcome[], who: 'alone' | 'helped') => all.flatMap((at) => at[who].miss ?? [])
-  const [FIRST, LAST] = [spot(44, 66), spot(376, 294)]
+  const walk = (from: gps.Point, to: gps.Point, step: number, reflections = true) => over(from, to, step, (place) => figure(place, reflections))
+  const outdoors = (all: Outcome[]) => all.filter((at) => !at.isIndoors)
+  const misses = (all: Outcome[], who: 'alone' | 'helped') => all.flatMap((at) => at[who]?.miss ?? [])
   /** Everywhere the handle can go, in the 2 m steps of the arrow keys. */
   const everywhere = walk(FIRST, LAST, 2)
   const unreflected = walk(FIRST, LAST, 2, false)
@@ -645,80 +626,85 @@ describe('figure 7, Walk into the city', () => {
     ['after the drag', 246, 180, 'bbdrdb', [96.2, 138], [18.9, 45]],
     ['five late signals', 270, 180, 'rrrrbr', [6.2, 35], [2.8, 28]],
     ['deeper in', 310, 180, 'rdbbbd', [71.4, 96], [16.3, 43]],
-    ['inside building 1', 200, 120, 'bbbbbb', 'too-few-satellites', [23.6, 49]],
+    ['a dot off the map', 220, 140, 'bbbrdr', [170.8, 95], [46.7, 45]],
+    ['inside building 1', 200, 120, 'bbbbbb', null, [23.6, 49]],
   ])('%s, (%i, %i)', (_, x, y, code, alone, helped) => {
     const at = figure(spot(x, y))
     expect([at.code, show(at.alone), show(at.helped)]).toEqual([code, alone, helped])
+    expect(show(judge(spot(x, y)).dot)).toEqual(alone)
   })
 
   it('has no fix after the drag with reflections off, until the help is on', () => {
     const at = figure(spot(246, 180), false)
-    expect([at.code, at.heard, show(at.alone), show(at.helped)]).toEqual(['bbdbdb', 2, 'too-few-satellites', [11.7, 49]])
+    expect([at.code, at.heard, show(at.alone), show(at.helped)]).toEqual(['bbdbdb', 2, null, [11.7, 49]])
   })
 
   it('starts with 4 of 6 signals, one of them 44 m late, two blocked, and the dot 32 m off', () => {
-    const { signals, heard, late, blocked, alone } = figure(START)
-    expect([heard, late, blocked, round(alone.miss!), alone.inside]).toEqual([4, 1, 2, 32, true])
-    expect(axes(alone.oval!).map(round)).toEqual([55, 32])
+    const { signals, heard, late, blocked, dot, verdict } = judge(START)
+    expect([heard, late, blocked, round(dot!.miss), dot!.isHeld, verdict]).toEqual([4, 1, 2, 32, true, 'jumped'])
+    expect(axes(dot!.oval).map(round)).toEqual([55, 32])
     expect(round(signals[0]!.extra)).toBe(44)
     expect(signals[0]).toMatchObject({ blockedBy: 2, reflectedBy: 0 })
+    // It is the late signal that puts it there: without that one the dot would be 6 m off.
+    expect(round(judge(START, false, false).dot!.miss)).toBe(6)
     expect(figure(spot(246, 180)).signals.map((signal) => round(signal.extra))).toEqual([0, 0, 0, 37, 0, 0])
     expect(round(figure(spot(310, 180)).signals[0]!.extra)).toBe(48)
   })
 
   it('has everything here on the two drawings', () => {
-    const narrow = { place: ({ x, y }: gps.Point) => spot(y, 420 - x), box: [26, 14, 334, 406] }
-    const wide = { place: ({ x, y }: gps.Point) => spot(188 + 1.2 * x, 4 + 1.2 * y), box: [36, 18, 844, 422] }
-    const { signals, alone } = figure(START)
-    const drawing = ({ place, box }: typeof narrow) => {
-      const [left, top, right, foot] = box as [number, number, number, number]
-      const whole = ({ x, y }: gps.Point) => [round(x), round(y)]
+    const { signals, dot } = judge(START)
+    const whole = ({ x, y }: gps.Point) => [round(x), round(y)]
+    const drawing = (name: 'narrow' | 'wide') => {
+      const drawn = cityMap.signalsOn(name, signals)
       return {
         // Where the first leg comes in over the inner frame.
-        glyphs: signals.map(({ path }) => {
-          const [from, to] = [place(path[0]!), place(path[1]!)]
-          const enters = (a: number, b: number, low: number, high: number) => (a < low ? (low - a) / (b - a) : a > high ? (high - a) / (b - a) : 0)
-          const t = max(enters(from.x, to.x, left, right), enters(from.y, to.y, top, foot))
-          return whole(spot(from.x + t * (to.x - from.x), from.y + t * (to.y - from.y)))
-        }),
-        bounce: whole(place(signals[0]!.path[1]!)),
-        crosses: [signals[4]!, signals[5]!].map((signal) => whole(place(signal.path[1]!))),
-        phone: whole(place(START)),
-        dot: whole(place(alone.dot!)),
+        glyphs: drawn.map(({ points }) => whole(points[0])),
+        bounce: whole(drawn[0]!.points[1]!),
+        crosses: [drawn[4]!, drawn[5]!].map(({ points }) => whole(points[1]!)),
+        phone: whole(placeOn(SHEETS[name], START)),
+        dot: whole(placeOn(SHEETS[name], dot!.at)),
       }
     }
-    expect(drawing(narrow)).toEqual({
+    expect(drawing('narrow')).toEqual({
       glyphs: [[334, 59], [334, 299], [247, 406], [51, 406], [26, 215], [56, 14]],
       bounce: [150, 227],
       crosses: [[90, 231], [100, 99]],
       phone: [180, 254],
       dot: [191, 284],
     })
-    expect(drawing(wide)).toEqual({
+    expect(drawing('wide')).toEqual({
       glyphs: [[636, 422], [329, 422], [36, 376], [150, 18], [438, 18], [779, 18]],
       bounce: [420, 184],
       crosses: [[414, 112], [574, 124]],
       phone: [387, 220],
       dot: [351, 234],
     })
-    expect(axes(alone.oval!).map((half) => round(half * 1.2))).toEqual([66, 38])
+    expect(axes(dot!.oval).map((half) => round(half * 1.2))).toEqual([66, 38])
   })
 
   it('moves the 96 m of the end-to-end drag by 3 m for each metre across, so only the keys reach it exactly', () => {
     // Four presses of Shift and the arrow that points into the city.
-    expect(round(figure(spot(166 + 4 * 20, 180)).alone.miss!)).toBe(96)
+    expect(round(figure(spot(166 + 4 * 20, 180)).alone!.miss)).toBe(96)
     const near = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => figure(spot(246 + x, 180 + y))))
     const range = (values: number[]) => [round(min(...values)), round(max(...values))]
     expect([range(misses(near, 'alone')), range(misses(near, 'helped'))]).toEqual([[93, 99], [19, 19]])
-    expect(new Set(near.map((at) => `${at.heard} ${at.alone.inside}`))).toEqual(new Set(['3 true']))
+    expect(new Set(near.map((at) => `${at.heard} ${at.alone!.isHeld}`))).toEqual(new Set(['3 true']))
   })
 
   it('has a rough place 24 m out to the same side everywhere, with a circle of 49 m', () => {
-    for (const phone of [START, spot(44, 66), spot(376, 294)]) {
-      const coarse = gps.coarseEstimate(phone, HELP_SPREAD, HELP_SEED)
+    for (const phone of [START, FIRST, LAST]) {
+      const coarse = judge(phone, true).rough!
       expect([round(coarse.x - phone.x), round(coarse.y - phone.y), round(gps.distance(coarse, phone))]).toEqual([16, -17, 24])
-      expect(round(drawn(solved(gps.solve([], [], { coarse })).covariance).radius)).toBe(49)
     }
+    expect(round(ROUGH_REACH)).toBe(49)
+  })
+
+  it('says in its description what the model was told', () => {
+    expect(MODEL).toMatchObject({ noise: { sigma: NOISE }, trust: CITY_SIGMA, help: { sigma: HELP_SPREAD, seed: HELP_SEED } })
+    expect([NOISE, CITY_SIGMA, HELP_SPREAD]).toEqual([5, 20, 20])
+    expect(phoneLocationFigure7.description('corner', '', null, false)).toContain(
+      'timing noise of 5 metres, a phone that allows for 20 metres of error in each signal, and a Wi-Fi and cell guess that is always 24 metres out, to the same side, with a spread of 20 metres.',
+    )
   })
 
   it('over the city area, 2 m grid: 10% without a fix, then 30 and 248 m alone, 19 and 57 m with help', () => {
@@ -727,8 +713,8 @@ describe('figure 7, Walk into the city', () => {
     expect([city.length, round(100 * (1 - alone.length / city.length)), helped.length]).toEqual([5332, 10, 5332])
     expect([round(middle(alone)), round(max(...alone)), round(middle(helped)), round(max(...helped))]).toEqual([30, 248, 19, 57])
     // The help makes the dot worse in 23% of the places that had one.
-    const both = city.filter((at) => at.alone.miss !== null)
-    expect(round((100 * both.filter((at) => at.helped.miss! > at.alone.miss!).length) / both.length)).toBe(23)
+    const both = city.filter((at) => at.alone)
+    expect(round((100 * both.filter((at) => at.helped!.miss > at.alone!.miss).length) / both.length)).toBe(23)
   })
 
   it('has worse places than those between the steps and beside the city area: 253 m alone and 64 m with help', () => {
@@ -741,40 +727,93 @@ describe('figure 7, Walk into the city', () => {
     const open = walk(FIRST, spot(150, 294), 2)
     expect([round(middle(misses(open, 'alone'))), round(middle(misses(open, 'helped')))]).toEqual([4, 9])
     // Worse with the help at 99% of the places.
-    expect(round((100 * open.filter((at) => at.helped.miss! > at.alone.miss!).length) / open.length)).toBe(99)
+    expect(round((100 * open.filter((at) => at.helped!.miss > at.alone!.miss).length) / open.length)).toBe(99)
   })
 
   it('fails only for want of signals, hears nothing indoors, and always has a fix with the help', () => {
-    for (const all of [everywhere, unreflected]) {
-      expect(new Set(all.map((at) => at.alone.status))).toEqual(new Set(['converged', 'too-few-satellites']))
+    for (const all of [everywhere, unreflected])
       for (const at of all) {
-        expect(at.alone.miss === null).toBe(at.heard < 3)
-        if (at.indoors) expect(at.heard).toBe(0)
-        expect(at.helped.miss).not.toBeNull()
+        expect(at.alone === null).toBe(at.heard < 3)
+        if (at.isIndoors) expect(at.heard).toBe(0)
+        expect(at.helped).not.toBeNull()
       }
-    }
-    expect(round(max(...everywhere.flatMap((at) => at.alone.oval?.radius ?? [])))).toBe(197)
+    expect(round(max(...everywhere.flatMap((at) => at.alone?.oval.radius ?? [])))).toBe(197)
   })
 
-  it('has these counts behind its captions', () => {
-    const wrong = everywhere.filter((at) => at.alone.miss !== null && !at.alone.inside)
-    // The phone stands outside the oval only when a signal is late, and more often than not it is just one.
-    expect(countBy(wrong.map((at) => at.late))).toEqual({ 1: 1403, 2: 772, 3: 129, 4: 2 })
-    expect(round(min(...wrong.map((at) => at.alone.miss!)))).toBe(27)
-    const right = everywhere.filter((at) => at.alone.inside)
-    const shared = right.filter((at) => at.late >= 3 && at.alone.miss! < 10)
-    expect(countBy(shared.map((at) => at.late))).toEqual({ 3: 101, 5: 8 })
-    // "Buildings block ... none late": two or three blocked.
-    const blocked = right.filter((at) => at.late === 0 && at.blocked >= 2)
-    expect(Object.keys(countBy(blocked.map((at) => at.blocked)))).toEqual(['2', '3'])
-    // What is left hears five or six clear signals, and part of it lies between or beyond the buildings.
-    const clear = right.filter((at) => at.late === 0 && at.blocked < 2)
-    expect(countBy(clear.map((at) => at.heard))).toEqual({ 5: 4958, 6: 47 })
-    expect(max(...clear.map((at) => at.alone.miss!))).toBeLessThan(5)
-    // One such place is in the gap between buildings 3 and 4, where "out here" would be wrong.
-    expect(figure(spot(260, 220))).toMatchObject({ code: 'ddbddd', heard: 5, indoors: false })
-    // None of the six is heard outdoors only with the reflections off.
-    expect([everywhere, unreflected].map((all) => outdoors(all).filter((at) => at.heard === 0).length)).toEqual([0, 10])
+  describe('its captions, at every step of the arrow keys', () => {
+    /** Every place with the help off, by the caption it gets once the reader has done something. */
+    const by = (reflections: boolean) => {
+      const places = new Map<gps.CityCaption, gps.CityReading[]>()
+      for (const reading of over(FIRST, LAST, 2, (place) => judge(place, false, reflections))) {
+        const caption = gps.cityCaption(reading, false)
+        places.set(caption, [...(places.get(caption) ?? []), reading])
+      }
+      return places
+    }
+    const [on, off] = [by(true), by(false)]
+    const both = (caption: gps.CityCaption) => [...(on.get(caption) ?? []), ...(off.get(caption) ?? [])]
+
+    it('blames late signals for a dot that leaves the phone outside its oval, and more often than not it is just one', () => {
+      const outside = both('outside')
+      expect(countBy(outside.map(({ late }) => late))).toEqual({ 1: 1403, 2: 772, 3: 129, 4: 2 })
+      expect(new Set(outside.map(({ verdict }) => verdict))).toEqual(new Set(['wrong']))
+      expect(round(min(...outside.map(({ dot }) => dot!.miss)))).toBe(27)
+    })
+
+    it('has three or more late signals and a close dot where the clock takes the blame for at least half of the delay', () => {
+      const shared = both('shared')
+      expect(countBy(shared.map(({ late }) => late))).toEqual({ 3: 101, 5: 7 })
+      for (const { signals, late, dot, verdict } of shared) {
+        const delay = signals.reduce((sum, { extra }) => sum + extra, 0) / late
+        expect(dot!.at.bias! / delay).toBeGreaterThan(0.5)
+        expect(verdict).toBe('close')
+      }
+    })
+
+    it('counts one to five late signals where the oval still holds the phone', () => {
+      expect(Object.keys(countBy(both('late').map(({ late }) => late)))).toEqual(['1', '2', '3', '4', '5'])
+    })
+
+    it('counts two or three blocked signals, and the phone is less sure than with all six', () => {
+      const blocked = both('blocked')
+      expect(Object.keys(countBy(blocked.map((reading) => reading.blocked)))).toEqual(['2', '3'])
+      for (const { signals, dot } of blocked.filter((_, i) => i % 20 === 0)) {
+        const phone = signals[4]!.state === 'direct' ? signals[4]!.path[1]! : null
+        if (!phone) continue
+        const all = gps.solve(CITY.satellites, rangesOf(gps.measure(CITY.satellites, phone)), { start: phone, sigma: CITY_SIGMA })
+        expect(dot!.oval.radius).toBeGreaterThan(drawn(all.covariance).radius)
+      }
+    })
+
+    it('counts five or six clear signals, in the open and between the buildings, and the dot is under 5 m off', () => {
+      const clear = both('clear')
+      expect(countBy(on.get('clear')!.map(({ heard }) => heard))).toEqual({ 5: 4958, 6: 47 })
+      expect(Object.keys(countBy(clear.map(({ heard }) => heard)))).toEqual(['5', '6'])
+      expect(max(...clear.map(({ dot }) => dot!.miss))).toBeLessThan(5)
+      // One such place is in the gap between buildings 3 and 4.
+      expect(figure(spot(260, 220))).toMatchObject({ code: 'ddbddd', heard: 5, isIndoors: false })
+    })
+
+    it('says that nothing gets through indoors only, and that too little does outdoors only', () => {
+      expect(both('indoors').every(({ isIndoors, heard, verdict }) => isIndoors && !heard && verdict === 'no-fix-indoors')).toBe(true)
+      const few = [on, off].map((places) => countBy(places.get('too-few')!.map(({ heard }) => heard)))
+      // None of the six is heard outdoors only with the reflections off.
+      expect(few).toEqual([{ 1: 86, 2: 466 }, { 0: 10, 1: 1027, 2: 2105 }])
+      expect(both('too-few').every(({ isIndoors, verdict }) => !isIndoors && verdict === 'no-fix')).toBe(true)
+      expect(both('no-fix')).toEqual([])
+    })
+
+    it('with the help on compares two dots, and says so where they are equally far off or where there is only one', () => {
+      const captions = [true, false].map((reflections) =>
+        countBy(over(FIRST, LAST, 2, (place) => gps.cityCaption(judge(place, true, reflections), false))),
+      )
+      expect(captions).toEqual([
+        { help: 14853, 'help-same': 1306, 'help-needed': 552, 'help-only': 2494 },
+        { help: 11823, 'help-same': 1746, 'help-needed': 3132, 'help-only': 2504 },
+      ])
+      // The rough place alone is as far off everywhere.
+      expect(round(judge(spot(200, 120), true).dot!.miss)).toBe(24)
+    })
   })
 })
 
