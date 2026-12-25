@@ -151,6 +151,54 @@ export const qrCodeFigure1 = {
 // upi-payment: end
 
 // phone-location: begin
+const satellite = (letter: string) => `Satellite ${letter}`
+
+/** The verdicts of figures 1 and 6. In every figure of this essay the same outcome has the same words. */
+const grades = { tight: 'Tight fix', loose: 'Loose fix', poor: 'Poor fix', 'no-fix': 'No useful fix' }
+
+/** The two numbers beside a dot and its oval. `none` stands in for both when there is no dot. */
+const dotReadouts = { miss: 'Dot off by', reach: 'Uncertainty', none: 'no fix' }
+
+const truePlace = 'The triangle: where the phone really is'
+
+interface LayoutInWords {
+  /** How far the dot is off, and how far the oval reaches. */
+  miss: string
+  reach: string
+  /** The widest part of the circle round the phone without a satellite, in degrees. */
+  gap: number
+  /** How far off the other place is, when two fit. */
+  other: string
+}
+
+export const phoneLocationFigure1 = {
+  title: 'Drag the satellites',
+  satellite,
+  at: (hour: number, distance: string) => `${hour} o’clock from the phone, ${distance} away`,
+  again: 'Measure again',
+  readouts: dotReadouts,
+  verdict: { ...grades, 'two-places': 'Two places fit' },
+  caption: {
+    start: ({ miss }: LayoutInWords) =>
+      `With satellites spread round the phone, the dot lands ${miss} from where it should be; crowded to one side, they would stretch the oval.`,
+    again: ({ miss }: LayoutInWords) => `Same satellites, new timings: this time the dot is ${miss} off, and the oval is the same size.`,
+    tight: ({ miss, reach }: LayoutInWords) =>
+      `The satellites cover enough of the circle round the phone to hold the oval to ${reach}, and the dot is ${miss} off.`,
+    loose: ({ gap, reach }: LayoutInWords) => `With no satellite in ${gap}° of the circle round the phone, the oval stretches to ${reach}.`,
+    'poor-one-side': () => 'All four satellites stand on one side, so the phone knows its direction from them far better than its distance.',
+    'poor-two-groups': () => 'The satellites stand in two groups, which holds the phone in one direction and leaves it loose in the other.',
+    'two-places': ({ other }: LayoutInWords) =>
+      `A second place, ${other} away, fits these timings about as well, so the phone can’t tell which of the two it is in.`,
+    'no-fix': () => 'The satellites give the phone too few different directions to work out a place.',
+  },
+  key: ['The dot: where the phone says it is', 'The oval: the phone is inside it 19\u00a0times\u00a0in\u00a020', truePlace],
+  description: (hours: readonly number[], fix: { miss: string; reach: string } | null) =>
+    `A phone seen from the front, with a small map on its screen and four satellites round it. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}. ${
+      fix
+        ? `A dot on the map marks where the phone says it is, ${fix.miss} from where it really is, and an oval round the dot, reaching ${fix.reach}, shows how unsure it is.`
+        : 'The screen is hatched and crossed out, because the phone has no useful fix.'
+    }`,
+}
 // phone-location: end
 
 // blood-donor: begin

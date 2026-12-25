@@ -16,6 +16,7 @@ export const figures: Figures = {
   // upi-payment: end
 
   // phone-location: begin
+  'phone-location/1': () => import('./phone-location/figures/1-drag-the-satellites'),
   // phone-location: end
 
   // blood-donor: begin
