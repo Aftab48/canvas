@@ -294,13 +294,15 @@ These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing of
 | `Callout` | A numbered pointer. `<Callout n at to? name? wrap? area? casing? plate? signal? />` has its balloon at a fixed place, and the leader runs level or upright and then at 45 degrees. `<Callout n to offset={[24, -24]} gap? area? casing? signal? />` stands beside a target that moves and changes side at the stage's edge. `area` ends the leader in a dot; without it, end the leader at the edge of the object. More below |
 | `Dimension` | How long something is. `from`, `to`, the value as text, `reach?` for a line that starts at a point with a mark of its own, `beyond?` (`start` or `end`) for the end where the value goes if it doesn't fit, `outside?` to put it there even when it would fit. The arrows flip outside by themselves |
 | `Scale` | A line with ticks and numbers. `from`, `to`, `min`, `max`, `ticks`, `format?`, `line?` (`'object'` when a handle rides on it), `before?` for numbers above it or to its left |
-| `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child: one `Mark` or `Disc`, which stands with its middle on the line. Below |
+| `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child: one `Mark` or `Disc`, which stands with its middle on the line. `line` is `route`, `object` for a hop that is done, `detail`, `context` or `past`, and `heads` is `end`, `both` or `none`. Below |
 | `Tick`, `Cross` | `at`, `size?` (10 on or beside an object, 12 standing alone, 24 across an area), `casing?` over print or on hatching, where one arm would be lost among the lines. Without `at` they stand in a line of text |
 | `Arrowhead` | `at` its point, `from` the direction it comes from |
 | `Mark` | Your own small symbol around 0,0 that keeps its size: `at`, `width`, `height`, `turn?`. With `units` it grows with the drawing. Without `at` it can stand in the key. A letter in it is `<text>A</text>`, which the stylesheet sets at 13 px in the middle of its point; inside `<g className="on-signal">` it takes the ink for yellow. Don't put one in a mark with `units`, where it would shrink |
 | `Disc` | The yellow disc of a handle, with a glyph as its child. `size?`, and `dx?` and `dy?` to stand off the point |
 | `Spot` | A native button or radio button over a part of the drawing: `x`, `y` (its top left corner), `width`, `height` in units, never under 44 px. It is transparent, pressed or not, so draw the part in `art`. Radio buttons need `name={figureId(6, 'mask', layout.name)}`, and a `<div role="radiogroup" aria-label="...">` around their Spots. A `<fieldset>` would show the browser's border. Where areas stand edge to edge as far as the side of the stage, draw each part 2 px smaller than its area and give the button `className="ring-close"`, or the stage cuts off the focus ring |
 | `Over` | SVG in drawing units over the marks before it |
+
+All of these but `Scale`, `Route`, `Disc` and `Spot` take a `className`. Use it for `print` on a mark that lies on a printed plate, `on-signal` on one that lies on yellow, and `under-art`. An `Arrowhead` then needs its weight as well: `line-detail print`.
 
 A leader changes its ink with the ground it lies on, and the callout has to be told where that is. `plate` is the rectangle of a printed plate that the leader runs onto, and `casing` clears its way through the printed squares there. `signal` is the same for a yellow area: `signal={rect}` when the leader runs onto it from the page, or plain `signal` when all of it lies on yellow. In the blueprint theme the page's ink is pale and can't be seen there.
 
@@ -323,7 +325,7 @@ These go in `art`:
 | `Sticker` | Its top left corner | `side` with the light margin, `size` in squares, `plate?` for a printed plate that holds more than the code. Children are drawn in squares, from the code's corner: `<path className="dark" d={darkPath(modules, size, keep?)}>` |
 | `breakStrokes` | 0,0 | Not a component but the `d` of a path: two slanted strokes, the glyph of a handle that breaks a link |
 
-`way` is one of `subject`, `context`, `past` and `live`.
+`way` is one of `subject`, `context`, `past` and `live`. For an object of your own that comes in the same four, `ways[way]` from `@/kit/objects/ways` holds the classes of its `outline` and of the lines `inside`.
 
 Classes for your own shapes:
 
@@ -364,7 +366,9 @@ For a replay on a clock, give the Route a `driver` ref in place of `run` and cal
 
 ## Numbers and words
 
-`kit/format.ts` has the only formatters a figure may use: `fmt`, `thousands`, `percent`, `plural`, `count` (a word up to nine, for the start of a sentence), `list`, `rupees` (takes paise), `length` (metres), `duration` (milliseconds) and `clock` (minutes after midnight). The last four that carry a unit take a flag for the spoken form. None of them uses `Intl`, whose output can differ between Node and a browser.
+`kit/format.ts` has the only formatters a figure may use: `fmt`, `thousands`, `percent`, `plural`, `count` (a word up to nine, for the start of a sentence), `list`, `rupees` (takes paise), `measure` (a number you have written yourself, with its unit), `length` (metres), `duration` (milliseconds) and `clock` (minutes after midnight). None of them uses `Intl`, whose output can differ between Node and a browser.
+
+`length` and `duration` choose the unit and the decimals by the size of the number, and 400 metres stay "400 m". `length(4.5, { fine: true })` goes down to centimetres and keeps a decimal under 10 m, and `duration(4000, { tenths: true })` prints "4.0 s" while a value is dragged. Where a figure needs another unit or another rounding, it says so with `measure('0.4', 'km')`. These two, `measure` and `rupees` can also write their units out for a screen reader: `length(4, { spoken: true })`, `duration(4000, { spoken: true })`, `measure('4', 'm', true)`, `rupees(10000, true)`.
 
 A unit follows its number after a no-break space, `\u00a0`, which the formatters write. In a readout the unit then gets its lighter weight by itself. Per cent and degree signs close up.
 
