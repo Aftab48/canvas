@@ -97,6 +97,8 @@ export type AnswerCode = '00' | 'ND' | 'NC' | 'CS' | 'RB' | 'TCC' | 'RET'
 /** One hop as it went in one payment, plus the snapshot just after it, including any wait. */
 export interface Step extends HopFacts, Snapshot {
   id: HopId
+  /** Only `result` when the answer is no. On a silent hop, what the message would have brought. */
+  carries: HopFacts['carries']
   /** `ok`: arrived. `refused`: arrived, and the answer is no. `silent`: never arrived. */
   outcome: 'ok' | 'refused' | 'silent'
   code: AnswerCode | null
@@ -301,7 +303,8 @@ export function run(payment: Payment, options: RunOptions = {}): Run {
     // A refusal arrives, but without what the hop would have carried.
     if (outcome === 'ok') arrived.add(id)
     now = { ...now, ...change, sees: outcome === 'ok' ? seesNow() : now.sees }
-    steps.push({ ...HOPS[id], ...now, id, outcome, code, wait, afterwards, illustrativeStartMs: clock })
+    const carries: Step['carries'] = outcome === 'refused' ? ['result'] : HOPS[id].carries
+    steps.push({ ...HOPS[id], ...now, id, carries, outcome, code, wait, afterwards, illustrativeStartMs: clock })
     clock += HOPS[id].illustrativeMs
   }
   const atMost = (seconds: number): How => ({ outcome: 'silent', wait: { seconds, limit: 'atMost' } })

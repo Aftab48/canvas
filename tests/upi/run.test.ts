@@ -297,6 +297,15 @@ describe('every run', () => {
     expect(run(SAMPLE_PAYMENT, { fault: 'creditDeclined' }).end.sees.theirBank.amount.access).toBe('reads')
   })
 
+  it('carries only the answer on a hop that is refused, never the account or an approval', () => {
+    const refused = everyRun.flatMap((options) => run(SAMPLE_PAYMENT, options).steps).filter((step) => step.outcome === 'refused')
+    expect(new Set(refused.map((step) => step.id))).toEqual(
+      new Set(['accountReply', 'debitReply', 'creditReply', 'creditCheckReply']),
+    )
+    for (const step of refused) expect(step.carries, step.id).toEqual(['result'])
+    expect(after(run(SAMPLE_PAYMENT), 'accountReply').carries).toEqual(['shopAccount'])
+  })
+
   it('refuses an amount it cannot pay, without throwing', () => {
     for (const amountPaise of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53]) {
       const result = run({ ...SAMPLE_PAYMENT, amountPaise }, { fault: 'creditUnanswered' })
