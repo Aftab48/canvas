@@ -1,1 +1,104 @@
+You’ve probably paid at a shop where the QR sticker was sun-faded and badly scraped, and your phone read it on the first try anyway. How does it read a code that isn’t all there, and how much more could you scratch off before it gave up?
+
 <Fig n={1} />
+
+Chances are you got further than you expected. The code opens with about a tenth of it already scratched, 145 of its 1,369 squares, and that isn’t enough to kill it.
+
+If you changed the protection level, your scratches stayed put while the code under them changed. At H and Q it survives the scratches it opens with; at M and L they finish it off. The price of H is smaller squares, 37 to a side where M needs 29.
+
+If your coin crossed one of the three big corner squares, the code may have died on the spot. The last figure is about that.
+
+The numbered strips count <Term definition="numbers from 0 to 255, each drawn as eight dark or light squares">bytes</Term>, each worth eight squares. At level H there are 134 of them in four <Term definition="groups of bytes, each repaired by itself">blocks</Term>, each of which can repair 11 of its own. Lose a twelfth from any one block and the code is dead, even if you hardly touched the other three.
+
+The squares you scratched are gone, though, and the reader has no other copy to look at. (From here on, “the reader” is the software that reads a code, and you’re the one with the coin.) So where does it get the missing bytes from?
+
+## What the squares are for
+
+A good deal of a code isn’t your message. The next figure is the same address at level M with only the message printed. Switch on the other parts one by one.
+
+{/* FIGURE 2 */}
+
+The message takes 352 of the 841 squares, about two in every five, with a short header and some padding included. All but seven of the others are there to help the reader.
+
+The three <Term definition="the big square targets in three of the corners, which also show which way up the code sits">corner markers</Term> show it where the code is. Cut straight across the middle of one and you cross dark, light, dark, light and dark again, in widths of 1, 1, 3, 1 and 1. Denso Wave, the company behind the QR code, says its team went through fliers, magazines and cardboard boxes to find the pattern that turned up least often in print, so little else would look like a corner.
+
+Two dotted <Term definition="a row and a column of alternating squares that show where the others fall">timing lines</Term> give the reader its rows and columns, and the little <Term definition="a small target that helps a reader keep its place when the picture is slightly distorted">alignment marker</Term> keeps it in step if the picture is a bit distorted. The <Term definition="fifteen squares, printed twice, that name the protection level and how the rest was drawn">format strip</Term> is there twice, because a reader that loses both copies can’t make sense of anything else. Even the blank border counts: every code needs a <Term definition="the blank border that a code needs on every side">light margin</Term> four squares wide.
+
+That leaves 208 squares of check bytes, which do the repairs. To see how, you first need to know how a message turns into squares.
+
+## How letters become squares
+
+Type a few letters of your own, then step through to the end.
+
+{/* FIGURE 3 */}
+
+Each letter took eight squares. C is number 67, or 0100 0011 in ones and zeros, and each of those digits is a <Term definition="a single 1 or 0, drawn as one dark or light square">bit</Term>: dark for 1, light for 0. They fill up from the bottom right in columns two squares wide, up one and down the next, the way you’d mow a lawn.
+
+So a scratch doesn’t remove a letter. It changes a few bits, and the byte comes out as a different number. Change only the last bit of C and you get 66, which is B, and nothing about that B tells you it’s wrong.
+
+If your letters disappeared at the last step, that was the encoder, the software that draws the code, flipping squares to a pattern. Figure 6 is about why. The step before that added seven bytes you never typed, worked out from the ones before them.
+
+What use are seven spare numbers?
+
+## How check bytes repair a message
+
+Say you want to send a friend three numbers, 7, 4 and 9. You send their sum as well, 20, so if one goes missing your friend can subtract the other two from 20.
+
+A scratch is nastier, because it leaves a wrong number where the right one was. Suppose 7, 6 and 9 arrive with the sum 20. They add up to 22, so one of them is 2 too high, but which?
+
+So you send a second extra number: the first, plus twice the second, plus three times the third. That was 42 when you sent it, and your friend works it out again and gets 46. If only one number is wrong, and a mistake of 2 has become a mistake of 4, it must be the one you counted twice. The 6 should have been a 4.
+
+One extra number says how big the mistake is, and the other says where it is. A code does the same with bytes, using better arithmetic. The seat number below has four extra bytes behind it. Tap any byte to corrupt it.
+
+{/* FIGURE 4 */}
+
+Four check bytes can put two wrong bytes right. A third is too many, until you slide up to six. Every two <Term definition="spare bytes worked out from the message, used to find and repair wrong ones">check bytes</Term> buy back one wrong byte, wherever it is, even if it’s one of the check bytes. The method is called <Term definition="the method that works out check bytes and uses them to repair a block">Reed-Solomon</Term>, and music CDs use it too.
+
+It can be fooled. With only two check bytes, and only the “e” and the first “t” wrong, it calls the message repaired when it isn’t.
+
+The <Term definition="how large a share of a code’s bytes are check bytes: L, M, Q or H, from least to most">protection level</Term> in figure 1 sets how many check bytes a code gets. L, M, Q and H can repair about 7%, 15%, 25% and 30% of its bytes.
+
+You picked your wrong bytes one at a time, but a real scratch takes out a whole run of neighbours.
+
+## Why the blocks are shuffled
+
+This code is at level H, with its four blocks marked. Drag the scratch around, then switch the shuffle off.
+
+{/* FIGURE 5 */}
+
+Where the scratch starts, the four blocks lose 5, 4, 5 and 4 bytes, and each can repair 11. With the shuffle off, the same scratch takes 17 bytes out of a single block, which is six too many.
+
+The encoder lays the blocks down the way you deal cards: a byte from the first, a byte from the second, and so on. Bytes laid one after another belong to different blocks, so a long scratch has to share itself out. There are 323 places you could have dragged that one to. Shuffled, the code survives in all of them, and unshuffled it fails in 189.
+
+None of this helps a code that’s hard to read on the day it’s printed.
+
+## Eight ways to draw the same code
+
+Printed as it stands, a long run of zeros would leave a blank patch, and with bad luck some letters would come out as stripes like a corner marker’s. Both can slow a reader down. So the encoder flips some of the squares to break them up, using one of eight patterns.
+
+{/* FIGURE 6 */}
+
+All eight read as the same address. Each pattern is called a <Term definition="a fixed pattern of flips laid over the data squares to break up runs and blank patches">mask</Term>, and the encoder tries every one, counting points against it for long runs of one colour, solid patches, corner-like stripes, and too much dark or light altogether. Fewest points wins, and for this address that’s mask 2 with 533. Mask 7 costs 755.
+
+The choice goes into the format strip, so the reader knows which squares to flip back. Other encoders count the points a little differently and may pick another mask, and the code still scans.
+
+Scratches are accidents. What about a logo that somebody puts there on purpose?
+
+## Covering the middle on purpose
+
+Make the logo bigger until the code gives up. Then shrink it and drag it onto a corner marker.
+
+{/* FIGURE 7 */}
+
+In the middle, a logo is only damage, and check bytes can pay for damage. At level M this page’s reader copes until the logo is wider than 34% of the code, about a third.
+
+On a corner marker it can leave the message untouched, with 0 of 13 repairs used, and the code is still lost, because a reader uses the markers to find it. In this site’s tests, blanking out any one of them stopped this page’s reader and a second one written by somebody else.
+
+Outside the corner markers, you can change any one square of this code and it still reads. So if something has to go on top of a code, keep it off the corners. Denso Wave warns against even that, because a design over a code can slow a reader down or stop it.
+
+## What was left out
+
+- The standard has tighter ways to pack digits, capitals and kanji, and codes of up to 177 squares a side; the largest here has 37.
+- Before any of this starts, a phone has to straighten a tilted photo and cope with blur and glare. “Still scans” only means that enough of the code is left. Your phone may still fail on it, and some readers manage with a damaged corner that stops this one.
+- The scratches here only turn squares light. Dirt that turns them dark breaks bytes just the same.
+- The numbers here follow the 2006 edition of the standard, which for three of the smallest codes promises one repair fewer than figure 4 suggests. The current edition, as of December 2026, is from 2024 and has to be bought.
