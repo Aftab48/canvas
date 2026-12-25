@@ -188,6 +188,8 @@ The kit writes all of this markup, so a figure uses components and, for its own 
 </figure>
 ```
 
+A figure is a stacking context of its own, by `isolation: isolate` on `.figure`, so that a browser keeps what it has painted of the other figures while one of them changes. A `z-index` inside a figure therefore sorts that figure's own parts and nothing else. However high it is, it can't lift a part over the text around the figure or over the next one. Each drawing sorts its marks in the same way, because `.stage-layout` is isolated too. A definition that opens in the margin gets its `z-index` from the page, so it lies over any figure that it reaches.
+
 The frame, and what is under the stage:
 
 | Class | What it does |
