@@ -8,9 +8,6 @@ const ESSAYS = publishedEssays().map(({ slug }) => `/${slug}`)
 /** Every page a reader may find. */
 const PAGES = ['/', '/about', ...ESSAYS]
 
-/** Opens a page and lets its figures arrive. Leaving sooner cuts their files off, and the page says so in the console. */
-const visit = (page: Page, path: string) => page.goto(path, { waitUntil: 'networkidle' })
-
 /** An address on the live site as a path on the test server. */
 const local = (url: string) => {
   const { origin, pathname } = new URL(url)
@@ -53,7 +50,7 @@ test.describe('the about page', () => {
 
 for (const path of [...PAGES, '/404'])
   test(`the header of ${path} leads to the about page`, async ({ page, browserName }) => {
-    await visit(page, path)
+    await page.goto(path)
     const about = page.locator('.site-header').getByRole('link', { name: site.about, exact: true })
     // Safari leaves links out of the Tab order unless the reader turns them on in its settings.
     if (browserName === 'webkit') await about.click()
@@ -70,7 +67,7 @@ for (const path of [...PAGES, '/404'])
 test('every page says what it is, once, and its picture is a PNG of 1200 by 630', async ({ page, request }) => {
   const titles = new Set<string>()
   for (const path of PAGES) {
-    await visit(page, path)
+    await page.goto(path)
     const head = await page.evaluate(() => {
       const all = (selector: string, attribute: string) =>
         [...document.head.querySelectorAll(selector)].map((element) => element.getAttribute(attribute) ?? '')

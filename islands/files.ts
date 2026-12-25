@@ -28,14 +28,38 @@ export const ensure = (files: string, firstTry: boolean) =>
       .map(firstTry && document.createElement('link').relList.supports('modulepreload') ? preload : download),
   )
 
-/** Tries until it works, and waits 1, 2, 4, 8 and from then on 16 seconds in between. */
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** When a link or a reload last began to take the page away. */
+let leftAt = -Infinity
+addEventListener('beforeunload', () => (leftAt = performance.now()))
+
+/**
+ * Resolves once it is plain that the page is here to stay, and never on a page that goes. Wait for it after a failure,
+ * before anything is said, shown or tried again.
+ *
+ * Safari and Firefox drop every file that is still on its way as soon as the reader follows a link or reloads, and the
+ * old page looks on until the next one answers. A dropped file looks like any other failure. Sometimes the page stays
+ * after all, because the link was a download, so ten seconds later a failure counts again. An iPhone doesn't say that a
+ * page is being left. There the first second has to do, which is enough unless the next page is slow.
+ */
+export async function staying() {
+  do await pause(1000)
+  while (performance.now() - leftAt < 10_000)
+}
+
+/**
+ * Tries until it works, and waits 1, 2, 4, 8 and from then on 16 seconds in between. `onFailure` hears of each failure
+ * a second after it, and on a page that is being left it hears nothing.
+ */
 export async function persist<T>(attempt: (firstTry: boolean) => Promise<T>, onFailure: (error: unknown) => void) {
   for (let wait = 1000; ; wait = Math.min(wait * 2, 16_000)) {
     try {
       return await attempt(wait === 1000)
     } catch (error) {
+      await staying()
       onFailure(error)
-      await new Promise((resolve) => setTimeout(resolve, wait))
+      await pause(wait - 1000)
     }
   }
 }
