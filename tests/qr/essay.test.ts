@@ -540,6 +540,36 @@ describe('figure 5, Spread the damage', () => {
     expect(bands).toEqual([[27, 36], [19, 28], [11, 20], [0, 12]])
     expect([32, 23, 15, 9].map((col) => off.places[35 * 37 + col]?.block)).toEqual([0, 1, 2, 3])
   })
+
+  it('has captions whose words are true wherever the scratch goes', () => {
+    for (let x = 9.5; x <= 27.5; x++)
+      for (let y = 10.5; y <= 26.5; y++) {
+        const shuffled = outcome(on, scratch(x, y))
+        expect(qr.spreadCaption(shuffled.verdict, true)).toBe('on')
+        // Every block has its share of "18 bytes", and "no block loses more than 5 of the 11 it can repair".
+        expect(shuffled.lost.every((lost) => lost > 0 && lost <= shuffled.worst)).toBe(true)
+        expect(shuffled.worst).toBeLessThan(shuffled.limit)
+
+        const whole = outcome(off, scratch(x, y))
+        const struck = whole.lost.filter(Boolean).length
+        const past = whole.lost.filter((lost) => lost > whole.limit).length
+        const key = qr.spreadCaption(whole.verdict, false)
+        // "One block has lost 17 bytes, and it can repair only 11": one and no more, at every place that fails.
+        // "It scans only because the scratch falls across two blocks": it does, and where it falls on one it never scans.
+        expect([key, past]).toEqual(whole.verdict === 'scans' ? ['offScans', 0] : ['offFails', 1])
+        if (key === 'offScans') expect(struck).toBe(2)
+        if (struck === 1) expect(key).toBe('offFails')
+        // Never a count that would need a singular, or another width in the readout.
+        for (const { bytes } of [shuffled, whole]) expect(bytes).toBeGreaterThanOrEqual(12)
+      }
+  })
+
+  it('is read by this page alone with the shuffle off, even when it is whole', () => {
+    expect(qr.decode(off.modules, { interleave: false })).toMatchObject({ ok: true, text: ADDRESS })
+    expect(qr.decode(off.modules).ok).toBe(false)
+    expect([4, 5, 6, 8, 10].filter((pixels) => secondReaderReads(on.modules, pixels))).toHaveLength(5)
+    expect([4, 5, 6, 8, 10].filter((pixels) => secondReaderReads(off.modules, pixels))).toHaveLength(0)
+  })
 })
 
 describe('figure 6, Pick a mask', () => {

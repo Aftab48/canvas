@@ -44,6 +44,7 @@
  *      code = encode(address, { level: 'H', mask: 6, interleave }), four blocks. Give the mask, or the two layouts may
  *      choose different ones. Colour by code.places[square].block.
  *      scratchSquares, applyDamage, compareDamage(...).blocks as in figure 1, and decode(damaged, { interleave })
+ *      caption = spreadCaption(verdict, interleave), a key
  * 6. Pick a mask. State: a mask number.
  *      code   = encode(address, { level: 'M' }); code.mask is the encoder's choice
  *      eight  = compareMasks(code): the complete drawing and the four scores for each mask
@@ -110,6 +111,7 @@ export {
   type ScanVerdict,
   type ScratchCaption,
 } from './damage'
+export { spreadCaption, type SpreadCaption } from './spread'
 
 /** The six layers figure 2 switches on and off, and `spare` for the seven squares left over. */
 export type Layer = 'corners' | 'timing' | 'alignment' | 'format' | 'message' | 'check' | 'spare'
