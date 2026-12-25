@@ -352,15 +352,12 @@ describe('figure 4, Carry the PIN', () => {
 
 describe('figure 5, Break a hop', () => {
   const STOPS = MAIN_HOPS.filter((id) => upi.faultAt(id, 'fail') || upi.faultAt(id, 'stall'))
-  /** What the figure works out from a run: where a replay starts, and where it stops while no ending is chosen. */
-  const send = (fault: upi.FaultId, later?: 'creditedLate' | 'returnedLate') => {
-    const result = run(SAMPLE_PAYMENT, { fault, branch: later })
-    const start = result.steps.findIndex(({ id }) => id === 'payRequest')
-    const after = result.steps.findIndex(({ afterwards }) => afterwards)
-    const last = after >= 0 && !later ? after - 1 : result.steps.length - 1
-    const step = result.steps[last]!
-    const from = result.steps[later ? after : start]!.illustrativeStartMs
-    return { result, start, after, last, now: step, from, lengthMs: step.illustrativeStartMs + step.illustrativeMs - from }
+  /** What the figure works out: the steps that one press plays, and the state in which it stops. */
+  const send = (fault: upi.FaultId, later: upi.LateEnding | null = null) => {
+    const played = upi.brokenPayment(SAMPLE_PAYMENT, fault, later)
+    const after = played.result.steps.findIndex(({ afterwards }) => afterwards)
+    const start = played.result.steps.findIndex(({ id }) => id === 'payRequest')
+    return { ...played, start, after, now: played.result.steps[played.last]!, verdict: upi.breakVerdict('done', played.result, later) }
   }
   const pending = send('creditUnanswered')
   /** Every payment the reader can send, the pending one with each of its two endings. */
@@ -374,6 +371,7 @@ describe('figure 5, Break a hop', () => {
       ['creditReply', 'creditDeclined', 'creditUnanswered'],
       ['payResult', null, 'noticeLost'],
     ])
+    expect(upi.BREAKS).toEqual(STOPS)
   })
 
   it('starts at step 20 of 22, pending: ₹180 out of your account and nobody can say where it is', () => {
@@ -384,18 +382,18 @@ describe('figure 5, Break a hop', () => {
   })
 
   it('waits these seconds after each fault, by the hop that is waited for', () => {
-    const waits = FAULT_IDS.map((fault) => {
+    const said = FAULT_IDS.map((fault) => {
       const { result, last } = send(fault)
-      const silent = result.steps.slice(0, last + 1).filter(({ outcome }) => outcome === 'silent')
-      return [fault, ...silent.map(({ id, wait }) => (wait ? `${id} ${wait.limit} ${wait.seconds}` : `${id} no limit`))]
+      const { waits, none } = upi.waitsBy(result, last)
+      return [fault, ...waits.map(({ id, limit, seconds }) => `${id} ${limit} ${seconds}`), ...(none ? [`none: ${none}`] : [])]
     })
-    expect(waits).toEqual([
-      ['addressRefused'],
-      ['addressUnanswered', 'accountReply no limit'],
-      ['debitDeclined'],
+    expect(said).toEqual([
+      ['addressRefused', 'none: refused'],
+      ['addressUnanswered', 'none: silent'],
+      ['debitDeclined', 'none: refused'],
       ['debitUnanswered', 'debitReply atMost 15', 'debitCheckReply atMost 10'],
-      ['bankUnreachable', 'creditRequest no limit'],
-      ['creditDeclined'],
+      ['bankUnreachable', 'none: unreachable'],
+      ['creditDeclined', 'none: refused'],
       ['creditUnanswered', 'creditReply atMost 15', 'creditCheckReply atMost 10', 'creditUndoReply atMost 10'],
       ['noticeLost', 'payResult atLeast 60'],
     ])
@@ -408,9 +406,9 @@ describe('figure 5, Break a hop', () => {
   })
 
   it('ends like this, with these strips', () => {
-    expect(OFFERED.map(({ result, last, now }) => [
+    expect(OFFERED.map(({ result, verdict, now }) => [
       result.fault,
-      last < result.steps.length - 1 ? 'pending' : result.ending,
+      verdict,
       ...strips(now),
       now.appShows,
       now.shopShows,
@@ -483,9 +481,9 @@ describe('figure 5, Break a hop', () => {
 
   it('is already in the late credit when stepAt is asked for the very end of the pending replay', () => {
     // So the figure must stop on `last` and not on what stepAt says there.
-    const { result, from, lengthMs } = pending
-    expect(upi.stepAt(result, from + lengthMs - 1).index).toBe(19)
-    expect(upi.stepAt(result, from + lengthMs)).toEqual({ index: 20, progress: 0 })
+    const { result, startMs, lengthMs } = pending
+    expect(upi.stepAt(result, startMs + lengthMs - 1).index).toBe(19)
+    expect(upi.stepAt(result, startMs + lengthMs)).toEqual({ index: 20, progress: 0 })
   })
 
   it('shows "Paying" and two untouched strips while a break is set and not sent', () => {
@@ -515,10 +513,12 @@ describe('figure 5, Break a hop', () => {
   })
 
   it('goes from their bank past the request to your bank in two presses of Left, and fails at once there', () => {
-    const stop = STOPS.indexOf('creditReply') - 2
-    expect(STOPS[stop]).toBe('debitReply')
-    expect(upi.faultAt(STOPS[stop + 1]!, 'stall')).toBeNull()
-    expect(send(upi.faultAt(STOPS[stop]!, 'fail')!).result.ending).toBe('failed')
+    const stop = upi.BREAKS.indexOf('creditReply')
+    const past = upi.breakAt(upi.BREAKS[stop - 1]!, 'stall')
+    expect([upi.BREAKS[stop - 1], past]).toEqual(['creditRequest', { fault: 'bankUnreachable', kind: 'fail' }])
+    const there = upi.breakAt(upi.BREAKS[stop - 2]!, past.kind)
+    expect([upi.BREAKS[stop - 2], there]).toEqual(['debitReply', { fault: 'debitDeclined', kind: 'fail' }])
+    expect(send(there.fault).verdict).toBe('failed')
   })
 
   it('leaves out one ending of a silent debit and four of a silent credit', () => {

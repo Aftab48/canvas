@@ -611,6 +611,94 @@ export const upiPaymentFigure1 = {
 // upi-payment figure 4: begin
 // upi-payment figure 4: end
 // upi-payment figure 5: begin
+export const upiPaymentFigure5 = {
+  title: 'Break a hop',
+  map: partyMap,
+  handle: 'Break',
+  /** Where the break is. It heads the choice of what the break does, and a screen reader hears it as the marker moves. */
+  stops: {
+    accountReply: `The answer to ${partyMap.says.accountAsk}`,
+    debitReply: `Your bank’s answer to ${partyMap.says.debitRequest}`,
+    creditRequest: `The request to their bank, ${partyMap.says.creditRequest}`,
+    creditReply: `Their bank’s answer to ${partyMap.says.creditRequest}`,
+    payResult: `The news to your app, ${partyMap.says.payResult}`,
+  },
+  kinds: { fail: 'Fails at once', stall: 'Goes silent' },
+  /** Why a hop has only one of the two, by the one it has. */
+  only: {
+    fail: 'If it went missing, it would look like no answer.',
+    stall: 'The payment is done, so its news can only get lost.',
+  },
+  send: 'Send payment',
+  later: { label: 'Later, if it’s pending, their bank', creditedLate: 'Adds the money', returnedLate: 'Sends it back' },
+  readouts: {
+    left: 'To put right',
+    nothing: 'nothing',
+    within: (amount: string, days: string) => `${amount}, within ${days}`,
+    days: ['day', 'days'] as const,
+  },
+  verdict: (amount: string) => ({
+    set: 'Not sent yet',
+    sending: 'On its way',
+    pending: 'Pending: out of your account, not confirmed at the shop',
+    failed: 'Not paid, and no money moved',
+    returned: 'Not paid: the money was taken and put back',
+    creditedLate: 'Paid, late',
+    returnedLate: `Not paid: ${amount} came back later`,
+    confirmedLate: 'Paid, though your app found out late',
+  }),
+  /** The block under the map. The limits are dated, because NPCI has changed them before. */
+  waits: {
+    heading: { atMost: 'Longest waits allowed, September 2026', atLeast: 'Shortest wait allowed, September 2026' },
+    names: {
+      debitReply: 'Answer',
+      debitCheckReply: 'Check',
+      creditReply: 'Answer',
+      creditCheckReply: 'Check',
+      creditUndoReply: 'Undo',
+      payResult: 'Before asking',
+    },
+    time: { atMost: (time: string) => time, atLeast: (time: string) => `${time} or more` },
+    none: {
+      refused: 'No waiting. The answer came, and it was no.',
+      silent: 'No published limit for this wait.',
+      unreachable: 'No waiting. Out of reach counts as a no.',
+    },
+  },
+  caption: (amount: string) => ({
+    'before addressRefused': 'Send it, and the shop’s payment bank will refuse to say which account to pay.',
+    'before addressUnanswered': 'Send it, and the shop’s payment bank won’t answer.',
+    'before debitDeclined': 'Send it, and your bank will refuse to take the money out.',
+    'before debitUnanswered': 'Send it, and your bank won’t answer.',
+    'before bankUnreachable': 'Send it, and their bank will be out of reach.',
+    'before creditDeclined': 'Send it, and their bank will refuse the money.',
+    'before creditUnanswered': 'Send it, and their bank won’t answer.',
+    'before noticeLost': 'Send it, and the result will get lost on its way to your app.',
+    sending: 'Playing at an invented speed, with any waiting cut short.',
+    addressRefused: 'The shop’s payment bank couldn’t say which account to pay, so the switch never asked your bank for anything.',
+    addressUnanswered: 'Nobody told the switch which account to pay, so it never asked your bank for anything.',
+    debitDeclined:
+      'Your bank said no, perhaps because the PIN was wrong or the balance too low, and their bank was never asked.',
+    debitUnanswered:
+      'Your bank never answered, so the switch checked once and then asked it to undo the debit, which gives back anything it had taken; here that was nothing.',
+    bankUnreachable: `The switch couldn’t reach their bank, so it asked yours to put the ${amount} back.`,
+    creditDeclined: `Their bank refused the money, so the switch asked yours to put the ${amount} back.`,
+    creditUnanswered: `Their bank went silent after your money was taken, so the payment is pending: ${amount} is out of your account, and the switch can’t tell whether it reached the shop’s.`,
+    creditedLate: `Later their bank went through its records and confirmed the credit, so the shop has its ${amount}.`,
+    returnedLate: `Later their bank sent the money back, and yours put ${amount} back into your account.`,
+    noticeLost:
+      'The shop was told but your app wasn’t, so after a minute or more your app’s bank asks the switch and learns that the payment worked.',
+  }),
+  /** What the speaker shows, for the description. */
+  speaker: {
+    waiting: 'is quiet',
+    paid: 'sounds',
+    failed: 'has a cross on it',
+    pending: 'has a question mark on it',
+  },
+  description: (now: { stop: string; kind: string; phone: string; speaker: string; yours: string; shops: string; waits: string }) =>
+    `The six parties to a payment, joined through the switch in the middle, with one hop broken. ${now.stop}: ${now.kind.toLowerCase()}. The phone says “${now.phone}”, and the speaker that stands for the shop ${now.speaker}. Your account: ${now.yours}. The shop’s account: ${now.shops}. ${now.waits}`.trim(),
+}
 // upi-payment figure 5: end
 // upi-payment figure 6: begin
 // upi-payment figure 6: end
