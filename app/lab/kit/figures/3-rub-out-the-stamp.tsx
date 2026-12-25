@@ -144,17 +144,19 @@ export default function RubOutTheStamp() {
                   <circle className="line-detail on-signal" r={10} />
                 </Mark>
               </Handle>
-              {stamps.map((one, i) => (
-                <Spot key={one.name} x={tiles[i]!} y={tileY} width={tile} height={tile}>
-                  <input
-                    type="radio"
-                    name={figureId(3, 'stamp', layout.name)}
-                    aria-label={one.name}
-                    checked={i === stamp}
-                    onChange={() => dispatch({ type: 'stamp', stamp: i })}
-                  />
-                </Spot>
-              ))}
+              <div role="radiogroup" aria-label="Stamp">
+                {stamps.map((one, i) => (
+                  <Spot key={one.name} x={tiles[i]!} y={tileY} width={tile} height={tile}>
+                    <input
+                      type="radio"
+                      name={figureId(3, 'stamp', layout.name)}
+                      aria-label={one.name}
+                      checked={i === stamp}
+                      onChange={() => dispatch({ type: 'stamp', stamp: i })}
+                    />
+                  </Spot>
+                ))}
+              </div>
               {layout.name === 'wide' &&
                 stamps.map((one, i) => (
                   <Label key={one.name} at={{ x: tiles[i]! + tile / 2, y: tileY + tile + 16 }}>

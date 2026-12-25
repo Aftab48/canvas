@@ -506,7 +506,7 @@ test.describe('the controls', () => {
 
   test('radio buttons laid over the drawing take the keys, in the layout on show', async ({ page }) => {
     const figure = await open(page, 3)
-    await expect(figure.getByRole('radio')).toHaveCount(3)
+    await expect(figure.getByRole('radiogroup', { name: 'Stamp' }).getByRole('radio')).toHaveCount(3)
     await figure.getByRole('radio', { name: 'Key' }).focus()
     await page.keyboard.press('ArrowRight')
     await expect(figure.getByRole('radio', { name: 'House' })).toBeChecked()
