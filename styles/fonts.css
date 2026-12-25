@@ -20,9 +20,10 @@
 
 /*
  * System fonts scaled to the web fonts' width and height, so text keeps its place when the web fonts arrive.
- * size-adjust was measured in Chromium over a paragraph of text; each override is the web font's own metric over it.
+ * size-adjust was measured in Chromium over real text, the essay titles for the condensed face and prose for Literata;
+ * each override is the web font's own metric over it.
  */
-@font-face { font-family: 'Literata Fallback'; font-weight: 400; src: local('Georgia'); size-adjust: 106.2%; ascent-override: 110.8%; descent-override: 29%; line-gap-override: 0%; }
+@font-face { font-family: 'Literata Fallback'; font-weight: 400; src: local('Georgia'); size-adjust: 106.4%; ascent-override: 110.6%; descent-override: 28.9%; line-gap-override: 0%; }
 @font-face { font-family: 'Literata Fallback'; font-weight: 400; font-style: italic; src: local('Georgia Italic'), local('Georgia-Italic'); size-adjust: 98.6%; ascent-override: 119.4%; descent-override: 31.2%; line-gap-override: 0%; }
 @font-face { font-family: 'Literata Fallback'; font-weight: 700; src: local('Georgia Bold'), local('Georgia-Bold'); size-adjust: 97.5%; ascent-override: 120.7%; descent-override: 31.6%; line-gap-override: 0%; }
 /* Android has no Georgia. */
@@ -31,4 +32,4 @@
 @font-face { font-family: 'Barlow Fallback'; font-weight: 600; src: local('Arial Bold'), local('Arial-BoldMT'); size-adjust: 91.2%; ascent-override: 109.6%; descent-override: 21.9%; line-gap-override: 0%; }
 @font-face { font-family: 'Barlow Semi Condensed Fallback'; font-weight: 400 500; src: local('Arial'), local('Roboto'); size-adjust: 87%; ascent-override: 114.9%; descent-override: 23%; line-gap-override: 0%; }
 @font-face { font-family: 'Barlow Semi Condensed Fallback'; font-weight: 600; src: local('Arial Bold'), local('Arial-BoldMT'); size-adjust: 82.8%; ascent-override: 120.8%; descent-override: 24.2%; line-gap-override: 0%; }
-@font-face { font-family: 'Barlow Condensed Fallback'; font-weight: 600; src: local('Arial Bold'), local('Arial-BoldMT'); size-adjust: 74.5%; ascent-override: 134.2%; descent-override: 26.8%; line-gap-override: 0%; }
+@font-face { font-family: 'Barlow Condensed Fallback'; font-weight: 600; src: local('Arial Bold'), local('Arial-BoldMT'); size-adjust: 73.1%; ascent-override: 136.8%; descent-override: 27.4%; line-gap-override: 0%; }

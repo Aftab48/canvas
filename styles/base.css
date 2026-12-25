@@ -353,7 +353,9 @@ main {
 
 .theme-switch select {
   appearance: none;
-  padding-inline: 0 var(--s3);
+  /* A set width, so the header stays still when the web font arrives. */
+  inline-size: var(--theme-width);
+  padding-inline: 0;
   border-color: transparent;
 }
 
