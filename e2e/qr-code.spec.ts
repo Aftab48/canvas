@@ -339,3 +339,146 @@ test.describe('without JavaScript', () => {
       for (const control of await figure.locator('button, input, [role=slider], .handle-catch').all()) await expect(control).toBeHidden()
     })
 })
+
+import { qrCodeFigure5 } from '@/strings/en'
+
+test.describe('figure 5, Spread the damage', () => {
+  const { verdict, readouts, caption, scratch, shuffle, key, note } = qrCodeFigure5
+  const scratchOf = (figure: Locator) => figure.getByRole('slider', { name: scratch.name, exact: true })
+  const shuffleOf = (figure: Locator) => figure.getByRole('switch', { name: shuffle, exact: true })
+  const repairs = (figure: Locator) => readout(figure, readouts.repairs)
+  const bytes = (figure: Locator) => readout(figure, readouts.bytes)
+  /** From squares on the code to a fraction of the sticker, whose light margin is four squares wide. */
+  const on = (x: number, y: number): Fraction => [(x + 4) / 45, (y + 4) / 45]
+  const HOME = on(16.5, 18.5)
+
+  /** Everything the figure says about a state, with the numbers that tests/qr/essay.test.ts pins. */
+  async function says(figure: Locator, result: 'scans' | 'beyond-repair', worst: string, broken: string, words: string) {
+    await expect(verdictOf(figure)).toHaveText(verdict[result])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', result === 'scans' ? 'pass' : 'fault')
+    await expect(repairs(figure)).toHaveText(worst)
+    await expect(bytes(figure)).toHaveText(broken)
+    await expect(captionOf(figure)).toHaveText(words)
+    // A cross stands behind the strip of the one block that is lost.
+    await expect(figure.locator('.stage-layout .stage-mark.fault')).toHaveCount(result === 'scans' ? 0 : 1)
+  }
+
+  test('one scratch is spread over four blocks, and kills the code when the shuffle is off', async ({ page }) => {
+    const figure = await open(page, 5)
+    await says(figure, 'scans', '5 of 11', '18 of 134', caption.on(18, 5, 11))
+    await expect(figure.locator('.stage .leader')).toHaveCount(0)
+
+    await shuffleOf(figure).setChecked(false)
+    await says(figure, 'beyond-repair', '17 of 11', '17 of 134', caption.offFails(17, 11))
+    // Each block has a band of its own now, with a balloon under it.
+    await expect(figure.locator('.stage .leader')).toHaveCount(1)
+    await expect(figure.locator('.stage-layout .balloon')).toHaveCount(8)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict['beyond-repair']}. ${readouts.repairs} 17 of 11. ${readouts.bytes} 17 of 134. ${caption.offFails(17, 11)}`,
+    )
+
+    // The scratch keeps to whole squares, so a pointer that is half a pixel off gives the same numbers.
+    await drag(page, figure, [HOME, on(11.5, 18.5)], { release: false })
+    await expect(scratchOf(figure)).toHaveAttribute('aria-valuetext', scratch.at(12, 19))
+    await says(figure, 'scans', '10 of 11', '16 of 134', caption.offScans(10, 11))
+    await page.mouse.up()
+    await expect(figure.locator('.stage .print .line-past')).toHaveCount(1)
+
+    await shuffleOf(figure).setChecked(true)
+    await says(figure, 'scans', '5 of 11', '17 of 134', caption.on(17, 5, 11))
+    await expect(figure.locator('.stage-layout .balloon')).toHaveCount(4)
+  })
+
+  test('is moved and switched with the keyboard alone, and stops short of the corner markers', async ({ page }) => {
+    const figure = await open(page, 5)
+    await scratchOf(figure).focus()
+    await expect(scratchOf(figure)).toHaveAttribute('aria-valuetext', scratch.at(17, 19))
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
+    await expect(scratchOf(figure)).toHaveAttribute('aria-valuetext', scratch.at(12, 19))
+    await says(figure, 'scans', '5 of 11', '17 of 134', caption.on(17, 5, 11))
+    await shuffleOf(figure).focus()
+    await page.keyboard.press('Space')
+    await says(figure, 'scans', '10 of 11', '16 of 134', caption.offScans(10, 11))
+    await scratchOf(figure).focus()
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight')
+    await says(figure, 'beyond-repair', '17 of 11', '17 of 134', caption.offFails(17, 11))
+
+    for (const [press, at] of [
+      ['Shift+ArrowLeft', scratch.at(10, 19)],
+      ['Shift+ArrowUp', scratch.at(10, 11)],
+      ['Shift+ArrowRight', scratch.at(20, 11)],
+      ['Shift+ArrowRight', scratch.at(28, 11)],
+      ['Shift+ArrowDown', scratch.at(28, 21)],
+      ['Shift+ArrowDown', scratch.at(28, 27)],
+    ] as const) {
+      await page.keyboard.press(press)
+      await expect(scratchOf(figure)).toHaveAttribute('aria-valuetext', at)
+    }
+  })
+
+  test('marks in yellow only what the last action added to a strip', async ({ page }) => {
+    const figure = await open(page, 5)
+    // The repair boxes are the last group of the drawing, and each box in a path begins with an M.
+    const added = () => figure.locator('.stage-layout .stage > g:last-child .live').evaluate((path) => path.getAttribute('d')!.split('M').length - 1)
+    expect(await added()).toBe(0)
+    await shuffleOf(figure).setChecked(false)
+    expect(await added()).toBe(0)
+    // From 0, 0, 17 and 0 bytes back to 5, 4, 5 and 4.
+    await shuffleOf(figure).setChecked(true)
+    expect(await added()).toBe(13)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    expect(await added()).toBe(0)
+  })
+
+  test('moves nothing under itself on a phone, whatever it says, and nothing scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 5)
+    for (const width of [360, 412, 430]) {
+      await page.setViewportSize({ width, height: 740 })
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      await shuffleOf(figure).setChecked(false)
+      await expect(captionOf(figure)).toHaveText(caption.offFails(17, 11))
+      await measure()
+      await scratchOf(figure).focus()
+      for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
+      await expect(captionOf(figure)).toHaveText(caption.offScans(10, 11))
+      await measure()
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test('Reset puts everything back and moves the focus to the scratch', async ({ page }) => {
+    const figure = await open(page, 5)
+    const before = await drawn(figure)
+    await shuffleOf(figure).setChecked(false)
+    await drag(page, figure, [HOME, on(23.5, 25.5)])
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(scratchOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the shuffled code under its scratch, with its words and nothing to operate', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      const layout = figure.locator('.stage-layout:visible')
+      // One path for each block and one for the squares that belong to none.
+      await expect(layout.locator('svg.stage .dark')).toHaveCount(5)
+      await expect(layout.locator('svg.stage pattern')).toHaveCount(3)
+      await expect(layout.locator('.handle-look')).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.on(18, 5, 11))
+      await expect(verdictOf(figure)).toHaveText(verdict.scans)
+      await expect(figure.locator('.figure-key')).toContainText(key(4))
+      await expect(figure.locator('.figure-note')).toHaveText(note)
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
