@@ -1,12 +1,16 @@
 // Serves the built site in out/ the way Vercel does with the settings in vercel.json: /about is about.html,
 // /about.html and /about/ redirect to it, an unknown address gets 404.html with status 404, and the cache headers
-// come from vercel.json itself. Usage: node scripts/serve-out.mjs [port]
+// come from vercel.json itself. Usage: node scripts/serve-out.mjs [port], or set CANVAS_PORT.
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, sep } from 'node:path'
 import { isMain } from './is-main.mjs'
 
-export const PORT = 4310
+/**
+ * The one place the port is set. The end-to-end tests read it as well, so work in two folders at once needs only
+ * another CANVAS_PORT in one of them. The budget check takes any free port and never collides.
+ */
+export const PORT = Number(process.env.CANVAS_PORT || 4310)
 
 const ROOT = join(import.meta.dirname, '..', 'out')
 
