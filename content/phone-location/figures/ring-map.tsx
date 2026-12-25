@@ -38,7 +38,7 @@ export function RingArt({ layout, reading, covered }: MapProps) {
   const [start, end] = [aroundAt(ring, from, ring.arc), aroundAt(ring, to, ring.arc)]
   // From just inside the arc out to the hub of a satellite, 2 px short of it.
   const extension = (angle: number) => pathOf([ring.arc - 4 / layout.px, ring.radius - 13 / layout.px].map((units) => aroundAt(ring, angle, units)))
-  const { reach } = placesOn(layout, reading, covered)
+  const { turn, reach } = placesOn(layout, reading, covered)
   return (
     <>
       {RING[layout.name]}
@@ -46,7 +46,7 @@ export function RingArt({ layout, reading, covered }: MapProps) {
         className="line-detail"
         d={`${pathOf([start])}A${ring.arc} ${ring.arc} 0 ${to - from > 180 ? 1 : 0} 1 ${fmt(end.x)} ${fmt(end.y)}${extension(from)}${extension(to)}${pathOf([reach.from, reach.to])}`}
       />
-      <Oval at={ring} oval={reading.oval} scale={ring.scale} />
+      <Oval at={ring} oval={reading.oval} scale={ring.scale} turn={turn} />
     </>
   )
 }

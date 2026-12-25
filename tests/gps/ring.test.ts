@@ -90,6 +90,17 @@ describe('the state of figure 6', () => {
 })
 
 describe('where the parts of figure 6 stand', () => {
+  it('draws the circle at rest level, and any oval at its own angle', () => {
+    const turnOf = (angles: readonly number[]) => {
+      const reading = judge(angles)
+      return [placesOn({ name: 'narrow', px: 1 }, reading, gps.ringArc(angles)).turn, reading.oval.angle] as const
+    }
+    expect(turnOf(START.angles)[0]).toBe(0)
+    const [turn, angle] = turnOf([227, 315, 405, 495])
+    expect(turn).toBe(angle)
+    expect(turn).not.toBe(0)
+  })
+
   it('keeps the values off the readings, the balloons and each other, inside the ring, for 2,000 random rings on each drawing', () => {
     for (let i = 0; i < 2000; i++) {
       const angles = anywhere()

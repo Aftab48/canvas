@@ -49,6 +49,8 @@ export function placesOn({ name, px }: Pick<Layout, 'name' | 'px'>, { oval, read
     [...specks, ...rim].every(isClear(at, units(17), units(9))) && balloons.every(isClear(at, units(27), units(18)))
 
   return {
+    /** The angle of the oval. At rest it is a circle, whose angle is a rounding error that no two browsers agree on. */
+    turn: oval.semiMajor - oval.semiMinor < 0.01 ? 0 : oval.angle,
     /** The arrow that says how far the oval reaches. From outside, pointing in, when the oval has no room for one. */
     reach: { from: reachFrom, to: tip },
     /** The middle of the value that goes with it. */
