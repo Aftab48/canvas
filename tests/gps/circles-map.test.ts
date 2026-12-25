@@ -18,7 +18,7 @@ describe('the drawing of figure 3', () => {
   it('has its numbers, values and letters here at rest', () => {
     const narrow = arranged('narrow', START)
     expect([rounded(narrow.crossing), rounded(narrow.balloons.phone), rounded(narrow.balloons.crossing)]).toEqual([[74, 241], [191, 263], [40, 241]])
-    expect(narrow.values.map(rounded)).toEqual([[189, 306], [178, 147], [270, 219]])
+    expect(narrow.values.map(rounded)).toEqual([[190, 305], [179, 147], [270, 219]])
     expect(narrow.letters.map(rounded)).toEqual([[294, 294], [115, 251], [227, 168]])
     const wide = arranged('wide', START)
     expect([rounded(wide.crossing), rounded(wide.balloons.phone), rounded(wide.balloons.crossing)]).toEqual([[283, 88], [650, 300], [650, 28]])

@@ -24,8 +24,8 @@ function spanBetween(satellite: Point, phone: Point, { px, name }: Layout): Span
   const length = distance(satellite, phone)
   const way = { x: (phone.x - satellite.x) / length, y: (phone.y - satellite.y) / length }
   const along = (units: number) => ({ x: satellite.x + way.x * units, y: satellite.y + way.y * units })
-  // Drawing units to a pixel halfway between the smallest window and the largest, so that the tips meet the symbols in both.
-  const unit = name === 'wide' ? 1.3 : 1.1
+  // About as many drawing units as a pixel takes in the usual windows, so that the tips meet the symbols or stop just short.
+  const unit = name === 'wide' ? 1.3 : 0.95
   // Round the hub, or past the end of a panel.
   const hub = unit * Math.max(11.5, Math.min(24 / Math.abs(way.x), 10 / Math.abs(way.y)))
   const disc = unit * 17.5
