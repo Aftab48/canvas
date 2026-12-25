@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
-import { useFigure } from './context'
+import { useFigure, useStage } from './context'
 import { fmt } from './format'
 import { along, pathOf, type Point } from './geometry'
 import { Arrowhead } from './Mark'
@@ -18,14 +18,20 @@ export interface RouteProps {
   children?: ReactNode
   /** Where the token stands, from 0 to 1. While it travels by itself, where it stops. */
   progress?: number
-  /** A new value here sends the token from the start to `progress` in --t-travel. Null, or the same value, keeps it still. */
+  /**
+   * A new value here sends the token from the start to `progress` in --t-travel. So does the first one, if the route comes
+   * into a drawing that is there already. Null, or the same value, keeps it still.
+   */
   run?: string | number | null
   /**
    * For a token that a clock moves: a ref that receives a function. Call it every frame with a place from 0 to 1, and the
    * token goes there without React drawing the figure again.
    */
   driver?: Ref<(progress: number) => void>
-  /** The token has arrived, or was cut short because the figure left the screen or another run began. */
+  /**
+   * The token has arrived, or was cut short because the figure left the screen or the window crossed 700 px. A trip that
+   * the figure ends itself, with another run, with null or by taking the route away, says nothing.
+   */
   onArrive?: (how: 'arrived' | 'cut') => void
 }
 
@@ -35,6 +41,7 @@ export interface RouteProps {
  */
 export function Route({ points, line = 'route', heads = 'end', children, progress = 1, run = null, driver, onArrive }: RouteProps) {
   const { root } = useFigure()
+  const { isStanding } = useStage()
   const isOnScreen = useOnScreen(root)
   const token = useRef<HTMLSpanElement>(null)
   const stop = useRef<(() => void) | null>(null)
@@ -53,27 +60,33 @@ export function Route({ points, line = 'route', heads = 'end', children, progres
   // empties it as it goes.
   useImperativeHandle(driver, () => place)
 
-  const ran = useRef(run)
+  const ran = useRef<RouteProps['run']>(undefined)
   useLayoutEffect(() => {
+    // A route that comes with its drawing stays still: the figure is waking up, or the window has crossed 700 px.
+    if (ran.current === undefined && !isStanding()) ran.current = run
     if (run === ran.current) return
     ran.current = run
-    if (run === null) return
     const go = (share: number) => place(share * latest.current.progress)
-    let isOver = false
+    // The trip before this one may have left the token halfway, where React doesn't know it is.
+    if (run === null) return go(1)
+    let halt = () => {}
     const end = (how: 'arrived' | 'cut') => {
-      if (isOver) return
-      isOver = true
       stop.current = null
       halt()
       go(1)
       latest.current.onArrive?.(how)
     }
-    let halt = () => {}
+    stop.current = () => end('cut')
     go(0)
     halt = glide('--t-travel', go, () => end('arrived'))
-    if (!isOver) stop.current = () => end('cut')
-    return () => stop.current?.()
-  }, [run, place])
+    return () => {
+      ran.current = undefined
+      // With the whole drawing on its way out, the figure can't know that nothing will arrive.
+      if (!isStanding()) stop.current?.()
+      stop.current = null
+      halt()
+    }
+  }, [run, place, isStanding])
   useEffect(() => {
     if (!isOnScreen) stop.current?.()
   }, [isOnScreen])

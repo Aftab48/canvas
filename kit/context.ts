@@ -35,6 +35,8 @@ export function useTell(kind: Kind, key: string, words: string) {
 export interface StageParts {
   layout: Layout
   box: RefObject<HTMLDivElement | null>
+  /** True from just after the drawing came into the page until just before it leaves. For the parts' layout effects. */
+  isStanding: () => boolean
   /** The pointer's place on the drawing. */
   toPoint: (event: { clientX: number; clientY: number }) => Point
 }

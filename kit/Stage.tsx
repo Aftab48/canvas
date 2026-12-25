@@ -1,5 +1,6 @@
-import { useMemo, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { StageContext, useFigure, useStage } from './context'
+import { fmt } from './format'
 import { layoutOf, toDrawing, type Layout, type Point } from './geometry'
 import { figureId } from './ids'
 import { vars } from './style'
@@ -55,11 +56,20 @@ interface DrawingProps extends Pick<StageProps, 'art' | 'marks' | 'onTap'> {
 function Drawing({ name, width, height, className, art, marks, onTap }: DrawingProps) {
   const { number } = useFigure()
   const box = useRef<HTMLDivElement>(null)
+  const stands = useRef(false)
+  // React runs a parent's layout effects after its children's when they come, and before theirs when they go.
+  useLayoutEffect(() => {
+    stands.current = true
+    return () => {
+      stands.current = false
+    }
+  }, [])
   const layout = useMemo(() => layoutOf(name, height, width), [name, height, width])
   const parts = useMemo(
     () => ({
       layout,
       box,
+      isStanding: () => stands.current,
       toPoint: ({ clientX, clientY }: { clientX: number; clientY: number }) =>
         toDrawing(box.current!.getBoundingClientRect(), layout, clientX, clientY),
     }),
@@ -116,7 +126,7 @@ export interface SpotProps {
 export const Spot = ({ x, y, width, height, children }: SpotProps) => (
   <div
     className="stage-area stage-spot needs-js"
-    style={vars({ '--x': x + width / 2, '--y': y + height / 2, '--width': width, '--height': height })}
+    style={vars({ '--x': fmt(x + width / 2), '--y': fmt(y + height / 2), '--width': fmt(width), '--height': fmt(height) })}
   >
     {children}
   </div>

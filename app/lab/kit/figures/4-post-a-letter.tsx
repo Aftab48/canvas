@@ -18,7 +18,7 @@ import { Stage } from '@/kit/Stage'
 import { Stepper } from '@/kit/Stepper'
 import { Switch } from '@/kit/Switch'
 
-/** A stepper with words before step 1 and a step it can't pass, a token on a route, and names that move into the key. */
+/** A stepper with words before step 1 and a step it can't pass, a route that comes with its token, and names that move into the key. */
 
 const STOPS = ['Your phone', 'The sorting office', 'The van', 'The door'] as const
 const LAST = STOPS.length - 1
@@ -104,11 +104,9 @@ export default function PostALetter() {
         <>
           <Stepper count={LAST} step={step} before="3 steps" reach={reach} onStep={(to) => dispatch({ type: 'step', to })} />
           <Switch label="The van has broken down" on={broken} onChange={(on) => dispatch({ type: 'broken', on })} />
-          <div>
-            <button type="button" disabled={step === 0} onClick={() => dispatch({ type: 'again' })}>
-              Send it on again
-            </button>
-          </div>
+          <button type="button" disabled={step === 0} onClick={() => dispatch({ type: 'again' })}>
+            Send it on again
+          </button>
         </>
       }
       readouts={
@@ -154,28 +152,24 @@ export default function PostALetter() {
         }}
         marks={({ name }) => {
           const stops = places[name]
+          const links = stops.slice(1).map((to, i) => link(stops[i]!, to))
+          const [width, height] = name === 'wide' ? [34, 24] : [24, 16]
           const balloons = stops.map(({ x, y }) => (name === 'wide' ? { x: x - 12, y: y + 76 } : { x: x - 46, y: y - 44 }))
           return (
             <>
-              {stops.slice(1).map((to, i) => {
-                const isTravelling = i === step - 1 && trip !== null
-                return (
-                  <Route
-                    key={i}
-                    points={link(stops[i]!, to)}
-                    line={i >= reach ? 'past' : i < step - 1 ? 'object' : 'route'}
-                    run={isTravelling ? trip : null}
-                    progress={0.7}
-                    onArrive={() => dispatch({ type: 'arrive' })}
-                  >
-                    {isTravelling && (
-                      <Mark width={name === 'wide' ? 34 : 24} height={name === 'wide' ? 24 : 16} units>
-                        <Envelope width={name === 'wide' ? 34 : 24} way="live" />
-                      </Mark>
-                    )}
-                  </Route>
-                )
-              })}
+              {links.map(
+                (points, i) =>
+                  (trip === null || i !== step - 1) && (
+                    <Route key={i} points={points} line={i >= reach ? 'past' : i < step ? 'object' : 'route'} />
+                  ),
+              )}
+              {trip !== null && (
+                <Route points={links[step - 1]!} run={trip} progress={0.7} onArrive={() => dispatch({ type: 'arrive' })}>
+                  <Mark width={width} height={height} units>
+                    <Envelope width={width} way="live" />
+                  </Mark>
+                </Route>
+              )}
               {broken && <Cross at={name === 'wide' ? { x: 445, y: 140 } : { x: 304, y: 165 }} size={12} />}
               {balloons.map((at, i) => (
                 <Callout key={i} n={i + 1} at={at} name={STOPS[i]} />
