@@ -81,6 +81,8 @@ type Offsets = readonly (readonly [x: number, y: number])[]
 const BY_PHONE: Offsets = [[-32, 32], [40, 0], [32, 32], [32, -32], [-32, -32], [0, 40], [0, -40], [-40, 0]]
 /** The stroke across a dashed phone runs from upper left to lower right, so no leader comes from there. */
 const BY_CROSSING: Offsets = [[-34, 0], [34, 0], [-26, 26], [26, -26], [0, -38], [0, 38]]
+/** Under the disc of the phone the stroke can't be seen, and most of the other places are full of lines. */
+const BY_COVERED: Offsets = [...BY_CROSSING, [-34, -34], [34, 34]]
 /** Where a value may stand along its line, and beside a satellite too near the phone to have it there. */
 const ALONG = [0.5, 0.42, 0.34, 0.6, 0.27, 0.7]
 const BY_SATELLITE: Offsets = [[0, -27], [0, 27], [52, 0], [-52, 0]]
@@ -198,7 +200,8 @@ export function arrange(layout: Layout, state: State, reading: CrossingsReading,
     const first = put(beside(phone, BY_PHONE), BALLOON, CLEAR.balloon, slots?.balloons[0])
     // 10 units between the two, or they read as a pair.
     const apart = (at: Point) => (first.at && distance(at, first.at) < 28 ? null : at)
-    return [first, put(crossing ? beside(crossing, BY_CROSSING).map(apart) : [], BALLOON, CLEAR.balloon, slots?.balloons[1])]
+    const offsets = distance(crossing ?? phone, phone) < 17 * unit ? BY_COVERED : BY_CROSSING
+    return [first, put(crossing ? beside(crossing, offsets).map(apart) : [], BALLOON, CLEAR.balloon, slots?.balloons[1])]
   }
   const balloons = balloonsOf()
   const letters = satellites.map(letterOf)
