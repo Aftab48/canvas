@@ -1,0 +1,47 @@
+/**
+ * The outline of a set of squares, in units of one square, as closed loops with a corner only where it turns. A dash
+ * pattern runs evenly along it, and it can be filled too: a hole runs the other way round from the loop outside it.
+ */
+export function outlinePath(squares: ReadonlySet<number>, size: number) {
+  const across = size + 1
+  /** Every side with nothing beyond it, from corner to corner, with the square on its right. */
+  const sides = new Map<number, number[]>()
+  const add = (from: number, step: number) => {
+    const steps = sides.get(from)
+    if (steps) steps.push(step)
+    else sides.set(from, [step])
+  }
+  for (const square of squares) {
+    const column = square % size
+    const corner = square + Math.floor(square / size)
+    if (!squares.has(square - size)) add(corner, 1)
+    if (column === size - 1 || !squares.has(square + 1)) add(corner + 1, across)
+    if (!squares.has(square + size)) add(corner + 1 + across, -1)
+    if (column === 0 || !squares.has(square - 1)) add(corner + across, -across)
+  }
+
+  let path = ''
+  for (const [start, left] of sides) {
+    while (left.length > 0) {
+      const steps: number[] = []
+      let at = start
+      do {
+        const step = sides.get(at)!.pop()!
+        steps.push(step)
+        at += step
+      } while (at !== start)
+      // A loop may be entered half-way along a line.
+      const turn = steps.findIndex((step, i) => step !== steps.at(i - 1))
+      const from = steps.slice(0, turn).reduce((corner, step) => corner + step, start)
+      path += `M${from % across} ${Math.floor(from / across)}`
+      const ordered = [...steps.slice(turn), ...steps.slice(0, turn)]
+      for (let i = 0, end = 0; i < ordered.length; i = end) {
+        while (ordered[end] === ordered[i]) end++
+        const step = ordered[i]!
+        path += `${Math.abs(step) === 1 ? 'h' : 'v'}${Math.sign(step) * (end - i)}`
+      }
+      path += 'z'
+    }
+  }
+  return path
+}
