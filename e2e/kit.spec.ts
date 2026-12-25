@@ -1020,6 +1020,15 @@ test('a leader takes the ink of the ground it crosses, is drawn once at every pl
   await expect(figure.locator('.stage-mark:not(.stage-label) > .balloon')).toHaveText(['1', '2', '3', '4', '6'])
 })
 
+test('dark squares that are not the subject take the soft ink of the print, in both themes', async ({ page }) => {
+  const figure = await open(page, 6)
+  for (const theme of THEMES) {
+    await setTheme(page, theme)
+    await expect(figure.locator('.dark-soft')).toHaveCSS('fill', 'rgb(74, 89, 105)')
+    await expect(figure.locator('.dark-soft')).toHaveCSS('stroke', 'none')
+  }
+})
+
 test('a dimension line can lie under the art and still over the grid', async ({ page }) => {
   const figure = await open(page, 6)
   const under = figure.locator('.under-art')

@@ -188,6 +188,11 @@
   shape-rendering: crispEdges;
 }
 
+/* Beside it, for dark squares that are printed there and are not what the figure is about. */
+.dark-soft {
+  fill: var(--ink-soft);
+}
+
 .line-detail,
 .leader {
   stroke-width: var(--line-detail);

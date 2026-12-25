@@ -128,7 +128,8 @@ export default function ReadTheMarks() {
               <rect className="live" {...card} />
               <g className="print">
                 <rect className="solid" {...plate} />
-                <path className="dark" d={[24, 48].map((x) => `M${plate.x + x} ${plate.y + 8}h12v16h-12z`).join('')} />
+                <path className="dark" d={`M${plate.x + 24} ${plate.y + 8}h12v16h-12z`} />
+                <path className="dark dark-soft" d={`M${plate.x + 48} ${plate.y + 8}h12v16h-12z`} />
               </g>
             </>
           )

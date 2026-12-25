@@ -342,6 +342,7 @@ Classes for your own shapes:
 | `casing` | The same path drawn first, wider, in the plate's colour, under a line that crosses print |
 | `print` | On a group or a mark: keeps the paper theme's colours, for a printed thing |
 | `dark` | Solid ink with no outline: the dark squares of a print. With `kind-1` beside it, in that colour |
+| `dark-soft` | Beside `dark`: soft ink, for squares that are printed there and are not the subject |
 | `on-dark` | Lines and words on a dark square. On a print the label is `<Label className="print on-dark">` |
 
 ## Motion

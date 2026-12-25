@@ -221,7 +221,7 @@ The stage and the marks on it:
 | `.handle-place`, `.handle-look`, `.handle`, `.handle-catch` | A handle: where it stands, its picture, the transparent box over that which takes the finger and the focus, and the area from which a press or a sideways rub brings it to the finger. Only `.handle` keeps a finger from scrolling the page |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
 | `.line-live`, `.line-live-edge` | A 2 px yellow line, and the 5 px ink line that goes under it on the same path |
-| `.solid`, `.live`, `.dark` | Filled with the page colour to hide what is behind, the yellow fill, and the solid ink of a print |
+| `.solid`, `.live`, `.dark`, `.dark-soft` | Filled with the page colour to hide what is behind, the yellow fill, the solid ink of a print, and beside that soft ink, for the squares of a print that aren't the subject |
 | `.kind-1`, `.kind-2`, `.kind-3` | Filled with the colour of one of up to three kinds, which also differ in pattern or shape |
 | `.pass`, `.fault`, `.hatch` | The verdict colours on a line, and the lines of a hatch pattern |
 | `.on-signal`, `.on-dark` | Lines and words on yellow, which take `--on-signal` in both themes, and on a dark square, which take the page or plate colour |

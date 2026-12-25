@@ -32,7 +32,6 @@ import {
 } from '@/lib/qr'
 import { qrCodeFigure3 as words } from '@/strings/en'
 import { outlinePath, trackOf } from './outline'
-import { SOFT } from './print'
 
 interface State extends Spelling {
   /** Where the last action started from, or null at rest. */
@@ -251,7 +250,7 @@ export default function SpellItInSquares() {
                   <path className="dark" d={darkPath(grid, SIZE)} />
                 ) : (
                   <>
-                    <path className="dark" style={SOFT} d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
+                    <path className="dark dark-soft" d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
                     <path className="line-context" d={outlinePath(new Set(rest), SIZE)} />
                     <path className="live" d={outlinePath(fresh, SIZE)} />
                     {step === 4 && (
