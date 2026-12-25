@@ -554,15 +554,13 @@ test.describe('the controls', () => {
   test('the controls stay together at the top beside readouts that are taller', async ({ page }) => {
     const figure = await open(page, 4)
     await page.setViewportSize({ width: 1280, height: 800 })
+    const controls = figure.locator('.figure-controls')
+    const places = () => controls.evaluate((group) => [...group.children].map((control) => control.getBoundingClientRect().top - group.getBoundingClientRect().top))
+    const before = await places()
+    expect(before).toHaveLength(3)
     await figure.locator('.figure-readouts').evaluate((readouts) => (readouts.style.minHeight = '400px'))
-    const controls = (await figure.locator('.figure-controls').boundingBox())!
-    expect(controls.height).toBeCloseTo(400, 0)
-    let foot = controls.y - 16
-    for (const selector of ['.stepper', '.switch', '.figure-controls > button']) {
-      const { y, height } = (await figure.locator(selector).boundingBox())!
-      expect(y, selector).toBeCloseTo(foot + 16, 0)
-      foot = y + height
-    }
+    expect((await controls.boundingBox())!.height).toBeCloseTo(400, 0)
+    expect(await places()).toEqual(before)
   })
 
   test('four sliders can stand two by two at every width', async ({ page }) => {
