@@ -157,6 +157,51 @@ test.describe('lazy figures', () => {
   })
 })
 
+test.describe('when a figure goes wrong', () => {
+  // Both tests cause console errors on purpose.
+  test.use({ cleanConsole: async ({}, run) => run() })
+
+  test('losing the connection leaves the essay alone, and the figure wakes up once it is back', async ({ page }) => {
+    let offline = true
+    await page.goto(ESSAY, { waitUntil: 'networkidle' })
+    await page.route('**/*.js', (route) => (offline ? route.abort() : route.continue()))
+    const failed = page.waitForEvent('requestfailed')
+    await figure(page, 2).root.scrollIntoViewIfNeeded()
+    await failed
+    await page.waitForTimeout(1500)
+    await expect(page.getByRole('heading', { level: 1 })).toBeAttached()
+    await expect(figure(page, 2).stage).toBeVisible()
+    offline = false
+    await expectWorking(page, 2)
+  })
+
+  test('an error inside a figure resets that figure and nothing else', async ({ page }) => {
+    await page.goto(ESSAY)
+    await expectWorking(page, 1)
+    const { slider, readout, dot } = figure(page, 1)
+    // The figure turns the slider's text into a number. This makes that number throw while the figure draws.
+    await page.evaluate(() => {
+      const real = window.Number
+      const broken = {
+        [Symbol.toPrimitive]() {
+          throw new Error('broken on purpose')
+        },
+      }
+      window.Number = (() => {
+        window.Number = real
+        return broken
+      }) as unknown as NumberConstructor
+    })
+    const logged = page.waitForEvent('console', (message) => message.type() === 'error')
+    await slider.fill('80')
+    await logged
+    await expect(readout).toHaveText('40%')
+    await expect(dot).toHaveAttribute('cx', '360')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expectWorking(page, 1)
+  })
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
