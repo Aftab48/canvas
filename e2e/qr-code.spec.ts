@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
 import { codeAt } from '@/content/qr-code/figures/address'
-import type { Level } from '@/lib/qr'
-import { qrCodeFigure0, qrCodeFigure1 } from '@/strings/en'
+import { PARTS, type Level, type Part } from '@/lib/qr'
+import { qrCodeFigure0, qrCodeFigure1, qrCodeFigure2 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/qr-code'
@@ -195,6 +195,95 @@ test.describe('figure 1, Scratch the code', () => {
   })
 })
 
+test.describe('figure 2, Find the parts', () => {
+  const { parts, readouts, caption } = qrCodeFigure2
+  const switchOf = (figure: Locator, part: Part) => figure.getByRole('switch', { name: parts[part] })
+  const squares = (figure: Locator) => readout(figure, readouts.on)
+  const share = (figure: Locator) => readout(figure, readouts.share)
+
+  test('prints a part when its switch goes on, and says what it is for', async ({ page }) => {
+    const figure = await open(page, 2)
+    await expect(squares(figure)).toHaveText('352 of 841')
+    await expect(share(figure)).toHaveText('42%')
+    await expect(captionOf(figure)).toHaveText(caption.start(352, 841))
+    await expect(figure.locator('.stage .live')).toHaveCount(0)
+
+    await switchOf(figure, 'corners').click()
+    await expect(squares(figure)).toHaveText('544 of 841')
+    await expect(share(figure)).toHaveText('65%')
+    await expect(captionOf(figure)).toHaveText(caption.on.corners(192))
+    // The part that has just come is yellow between its dark squares.
+    await expect(figure.locator('.stage .live')).toHaveCount(1)
+    await expect(spokenBy(figure)).toHaveText(
+      `${readouts.on} 544 of 841. ${readouts.share} 65%. ${caption.on.corners(192)}`,
+    )
+
+    // Only the check bytes are hatched.
+    await expect(figure.locator('.stage pattern')).toHaveCount(0)
+    await switchOf(figure, 'check').click()
+    await expect(figure.locator('.stage pattern')).toHaveCount(1)
+    for (const part of ['timing', 'alignment', 'format'] as const) await switchOf(figure, part).click()
+    await expect(squares(figure)).toHaveText('834 of 841')
+    await expect(share(figure)).toHaveText('99%')
+    await expect(captionOf(figure)).toHaveText(caption.all)
+  })
+
+  test('takes a part away again, down to the seven spare squares', async ({ page }) => {
+    const figure = await open(page, 2)
+    await switchOf(figure, 'corners').click()
+    await switchOf(figure, 'message').click()
+    await expect(captionOf(figure)).toHaveText(caption.off('message', 192, 841))
+    await expect(figure.locator('.stage .live')).toHaveCount(0)
+    await switchOf(figure, 'corners').click()
+    await expect(squares(figure)).toHaveText('0 of 841')
+    await expect(captionOf(figure)).toHaveText(caption.none)
+    // The spare squares are still printed, and nothing else is.
+    const printed = figure.locator('.stage-layout:visible .stage .dark')
+    await expect(printed.last()).toHaveAttribute('d', '')
+    await expect(printed.first()).not.toHaveAttribute('d', '')
+  })
+
+  test('works from the keyboard: Tab to a switch, and Space', async ({ page }) => {
+    const figure = await open(page, 2)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(switchOf(figure, 'corners')).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(squares(figure)).toHaveText('544 of 841')
+    await page.keyboard.press('Tab')
+    await expect(switchOf(figure, 'timing')).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(captionOf(figure)).toHaveText(caption.on.timing(26))
+    await expect(squares(figure)).toHaveText('570 of 841')
+  })
+
+  test('keeps its height whatever is on', async ({ page }) => {
+    const figure = await open(page, 2)
+    for (const width of [360, 412, 430, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-layout')).toHaveCount(1)
+      const heights = new Set([Math.round((await figure.boundingBox())!.height)])
+      for (const part of [...PARTS, ...PARTS]) {
+        const wasOn = await switchOf(figure, part).isChecked()
+        await switchOf(figure, part).click()
+        await expect(switchOf(figure, part)).toBeChecked({ checked: !wasOn })
+        heights.add(Math.round((await figure.boundingBox())!.height))
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test('Reset switches on the message alone and moves the focus to the first switch', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    for (const part of ['message', 'check', 'format'] as const) await switchOf(figure, part).click()
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(switchOf(figure, 'corners')).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+})
+
 test.describe('the opening of the contents page', () => {
   const { readouts, line, reset, say } = qrCodeFigure0
   const scans = (figure: Locator) => readout(figure, readouts.scans)
@@ -273,23 +362,30 @@ test('the row of the essay has its promise and a still that nobody can grab, and
   await expect(page.locator('.contents-still')).toHaveCount(contentsRows().filter(({ coming }) => !coming).length)
 })
 
-for (const [n, path] of [
-  [0, '/'],
-  [1, ESSAY],
-] as const) {
-  test(`nothing on ${path} scrolls sideways at 360 px, whatever happens to the code`, async ({ page }) => {
+/** What a reader does first to each figure. */
+const gestures: Record<number, (page: Page, figure: Locator) => Promise<void>> = {
+  0: (page, figure) => drag(page, figure, [COIN, FIRST, SECOND]),
+  1: (page, figure) => drag(page, figure, [COIN, FIRST, SECOND]),
+  2: (_, figure) => figure.getByRole('switch', { name: qrCodeFigure2.parts.corners }).click(),
+}
+
+for (const [figure, gesture] of Object.entries(gestures)) {
+  const n = Number(figure)
+  const path = n ? ESSAY : '/'
+
+  test(`figure ${n} does not scroll the page sideways at 360 px, before its gesture or after`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     const figure = await open(page, n)
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(await overflow()).toBeLessThanOrEqual(0)
     const { height } = (await figure.boundingBox())!
-    await drag(page, figure, [COIN, FIRST, SECOND])
+    await gesture(page, figure)
     expect(await overflow()).toBeLessThanOrEqual(0)
     // And nothing under the figure has moved.
     expect((await figure.boundingBox())!.height).toBe(height)
   })
 
-  test(`the figure on ${path} wakes up in the drawing the server sent, and shifts nothing`, async ({ page }) => {
+  test(`figure ${n} wakes up in the drawing the server sent, and shifts nothing`, async ({ page }) => {
     let release = () => {}
     const released = new Promise<void>((resolve) => (release = resolve))
     await page.route('**/*.js', async (route) => {
@@ -297,13 +393,14 @@ for (const [n, path] of [
       await route.continue()
     })
     await page.goto(path)
+    await page.locator(n ? `#figure-${n}` : '#opening').scrollIntoViewIfNeeded()
     await page.evaluate(async (slot) => {
       await document.fonts.ready
       for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
       const state = window as unknown as { shift: number; kept: Element[] }
       state.shift = 0
       const layout = [...document.querySelectorAll(`${slot} .stage-layout`)].find((one) => one.checkVisibility())!
-      state.kept = [...layout.querySelectorAll('svg.stage, .dark, .live, .handle, .line-past')]
+      state.kept = [...layout.querySelectorAll('svg.stage, .dark, .live, .handle, .line-past, .balloon')]
       if (PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) state.shift += (entry as unknown as { value: number }).value
@@ -325,15 +422,17 @@ for (const [n, path] of [
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
-  for (const [path, root, words] of [
-    ['/', '#opening', qrCodeFigure0.line.scans],
-    [ESSAY, '#figure-1', qrCodeFigure1.caption.scans(28, 134)],
+  for (const [n, words, drawing] of [
+    [0, qrCodeFigure0.line.scans, '.handle-look'],
+    [1, qrCodeFigure1.caption.scans(28, 134), '.handle-look'],
+    [2, qrCodeFigure2.caption.start(352, 841), '.stage .line-past'],
   ] as const)
-    test(`${path} shows the scratched code, its words and no control that would do nothing`, async ({ page }) => {
-      await page.goto(path)
-      const figure = page.locator(root)
-      await expect(figure.locator('.stage-layout:visible svg.stage .dark')).toHaveCount(1)
-      await expect(figure.locator('.stage-layout:visible .handle-look')).toBeVisible()
+    test(`figure ${n} shows its code, its words and no control that would do nothing`, async ({ page }) => {
+      await page.goto(n ? ESSAY : '/')
+      const figure = page.locator(n ? `#figure-${n}` : '#opening')
+      const layout = figure.locator('.stage-layout:visible')
+      await expect(layout.locator('.stage .dark').first()).toBeVisible()
+      await expect(layout.locator(drawing)).toBeVisible()
       await expect(captionOf(figure)).toHaveText(words)
       await expect(figure.locator('.figure-readouts')).toBeVisible()
       for (const control of await figure.locator('button, input, [role=slider], .handle-catch').all()) await expect(control).toBeHidden()
