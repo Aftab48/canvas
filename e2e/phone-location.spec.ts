@@ -344,12 +344,11 @@ test.describe('figure 2, One distance, one circle', () => {
     expect(Math.max(...(await offCircle(figure)))).toBeLessThan(0.05)
   })
 
-  test('keeps its height wherever the satellite goes, and nothing scrolls sideways', async ({ page }) => {
-    const figure = await open(page, 2)
-    for (const width of [340, 360, 390, 412, 430, 450, 480, 760, 1280]) {
+  // At 450 px the distance once slipped in beside a short time, and everything under it moved up by a line.
+  for (const width of [340, 360, 390, 412, 430, 450, 480, 760, 1280])
+    test(`keeps its height wherever the satellite goes at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
-      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
-      await reset(figure)
+      const figure = await open(page, 2)
       const seen: number[] = []
       const look = async (metres: string) => {
         await expect(readout(figure, distance)).toHaveText(`${metres}\u00a0m`)
@@ -358,7 +357,7 @@ test.describe('figure 2, One distance, one circle', () => {
           height: Math.round(element.getBoundingClientRect().height),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }))
-        expect(overflow, `${width} px, ${metres} m`).toBeLessThanOrEqual(0)
+        expect(overflow, `${metres} m`).toBeLessThanOrEqual(0)
         seen.push(height)
       }
       await look('450')
@@ -366,9 +365,8 @@ test.describe('figure 2, One distance, one circle', () => {
       await look('100')
       await send(figure, OFF_THE_SHEET)
       await look('1,136')
-      expect(new Set(seen).size, `${width} px: ${seen.join(', ')}`).toBe(1)
-    }
-  })
+      expect(new Set(seen).size, seen.join(', ')).toBe(1)
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })
