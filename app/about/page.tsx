@@ -12,11 +12,11 @@ export default function AboutPage() {
       <div className="essay-body">
         <Body components={{ Note }} />
       </div>
-      <nav className="essay-nav" aria-label={site.essayNav}>
+      <div className="essay-nav">
         <p>
           <a href="/">{site.backToContents}</a>
         </p>
-      </nav>
+      </div>
     </main>
   )
 }

@@ -4,14 +4,14 @@ An AI coding agent built the site from a spec I wrote, and it drafted the prose 
 
 ## How the figures work
 
-None of the figures is a recording. Scratch the QR code in the first essay, and a decoder written for this site tries to read what you’ve left of it. “Still scans” and “Cannot be read” are its answers. The code came out of an encoder written for this site too.
+None of the figures is a recording. Scratch the QR code in the first essay, and a decoder written for this site tries to read what you’ve left of it. When the page says “Still scans”, that decoder has read the whole message. The encoder that made the code was written for this site too.
 
-Each mechanism is plain TypeScript with unit tests, in a folder called lib that’s kept apart from the drawing. A small React component tells it what you’ve just moved, then draws the result as SVG.
+The decoder is plain TypeScript with unit tests, and so is the mechanism behind every other figure. They sit in a folder called lib, apart from the drawing. A small React component passes your scratch to the decoder, then draws the result as SVG.
 
 All of that runs in your browser, so nothing you do to a figure is sent anywhere. The site doesn’t track you or set cookies. If you change the theme, your browser remembers your choice until you go back to System.
 
 The code is [on GitHub](https://github.com/Aftab48/canvas), and every published essay goes into the [RSS feed](/feed.xml).
 
 <Note>
-The MIT licence covers the code. It doesn’t cover the words or the drawings, which are my copyright.
+The MIT licence covers the code but not the words or the drawings, which are my copyright.
 </Note>
