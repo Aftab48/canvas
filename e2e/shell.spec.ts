@@ -145,6 +145,19 @@ test.describe('figures as islands', () => {
     expect(await secondFigureLoaded()).toBe(true)
   })
 
+  test('a figure in view from the start wakes in a browser that has drawn no frame yet', async ({ page }) => {
+    // An observer reports with a frame. This one stands for a browser that is slow to draw the first, so it says nothing.
+    await page.addInitScript(() => {
+      window.IntersectionObserver = class {
+        observe() {}
+        disconnect() {}
+      } as unknown as typeof IntersectionObserver
+    })
+    await page.goto(ESSAY)
+    await expectWorking(page, 1)
+    await expect(figure(page, 2).slot).not.toHaveAttribute('data-live')
+  })
+
   test('hydration keeps the drawing that was there and shifts nothing', async ({ page }) => {
     const releaseFirst = await holdScript(page, 'Slide the dot')
     await page.goto(ESSAY)

@@ -6,9 +6,15 @@ import type { Touch } from './early'
 import { enhance } from './enhancers'
 import { ensure, persist } from './files'
 
-/** Resolves once the slot is within one screen of the viewport. */
+/**
+ * Resolves once the slot is within one screen of the viewport. One that is there already is found by measuring it,
+ * because an observer says nothing until the browser draws its next frame, and a browser that has only just started can
+ * take its time over that. A figure that slept in front of its reader until they scrolled has been seen once.
+ */
 const nearViewport = (slot: Element) =>
   new Promise<void>((resolve) => {
+    const { top, bottom } = slot.getBoundingClientRect()
+    if (top < innerHeight * 2 && bottom > -innerHeight) return resolve()
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return
