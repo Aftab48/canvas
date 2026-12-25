@@ -2,11 +2,10 @@
 
 import { ShareCard, type CardWords } from '@/app/_shell/ShareCard'
 import { Label } from '@/kit/Label'
-import { Mark } from '@/kit/Mark'
 import { Route } from '@/kit/Route'
 import { LANDINGS } from '@/lib/ring'
 import { phoneRingFigure1 as words } from '@/strings/en'
-import { BEHIND, CallPhone, Handset, StateMark } from './figures/call'
+import { BEHIND, CallAtRest, CallPhone, ScreenState } from './figures/call'
 
 /** The wide drawing of figure 1, placed again under a title of one line. Phones are placed by their middles. */
 const PHONE = { x: 240, y: 199, width: 102 }
@@ -23,7 +22,7 @@ export default function Share(card: CardWords) {
       art={() => (
         <>
           <CallPhone {...PHONE} landing="full-screen" rings>
-            <StateMark state="locked" x={-0.3 * PHONE.width} y={-0.82 * PHONE.width} scale={PHONE.width / 136} />
+            <ScreenState state="locked" width={PHONE.width} />
           </CallPhone>
           {LANDINGS.map((landing, i) => (
             <CallPhone
@@ -42,10 +41,7 @@ export default function Share(card: CardWords) {
       marks={() => (
         <>
           <Route points={[CALL, { x: PHONE.x - PHONE.width / 2 - 3, y: CALL.y }]} />
-          <Mark at={CALL} width={24} height={24}>
-            <circle className="solid" r={11.25} />
-            <Handset scale={0.8} />
-          </Mark>
+          <CallAtRest at={CALL} />
           <Route
             line="object"
             points={[

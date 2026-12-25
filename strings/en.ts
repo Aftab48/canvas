@@ -487,25 +487,25 @@ export const phoneRingFigure1 = {
   token: 'Pager’s call',
   /** Beside the drawing. The mark for the state stands on the phone, and under both of these the phone is locked. */
   stateNames: { ...phoneStates, dnd: 'Do Not Disturb, locked', saver: 'Battery Saver, locked' },
-  callNames: { 'full-screen': 'The call has the whole screen', banner: 'The call has a strip', silent: 'The call is in the list' },
+  callNames: { 'full-screen': 'The call has the whole screen', banner: 'The call has a banner', silent: 'The call is in the list' },
   ways: 'Three ways the same call can land',
   landings: { 'full-screen': 'Whole screen', banner: 'Banner', silent: 'List only' },
-  key: ['The phone’s state', 'Pager’s call'],
-  readouts: { screen: 'On the screen', sound: 'Sound', basis: 'How sure' },
-  screen: { 'full-screen': 'whole screen', banner: 'banner', silent: 'one line in the list' },
+  key: ['The phone’s state', 'What the call gets'],
+  readouts: { screen: 'The call gets', sound: 'Sound', basis: 'How sure' },
+  screen: { 'full-screen': 'the whole screen', banner: 'a banner', silent: 'one line in the list' },
   sound: { ringtone: 'ringtone', none: 'none' },
   basis: { documented: 'documented', 'platform-source': 'read in Android’s code', inferred: 'inferred from the rules' },
   verdict: {
     'full-screen': 'Rings, on the whole screen',
     banner: 'Rings, in a banner',
     silent: 'Silent',
-    inferred: 'Should ring, on the whole screen',
+    inferred: 'Should ring',
   },
   caption: {
     locked:
       'This phone is locked, so a call from the app Pager takes the whole screen and rings; in use it would get a banner, and on Do Not Disturb one silent line in a list.',
-    'in-use': 'You’re using the phone, so the call rings but gets only a strip at the top, which stays until you deal with it.',
-    dnd: 'Do Not Disturb holds the call back as one silent line in the list, unless you have let Pager through.',
+    'in-use': 'You’re using the phone, so the call rings but gets only a banner at the top, which stays until you deal with it.',
+    dnd: 'Do Not Disturb holds the call back as one silent line in the list, unless you’ve let Pager through.',
     saver:
       'Battery Saver holds apps back in the background, but here you’ve exempted Pager from battery limits; without that, whether it rings depends on the phone maker.',
   },
@@ -520,7 +520,7 @@ export const phoneRingFigure1 = {
     }
     const call = {
       'full-screen': 'an incoming call fills its screen, and sound comes from both sides',
-      banner: 'an incoming call has a strip at the top of its screen, and sound comes from both sides',
+      banner: 'an incoming call has a banner at the top of its screen, and sound comes from both sides',
       silent: 'the call is one line in the list on its screen, and there is no sound',
     }
     const end = { 'full-screen': 'the whole screen', banner: 'the banner', silent: 'the line in the list' }

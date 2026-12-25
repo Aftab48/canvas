@@ -6,13 +6,12 @@ import { Choice } from '@/kit/Choice'
 import { Figure } from '@/kit/Figure'
 import { fmt } from '@/kit/format'
 import { Label } from '@/kit/Label'
-import { Mark } from '@/kit/Mark'
 import { Readout } from '@/kit/Readout'
 import { Route } from '@/kit/Route'
 import { Over, Stage } from '@/kit/Stage'
 import * as ring from '@/lib/ring'
 import { phoneRingFigure1 as words } from '@/strings/en'
-import { BEHIND, callAt, CallDisc, CallPhone, Handset, StateMark } from './call'
+import { BEHIND, callAt, CallAtRest, CallDisc, CallPhone, ScreenState, STATE_AT } from './call'
 
 const PHONES = ['locked', 'in-use', 'dnd', 'saver'] as const
 
@@ -46,7 +45,7 @@ function reduce(state: State, action: Action): State {
 /**
  * The phone and the three small ones, one to each of the library's LANDINGS, are placed by their middles, and a small
  * one's `name` and `pointer` are counted from its middle. `names` is where the leaders to the state and to the call
- * begin, and `route` goes from the call that stands at the left to the edge of the phone.
+ * begin, `route` goes from the call that stands at the left to the edge of the phone, and `token` is that call's name.
  */
 const PLACES = {
   narrow: {
@@ -55,6 +54,7 @@ const PLACES = {
     pointer: [{ x: -56, y: 0 }, { x: -38, y: 0 }],
     names: 24,
     route: { y: 292, from: 24, to: 68 },
+    token: { at: { x: 12, y: 320 }, anchor: 'start' },
   },
   wide: {
     phone: { x: 378, y: 200, width: 164 },
@@ -62,8 +62,9 @@ const PLACES = {
     pointer: [{ x: 0, y: -116 }, { x: 0, y: -92 }],
     names: 224,
     route: { y: 324, from: 72, to: 293 },
+    token: { at: { x: 72, y: 360 }, anchor: 'middle' },
   },
-}
+} as const
 
 export default function FlipThePhonesState() {
   const [{ phone, landed, touched, calls }, dispatch] = useReducer(reduce, START)
@@ -98,10 +99,10 @@ export default function FlipThePhonesState() {
       }
       readouts={
         <>
-          <Readout value={words.verdict[verdict]} tone={rings ? 'pass' : 'fault'} room={words.verdict.inferred} />
+          <Readout value={words.verdict[verdict]} tone={rings ? 'pass' : 'fault'} room={words.verdict['full-screen']} />
           <Readout label={words.readouts.screen} value={words.screen[landing]} room={words.screen.silent} />
           <Readout label={words.readouts.sound} value={words.sound[rings ? 'ringtone' : 'none']} room={words.sound.ringtone} />
-          <Readout label={words.readouts.basis} value={words.basis[basis]} room={words.basis['platform-source']} />
+          <Readout label={words.readouts.basis} value={words.basis[basis]} room={words.basis.inferred} />
         </>
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
@@ -116,16 +117,7 @@ export default function FlipThePhonesState() {
           return (
             <>
               <CallPhone {...big} landing={landed ? landing : null} rings={landed && rings} behind={BEHIND[landing]} way={way}>
-                <StateMark
-                  state={phone === 'in-use' ? 'in-use' : 'locked'}
-                  x={-0.3 * big.width}
-                  y={-0.82 * big.width}
-                  scale={big.width / 136}
-                  isOnLive={isScreenLive}
-                />
-                {(phone === 'dnd' || phone === 'saver') && (
-                  <StateMark state={phone} x={-0.13 * big.width} y={-0.82 * big.width} scale={big.width / 136} isOnLive={isScreenLive} />
-                )}
+                <ScreenState state={phone} width={big.width} isOnLive={isScreenLive} />
               </CallPhone>
               {ring.LANDINGS.map((one, i) => (
                 <CallPhone
@@ -142,13 +134,13 @@ export default function FlipThePhonesState() {
           )
         }}
         marks={({ name }) => {
-          const { phone: big, small, pointer, names, route } = PLACES[name]
+          const { phone: big, small, pointer, names, route, token } = PLACES[name]
           const isWide = name === 'wide'
           const left = big.x - big.width / 2
           const top = big.y - big.width
           const screen = left + 0.05 * big.width
           const isArea = landing === 'full-screen'
-          const state = { y: fmt(top + 0.18 * big.width), to: fmt(left + 0.1375 * big.width) }
+          const state = { y: fmt(top + STATE_AT.down * big.width), to: fmt(left + STATE_AT.left * big.width) }
           const call = { y: fmt(top + callAt(landing) * big.width), to: fmt(left + (isArea ? 0.176 : 0.1) * big.width) }
           const current = small.at[ring.LANDINGS.indexOf(landing)]!
           const hop = [
@@ -172,7 +164,6 @@ export default function FlipThePhonesState() {
                       {words.callNames[landing]}
                     </Label>
                   )}
-                  <Label at={{ x: route.from, y: route.y + 36 }}>{words.token}</Label>
                   <Label at={{ x: small.at[1]!.x, y: state.y }}>{words.ways}</Label>
                 </>
               ) : (
@@ -196,10 +187,10 @@ export default function FlipThePhonesState() {
                 </Route>
               )}
               {/* Over the start of its route, so that the call that travels comes out from behind it. */}
-              <Mark at={hop[0]} width={24} height={24}>
-                <circle className="solid" r={11.25} />
-                <Handset scale={0.8} />
-              </Mark>
+              <CallAtRest at={hop[0]!} />
+              <Label at={token.at} anchor={token.anchor}>
+                {words.token}
+              </Label>
               <Route line="object" points={pointer.map(({ x, y }) => ({ x: current.x + x, y: current.y + y }))} />
               {ring.LANDINGS.map((one, i) => (
                 <Label key={one} at={{ x: small.at[i]!.x, y: small.at[i]!.y + small.name }} soft={one !== landing}>
