@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { gapTo } from '@/content/phone-location/figures/city-balloons'
 import { leaves, mapOn, onSheet } from '@/content/phone-location/figures/city-map'
 import { CITY, FIRST, LAST, MODEL, moveOn, reduce, SHEETS, START } from '@/content/phone-location/figures/city-state'
 import { toStage, toWorld } from '@/content/phone-location/figures/shared'
@@ -107,6 +108,21 @@ describe.each(LAYOUTS)('the $name drawing, with the phone at every fourth metre'
         const [x, y] = [Math.abs(at.x - to.x), Math.abs(at.y - to.y)]
         expect(x === 0 || y === 0 || x === y).toBe(true)
       }
+  })
+
+  it('has no leader along a wall, where nobody could see it', () => {
+    const walls = CITY.buildings.flatMap((building) => {
+      const { x, y, width, height } = onSheet(SHEETS[name], building)
+      const corners = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }]
+      return corners.map((from, i) => ({ from, to: corners[(i + 1) % 4]!, half: 0 }))
+    })
+    const along = maps.flatMap(({ map }) =>
+      map.balloons.filter(({ at, to }) => {
+        const middle = { x: (at.x + to.x) / 2, y: (at.y + to.y) / 2 }
+        return walls.some((wall) => gapTo(middle, wall) * px < 1.9 && gapTo(to, wall) * px < 1.9)
+      }),
+    )
+    expect(along).toEqual([])
   })
 
   it('points at a dot that is off the stage with an arrow that no satellite covers', () => {

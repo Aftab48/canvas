@@ -112,10 +112,13 @@ export function takePlace(layout: Layout, taken: Taken, places: readonly Place[]
     return middle ? wordsAt(middle, px) : []
   }
   const isOff = (place: Place, bars: readonly Bar[]) => isClear([place.at], 11 / px, bars) && isClear(wordsOf(place), 10 / px, bars)
+  /** On top of a wall or the edge of the street, where nobody could see the leader. */
+  const runsAlong = ({ at, to }: Place) => ground.some((bar) => [0.5, 1].every((share) => gapTo(towards(at, to, share), bar) < 2 / px))
   const isFree = (place: Place) =>
     [place.at, ...wordsOf(place)].every((point) => isIn(point, inside(layout, 12))) &&
     isOff(place, things) &&
     isOff(place, lines) &&
+    !runsAlong(place) &&
     // A dot may lie on a satellite, and its leader then has to cross that one.
     things.every((bar) => isClear([0.3, 0.45, 0.6, 0.75, 0.9].map((share) => towards(place.at, place.to, share)), 1 / px, [bar]) || gapTo(place.to, bar) <= 0)
   /** Up to just before its end, which may well be on a line. */
