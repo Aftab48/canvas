@@ -95,6 +95,7 @@ export const shareAlt: Record<string, string> = {
   // upi-payment
   // phone-location
   // blood-donor
+  'blood-donor': 'A map with a circle round a hospital in a city, and three people picked out in yellow among hundreds of dots',
   // phone-ring
 }
 
