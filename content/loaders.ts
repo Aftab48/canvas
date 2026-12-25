@@ -1,7 +1,24 @@
-'use client'
+import type { Figures } from '@/kit/FigureSlot'
 
-import { lazyFigure } from '@/kit/LazyFigure'
+// The one list of figures. The pages read it to draw each figure into the HTML, and islands/entry.ts reads it to
+// fetch the same figure in the browser. One line per figure:
+//   '<slug>/<n>': () => import('./<slug>/figures/<n>-<kebab-title>'),
+// The path must be written out in full, because the bundlers read it at build time.
+// An essay's lines go between its two comments and nowhere else, so that essays written at the same time never touch
+// the same lines.
+export const figures: Figures = {
+  // qr-code: begin
+  // qr-code: end
 
-// One line per figure: '<slug>/<n>': () => import('./<slug>/figures/<n>-<kebab-title>').
-// The path must be written out in full, because the bundler reads it at build time.
-export const EssayFigure = lazyFigure({})
+  // upi-payment: begin
+  // upi-payment: end
+
+  // phone-location: begin
+  // phone-location: end
+
+  // blood-donor: begin
+  // blood-donor: end
+
+  // phone-ring: begin
+  // phone-ring: end
+}
