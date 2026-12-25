@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useFigure } from './context'
 import { thousands } from './format'
 import { hand } from './hand'
@@ -34,6 +35,8 @@ export function Slider({ label, value, min, max, step = 1, onChange, unit, ticks
   const { number } = useFigure()
   const id = figureId(number, name)
   const steps = Math.round((max - min) / step)
+  /** The value when the pointer came down. */
+  const before = useRef(value)
   const { format = thousands } = text
   const printed = unit ? `${format(value)}\u00a0${unit}` : format(value)
   return (
@@ -56,6 +59,9 @@ export function Slider({ label, value, min, max, step = 1, onChange, unit, ticks
           step={step}
           value={value}
           aria-valuetext={text.spoken?.(value) ?? printed}
+          onPointerDown={() => (before.current = value)}
+          // A swipe that scrolls the page may start here, and Chrome moves the thumb to the finger before it knows.
+          onPointerCancel={() => value !== before.current && onChange(before.current)}
           onChange={(event) => {
             const wanted = Number(event.target.value)
             const held = hand.pointing && snap.find((point) => Math.abs(point - wanted) <= (max - min) * NEAR)
