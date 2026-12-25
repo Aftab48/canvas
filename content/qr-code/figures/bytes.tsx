@@ -1,4 +1,5 @@
 import { memo, type Dispatch, type ReactNode } from 'react'
+import { fmt } from '@/kit/format'
 import type { Layout, Point } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
@@ -30,24 +31,24 @@ export interface BlockProps {
 
 /**
  * Drawing units. `label` is the middle of a row's name and `y` the top of the row. `foot` is the hatched band of a check
- * byte, and `patch` what the hatching of a wrong byte keeps clear of its value, from the sides and from top and foot.
+ * byte, and `patch` what the hatching keeps clear of the value or the cross inside it, from the sides and from top and foot.
  */
 export const PLACES = {
   narrow: {
     height: 304,
     byte: { x: 6, pitch: 44, width: 40, height: 44, foot: 8, patch: [7, 4] },
     message: { label: 14, y: 30 },
-    checks: { label: 99, y: 112 },
-    repairs: { y: 173, width: 20, height: 24 },
+    checks: { label: 98, y: 112 },
+    repairs: { y: 173, width: 20, height: 24, patch: [3, 5] },
     after: { label: 213, x: 6, y: 228, pitch: 43.5, height: 44, patch: [9, 4] },
     arrow: [{ x: 180, y: 174 }, { x: 180, y: 220 }],
   },
   wide: {
     height: 312,
     byte: { x: 24, pitch: 64, width: 56, height: 60, foot: 10, patch: [9, 7] },
-    message: { label: 34, y: 54 },
-    checks: { label: 153, y: 173 },
-    repairs: { y: 254, width: 24, height: 28 },
+    message: { label: 31, y: 54 },
+    checks: { label: 150, y: 173 },
+    repairs: { y: 254, width: 24, height: 28, patch: [4, 6] },
     after: { label: 93, x: 576, y: 113, pitch: 35, height: 60, patch: [0, 9] },
     arrow: [{ x: 538, y: 143 }, { x: 566, y: 143 }],
   },
@@ -71,8 +72,8 @@ function boxesOf({ layout, bytes, repairs, after }: BlockProps) {
       height,
     })),
     /** In the middle under the two check bytes that pay for it. */
-    repairs: repairs.map((one, i) => ({ ...one, ...repair, x: byte.x + (2 * i + 0.5) * pitch + (width - repair.width) / 2 })),
-    after: after.map((one, i) => ({ ...one, x: strip.x + i * strip.pitch, y: strip.y, width: strip.pitch, height: strip.height })),
+    repairs: repairs.map((one, i) => ({ ...one, ...repair, x: fmt(byte.x + (2 * i + 0.5) * pitch + (width - repair.width) / 2) })),
+    after: after.map((one, i) => ({ ...one, x: fmt(strip.x + i * strip.pitch), y: strip.y, width: strip.pitch, height: strip.height })),
   }
 }
 
@@ -85,7 +86,7 @@ const pathOf = (boxes: readonly Box[], [across, down]: readonly [number, number]
 /** In `art`: the boxes, their hatching, and the arrow from what arrived to what came out. */
 export function ByteBoxes(props: BlockProps) {
   const { layout, isLost } = props
-  const { byte, after: strip, arrow } = PLACES[layout.name]
+  const { byte, repairs: repair, after: strip, arrow } = PLACES[layout.name]
   const { bytes, repairs, after } = boxesOf(props)
   const checks = bytes.filter(({ isCheck }) => isCheck)
   /** The part of a box that holds the value: all of it but the band of a check byte. */
@@ -124,6 +125,7 @@ export function ByteBoxes(props: BlockProps) {
       <Hatch name="spent">
         <path d={pathOf(isLost ? repairs : [])} />
       </Hatch>
+      <path className="solid" stroke="none" d={pathOf(isLost ? repairs : [], repair.patch)} />
       <path className="live line-detail" d={pathOf(repairs.filter(({ isLive }) => isLive && !isLost))} />
       <path d={strikes(false)} />
       <path className="on-signal" d={strikes(true)} />
@@ -247,7 +249,7 @@ export function ByteMarks({ words, nameOf, dispatch, ...block }: MarksProps) {
           </Label>
         )}
       </Group>
-      <Group>{isLost && repairs.map((one, i) => <Cross key={i} at={{ x: one.x + one.width, y: middleOf(one).y }} dx={9} />)}</Group>
+      <Group>{isLost && repairs.map((one, i) => <Cross key={i} at={middleOf(one)} />)}</Group>
     </>
   )
 }
