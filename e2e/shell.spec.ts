@@ -190,8 +190,12 @@ test.describe('figures as islands', () => {
   })
 
   test.describe('what the reader does before any script arrives happens once it has', () => {
-    const start = { level: 40, colour: 'ink', dashed: false, solid: true, note: 'none', steps: 0 }
+    const start = { level: 40, colour: 'ink', dashed: false, solid: true, note: 'none', grade: 'HB', steps: 0 }
     const state = async (page: Page) => JSON.parse(await figure(page, 3).root.locator('output').innerText())
+    const NOON = new Date('2026-12-25T12:00:00').getTime()
+
+    // A press counts for three seconds. The clock on the wall stands still, so that a slow machine doesn't use them up.
+    test.beforeEach(({ page }) => page.clock.setFixedTime(NOON))
 
     test('to every kind of control', async ({ page }) => {
       const release = await holdScript(page, '')
@@ -202,19 +206,49 @@ test.describe('figures as islands', () => {
       await page.getByRole('checkbox', { name: 'Dashed' }).check()
       await page.getByRole('checkbox', { name: 'Solid' }).uncheck()
       await page.getByRole('textbox').fill('kept')
+      await page.getByRole('combobox', { name: 'Grade' }).selectOption('B')
       await page.getByRole('button', { name: 'Step' }).click()
       await page.getByRole('button', { name: 'Step' }).press('Enter')
       expect(await state(page)).toEqual(start)
       release()
       await expectLive(page, 3)
-      expect(await state(page)).toEqual({ level: 90, colour: 'chalk', dashed: true, solid: false, note: 'kept', steps: 2 })
+      expect(await state(page)).toEqual({
+        level: 90,
+        colour: 'chalk',
+        dashed: true,
+        solid: false,
+        note: 'kept',
+        grade: 'B',
+        steps: 2,
+      })
       await expect(page.getByRole('slider')).toHaveValue('90')
       await expect(page.getByRole('radio', { name: 'chalk' })).toBeChecked()
       await expect(page.getByRole('textbox')).toHaveValue('kept')
+      await expect(page.getByRole('combobox', { name: 'Grade' })).toHaveValue('B')
       // Nothing is done twice, and the controls work from here on.
       await page.getByRole('button', { name: 'Step' }).click()
       await page.getByRole('radio', { name: 'ink' }).check()
-      expect(await state(page)).toMatchObject({ steps: 3, colour: 'ink' })
+      await page.getByRole('combobox', { name: 'Grade' }).selectOption('H')
+      expect(await state(page)).toMatchObject({ steps: 3, colour: 'ink', grade: 'H' })
+    })
+
+    test('but not a press from more than three seconds ago', async ({ page }) => {
+      const release = await holdScript(page, '')
+      await page.goto(CONTROLS, { waitUntil: 'commit' })
+      const step = page.getByRole('button', { name: 'Step' })
+      await page.getByRole('slider').fill('90')
+      await page.getByRole('combobox', { name: 'Grade' }).selectOption('B')
+      await step.click()
+      await step.click()
+      await page.clock.setFixedTime(NOON + 1000)
+      await step.click()
+      await page.clock.setFixedTime(NOON + 3500)
+      release()
+      await expectLive(page, 3)
+      // Only the last press is recent. The values stay however old they are, because the controls still show them.
+      expect(await state(page)).toEqual({ ...start, level: 90, grade: 'B', steps: 1 })
+      await expect(page.getByRole('slider')).toHaveValue('90')
+      await expect(page.getByRole('combobox', { name: 'Grade' })).toHaveValue('B')
     })
 
     test('in the order they did it', async ({ page }) => {
@@ -239,10 +273,11 @@ test.describe('figures as islands', () => {
         const [slider, , chalk] = document.querySelectorAll('input')
         slider!.value = '70'
         chalk!.checked = true
+        document.querySelector<HTMLSelectElement>('[data-figure] select')!.value = 'H'
       })
       release()
       await expectLive(page, 3)
-      expect(await state(page)).toEqual({ ...start, level: 70, colour: 'chalk' })
+      expect(await state(page)).toEqual({ ...start, level: 70, colour: 'chalk', grade: 'H' })
     })
   })
 

@@ -33,28 +33,42 @@ const codeFor = (slot: HTMLElement, load: Figures[string]) =>
   }, console.error)
 
 /**
+ * How long a press still counts, in milliseconds. A Play button pressed long before its figure woke would start motion
+ * that the reader no longer expects. A changed value has no such limit, because it only makes the figure agree with
+ * the control the reader is looking at.
+ */
+const PRESS_LASTS = 3000
+
+/** The value a control had in the server's HTML. */
+const servedValue = (control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement) =>
+  control instanceof HTMLSelectElement
+    ? ([...control.options].find((option) => option.defaultSelected) ?? control.options[0])?.value ?? ''
+    : control.defaultValue
+
+/**
  * What the reader did to this figure before its code arrived, in order. The inputs go back to the values the server
  * wrote, because that is the state React is about to start from.
  */
-function takeTouches(slot: HTMLElement): Touch[] {
+function takeTouches(slot: HTMLElement): Omit<Touch, 'at'>[] {
   const isBox = ({ type }: Touch['control']) => type === 'radio' || type === 'checkbox'
   // All are read before any is put back, because setting one radio changes the others.
-  const changed = [...slot.querySelectorAll<HTMLInputElement>('input, textarea')]
+  const changed = [...slot.querySelectorAll<HTMLInputElement>('input, textarea, select')]
     .filter((control) =>
-      isBox(control) ? control.checked !== control.defaultChecked : control.value !== control.defaultValue,
+      isBox(control) ? control.checked !== control.defaultChecked : control.value !== servedValue(control),
     )
     .map((control) => ({ control, value: control.value, checked: control.checked }))
   for (const { control } of changed)
     if (isBox(control)) control.checked = control.defaultChecked
-    else control.value = control.defaultValue
+    else control.value = servedValue(control)
 
-  const touches = window.figureTouches.filter(({ control }) => slot.contains(control))
+  const isStale = ({ control, at }: Touch) => control instanceof HTMLButtonElement && Date.now() - at > PRESS_LASTS
+  const touches = window.figureTouches.filter((touch) => slot.contains(touch.control) && !isStale(touch))
   // A browser may also fill inputs in by itself, after a reload or on Back. No event says so.
   const restored = changed.filter(({ control }) => !touches.some((touch) => touch.control === control))
   return [...restored, ...touches]
 }
 
-function replay({ control, value, checked }: Touch) {
+function replay({ control, value, checked }: Omit<Touch, 'at'>) {
   if (control instanceof HTMLButtonElement) control.click()
   else if (control.type === 'radio' || control.type === 'checkbox') {
     if ((control as HTMLInputElement).checked !== checked) control.click()
@@ -62,7 +76,8 @@ function replay({ control, value, checked }: Touch) {
     // React watches the value property of each input it runs, and ignores an event whose value it has already seen.
     // Going through the prototype hides the change from it until the event arrives.
     Reflect.set(Object.getPrototypeOf(control), 'value', value, control)
-    control.dispatchEvent(new Event('input', { bubbles: true }))
+    // A browser sends both, and React listens to the second for a select. It ignores the second for the others.
+    for (const type of ['input', 'change']) control.dispatchEvent(new Event(type, { bubbles: true }))
   }
 }
 

@@ -2,7 +2,7 @@
 
 import { useReducer } from 'react'
 
-const START = { level: 40, colour: 'ink', dashed: false, solid: true, note: 'none', steps: 0 }
+const START = { level: 40, colour: 'ink', dashed: false, solid: true, note: 'none', grade: 'HB', steps: 0 }
 
 /**
  * Not in the placeholder essay, only at /lab/figure/placeholder/3. It holds one of every control a reader can use
@@ -45,6 +45,14 @@ export default function EveryControl() {
         <label>
           Note
           <input type="text" value={state.note} onChange={(event) => change({ note: event.target.value })} />
+        </label>
+        <label>
+          Grade
+          <select value={state.grade} onChange={(event) => change({ grade: event.target.value })}>
+            {['H', 'HB', 'B'].map((grade) => (
+              <option key={grade}>{grade}</option>
+            ))}
+          </select>
         </label>
         {/* Counts from what is on screen, not from the latest state, as a careless handler would. */}
         <button type="button" onClick={() => change({ steps: state.steps + 1 })}>
