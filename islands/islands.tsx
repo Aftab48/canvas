@@ -4,10 +4,7 @@ import { hydrateRoot, type Root } from 'react-dom/client'
 import type { Figures } from '@/kit/FigureSlot'
 import type { Touch } from './early'
 import { enhance } from './enhancers'
-import { ensure } from './files'
-
-const FIRST_WAIT = 1000
-const LONGEST_WAIT = 16_000
+import { ensure, persist } from './files'
 
 /** Resolves once the slot is within one screen of the viewport. */
 const nearViewport = (slot: Element) =>
@@ -28,18 +25,12 @@ const nearViewport = (slot: Element) =>
  * essay, the drawing in the HTML stays as it is and the next try comes a little later. scripts/islands.mjs lists the
  * files in data-needs.
  */
-async function codeFor(slot: HTMLElement, load: Figures[string]) {
-  for (let wait = FIRST_WAIT; ; wait = Math.min(wait * 2, LONGEST_WAIT)) {
+const codeFor = (slot: HTMLElement, load: Figures[string]) =>
+  persist(async (firstTry) => {
     await nearViewport(slot)
-    try {
-      await ensure(slot.dataset.needs!, wait === FIRST_WAIT)
-      return (await load()).default
-    } catch (error) {
-      console.error(error)
-      await new Promise((resolve) => setTimeout(resolve, wait))
-    }
-  }
-}
+    await ensure(slot.dataset.needs!, firstTry)
+    return (await load()).default
+  }, console.error)
 
 /**
  * What the reader did to this figure before its code arrived, in order. The inputs go back to the values the server

@@ -278,6 +278,86 @@ test.describe('figures as islands', () => {
   })
 })
 
+/** The entry and React, which every page needs before any figure on it can come alive. */
+const SHELL = /\/_islands\/(?:entry|react)/
+
+const FAILURES = [
+  ['are cut off', (route: Route) => route.abort()],
+  ['are refused', (route: Route) => route.fulfill({ status: 503 })],
+] as const
+
+test.describe('when the shell does not arrive', () => {
+  // These tests cause console errors on purpose.
+  test.use({ cleanConsole: async ({}, run) => run() })
+
+  /** The figure's drawing and words are on show, its controls are not, and the theme switch works without the shell. */
+  const expectStill = async (page: Page) => {
+    const { root, slot, stage, slider, reset } = figure(page, 1)
+    await expect(slider).toBeHidden()
+    await expect(reset).toBeHidden()
+    await expect(stage).toBeVisible()
+    await expect(root.locator('figcaption')).toBeVisible()
+    await expect(slot).not.toHaveAttribute('data-live')
+    await page.getByLabel(site.theme.label).selectOption('blueprint')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'blueprint')
+  }
+
+  for (const [how, fail] of FAILURES)
+    test(`a page whose shell files ${how} once looks as it does without JavaScript, then comes alive`, async ({ page }) => {
+      const failed: string[] = []
+      let signal = () => {}
+      const back = new Promise<void>((resolve) => (signal = resolve))
+      await page.route(SHELL, async (route) => {
+        const url = route.request().url()
+        if (failed.includes(url)) {
+          await back
+          return route.continue()
+        }
+        failed.push(url)
+        return fail(route)
+      })
+      await page.goto(ESSAY)
+      await expect.poll(() => failed.length).toBe(2)
+      await expectStill(page)
+      signal()
+      await expectWorking(page, 1)
+    })
+
+  test('a page whose shell never arrives stays as it is without JavaScript', async ({ page, browser }, { project }) => {
+    let tries = 0
+    await page.route(/\/_islands\/react/, (route) => {
+      tries += 1
+      return route.abort()
+    })
+    await page.goto(ESSAY)
+    await expect.poll(() => tries).toBeGreaterThan(2)
+    await expectStill(page)
+
+    const context = await browser.newContext({ ...project.use, javaScriptEnabled: false })
+    const plain = await context.newPage()
+    await plain.goto(ESSAY)
+    const layout = (of: Page) =>
+      Promise.all(['main', '#figure-1', '#figure-2', '#sources'].map((part) => of.locator(part).boundingBox()))
+    await expect.poll(async () => JSON.stringify(await layout(page))).toBe(JSON.stringify(await layout(plain)))
+    await context.close()
+  })
+
+  test('controls that have been dead for ten seconds go, and come back with the shell', async ({ page }) => {
+    await page.clock.install()
+    const release = await holdScript(page, '')
+    await page.goto(ESSAY)
+    const { slider, readout } = figure(page, 1)
+    await slider.fill('90')
+    await page.clock.fastForward(10_000)
+    await expectStill(page)
+    release()
+    // What the reader set before the control went is still what they set.
+    await expect(readout).toHaveText('90%')
+    await expect(slider).toHaveValue('90')
+    await expectWorking(page, 1)
+  })
+})
+
 test.describe('when a figure goes wrong', () => {
   // These tests cause console errors on purpose.
   test.use({ cleanConsole: async ({}, run) => run() })
@@ -296,10 +376,7 @@ test.describe('when a figure goes wrong', () => {
     await expectWorking(page, 2)
   })
 
-  for (const [how, fail] of [
-    ['are cut off', (route: Route) => route.abort()],
-    ['are refused', (route: Route) => route.fulfill({ status: 503 })],
-  ] as const)
+  for (const [how, fail] of FAILURES)
     test(`a figure whose files ${how} once still comes alive`, async ({ page }) => {
       const failed: string[] = []
       // The entry and React are the shell. The rest is the figure's own file and one it shares with the other figure.
@@ -315,27 +392,31 @@ test.describe('when a figure goes wrong', () => {
       await expectWorking(page, 1)
     })
 
-  test('a figure file that was missing once is not remembered as missing', async ({ page, baseURL }) => {
-    // A real server, because Playwright turns the browser's cache off once it answers a page's requests itself.
-    const refused = new Set<string>()
-    const server = createServer(async ({ url }, response) => {
-      const gone = /\/_islands\/(?!entry|react)/.test(url!) && !refused.has(url!)
-      if (gone) refused.add(url!)
-      const answer = await fetch(baseURL + (gone ? '/_islands/gone.js' : url!))
-      const header = (name: string) => answer.headers.get(name)!
-      response.writeHead(answer.status, {
-        'content-type': header('content-type'),
-        'cache-control': header('cache-control'),
+  for (const [what, files] of [
+    ['figure', /\/_islands\/(?!entry|react)/],
+    ['shell', SHELL],
+  ] as const)
+    test(`a ${what} file that was missing once is not remembered as missing`, async ({ page, baseURL }) => {
+      // A real server, because Playwright turns the browser's cache off once it answers a page's requests itself.
+      const refused = new Set<string>()
+      const server = createServer(async ({ url }, response) => {
+        const gone = files.test(url!) && !refused.has(url!)
+        if (gone) refused.add(url!)
+        const answer = await fetch(baseURL + (gone ? '/_islands/gone.js' : url!))
+        const header = (name: string) => answer.headers.get(name)!
+        response.writeHead(answer.status, {
+          'content-type': header('content-type'),
+          'cache-control': header('cache-control'),
+        })
+        response.end(Buffer.from(await answer.arrayBuffer()))
       })
-      response.end(Buffer.from(await answer.arrayBuffer()))
+      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+      await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}${ESSAY}`)
+      await expectWorking(page, 1)
+      expect(refused.size).toBe(2)
+      server.close()
+      server.closeAllConnections()
     })
-    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
-    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}${ESSAY}`)
-    await expectWorking(page, 1)
-    expect(refused.size).toBeGreaterThan(1)
-    server.close()
-    server.closeAllConnections()
-  })
 
   /** The figure turns the slider's text into a number. This makes the next such number throw while the figure draws. */
   const breakNextMove = (page: Page) =>

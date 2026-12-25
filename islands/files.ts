@@ -27,3 +27,15 @@ export const ensure = (files: string, firstTry: boolean) =>
       .split(' ')
       .map(firstTry && document.createElement('link').relList.supports('modulepreload') ? preload : download),
   )
+
+/** Tries until it works, and waits 1, 2, 4, 8 and from then on 16 seconds in between. */
+export async function persist<T>(attempt: (firstTry: boolean) => Promise<T>, onFailure: (error: unknown) => void) {
+  for (let wait = 1000; ; wait = Math.min(wait * 2, 16_000)) {
+    try {
+      return await attempt(wait === 1000)
+    } catch (error) {
+      onFailure(error)
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+}
