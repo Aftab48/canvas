@@ -8,7 +8,7 @@ If you changed the protection level, your scratches stayed put while the code un
 
 If your coin crossed one of the three big corner squares, the code may have died on the spot. The last figure is about that.
 
-The numbered strips count broken <Term definition="numbers from 0 to 255, each drawn as eight dark or light squares">bytes</Term>, each worth eight squares. At level H the code has 134 bytes in four <Term definition="groups of bytes, each repaired by itself">blocks</Term>, and each can repair 11 of its own. Lose a twelfth from any one and the code is dead, even with the other three untouched.
+The numbered strips count broken <Term definition="numbers from 0 to 255, each drawn as eight dark or light squares">bytes</Term>, each worth eight squares. At level H the code has 134 bytes in four <Term definition="groups of bytes, each repaired by itself">blocks</Term>, and each can repair 11 of its own. Lose 12 from any one and the code is dead, even with the other three untouched.
 
 The squares you scratched are gone, and the reader has no other copy to look at. (From here on, “the reader” is the software that reads a code, and you’re the one with the coin.) So where do the missing bytes come from?
 
@@ -38,7 +38,7 @@ So a scratch doesn’t remove a letter. It changes a few bits, and the byte come
 
 At the last step the encoder, the software that draws the code, flipped some of the squares in a fixed pattern. Figure 6 is about why. The step before that added seven bytes you never typed, worked out from the rest.
 
-What use are seven spare numbers?
+What use are seven extra numbers?
 
 ## How check bytes repair a message
 
@@ -52,7 +52,7 @@ One extra number says how big the mistake is, and the other says where. A code d
 
 <Fig n={4} />
 
-Four check bytes can put two wrong bytes right. A third is too many, until you slide up to six. Every two <Term definition="spare bytes worked out from the message, used to find and repair wrong ones">check bytes</Term> buy back one wrong byte, wherever it is, check bytes included. The method is called <Term definition="the method that works out check bytes and uses them to repair a block">Reed-Solomon</Term>, and music CDs use it too.
+Four check bytes can put two wrong bytes right. A third is too many, until you slide up to six. Every two <Term definition="extra bytes worked out from the message, used to find and repair wrong ones">check bytes</Term> buy back one wrong byte, wherever it is, check bytes included. The method is called <Term definition="the method that works out check bytes and uses them to repair a block">Reed-Solomon</Term>, and music CDs use it too.
 
 It can be fooled. Tap the wrong bytes to put them right, slide down to two check bytes, then tap the “e” and the “t”. The repair goes through, and the message is still wrong.
 
