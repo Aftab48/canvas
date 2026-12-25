@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import type { Page, Route } from '@playwright/test'
 import { contentsRows } from '@/content'
-import { site } from '@/strings/en'
+import { kitPage, site } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/lab/placeholder'
@@ -527,7 +527,7 @@ test.describe('without JavaScript', () => {
       await expect(readout).toBeVisible()
       await expect(root.locator('figcaption')).toBeVisible()
     }
-    await expect(page.getByText(site.sources, { exact: true })).toBeVisible()
+    await expect(page.getByText(kitPage.sources, { exact: true })).toBeVisible()
     for (const control of await page.locator('input, button, select').all()) await expect(control).toBeHidden()
   })
 })

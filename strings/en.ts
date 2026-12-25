@@ -13,7 +13,6 @@ export const site = {
   readingTime: (minutes: number) => `${minutes} min`,
   /** Takes an ISO date: `2026-12-25` becomes "Updated 25 Dec 2026". */
   updated: (iso: string) => `Updated ${date.format(new Date(iso))}`,
-  sources: 'Sources',
   next: 'Next',
   backToContents: 'Back to contents',
   essayNav: 'More essays',
