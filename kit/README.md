@@ -268,7 +268,7 @@ Put the control that gives the first result first. The verdict is the first read
 
 `name` is what the kit builds an id from, and it takes the label if you leave it out. Give one in two cases: the label changes while the figure is in use, or two controls of the figure have the same label. Two choices that are both called "Sign" would otherwise be one group of radio buttons, and picking in one would clear the other without any error.
 
-Most phone keyboards compose, which means that they hold on to a word until it is finished and lose letters if somebody changes the field before that. `TextField` takes care of it. Until the word is done the field shows what was typed, and after that it shows your clean text; your figure hears every letter either way.
+Most phone keyboards compose, which means that they hold on to a word until it is finished and lose letters if somebody changes the field before that. `TextField` takes care of it. Until the word is done the field shows what was typed, and after that it shows your clean text; your figure hears every letter either way. It also keeps the caret where the reader is typing when your reducer drops or changes a character, such as the curly apostrophe a phone puts in by itself.
 
 A plain button is `<button type="button">`, straight in `controls` or in one of the classes below. The stylesheet does the rest, `disabled` included. The kit has no select.
 

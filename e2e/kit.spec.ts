@@ -458,6 +458,35 @@ test.describe('the controls', () => {
     await expect(drawn).toHaveText('Coal')
   })
 
+  test('a field keeps the caret where the reader is typing when the figure cleans the text', async ({ page }) => {
+    await open(page, 5)
+    const field = page.getByRole('textbox', { name: 'Name on the cup' })
+    await field.fill('Tea')
+    const caret = () => field.evaluate((input: HTMLInputElement) => input.selectionStart)
+    const put = (at: number) =>
+      field.evaluate((input: HTMLInputElement, place) => {
+        input.focus()
+        input.setSelectionRange(place, place)
+      }, at)
+    await put(1)
+    // The figure takes letters only. The 2 never arrives, and the caret must not go to the end on its account.
+    await page.keyboard.type('2')
+    await expect(field).toHaveValue('Tea')
+    expect(await caret()).toBe(1)
+    await page.keyboard.type('x')
+    await expect(field).toHaveValue('Txea')
+    expect(await caret()).toBe(2)
+    // Several characters at once, some of them dropped, as a paste or a phone's suggestion brings them.
+    await put(4)
+    await page.keyboard.insertText(' 4 u')
+    await expect(field).toHaveValue('Txea  u')
+    expect(await caret()).toBe(7)
+    await put(2)
+    await page.keyboard.insertText('9y9')
+    await expect(field).toHaveValue('Txyea  u')
+    expect(await caret()).toBe(3)
+  })
+
   test('a button is as wide as its words, and two of them share a row', async ({ page }) => {
     let figure = await open(page, 1)
     const swap = (await figure.getByRole('button', { name: 'Swap them' }).boundingBox())!
