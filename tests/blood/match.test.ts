@@ -170,6 +170,7 @@ describe('match', () => {
     ['radius', { radiusKm: Infinity }],
     ['units', { units: 0 }],
     ['units', { units: NaN }],
+    ['units', { units: 5.5 }], // would make a batch of 11, which no circle could fill to exactly
   ] as const)('reports a bad %s instead of throwing', (problem, change) => {
     const bad = request(change)
     expect(blood.match(bad, [donor()], TIME)).toMatchObject({ problem, matched: [], outcomes: [], nearestKm: null })

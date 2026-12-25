@@ -59,7 +59,7 @@ export function requestProblem({ group, hospital, radiusKm, units }: BloodReques
   if (!isBloodGroup(group)) return 'group'
   if (!Number.isFinite(hospital.x) || !Number.isFinite(hospital.y)) return 'hospital'
   if (!Number.isFinite(radiusKm) || radiusKm <= 0) return 'radius'
-  if (!Number.isFinite(units) || units < 1) return 'units'
+  if (!Number.isInteger(units) || units < 1) return 'units'
   return null
 }
 

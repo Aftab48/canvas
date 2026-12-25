@@ -77,7 +77,7 @@ export interface BloodRequest {
   hospital: Point
   /** How far to search, in km. Must be above 0. */
   radiusKm: number
-  /** Units of blood wanted, at least 1. More than 5 raises the number of donors alerted per circle. */
+  /** Units of blood wanted: a whole number, at least 1. More than 5 raises the number of donors alerted per circle. */
   units: number
   urgency: Urgency
 }
