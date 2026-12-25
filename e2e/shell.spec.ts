@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import type { Page, Route } from '@playwright/test'
 import { contentsRows } from '@/content'
@@ -290,6 +292,28 @@ test.describe('when a figure goes wrong', () => {
       await expect(figure(page, 1).stage).toBeVisible()
       await expectWorking(page, 1)
     })
+
+  test('a figure file that was missing once is not remembered as missing', async ({ page, baseURL }) => {
+    // A real server, because Playwright turns the browser's cache off once it answers a page's requests itself.
+    const refused = new Set<string>()
+    const server = createServer(async ({ url }, response) => {
+      const gone = /\/_islands\/(?!entry|react)/.test(url!) && !refused.has(url!)
+      if (gone) refused.add(url!)
+      const answer = await fetch(baseURL + (gone ? '/_islands/gone.js' : url!))
+      const header = (name: string) => answer.headers.get(name)!
+      response.writeHead(answer.status, {
+        'content-type': header('content-type'),
+        'cache-control': header('cache-control'),
+      })
+      response.end(Buffer.from(await answer.arrayBuffer()))
+    })
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}${ESSAY}`)
+    await expectWorking(page, 1)
+    expect(refused.size).toBeGreaterThan(1)
+    server.close()
+    server.closeAllConnections()
+  })
 
   /** The figure turns the slider's text into a number. This makes the next such number throw while the figure draws. */
   const breakNextMove = (page: Page) =>

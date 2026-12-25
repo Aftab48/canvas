@@ -35,7 +35,8 @@ const preload = (file: string) =>
 
 /** Asks for a file as plain data. Unlike a preload in Firefox or an import in Safari, this can fail and be repeated. */
 async function download(file: string) {
-  const response = await fetch(file)
+  // Past the browser's cache, which can hold a 404 for the year that vercel.json gives every address in /_islands/.
+  const response = await fetch(file, { cache: 'no-cache' })
   if (!response.ok) throw new Error(`${file} answered ${response.status}`)
   await response.arrayBuffer()
 }
