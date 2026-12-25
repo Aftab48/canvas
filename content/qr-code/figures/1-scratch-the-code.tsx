@@ -8,9 +8,9 @@ import { fmt, thousands } from '@/kit/format'
 import { Label } from '@/kit/Label'
 import { Readout } from '@/kit/Readout'
 import { Stage } from '@/kit/Stage'
-import { LEVELS, versionInfo } from '@/lib/qr'
+import { LEVELS, scratchCaption, versionInfo } from '@/lib/qr'
 import { qrCodeFigure1 as words } from '@/strings/en'
-import { codeAt, examine, type Findings } from './address'
+import { codeAt, examine, mostBlocks, type Findings } from './address'
 import { RepairBoxes, RepairMarks } from './print'
 import { Coin, ScratchedSticker } from './scratch'
 import { reduce, START, type State } from './scratch-state'
@@ -24,23 +24,23 @@ const PLACES = {
 /** Every square of the largest code, for the room its readout keeps. */
 const MOST_SQUARES = thousands(codeAt('H').size ** 2)
 
+/** The key line as it is at the level with the most blocks, which is the one that takes the most room. */
+const BLOCKS_AT_MOST = mostBlocks()
+const MOST_BLOCKS = { mark: [1, BLOCKS_AT_MOST] as const, text: words.key(BLOCKS_AT_MOST) }
+
 function captionOf({ level, last }: State, { verdict, report }: Findings) {
   const { version, size } = codeAt(level)
-  const { changed, limit } = report.worst
-  if (last === 'level') return words.caption.level(level, size, verdict === 'scans')
-  switch (verdict) {
-    case 'not-found':
-      return words.caption.notFound
-    case 'format-unreadable':
-      return words.caption.format
-    case 'beyond-repair':
-      return words.caption.beyond(report.blocks.length, changed.length, limit)
-    case 'wrong-message':
-      return words.caption.wrong
+  const { blocks, bytesChanged, worst } = report
+  const key = scratchCaption(verdict, report, last === 'level')
+  switch (key) {
+    case 'level':
+      return words.caption.level(level, size, verdict === 'scans')
     case 'scans':
-      return changed.length === limit
-        ? words.caption.lastRepair
-        : words.caption.scans(report.bytesChanged, versionInfo(version, level).totalBytes)
+      return words.caption.scans(bytesChanged, versionInfo(version, level).totalBytes)
+    case 'beyond':
+      return words.caption.beyond(blocks.length, worst.changed.length, worst.limit)
+    default:
+      return words.caption[key]
   }
 }
 
@@ -84,7 +84,7 @@ export default function ScratchTheCode() {
           />
         </>
       }
-      keyItems={[{ mark: blocks.length > 1 ? [1, blocks.length] : 1, text: words.key(blocks.length) }]}
+      keyItems={[{ mark: blocks.length > 1 ? [1, blocks.length] : 1, text: words.key(blocks.length), room: MOST_BLOCKS }]}
     >
       <Stage
         wide={{ height: 420 }}
