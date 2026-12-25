@@ -1,0 +1,181 @@
+'use client'
+
+import { useReducer, type ReactNode } from 'react'
+import { Callout } from '@/kit/Callout'
+import { Dimension } from '@/kit/Dimension'
+import { Figure } from '@/kit/Figure'
+import { fmt, length, plural } from '@/kit/format'
+import type { Layout } from '@/kit/geometry'
+import { Arrowhead } from '@/kit/Mark'
+import { Readout } from '@/kit/Readout'
+import { Slider } from '@/kit/Slider'
+import { Stage } from '@/kit/Stage'
+import { distance, measuredRange, NANOSECOND, PITCH, range, tooFar, tooFarCaption, type Point } from '@/lib/gps'
+import { phoneLocationFigure4 as words } from '@/strings/en'
+import { MapPhone, Satellite } from './shapes'
+import { LETTERS, NAMES, signalPath, toStage } from './shared'
+import { PHONE, pointAt, pointLevelWith, SATELLITE, SHEETS } from './timing-map'
+
+interface State {
+  /** How far out the timing of the signal is, in billionths of a second. */
+  error: number
+}
+
+type Action = { type: 'slide'; error: number } | { type: 'reset' }
+
+const START: State = { error: 500 }
+
+const reduce = (_: State, action: Action): State => (action.type === 'reset' ? START : { error: action.error })
+
+/** Heights in drawing units: where the two extension lines begin and end, where the dimensions stand, and where the pitches begin. */
+const PLACES = {
+  narrow: { from: 160, distance: 188, time: null, pitches: 268 },
+  wide: { from: 112, distance: 204, time: 120, pitches: 304 },
+}
+
+/** Balloons and what they point at: the right circle, the measured one, the pitches. The names in the wide drawing need 50 units each. */
+const POINTERS = {
+  narrow: {
+    right: beside(-40, { x: -18, y: 18 }),
+    measured: beside(-15, { x: 18, y: -18 }),
+    pitches: { at: { x: 170, y: 285 }, to: { x: 190, y: 285 } },
+  },
+  wide: {
+    right: inColumn(40),
+    measured: inColumn(90),
+    pitches: { at: { x: NAMES.x, y: 334 }, to: { x: 610, y: 334 } },
+  },
+}
+
+function beside(degrees: number, by: Point) {
+  return (radius: number) => {
+    const to = pointAt(SHEETS.narrow, radius, degrees)
+    return { at: { x: to.x + by.x, y: to.y + by.y }, to }
+  }
+}
+
+function inColumn(row: number) {
+  return (radius: number) => ({ at: { x: NAMES.x, y: row }, to: pointLevelWith(SHEETS.wide, radius, row) })
+}
+
+const APART = distance(SATELLITE, PHONE)
+
+/** Three football pitches end to end, 100 by 68 m each with a centre circle of 9 m, from level with the phone. */
+function pitchesPath(name: Layout['name']) {
+  const { scale } = SHEETS[name]
+  const [long, wide, circle] = [PITCH, 68, 9].map((metres) => fmt(metres * scale)) as [number, number, number]
+  const { x: left } = toStage(SHEETS[name], PHONE)
+  const top = PLACES[name].pitches
+  return [0, 1, 2]
+    .map((i) => {
+      const x = left + i * long
+      const [middle, half] = [x + long / 2, top + wide / 2]
+      return `M${x} ${top}h${long}v${wide}h${-long}zM${middle} ${top}v${wide}M${middle - circle} ${half}a${circle} ${circle} 0 1 1 ${2 * circle} 0a${circle} ${circle} 0 1 1 ${-2 * circle} 0`
+    })
+    .join('')
+}
+
+/** From the middle of the phone to its edge, 6 px, at a scale between the smallest and the largest that a drawing is shown at. */
+const RIM = { narrow: 5.25, wide: 7 }
+
+/** What no error changes. It is made once for each drawing, so that React passes over it while the slider moves. */
+function fixedParts(name: Layout['name']) {
+  const sheet = SHEETS[name]
+  const [satellite, phone] = [toStage(sheet, SATELLITE), toStage(sheet, PHONE)]
+  const rim = { x: phone.x - RIM[name], y: phone.y }
+  const { right, pitches } = POINTERS[name]
+  return {
+    behind: (
+      <>
+        <circle className="line-past" cx={satellite.x} cy={satellite.y} r={APART * sheet.scale} />
+        <path className="line-route" d={signalPath(satellite, rim)} />
+      </>
+    ),
+    pitches: <path className="solid line-context" d={pitchesPath(name)} />,
+    marks: (
+      <>
+        <Arrowhead at={rim} from={satellite} />
+        <Satellite at={satellite} letter={LETTERS[0]} />
+        <MapPhone at={phone} />
+        <Callout n={1} {...right(APART)} name={words.key[0]} wrap={NAMES.wrap} />
+        <Callout n={3} {...pitches} name={words.key[2]} wrap={NAMES.wrap} />
+      </>
+    ),
+  } satisfies Record<string, ReactNode>
+}
+
+const FIXED = { narrow: fixedParts('narrow'), wide: fixedParts('wide') }
+
+/** The longest form of the longest caption, for the room that the captions keep. */
+const LONGEST = { error: plural(888, words.unit.one, words.unit.many), distance: length(888), pitches: 2.5 }
+
+export default function TurnTimeIntoDistance() {
+  const [{ error }, dispatch] = useReducer(reduce, START)
+  const metres = range(error * NANOSECOND)
+  const measured = measuredRange(SATELLITE, PHONE, { clockError: error * NANOSECOND })
+  const reading = tooFar(metres)
+  const unit = error === 1 ? words.unit.one : words.unit.many
+  const inWords = { error: plural(error, words.unit.one, words.unit.many), distance: length(metres, { fine: true }), pitches: reading.count }
+  const spoken = length(metres, { fine: true, spoken: true })
+
+  return (
+    <Figure
+      number={4}
+      title={words.title}
+      caption={words.caption[tooFarCaption(reading)](inWords)}
+      captionRoom={[words.caption.pitches(LONGEST)]}
+      description={words.description(error ? { error: inWords.error, distance: spoken } : null)}
+      onReset={() => dispatch({ type: 'reset' })}
+      controls={
+        <Slider
+          label={words.slider}
+          value={error}
+          min={0}
+          max={1000}
+          unit={unit}
+          snap={[100, 500]}
+          onChange={(value) => dispatch({ type: 'slide', error: value })}
+        />
+      }
+      readouts={
+        <>
+          <Readout value={words.verdict[reading.verdict](reading.count)} tone={error ? undefined : 'pass'} room={words.verdict.pitches(2.5)} />
+          <Readout label={words.readout} value={inWords.distance} spoken={spoken} />
+        </>
+      }
+      keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
+      keyWhen="narrow"
+    >
+      <Stage
+        wide={{ height: 380 }}
+        narrow={{ height: 320 }}
+        art={({ name }) => {
+          const { x, y, scale } = SHEETS[name]
+          const { from, pitches } = PLACES[name]
+          const phone = toStage(SHEETS[name], PHONE)
+          return (
+            <>
+              {FIXED[name].behind}
+              <circle cx={x} cy={y} r={fmt(measured * scale)} />
+              <path className="line-detail" d={`M${phone.x} ${from}V${pitches}M${fmt(x + measured * scale)} ${from}V${pitches}`} />
+              {FIXED[name].pitches}
+            </>
+          )
+        }}
+        marks={({ name }) => {
+          const { x, scale } = SHEETS[name]
+          const { distance: distanceAt, time } = PLACES[name]
+          const between = (y: number) => ({ from: { ...toStage(SHEETS[name], PHONE), y }, to: { x: x + measured * scale, y } })
+          return (
+            <>
+              {error > 0 && time !== null && <Dimension {...between(time)}>{plural(error, words.mark.one, words.mark.many)}</Dimension>}
+              {error > 0 && <Dimension {...between(distanceAt)}>{inWords.distance}</Dimension>}
+              <Callout n={2} {...POINTERS[name].measured(measured)} name={words.key[1]} wrap={NAMES.wrap} />
+              {FIXED[name].marks}
+            </>
+          )
+        }}
+      />
+    </Figure>
+  )
+}
