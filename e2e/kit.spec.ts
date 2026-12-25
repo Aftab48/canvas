@@ -429,6 +429,24 @@ test.describe('the controls', () => {
     expect(await height()).toBe(before)
   })
 
+  test('an option of two lines stands clear of the bar along its foot, and one of a single line is as tall as ever', async ({ page }) => {
+    const figure = await open(page, 5)
+    /** From the foot of the words to the foot of the option, which holds a line of 1 px and the bar of 3. */
+    const option = (name: string) =>
+      figure.getByRole('radio', { name, exact: true }).evaluate((input) => {
+        const span = input.nextElementSibling!
+        const words = document.createRange()
+        words.selectNodeContents(span)
+        const [text, box] = [words.getBoundingClientRect(), span.getBoundingClientRect()]
+        return { lines: words.getClientRects().length, room: box.bottom - text.bottom, height: box.height }
+      })
+    expect((await option('High')).height).toBeCloseTo(44, 0)
+    await page.setViewportSize({ width: 360, height: 740 })
+    const pot = await option('A full pot')
+    expect(pot.lines).toBe(2)
+    expect(pot.room).toBeGreaterThanOrEqual(4.9)
+  })
+
   test('a choice can have a longer name for a screen reader than the one it prints', async ({ page }) => {
     const figure = await open(page, 5)
     const heat = figure.getByRole('group', { name: 'Heat under the kettle', exact: true })
@@ -999,7 +1017,7 @@ test('a leader takes the ink of the ground it crosses, is drawn once at every pl
   await expect(figure.locator('.stage-layout > .stage-over .leader')).toHaveCount(3)
   await expect(figure.locator('.stage-label', { hasText: 'On yellow' })).toBeVisible()
   await expect(figure.locator('.stage-label', { hasText: 'Over print' })).toBeVisible({ visible: isWide(page) })
-  await expect(figure.locator('.stage-mark:not(.stage-label) > .balloon')).toHaveText(['1', '2', '3', '6', '4'])
+  await expect(figure.locator('.stage-mark:not(.stage-label) > .balloon')).toHaveText(['1', '2', '3', '4', '6'])
 })
 
 test.describe('two layouts', () => {

@@ -235,7 +235,7 @@ Controls and words:
 | Class | What it does |
 | --- | --- |
 | `.slider`, `.slider-head`, `.slider-value`, `.slider-snap` | A label and its value over a native range input. `--ticks` on the scale is the number of intervals, 10 if left out. A snap point is a longer tick |
-| `.choice`, `.choice-row`, `.choice-tight` | A `fieldset` with a legend and a row of `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot. Four or five options give up their padding and may take two lines |
+| `.choice`, `.choice-row`, `.choice-tight` | A `fieldset` with a legend and a row of `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot. Four or five options give up their padding at the sides and may take two lines, which makes the row 50 px tall and not 44 |
 | `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">`. Switched on, an ink bar joins the end of the track to the thumb |
 | `.stepper`, `.stepper-count` | Back, Next and Play, then "Step 3 of 7" |
 | `.field`, `.control-help` | A line of text to type, 16 px so that an iPhone doesn't zoom in, and the line under it, which keeps its height when it is empty |

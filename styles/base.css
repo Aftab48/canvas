@@ -321,7 +321,8 @@ input[type='range']:focus-visible::-moz-range-thumb {
   place-content: center;
   min-block-size: var(--touch);
   block-size: 100%;
-  padding: 0 var(--s2);
+  /* Above and below for two lines of words, which would otherwise stand on the bar of the chosen one. */
+  padding: calc(var(--s1) / 2) var(--s2);
   border: var(--line-detail) solid var(--ink-soft);
   color: var(--ink-soft);
   text-align: center;
