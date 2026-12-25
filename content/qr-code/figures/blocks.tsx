@@ -20,38 +20,67 @@ const BLOCKS = [
   { kind: '', notch: <path d="M-.1 -.35h.2v.7h-.2z" /> },
 ]
 
+const notchId = (figure: number, block: number, layout: string) => figureId(figure, `notch-${block + 1}`, layout)
+
+interface SquaresProps {
+  figure: number
+  layout: Layout['name']
+}
+
+/**
+ * In a <Sticker>, once and before its <BlockSquares>: the notches as patterns whose tile is one square, so that no square
+ * has to be an element of its own.
+ */
+export const Notches = ({ figure, layout }: SquaresProps) =>
+  BLOCKS.map(
+    ({ notch }, block) =>
+      notch && (
+        <pattern key={block} id={notchId(figure, block, layout)} width={1} height={1} patternUnits="userSpaceOnUse">
+          <g className="solid" stroke="none" transform="translate(.5 .5)">
+            {notch}
+          </g>
+        </pattern>
+      ),
+  )
+
 /**
  * In a <Sticker>: the dark squares of a code, each with the mark of its block, and in softer ink those that belong to
- * none. A notch is a pattern whose tile is one square, so that no square is an element of its own. Dragging the scratch
- * changes nothing in here.
+ * none. Dragging the scratch changes nothing in here, so React skips it.
  */
-export const BlockSquares = memo(function BlockSquares({ code, figure, layout }: { code: QrCode; figure: number; layout: Layout['name'] }) {
+export const BlockSquares = memo(function BlockSquares({ code, figure, layout }: SquaresProps & { code: QrCode }) {
   const { modules, places, size } = code
   return (
     <>
       <path className="dark" style={vars({ fill: 'var(--ink-soft)' })} d={darkPath(modules, size, (square) => !places[square])} />
       {BLOCKS.map(({ kind, notch }, block) => {
         const squares = darkPath(modules, size, (square) => places[square]?.block === block)
-        const id = figureId(figure, `notch-${block + 1}`, layout)
         return (
           <Fragment key={block}>
             <path className={`dark ${kind}`} d={squares} />
-            {notch && (
-              <>
-                <pattern id={id} width={1} height={1} patternUnits="userSpaceOnUse">
-                  <g className="solid" stroke="none" transform="translate(.5 .5)">
-                    {notch}
-                  </g>
-                </pattern>
-                <path fill={`url(#${id})`} stroke="none" d={squares} />
-              </>
-            )}
+            {notch && <path fill={`url(#${notchId(figure, block, layout)})`} stroke="none" d={squares} />}
           </Fragment>
         )
       })}
     </>
   )
 })
+
+/** With the shuffle off each block is one upright band. Its balloon stands under the middle of it, in the light margin. */
+export const BANDS = [32, 23.5, 15.5, 9.5].map((x) => ({ x, y: 39 }))
+
+const LEADERS = BANDS.map(({ x, y }) => `M${x} ${y}v-3.5`).join('')
+
+/**
+ * In a <Sticker>: the lines from the balloons to the bands. They are drawn here and not by the balloons' <Callout>, so
+ * that the scratch lies over them.
+ */
+export const BandLeaders = () => (
+  <>
+    <path className="casing" d={LEADERS} />
+    <path className="leader" d={LEADERS} />
+    <path className="leader-dot" d={BANDS.map(({ x, y }) => `M${x} ${y - 3.5}h.01`).join('')} />
+  </>
+)
 
 /**
  * The strips of print.tsx with a swatch between the balloon and the boxes: one dark square of the block, which is the

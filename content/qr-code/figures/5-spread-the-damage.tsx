@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducer } from 'react'
+import { useReducer, useSyncExternalStore } from 'react'
 import { Callout } from '@/kit/Callout'
 import { Figure } from '@/kit/Figure'
 import { thousands } from '@/kit/format'
@@ -15,7 +15,7 @@ import { Switch } from '@/kit/Switch'
 import { scratchSquares, spreadCaption, versionInfo } from '@/lib/qr'
 import { qrCodeFigure5 as words } from '@/strings/en'
 import { codeAt, examine, type Findings } from './address'
-import { BlockSquares, SwatchedBoxes, SwatchedMarks } from './blocks'
+import { BandLeaders, BANDS, BlockSquares, Notches, SwatchedBoxes, SwatchedMarks } from './blocks'
 import { outlinePath } from './outline'
 
 /** `strips` is the middle of the first repair strip. */
@@ -33,12 +33,6 @@ const REACH = { x: [9.5, 27.5], y: [10.5, 26.5] } as const
 
 /** One scratch of a fixed size, 5 squares wide and 21 long. */
 const squaresUnder = ({ x, y }: Point) => new Set(scratchSquares(size, { x, y: y - 8 }, { x, y: y + 8 }, 5))
-
-/** The middle of each block's band with the shuffle off, in squares from the left. Its balloon stands in the light margin. */
-const BANDS = [32, 23.5, 15.5, 9.5]
-const BALLOONS = size + 2
-const LEADERS = BANDS.map((x) => `M${x} ${BALLOONS}V${size - 1.5}`).join('')
-const LEADER_DOTS = BANDS.map((x) => `M${x} ${size - 1.5}h.01`).join('')
 
 interface State {
   /** The middle of the scratch, in squares from the code's corner. */
@@ -71,8 +65,17 @@ function captionOf({ shuffled }: State, { verdict, report: { bytesChanged, worst
   return key === 'on' ? words.caption.on(bytesChanged, ...repairs) : words.caption[key](...repairs)
 }
 
+/** False in the server's HTML, and true as soon as the figure is live. */
+const useIsLive = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  )
+
 export default function SpreadTheDamage() {
   const [state, dispatch] = useReducer(reduce, START)
+  const isLive = useIsLive()
   const { centre, shuffled, before } = state
   const findings = findingsOf(state)
   const { verdict, report } = findings
@@ -113,15 +116,18 @@ export default function SpreadTheDamage() {
           return (
             <>
               <Sticker {...plate} size={size}>
-                <BlockSquares code={codeOf(shuffled)} figure={5} layout={layout.name} />
-                {!shuffled && (
-                  // Under the scratch, which would otherwise be cut through by the ends of the leaders.
-                  <>
-                    <path className="casing" d={LEADERS} />
-                    <path className="leader" d={LEADERS} />
-                    <path className="leader-dot" d={LEADER_DOTS} />
-                  </>
+                <Notches figure={5} layout={layout.name} />
+                {/* Once the figure is live, the other layout of the blocks waits there unseen. Drawing it only at the first flip
+                    of the switch kept a CPU slowed four times busy for 70 ms, and this way it is 45. */}
+                {[true, false].map(
+                  (on) =>
+                    (isLive || on === shuffled) && (
+                      <g key={String(on)} visibility={on === shuffled ? undefined : 'hidden'}>
+                        <BlockSquares code={codeOf(on)} figure={5} layout={layout.name} />
+                      </g>
+                    ),
                 )}
+                {!shuffled && <BandLeaders />}
                 {!isAt(centre, START.centre) && (
                   <>
                     <path className="casing" d={HOME} />
@@ -148,7 +154,7 @@ export default function SpreadTheDamage() {
                 </Label>
               )}
               <SwatchedMarks layout={layout} top={strips} blocks={blocks} />
-              {!shuffled && BANDS.map((x, i) => <Callout key={x} n={i + 1} at={on({ x, y: BALLOONS })} className="print" />)}
+              {!shuffled && BANDS.map((band, i) => <Callout key={i} n={i + 1} at={on(band)} className="print" />)}
               <Handle
                 className="print"
                 name={words.scratch.name}
