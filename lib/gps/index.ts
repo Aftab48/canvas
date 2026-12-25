@@ -59,6 +59,7 @@ export * from './judge'
 // phone-location figure 4: begin
 // phone-location figure 4: end
 // phone-location figure 5: begin
+export * from './judge-clock'
 // phone-location figure 5: end
 // phone-location figure 6: begin
 // phone-location figure 6: end
