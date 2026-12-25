@@ -13,7 +13,7 @@
  *
  * What each figure asks for
  *
- * 1. Scratch the code. State: a level (M) and a Set of damaged squares.
+ * 1. Scratch the code. State: a level (H to begin with), the strokes as points, and a Set of damaged squares.
  *      code     = encode(address, { level })            version 3 at L and M, 4 at Q, 5 at H
  *      painting = scratchSquares(code.size, lastPoint, point, width), added to the Set
  *      damaged  = applyDamage(code.modules, set)
@@ -21,11 +21,13 @@
  *      read     = decode(damaged)
  *      verdict  = scanVerdict(code, found, read)
  *      readouts = set.size, and compareDamage(code, damaged).worst: changed.length of limit
- *    A new level is a new grid, so the old squares mean other places: clear the Set or repaint from stored points.
+ *    A new level is a new grid, so the old squares mean other places. The scratches stay on the sticker: keep the
+ *    strokes as fractions of the sticker, light margin included, and repaint the Set from them at the new size.
  * 2. Find the parts. State: which layers are on.
  *      code = encode(address, { level: 'M' }), then code.roles[square]; LAYER_OF groups roles under the six switches;
  *      countRoles(code.roles) has the number of squares of each.
  * 3. Spell it in squares. State: the text and the step.
+ *      text   = plainText(input).text                   what the field keeps: plain characters, one byte each, up to 17
  *      stream = toBits(text)                            version 1, level L; ok: false carries the part that fits
  *      stream.parts[step] has the kind, the value, the character and the squares; stream.bits the bits
  *      placementPath(1) is the line the bits follow; encode(text, { version: 1, level: 'L' }) is the finished code,
@@ -73,7 +75,15 @@ export {
   type QrCode,
   type TooLong,
 } from './encode'
-export { toBits, type BitOptions, type BitPart, type BitPartKind, type BitStream } from './bits'
+export {
+  plainText,
+  toBits,
+  type BitOptions,
+  type BitPart,
+  type BitPartKind,
+  type BitStream,
+  type PlainText,
+} from './bits'
 export {
   canLocate,
   decode,

@@ -1,4 +1,4 @@
-/** The bit stream with every part labelled, for figure 3. */
+/** The bit stream with every part labelled, and the rule for what may be typed, for figure 3. */
 import { messageBytes, toBlocks, toBytes, tooLong, type TooLong } from './encode'
 import { gridOf, layoutOf } from './grid'
 import { versionInfo, type Level, type Version } from './tables'
@@ -115,4 +115,28 @@ export function toBits(text: string, { version = 1, level = 'L' }: BitOptions = 
     bits,
     parts,
   }
+}
+
+/** What `plainText` made of a typed or pasted text. */
+export interface PlainText {
+  /** Codes 32 to 126 only, one byte each, and never more than fit in version 1 at level L. */
+  text: string
+  /** Whether a character had to be left out because it is not plain. Cutting a long text to size does not count. */
+  dropped: boolean
+}
+
+/**
+ * The cleaning rule for figure 3's text field: plain Latin letters, digits, punctuation and spaces, at most 17.
+ * Phones put in curly quotes, long dashes, one-character ellipses and odd spaces by themselves, so those become their
+ * plain forms. Everything else is left out, and only then is the text cut. `toBits` always accepts the result.
+ */
+export function plainText(input: string): PlainText {
+  const typed = input
+    .replace(/[\u2018-\u201b]/g, "'")
+    .replace(/[\u201c-\u201f]/g, '"')
+    .replace(/[\u2012-\u2015]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/[\t\p{Zs}]/gu, ' ')
+  const plain = typed.replace(/[^ -~]/g, '')
+  return { text: plain.slice(0, versionInfo(1, 'L').capacity), dropped: plain !== typed }
 }
