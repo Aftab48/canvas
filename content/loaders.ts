@@ -19,6 +19,7 @@ export const figures: Figures = {
   // phone-location: end
 
   // blood-donor: begin
+  'blood-donor/1': () => import('./blood-donor/figures/1-move-the-hospital'),
   // blood-donor: end
 
   // phone-ring: begin

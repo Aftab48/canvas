@@ -154,6 +154,86 @@ export const qrCodeFigure1 = {
 // phone-location: end
 
 // blood-donor: begin
+/** Under the names that lib/blood gives them, with a hyphen for the minus sign. */
+const bloodGroups = {
+  'O-': 'O negative',
+  'O+': 'O positive',
+  'A-': 'A negative',
+  'A+': 'A positive',
+  'B-': 'B negative',
+  'B+': 'B positive',
+  'AB-': 'AB negative',
+  'AB+': 'AB positive',
+}
+
+/** The two choices that set a blood group. `spoken` is for a screen reader, which may skip a bare sign. */
+const groupPicker = {
+  patient: 'Patient’s group',
+  sign: 'Sign',
+  signs: { '+': { text: '+', spoken: 'Positive' }, '-': { text: '−', spoken: 'Negative' } },
+}
+
+/** The names on the invented map. In a sentence they are "the city" and "the near town". */
+const places = { city: 'City', 'town-1': 'Near town', 'town-2': 'Middle town', 'town-3': 'Far town' }
+
+/** Whole kilometres from the nearest place, or null inside it. The nearest never comes to 1. */
+const whereIs = (place: keyof typeof places, km: number | null) =>
+  `${km === null ? 'in' : `${km} kilometres from`} the ${places[place].toLowerCase()}`
+
+const hospital = {
+  name: 'Hospital',
+  at: (place: keyof typeof places, km: number | null) => whereIs(place, km).replace(/^i/, 'I'),
+}
+
+const canBeAsked = (people: number) =>
+  people === 0 ? 'Nobody can be asked' : `${people} ${people === 1 ? 'person' : 'people'} can be asked`
+
+/** What `match` in lib/blood counts, which is all a caption needs. */
+interface Counts {
+  donors: number
+  compatible: number
+  eligible: number
+  inRadius: number
+}
+const liveWithin = ({ eligible, inRadius }: Counts, km: string) =>
+  `pass the matching rules, and ${inRadius} of the ${eligible} ${inRadius === 1 ? 'lives' : 'live'} within ${km} of the hospital.`
+
+export const bloodDonorFigure1 = {
+  title: 'Move the hospital',
+  groups: bloodGroups,
+  picker: groupPicker,
+  places,
+  hospital,
+  /** Read out before the verdict, which often stays the same. */
+  say: (where: string, group: string) => `${where}, ${group}`,
+  verdict: canBeAsked,
+  readouts: { nearest: 'Nearest', none: 'none' },
+  sieve: {
+    donors: 'Donors on the map',
+    compatible: 'Right blood group',
+    eligible: 'Pass the rules',
+    inRadius: (km: string) => `Within ${km}`,
+  },
+  caption: {
+    'some-suit': (counts: Counts, group: string, km: string) =>
+      `Of ${counts.donors} invented donors, ${counts.compatible} have a group that suits ${group}, ${counts.eligible} of those ${liveWithin(counts, km)}`,
+    'everybody-suits': (counts: Counts, group: string, km: string) =>
+      `All ${counts.donors} invented donors have a group that suits ${group}, ${counts.eligible} of them ${liveWithin(counts, km)}`,
+    nobody: ({ eligible }: Counts, group: string, km: string) =>
+      `All ${eligible} people who have the right group and pass the rules for ${group} live more than ${km} from this spot.`,
+  },
+  key: {
+    found: 'Can be asked',
+    out: 'Right group, but ruled out or too far',
+    wrong: 'Wrong group for this patient',
+  },
+  description: (place: keyof typeof places, away: number | null, group: string, people: number, nearest: string) =>
+    `A map of an invented region, 140 by 100 km, with a city, three towns and 300 donors. The hospital stands ${whereIs(place, away)}. A 35 km circle around it holds ${
+      people === 0
+        ? `nobody who can be asked for a patient who is ${group}`
+        : `${people} ${people === 1 ? 'person' : 'people'} who can be asked for a patient who is ${group}, and the nearest is ${nearest} away`
+    }.`,
+}
 // blood-donor: end
 
 // phone-ring: begin
