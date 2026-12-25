@@ -291,16 +291,18 @@ test.describe('figure 5, Break a hop', () => {
     await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
     await expect(strips(figure)).toHaveText(['₹0', '₹0'])
     await expect(left(figure)).toHaveText(words.readouts.nothing)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${verdict.failed}\\. `))
 
     await button(figure, kit.reset).click()
     await expect(marker(figure)).toBeFocused()
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${verdict.pending}\\. .*${caption.creditUnanswered}$`))
     await button(figure, words.send).click()
     await expect(verdictOf(figure)).toHaveText(verdict.sending)
     await expect(captionOf(figure)).toHaveText(caption.sending)
     await expect(verdictOf(figure)).toHaveText(verdict.pending, { timeout: 15_000 })
     await expect(left(figure)).toHaveText(`${amount}, within 5 days`)
     await expect(strips(figure)).toHaveText(PENDING)
-    // Nothing was read out on the way, and then the verdict, although it is the one from before the payment.
+    // Nothing is read out on the way, and then the verdict, although it is the one from before the payment.
     await expect(spokenBy(figure)).toHaveText(`${verdict.pending}.`)
 
     await option(figure, words.later.returnedLate).check()
@@ -344,13 +346,15 @@ test.describe('figure 5, Break a hop', () => {
   })
 
   test('takes the break where a finger drags it or taps, and not where it taps beside a line', async ({ page }) => {
+    // So that the marker stands where a key has put it, and doesn't glide there while its place is read.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 5)
-    const from = await middle(figure)
     await marker(figure).focus()
+    // The mouse only reaches what is on the screen.
+    await figure.locator('.stage-layout:visible').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const from = await middle(figure)
     await page.keyboard.press('Home')
-    await expect.poll(async () => Math.round((await middle(figure)).y)).not.toBe(Math.round(from.y))
-    // The marker glides there, so its place is read once it has stopped.
-    await page.waitForTimeout(400)
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.accountReply)
     const first = await middle(figure)
 
     await page.mouse.move(first.x, first.y)
@@ -429,28 +433,45 @@ test.describe('figure 5, Break a hop', () => {
   test('keeps one height whatever breaks, and scrolls nothing sideways', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 5)
-    const size = () =>
-      figure.evaluate((element) => ({
-        height: Math.round(element.getBoundingClientRect().height),
-        over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      }))
+    const moves = plays.map(({ hop, kind, later }) => ({ stop: BREAKS.indexOf(hop), kind, later }))
+    const ends = plays.map(({ hop, kind, later }) => caption[breakCaption('done', breakAt(hop, kind).fault, later)])
     for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
       await page.setViewportSize({ width, height: 740 })
       await button(figure, kit.reset).click()
-      const seen = [await size()]
-      for (const { hop, kind, later } of plays) {
-        await marker(figure).focus()
-        await page.keyboard.press('Home')
-        for (let i = 0; i < BREAKS.indexOf(hop); i++) await page.keyboard.press('ArrowRight')
-        await option(figure, words.kinds[kind]).check()
-        seen.push(await size())
-        await button(figure, words.send).click()
-        if (later) await option(figure, words.later[later]).check()
-        await expect(captionOf(figure)).toHaveText(caption[breakCaption('done', breakAt(hop, kind).fault, later)])
-        seen.push(await size())
-      }
-      expect([...new Set(seen.map(({ height }) => height))], `${width} px`).toHaveLength(1)
-      expect(Math.max(...seen.map(({ over }) => over)), `${width} px`).toBeLessThanOrEqual(0)
+      const seen = await figure.evaluate(async (element, { moves, send }) => {
+        // React has drawn a press by the time the next timer runs, and measuring lays the page out. A frame each would take
+        // a slow machine half a minute.
+        const drawn = () => new Promise((resolve) => setTimeout(resolve))
+        const press = (key: string) => {
+          element.querySelector('[role=slider]')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+          return drawn()
+        }
+        const pick = (value: string) => {
+          element.querySelector<HTMLInputElement>(`input[value=${value}]`)!.click()
+          return drawn()
+        }
+        const heights: number[] = []
+        const measure = () => heights.push(Math.round(element.getBoundingClientRect().height))
+        const captions: (string | null)[] = []
+        measure()
+        await press('Home')
+        let at = 0
+        for (const { stop, kind, later } of moves) {
+          for (; at < stop; at++) await press('ArrowRight')
+          for (; at > stop; at--) await press('ArrowLeft')
+          await pick(kind)
+          measure()
+          ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === send)!.click()
+          await drawn()
+          if (later) await pick(later)
+          measure()
+          captions.push(element.querySelector('p.figure-caption')!.textContent)
+        }
+        return { heights, captions, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+      }, { moves, send: words.send })
+      expect(seen.captions).toEqual(ends)
+      expect([...new Set(seen.heights)], `${width} px`).toHaveLength(1)
+      expect(seen.over, `${width} px`).toBeLessThanOrEqual(0)
     }
   })
 

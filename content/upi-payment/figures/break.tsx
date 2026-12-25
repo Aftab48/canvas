@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Dimension } from '@/kit/Dimension'
 import { duration } from '@/kit/format'
 import { along, nearest, pathOf, type Layout, type Point } from '@/kit/geometry'
@@ -137,14 +138,14 @@ export function Waits({ layout, waits, none, words }: ReturnType<typeof waitsBy>
         const y = first + i * row
         const from = scales[limit]
         return (
-          <span key={id}>
+          <Fragment key={id}>
             <Label at={{ x, y }} anchor="start">
               {words.names[id]}
             </Label>
             <Dimension from={{ x: from.x, y }} to={{ x: from.x + seconds * from.second, y }}>
               {words.time[limit](duration(seconds * 1000))}
             </Dimension>
-          </span>
+          </Fragment>
         )
       })}
     </>
