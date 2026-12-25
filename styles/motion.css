@@ -4,114 +4,35 @@
  * docs/DESIGN.md says why. Every length is a token and is zero with reduced motion.
  *
  * At rest nothing here applies. Hidden or clipped parts exist only while an animation runs, never as a style of their own,
- * except on a figure that islands/print.ts has set to wait, off the screen, for the reader to reach it.
+ * because a clip at rest costs every frame of the page. The exception is a figure that islands/print.ts has set to wait, off
+ * the screen, for the reader to reach it.
  */
 
-/* ---- What an action changes. From @starting-style, so only for what comes into a live figure. ---- */
+/* ---- What an action changes. kit/arrivals.ts moves it, and these are the parts of it that need a style. ---- */
 
-/* The yellow is there at once, out of register, and is pulled home. In a scaled group --unit is its scale. */
-.figure-slot[data-live] .live {
-  transition: transform var(--t-quick) var(--ease);
-}
-
-@starting-style {
-  .live {
-    transform: translate(calc(var(--register) / var(--unit, 1) * -0.6), calc(var(--register) / var(--unit, 1) * -0.6));
-  }
-}
-
-/* An ink plate that is added to a print comes from the other side, on to outlines that are there already. */
-.figure-slot[data-live] .registers {
-  transition: transform var(--t-move) var(--ease);
-}
-
-@starting-style {
-  .registers {
-    transform: translate(calc(var(--register) / var(--unit, 1)), calc(var(--register) / var(--unit, 1)));
-  }
-}
-
-/* A stroke that is struck: a tick, an arm of a cross, a repair crossed off. The path has pathLength="1". The dash is longer
-   than that, because a browser measures it on the screen and the drawing may be up to 1.4 times its size there. */
-.drawn {
-  stroke-dasharray: 1.4 1.4;
-}
-
-.figure-slot[data-live] .drawn {
-  transition: stroke-dashoffset var(--t-move) var(--ease);
-}
-
-.figure-slot[data-live] .drawn + .drawn {
-  transition-delay: var(--t-quick);
-}
-
-@starting-style {
-  .drawn {
-    stroke-dashoffset: 1.4;
-  }
-}
-
-/* In a mask: a stroke along a way, which uncovers what is laid along it, from its start to its end. */
+/* The stroke that uncovers what is laid along a way, in a mask. */
 .laying {
   stroke: var(--ink);
-  stroke-dasharray: 1 1.1;
   stroke-linecap: square;
   vector-effect: none !important;
 }
 
-.figure-slot[data-live] .laying {
-  transition: stroke-dashoffset var(--t-travel) var(--ease-pass);
-}
-
-@starting-style {
-  .laying {
-    stroke-dashoffset: 1;
-  }
-}
-
-/* Hatching is ruled in line by line: the edge that uncovers it lies along its lines, so no line is ever seen cut. */
-.ruled,
-.hatched > * {
-  clip-path: polygon(-5% -5%, 215% -5%, -5% 215%);
-}
-
-.hatched-plain > * {
-  clip-path: polygon(105% -5%, -115% -5%, 105% 215%);
-}
-
-.ruled .hatched > * {
-  clip-path: none;
-}
-
-.figure-slot[data-live] :is(.ruled, .hatched > *) {
-  transition: clip-path var(--t-move) var(--ease);
-}
-
-@starting-style {
-  .ruled,
-  .hatched > * {
-    clip-path: polygon(-5% -5%, -5% -5%, -5% -5%);
-  }
-
-  .hatched-plain > * {
-    clip-path: polygon(105% -5%, 105% -5%, 105% -5%);
-  }
-}
-
-/* A number is turned to, figure by figure. The strip of a wheel lies over the figure itself, which keeps its place in the
-   line and in the text but not its colour. */
+/* The figures of a number. While one is turned, a strip of all ten runs over it and it keeps its place in the line. */
 .wheels {
   white-space: nowrap;
 }
 
 .wheel {
   display: inline-block;
+}
+
+.wheel[data-turning] {
   position: relative;
   clip-path: inset(0);
   color: transparent;
 }
 
-.wheel::before {
+.wheel[data-turning]::before {
   content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
   /* The same, and nothing for a screen reader. */
   content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9' / '';
@@ -119,26 +40,11 @@
   inset: 0 auto auto 0;
   color: var(--ink);
   white-space: pre;
-  transform: translateY(calc(var(--figure) * -10%));
 }
 
-.figure-slot[data-live] .figure:not([data-hand]) .wheel::before {
-  transition: transform var(--t-move) var(--ease);
-}
-
-@starting-style {
-  .wheel::before {
-    transform: none;
-  }
-}
-
-/* The old print over the new one, while the front crosses both. Nothing in it is new. */
+/* The old print over the new one, while the front crosses both. */
 .stage-old {
   view-transition-name: none !important;
-}
-
-.stage-old :is(.live, .registers, .drawn, .laying, .ruled, .hatched > *) {
-  transition: none !important;
 }
 
 /* ---- The first print of a figure, once. ---- */

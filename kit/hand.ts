@@ -6,6 +6,8 @@ export const hand = {
   down: false,
   /** The same, but until every event of the release has gone by. Firefox sets a slider once more after the pointer is up. */
   pointing: false,
+  /** How many times one came down. */
+  presses: 0,
 }
 
 // This file runs on the server too, where there is no reader.
@@ -14,16 +16,14 @@ if (typeof document === 'object') {
   for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const)
     addEventListener(
       type,
-      ({ pointerId, button, target }) => {
+      ({ pointerId, button }) => {
         // The right button opens a menu, and then its release may never arrive.
         if (type !== 'pointerdown') held.delete(pointerId)
         else if (button === 0) held.add(pointerId)
         hand.down = held.size > 0
+        if (type === 'pointerdown') hand.presses += 1
         if (hand.down) hand.pointing = true
         else setTimeout(() => (hand.pointing = hand.down))
-        // A number under a finger that is still down goes to its new value at once. styles/motion.css turns it otherwise.
-        if (hand.down) (target as Element).closest?.('.figure')?.setAttribute('data-hand', '')
-        else for (const figure of document.querySelectorAll('[data-hand]')) figure.removeAttribute('data-hand')
       },
       true,
     )

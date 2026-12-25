@@ -147,8 +147,12 @@ export default function PickAMask() {
                   return (
                     <g key={one.mask}>
                       <rect className={isOn ? 'solid' : 'solid line-context'} x={x} y={y} width={side} height={side} />
-                      {isOn && last === 'mask' && <path className="live" stroke="none" d={`M${x} ${y}h${side}v${side}h${-side}z`} />}
-                      {isOn && <path d={`M${x} ${y}h${side}v${side}h${-side}z`} />}
+                      {isOn && last === 'mask' && (
+                        <>
+                          <rect className="live" stroke="none" x={x} y={y} width={side} height={side} />
+                          <rect x={x} y={y} width={side} height={side} />
+                        </>
+                      )}
                       <path
                         className="dark"
                         style={vars({ fill: isOn ? 'var(--ink)' : 'var(--ink-soft)' })}

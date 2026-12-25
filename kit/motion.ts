@@ -49,7 +49,7 @@ export function useOnScreen(element: RefObject<Element | null>) {
 }
 
 /** What element.animate() needs to run for the length of a motion token, on the site's easing or another one. */
-const timing = (token: `--t-${string}`, ease = '--ease') => ({
+export const timing = (token: `--t-${string}`, ease = '--ease') => ({
   duration: tokenMs(token),
   easing: getComputedStyle(document.documentElement).getPropertyValue(ease).trim(),
 })
