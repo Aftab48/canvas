@@ -146,6 +146,14 @@ describe('figure 1, Drag the satellites', () => {
     expect([verdict, caption(line, 'drag'), round(gps.distance(fix, other!) / 100)]).toEqual(['two-places', 'two-places', 17])
   })
 
+  it('has the phone inside the oval 19 times in 20, as its key says, whether the fix is tight, loose or poor', () => {
+    for (const sats of [START, dragged({ 1: [-120, -60] }), dragged({ 0: [-122, 60], 1: [-122, 110] })]) {
+      const draws = Array.from({ length: 2000 }, (_, i) => useful(sats, i + 1))
+      const inside = draws.filter(({ oval, fix }) => gps.isInside(oval, fix, PHONE)).length
+      expect(abs(inside / draws.length - 19 / 20)).toBeLessThan(0.015)
+    }
+  })
+
   it('feels the loss of either upper corner, because C and D stand close together below', () => {
     const without = START.map((_, i) => axes(ovalFor(START.filter((_, k) => k !== i), PHONE))[0])
     expect(without).toEqual([29.3, 31.3, 12.8, 12.1])
