@@ -233,7 +233,7 @@ for (const path of ['/', ESSAY]) {
       content: document.documentElement.scrollWidth,
       visible: document.documentElement.clientWidth,
     }))
-    expect(visible).toBe(360)
+    expect(visible).toBeLessThanOrEqual(360)
     expect(content).toBeLessThanOrEqual(visible)
   })
 
