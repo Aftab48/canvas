@@ -71,6 +71,13 @@ describe('the crowd of 100', () => {
   })
 })
 
+describe('CLOCK', () => {
+  it('names the same hour twice: ten in the morning in India, five and a half hours ahead of UTC', () => {
+    expect(new Date(NOW + 5.5 * 3_600_000).toISOString()).toBe('2026-12-25T10:00:00.000Z')
+    expect(blood.CLOCK.hour).toBe(10)
+  })
+})
+
 describe('the 300 donors', () => {
   it('match the allocation exactly for any seed', () => {
     for (const seed of [959, 1, 2, 3, -7, 0])

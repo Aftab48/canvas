@@ -116,6 +116,8 @@ describe('simulate', () => {
     const minutes = alone.flatMap((one) => (one ? [one.yesMinute] : [])).sort((a, b) => a - b)
     expect(minutes.length / alone.length).toBeCloseTo(0.25, 1)
     expect(minutes[Math.floor(minutes.length / 2)]).toBeCloseTo(9, 0)
+    // One deviation above the median of a log-normal is the median times e to the power sigma: 9 x 2.117 = 19.05.
+    expect(Math.abs(minutes[Math.floor(minutes.length * 0.8413)]! - 19.05)).toBeLessThan(1.5)
     expect(minutes[0]).toBeGreaterThanOrEqual(0.5)
     expect(minutes.at(-1)).toBeLessThanOrEqual(60)
   })

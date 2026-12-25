@@ -95,6 +95,23 @@ describe('score', () => {
     expect(at({ haemoglobin: 14.1, recentVaccination: true }).health).toBe(95)
   })
 
+  it.each([
+    [18.4, 18],
+    [18.5, 30],
+    [24.9, 30],
+    [25, 24],
+    [29.9, 24],
+    [30, 18],
+    [null, 18],
+  ])('gives a body mass index of %d %i points', (bmi, points) => {
+    // 40 for haemoglobin, 15 for no recent vaccination and 15 for no medicine make up the rest.
+    expect(at({ haemoglobin: 14.1, bmi }).health).toBe(70 + points)
+  })
+
+  it('never lets distance count against a donor outside the circle', () => {
+    expect(at({}, context(80, 35, 'high', 10)).distance).toBe(0)
+  })
+
   it('takes a missing or zero reply time as ten minutes', () => {
     const history = { alerts: 2, accepted: 1 }
     for (const averageReplyMinutes of [null, 0, 10])
@@ -146,6 +163,13 @@ describe('match', () => {
       [3, 2, false],
     ])
     expect(matched[0]!.scores.final).toBe(88.6)
+  })
+
+  it('gives the nearest donor, who need not be the best ranked', () => {
+    const nearButUnknown = donor({ id: 1, x: 43, haemoglobin: null, tests: NO_RESULTS })
+    const { matched, nearestKm } = blood.match(request(), [nearButUnknown, donor({ id: 2, x: 45 })], TIME)
+    expect(matched[0]!.donor.id).toBe(2)
+    expect(nearestKm).toBe(1)
   })
 
   it('breaks ties by donor id, whatever order the donors come in', () => {

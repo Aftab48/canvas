@@ -58,6 +58,12 @@ describe('eligible, against production', () => {
     expect(result.failed).toHaveLength(passes ? 0 : 1)
   })
 
+  it.each(['hiv', 'hepatitisB', 'hepatitisC', 'syphilis', 'malaria'] as const)('reads the %s result', (name) => {
+    const result = (value: string | null) => blood.eligible(donor({ tests: { ...NEGATIVE, [name]: value } }), { now: NOW })
+    expect(result('POSITIVE')).toMatchObject({ eligible: false, reason: 'tests' })
+    expect(result(null)).toMatchObject({ eligible: true, unscreened: true })
+  })
+
   it('reads a negative result in any case', () => {
     expect(blood.eligible(donor({ tests: { ...NEGATIVE, hiv: 'negative' } }), { now: NOW }).eligible).toBe(true)
   })

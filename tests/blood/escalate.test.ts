@@ -38,6 +38,12 @@ describe('nextRadius and radiusLadder', () => {
   })
 })
 
+describe('LADDER', () => {
+  it('holds what production does after the last circle', () => {
+    expect(blood.LADDER).toMatchObject({ maxDonorRadiusKm: 100, broadcastRadiusKm: 150, broadcastMaxFacilities: 20 })
+  })
+})
+
 describe('alertCount', () => {
   // min(max(10, 2 per unit), min(50, available)), by hand.
   it.each([
@@ -117,6 +123,12 @@ describe('escalate', () => {
     const donors = [...group(12, 1, 1), ...group(12, 30, 100)]
     const [, second] = blood.escalate(request(), donors, TIME).steps
     expect(second!.alerted.map((one) => one.donor.id)).toEqual([11, 12, 100, 101, 102, 103, 104, 105, 106, 107])
+  })
+
+  it('passes on the rules in force', () => {
+    const light = group(3, 1, 1).map((one) => ({ ...one, weightKg: 45 }))
+    const found = (rules?: blood.Rule[]) => blood.escalate(request(), light, { ...TIME, rules }).steps[0]!.inCircle
+    expect([found(), found(['approved', 'age'])]).toEqual([0, 3])
   })
 
   it('finds only one circle for a request that starts at the limit', () => {
