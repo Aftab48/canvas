@@ -2,7 +2,7 @@ import { pathOf } from '@/kit/geometry'
 import type { LayoutReading, Point } from '@/lib/gps'
 
 // What the seven figures of this essay have in common: the settings of the model, and the way from the world to the
-// two drawings. The marks they share are in marks.tsx.
+// two drawings. The symbols they share are in shapes.tsx, and the marks that need the stage around them in marks.tsx.
 
 /** Spread of the timing noise, in metres. */
 export const NOISE = 5

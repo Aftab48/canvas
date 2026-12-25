@@ -11,7 +11,10 @@ import { tagPlace } from './shared'
 
 type SatelliteHandleProps = Pick<HandleProps, 'name' | 'value' | 'at' | 'move' | 'onMove' | 'onKey' | 'order'> & { letter: string }
 
-/** A satellite that the reader drags. The focus ring goes round the panels as well as the hub. */
+/**
+ * A satellite that the reader drags. The focus ring goes round the panels as well as the hub, so keep its place 31 px
+ * from the sides of the stage (44 units when wide), or the stage cuts the ring off.
+ */
 export const SatelliteHandle = ({ letter, ...handle }: SatelliteHandleProps) => (
   <Handle {...handle} look={{ width: 48, height: 22, square: true }}>
     <Mark width={48} height={22}>

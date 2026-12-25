@@ -36,10 +36,10 @@ describe('where a satellite stands', () => {
   })
 
   it('is pulled in on the narrow drawing when the wide one had more room, and only the drawing changes', () => {
-    const far = draggedTo(wide, { x: 580, y: 220 })!
-    near(far, 1125, 0)
-    near(satelliteAt(narrow, far), 334, 220)
-    near(satelliteAt(wide, far), 580, 220)
+    const far = draggedTo(wide, { x: 600, y: 220 })!
+    near(far, 266 / 0.24, 0)
+    near(satelliteAt(narrow, far), 328, 220)
+    near(satelliteAt(wide, far), 576, 220)
   })
 })
 

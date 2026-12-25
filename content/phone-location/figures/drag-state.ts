@@ -45,15 +45,18 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-/** The map round the phone. A satellite keeps outside the inner box and inside the outer one, given as half sizes in units. */
+/**
+ * The map round the phone. A satellite keeps outside the inner box and inside the outer one, given as half sizes in units.
+ * The outer one leaves 31 px at the sides, which is where the focus ring round the panels ends.
+ */
 export interface Sky extends Sheet {
   inner: Point
   outer: Point
 }
 
 export const SKIES: Record<Layout['name'], Sky> = {
-  narrow: { x: 180, y: 220, scale: 0.2, inner: { x: 92, y: 144 }, outer: { x: 154, y: 198 } },
-  wide: { x: 310, y: 220, scale: 0.24, inner: { x: 104, y: 147 }, outer: { x: 270, y: 188 } },
+  narrow: { x: 180, y: 220, scale: 0.2, inner: { x: 92, y: 144 }, outer: { x: 148, y: 198 } },
+  wide: { x: 310, y: 220, scale: 0.24, inner: { x: 104, y: 147 }, outer: { x: 266, y: 188 } },
 }
 
 /** An arrow key moves a satellite 20 m. */

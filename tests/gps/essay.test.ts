@@ -202,7 +202,7 @@ describe('figure 1, Drag the satellites', () => {
     const random = createRandom(7)
     const rows = Array.from({ length: 20_000 }, (_, i) => {
       // Dropped on the phone's middle, a satellite stays where it was.
-      const sats = START.map((sat) => place(NARROW, random.float(-154, 154), random.float(-198, 198)) ?? sat)
+      const sats = START.map((sat) => place(NARROW, random.float(-148, 148), random.float(-198, 198)) ?? sat)
       const reading = judge(sats, 1 + (i % 50))
       return { sats, reading, caption: gps.layoutCaption(reading, 'drag') }
     })
