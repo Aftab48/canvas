@@ -900,6 +900,139 @@ test.describe('figure 6, Pick a mask', () => {
       expect([...heights], `${width} px`).toHaveLength(1)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(overflow, `${width} px`).toBeLessThanOrEqual(0)
+import { qrCodeFigure7 } from '@/strings/en'
+
+test.describe('figure 7, Cover it with a logo', () => {
+  const { title, logo, width: widthName, levels, verdict, readouts, caption, answer } = qrCodeFigure7
+  const logoOf = (figure: Locator) => figure.getByRole('slider', { name: logo.name, exact: true })
+  const widthOf = (figure: Locator) => figure.getByRole('slider', { name: widthName, exact: true })
+  const levelOf = (figure: Locator, level: Level) => figure.getByRole('radio', { name: levels[level], exact: true })
+  /** Not the verdict, whose "Cannot be read" would pass for the readout called "Read". */
+  const valueOf = (figure: Locator, label: string) => figure.locator('.readout:not(.verdict)').filter({ hasText: label }).locator('output')
+  /** Everything the readouts say, in the order they stand in. */
+  const says = async (figure: Locator, now: string, found: 'yes' | 'no', read: 'yes' | 'no', repairs: string) => {
+    await expect(verdictOf(figure)).toHaveText(now)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', now === verdict.scans ? 'pass' : 'fault')
+    await expect(valueOf(figure, readouts.found)).toHaveText(readouts[found])
+    await expect(valueOf(figure, readouts.read)).toHaveText(readouts[read])
+    await expect(valueOf(figure, readouts.repairs)).toHaveText(repairs)
+  }
+  const MIDDLE = [0.5, 0.5] as const
+  const CORNER = [0.02, 0.02] as const
+
+  test('grows over the middle until the message is lost, and loses the code in a corner with the message whole', async ({ page }) => {
+    const figure = await open(page, 7)
+    await expect(figure.getByRole('heading')).toContainText(title)
+    const before = await drawn(figure)
+    await says(figure, verdict.scans, 'yes', 'yes', '8 of 13')
+    await expect(captionOf(figure)).toHaveText(caption.scans(1, 49, '8 bytes', 8, 13))
+    /** What is yellow besides the logo itself. */
+    const fresh = figure.locator('.stage-layout:visible .stage > path.live')
+    await expect(fresh).toHaveAttribute('d', '')
+
+    await widthOf(figure).fill('34')
+    await says(figure, verdict.scans, 'yes', 'yes', '11 of 13')
+    // The three boxes that growing it has used up.
+    expect((await fresh.getAttribute('d'))!.match(/M/g)).toHaveLength(3)
+
+    await widthOf(figure).fill('40')
+    await says(figure, verdict['beyond-repair'], 'yes', 'no', '18 of 13')
+    await expect(captionOf(figure)).toHaveText(caption.beyond(1, 18, 13))
+    await expect(spokenBy(figure)).toContainText(`${verdict['beyond-repair']}. ${readouts.read} ${readouts.no}`)
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(logoOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+
+    await drag(page, figure, [MIDDLE, CORNER], { release: false })
+    await says(figure, verdict['not-found'], 'no', 'yes', '0 of 13')
+    await expect(captionOf(figure)).toHaveText(caption.lostSpared)
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toContainText(`${verdict['not-found']}. ${readouts.found} ${readouts.no}`)
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(logoOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('is moved, grown and printed at another level with the keyboard alone', async ({ page }) => {
+    const figure = await open(page, 7)
+    await expect(logoOf(figure)).toHaveAttribute('aria-valuetext', logo.at(15, 15))
+    await logoOf(figure).focus()
+    await page.keyboard.press('Shift+ArrowUp')
+    await expect(logoOf(figure)).toHaveAttribute('aria-valuetext', logo.at(15, 5))
+    await says(figure, verdict.scans, 'yes', 'yes', '8 of 13')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect(logoOf(figure)).toHaveAttribute('aria-valuetext', logo.at(5, 5))
+    await says(figure, verdict['not-found'], 'no', 'yes', '0 of 13')
+
+    await figure.getByRole('button', { name: 'Reset' }).press('Enter')
+    await expect(logoOf(figure)).toBeFocused()
+    await widthOf(figure).focus()
+    for (let percent = 25; percent <= 34; percent++) await page.keyboard.press('ArrowRight')
+    await expect(widthOf(figure)).toHaveValue('34')
+    await says(figure, verdict.scans, 'yes', 'yes', '11 of 13')
+    await page.keyboard.press('ArrowRight')
+    await says(figure, verdict['beyond-repair'], 'yes', 'no', '18 of 13')
+  })
+
+  test('means something else at another protection level', async ({ page }) => {
+    const figure = await open(page, 7)
+    for (const [level, size, repairs, now] of [
+      ['L', 29, '9 of 7', 'beyond-repair'],
+      ['Q', 33, '5 of 13', 'scans'],
+      ['H', 37, '4 of 11', 'scans'],
+    ] as const) {
+      await levelOf(figure, level).check()
+      await says(figure, verdict[now], 'yes', now === 'scans' ? 'yes' : 'no', repairs)
+      await expect(captionOf(figure)).toHaveText(caption.level(level, size, answer[now]))
+    }
+    // The repairs of several blocks get a caption of their own once the logo changes.
+    await widthOf(figure).fill('43')
+    await expect(captionOf(figure)).toHaveText(caption.scans(4, 225, '', 10, 11))
+  })
+
+  test('has a tick beside each corner marker, and a cross beside one it covers, which is hatched where it still shows', async ({ page }) => {
+    const figure = await open(page, 7)
+    const beside = (kind: 'pass' | 'fault') => figure.locator(`.stage-layout:visible .stage-mark.print.${kind}`)
+    const crossedOut = figure.locator('.stage-layout:visible .stage .print path.fault')
+    await expect(beside('pass')).toHaveCount(3)
+    await drag(page, figure, [MIDDLE, [0.24, 0.3]])
+    await expect(verdictOf(figure)).toHaveText(verdict['not-found'])
+    await expect(beside('pass')).toHaveCount(2)
+    await expect(beside('fault')).toHaveCount(1)
+    await expect(crossedOut).toHaveCount(1)
+    await expect(figure.locator('.stage-layout:visible .stage pattern')).toHaveCount(1)
+    await drag(page, figure, [[0.24, 0.3], CORNER])
+    await expect(beside('fault')).toHaveCount(1)
+    await expect(crossedOut).toHaveCount(0)
+  })
+
+  test('moves nothing under the figure on a phone, and nothing scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 7)
+    for (const width of [360, 412, 430]) {
+      await page.setViewportSize({ width, height: 740 })
+      const heights = new Set<number>()
+      const measure = async () => heights.add(Math.round((await figure.boundingBox())!.height))
+      for (const level of ['L', 'Q', 'H', 'M'] as const) {
+        await levelOf(figure, level).check()
+        await expect(captionOf(figure)).toContainText(`level ${level}`)
+        await measure()
+      }
+      await widthOf(figure).fill('60')
+      await expect(verdictOf(figure)).toHaveText(verdict['beyond-repair'])
+      await measure()
+      await drag(page, figure, [MIDDLE, CORNER])
+      await expect(verdictOf(figure)).toHaveText(verdict.neither)
+      await measure()
+      // Shrunk where it is, and then half over the marker, which has the longest caption.
+      await widthOf(figure).fill('24')
+      await drag(page, figure, [[0.343, 0.343], [0.24, 0.3]])
+      await expect(captionOf(figure)).toHaveText(caption.lost)
+      await measure()
+      expect([...heights], `${width} px`).toHaveLength(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+      await figure.getByRole('button', { name: 'Reset' }).click()
     }
   })
 
@@ -917,6 +1050,13 @@ test.describe('figure 6, Pick a mask', () => {
       for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
       // Each drawing has a group of its own. As one group of sixteen, the browser would clear one of the two.
       await expect(figure.locator('.stage-layout input:checked')).toHaveCount(2)
+    test('shows the covered code, its words and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-7')
+      await expect(figure.locator('.stage-layout:visible svg.stage .print path.live')).toHaveCount(1)
+      await says(figure, verdict.scans, 'yes', 'yes', '8 of 13')
+      await expect(captionOf(figure)).toHaveText(caption.scans(1, 49, '8 bytes', 8, 13))
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
     })
   })
 })

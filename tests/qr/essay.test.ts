@@ -791,12 +791,17 @@ describe('figure 6, Pick a mask', () => {
 })
 
 describe('figure 7, Cover it with a logo', () => {
-  /** `percent` of the code's width, with the centre held so that the logo stays on the code. */
-  const cover = (level: qr.Level, percent: number, x = codes[level].size / 2, y = x) => {
+  /** The verdict, both answers and the caption of figure 7 for a set of covered squares. */
+  const answersTo = (level: qr.Level, squares: readonly number[], afterLevelChange = false) => {
+    const covered = outcome(codes[level], squares)
+    const answers = qr.logoAnswers(codes[level], covered.located, qr.decode(covered.damaged))
+    return { ...covered, ...answers, caption: qr.logoCaption(answers.verdict, covered.report, afterLevelChange) }
+  }
+  /** `percent` of the code's width, with the centre in squares and held so that the logo stays on the code. */
+  const cover = (level: qr.Level, percent: number, x = codes[level].size / 2, y = x, afterLevelChange = false) => {
     const { size } = codes[level]
-    const side = (percent / 100) * size
-    const hold = (at: number) => Math.min(size - side / 2, Math.max(side / 2, at))
-    return outcome(codes[level], qr.logoSquares(size, { x: hold(x), y: hold(y) }, side))
+    const centre = qr.holdLogo({ width: percent, centre: { x: x / size, y: y / size } })
+    return answersTo(level, qr.logoCover(size, { width: percent, centre }), afterLevelChange)
   }
 
   it('starts at 49 squares covered and 8 of 13 repairs used, found and read', () => {
@@ -890,6 +895,77 @@ describe('figure 7, Cover it with a logo', () => {
       'lost, scans': 8,
       'lost, beyond-repair': 32,
       'lost, format-unreadable': 59,
+    })
+  })
+
+  it('is held where all of it lies on the code, also when it grows at the edge', () => {
+    expect(qr.holdLogo({ width: 24, centre: { x: 0.5, y: 0.5 } })).toEqual({ x: 0.5, y: 0.5 })
+    expect(qr.holdLogo({ width: 24, centre: { x: 0, y: 1 } })).toEqual({ x: 0.12, y: 0.88 })
+    expect(qr.holdLogo({ width: 60, centre: { x: 0.12, y: 0.88 } })).toEqual({ x: 0.3, y: 0.7 })
+  })
+
+  it('has the caption of each pair of answers, and says when not a byte is broken', () => {
+    const shown = ({ caption, verdict, found, read }: ReturnType<typeof cover>) => [caption, verdict, found, read]
+    expect(shown(cover('M', 24))).toEqual(['scans', 'scans', true, true])
+    expect(shown(cover('M', 40))).toEqual(['beyond', 'beyond-repair', true, false])
+    expect(shown(cover('M', 24, 0, 0))).toEqual(['lostSpared', 'not-found', false, true])
+    expect(shown(cover('M', 24, 5, 7))).toEqual(['lost', 'not-found', false, true])
+    expect(shown(cover('M', 45, 29, 0))).toEqual(['neither', 'neither', false, false])
+    // Four squares beside a marker, and no byte lies there.
+    expect(shown(cover('M', 8, 8, 8))).toEqual(['spared', 'scans', true, true])
+    // A new level comes first, whatever the answers are.
+    for (const [x, verdict] of [[14.5, 'scans'], [0, 'not-found']] as const)
+      expect(shown(cover('M', 24, x, x, true)).slice(0, 2)).toEqual(['level', verdict])
+  })
+
+  it('takes the key presses of the end-to-end test: Shift and Up, then Shift and Left', () => {
+    // From the middle to the top edge, where it covers no marker, and on into the corner.
+    expect(cover('M', 24, 14.5, 4.5)).toMatchObject({ squares: 49, worst: 8, limit: 13, verdict: 'scans' })
+    expect(cover('M', 24, 4.5, 4.5)).toMatchObject({ squares: 49, worst: 0, limit: 13, verdict: 'not-found', lost: 1 })
+  })
+
+  it('leaves nothing to cross out of a marker that it hides whole', () => {
+    const inSight = (...logo: Parameters<typeof cover>) => {
+      const { located, damaged } = cover(...logo)
+      return qr.lostInSight(located, damaged)
+    }
+    const all = { found: false, topLeft: true, topRight: true, bottomLeft: true }
+    expect(inSight('M', 24, 0, 0)).toEqual(all)
+    expect(inSight('M', 24, 29, 0)).toEqual(all)
+    expect(inSight('M', 24, 0, 29)).toEqual(all)
+    expect(inSight('M', 24, 5, 7)).toEqual({ ...all, topLeft: false })
+    expect(inSight('M', 24)).toEqual({ ...all, found: true })
+  })
+
+  describe('wherever it lies', () => {
+    // Every rectangle that a logo of 8% to 60% can hide: as many rows as columns, or one more or less, at every place.
+    it.each(qr.LEVELS)('has true words for its answers at level %s', (level) => {
+      const code = codes[level]
+      const { size } = code
+      const most = Math.ceil(0.6 * size)
+      const markers = new Set<string>()
+      for (let rows = 2; rows <= most; rows++)
+        for (const columns of [rows - 1, rows, rows + 1]) {
+          if (columns < 2 || columns > most) continue
+          for (let top = 0; top + rows <= size; top++)
+            for (let left = 0; left + columns <= size; left++) {
+              const squares = Array.from({ length: rows * columns }, (_, i) => (top + Math.floor(i / columns)) * size + left + (i % columns))
+              const damaged = qr.applyDamage(code.modules, squares)
+              const decoded = qr.decode(damaged)
+              const located = qr.canLocate(damaged)
+              const { found, read, lost } = qr.logoAnswers(code, located, decoded)
+              const { changed, limit } = qr.compareDamage(code, damaged).worst
+              // A message that can't be read has a block past its limit, so "can't be rebuilt" is true of it, and one that
+              // can has none. Found and not read is never a lost format strip or a wrong text, which have no words here.
+              const says = qr.scanVerdict(code, located, decoded)
+              if (read !== changed.length <= limit || (found && !read && says !== 'beyond-repair'))
+                expect.unreachable(`${rows} by ${columns} at ${top}, ${left}: ${changed.length} of ${limit}`)
+              markers.add(`${read ? 'read' : 'unread'}, ${lost} lost`)
+            }
+        }
+      // Two markers at once are only ever lost together with the message, and never three.
+      const pairs = ['read, 0 lost', 'read, 1 lost', 'unread, 0 lost', 'unread, 1 lost']
+      expect([...markers].sort()).toEqual(level === 'L' || level === 'M' ? [...pairs, 'unread, 2 lost'] : pairs)
     })
   })
 })

@@ -126,6 +126,7 @@ export {
 } from './damage'
 export { spreadCaption, type SpreadCaption } from './spread'
 export { maskCaption, maskVerdict, type MarkedRule, type MaskCaption, type MaskVerdict } from './pick-a-mask'
+export { holdLogo, logoAnswers, logoCaption, logoCover, lostInSight, type Logo, type LogoAnswers, type LogoCaption, type LogoVerdict } from './logo'
 
 /** The six layers figure 2 switches on and off, and `spare` for the seven squares left over. */
 export type Layer = 'corners' | 'timing' | 'alignment' | 'format' | 'message' | 'check' | 'spare'
