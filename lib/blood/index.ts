@@ -118,6 +118,7 @@ export { matchCaption, whereabouts } from './words'
 // blood-donor figure 5: begin
 // blood-donor figure 5: end
 // blood-donor figure 6: begin
+export { THIN_MOST, searchCaption, searchPart, searchVerdict, type SearchCaption, type SearchPart } from './widen-the-search'
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
 // blood-donor figure 7: end
