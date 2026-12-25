@@ -4,7 +4,7 @@ import { expect, test } from './test'
 
 /** Every part of the kit, as small figures on one page. Each one is also alone at /lab/figure/kit/<n>. */
 const KIT = '/lab/kit'
-const FIGURES = [1, 2, 3, 4, 9, 5, 6, 8, 7]
+const FIGURES = [1, 2, 3, 4, 9, 5, 10, 6, 8, 7]
 const THEMES = ['paper', 'blueprint'] as const
 
 const isWide = (page: Page) => page.viewportSize()!.width >= 700
@@ -165,6 +165,9 @@ test('a handle can hang beside its point, with a touch area and a key of its own
     return { size: inlineSize, middle: parseFloat(insetInlineStart) }
   })
   expect(ring).toEqual({ size: '24px', middle: 36 })
+  // So does the kit's own disc, which takes its place from the same prop.
+  const disc = figure.locator('.handle-place').filter({ has: mark }).locator('circle')
+  expect((await middleOf(disc)).x).toBeCloseTo(point + 36, 0)
   await drag(page, await middleOf(mark), { x: 20, y: 30 })
   await expect.poll(async () => (await placeOf(mark)).x).toBe(place.x)
   expect((await placeOf(mark)).y).toBeGreaterThan(place.y + 20)
@@ -392,10 +395,11 @@ test.describe('the controls', () => {
     await expect(off).not.toBeChecked()
     const height = async () => (await page.locator('.choice').filter({ has: off }).boundingBox())!.height
     const before = await height()
+    expect(before, 'two lines of help should have their room').toBeGreaterThan(20 + 4 + 44 + 4 + 31)
     await page.locator('.choice-row label').filter({ has: off }).click()
     await expect(off).toBeChecked()
-    await expect(page.getByRole('group', { name: 'Lid off' })).toHaveAccessibleDescription(/goes up with the steam/)
-    if (isWide(page)) expect(await height()).toBeGreaterThanOrEqual(before)
+    await expect(page.getByRole('group', { name: 'Lid off' })).toHaveAccessibleDescription('Heat goes up with the steam')
+    expect(await height()).toBe(before)
   })
 
   test('two choices can share a row', async ({ page }) => {
@@ -423,12 +427,81 @@ test.describe('the controls', () => {
     await open(page, 5)
     const field = page.getByRole('textbox', { name: 'Name on the cup' })
     await expect(field).toHaveAccessibleDescription('Up to 12 letters')
+    const height = async () => (await page.locator('.field').boundingBox())!.height
+    const before = await height()
     await field.fill('')
-    await expect(field).toHaveAccessibleDescription('The cup needs a name')
+    await expect(field).toHaveAccessibleDescription('The cup needs a name, or somebody else will pick it up and drink from it')
     await expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(await height(), 'an error of two lines should move nothing').toBe(before)
     await field.pressSequentially('Coffee for four people')
     await expect(field).toHaveValue('Coffee for f')
     expect(await field.evaluate((input) => parseFloat(getComputedStyle(input).fontSize))).toBeGreaterThanOrEqual(16)
+  })
+
+  test('a field leaves a word alone while a keyboard composes it, and the figure still draws every letter', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser whose keyboard a test can make compose')
+    const figure = await open(page, 5)
+    const field = page.getByRole('textbox', { name: 'Name on the cup' })
+    const drawn = figure.locator('.stage-label').first()
+    await field.fill('')
+    const client = await page.context().newCDPSession(page)
+    // The figure takes letters only, so the 2 is the keyboard's until the word is done.
+    for (const [text, clean] of [['C', 'C'], ['Co', 'Co'], ['Co2', 'Co'], ['Co2a', 'Coa']] as const) {
+      await client.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length })
+      await expect(field).toHaveValue(text)
+      await expect(drawn).toHaveText(clean)
+    }
+    await client.send('Input.insertText', { text: 'Co2a' })
+    await expect(field).toHaveValue('Coa')
+    await field.pressSequentially('3l')
+    await expect(field).toHaveValue('Coal')
+    await expect(drawn).toHaveText('Coal')
+  })
+
+  test('a button is as wide as its words, and two of them share a row', async ({ page }) => {
+    let figure = await open(page, 1)
+    const swap = (await figure.getByRole('button', { name: 'Swap them' }).boundingBox())!
+    expect(swap.width).toBeLessThan(130)
+    expect(swap.height).toBeCloseTo(44, 0)
+    figure = await open(page, 5)
+    const [lift, pour] = await Promise.all(['Lift the kettle', 'Pour'].map((name) => figure.getByRole('button', { name }).boundingBox()))
+    expect(pour!.y).toBe(lift!.y)
+    expect(pour!.x).toBeCloseTo(lift!.x + lift!.width + 8, 0)
+  })
+
+  test('four sliders can stand two by two at every width', async ({ page }) => {
+    const figure = await open(page, 10)
+    const [a, b, c, d] = (await Promise.all((await figure.locator('.slider').all()).map((slider) => slider.boundingBox()))) as { x: number; y: number }[]
+    expect([b!.y, d!.y, c!.x, d!.x]).toEqual([a!.y, c!.y, a!.x, b!.x])
+    expect(c!.y).toBeGreaterThan(a!.y + 60)
+  })
+
+  test('a button laid over the drawing never hides it, and the last change stands on a yellow plate', async ({ page }) => {
+    const figure = await open(page, 10)
+    await expect(figure.locator('.label-live')).toHaveCount(0)
+    const glass = figure.getByRole('button', { name: 'Fill glass C' })
+    const { x, y } = await middleOf(glass)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.waitForTimeout(200)
+    await expect(glass).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await page.mouse.up()
+    await expect(figure.locator('.label-live')).toHaveText('100%')
+    await expect(page.getByRole('slider', { name: 'Glass C' })).toHaveValue('100')
+    await glass.evaluate((button: HTMLButtonElement) => (button.disabled = true))
+    await expect(glass).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+
+  test('a verdict keeps the room of its longest words, and a unit of several words has one weight', async ({ page }) => {
+    const figure = await open(page, 10)
+    const verdict = figure.locator('.verdict')
+    const caption = figure.locator('.figure-caption').first()
+    const places = async () => [(await verdict.boundingBox())!.height, (await caption.boundingBox())!.y]
+    const before = await places()
+    for (const letter of 'ABCD') await page.getByRole('slider', { name: `Glass ${letter}` }).press('Home')
+    await expect(verdict).toHaveText('All four are level')
+    expect(await places()).toEqual(before)
+    await expect(figure.locator('.readout .unit')).toHaveText('\u00a0parts in a hundred')
   })
 
   test('radio buttons laid over the drawing take the keys, in the layout on show', async ({ page }) => {
@@ -627,6 +700,15 @@ test.describe('the live region', () => {
     )
   })
 
+  test('holds its tongue during a replay, and says at the end what came of it', async ({ page }) => {
+    const figure = await open(page, 9)
+    await figure.getByRole('button', { name: 'Send the bus' }).click()
+    await expect(figure.locator('.verdict')).toHaveText('On its way round')
+    await page.waitForTimeout(1000)
+    await expect(spoken(figure)).toHaveText('')
+    await expect(spoken(figure)).toHaveText('Back at the stop.', { timeout: 6000 })
+  })
+
   test('can say the same thing again', async ({ page }) => {
     const figure = await open(page, 4)
     await figure.getByRole('button', { name: kit.next }).click()
@@ -667,6 +749,31 @@ test.describe('motion', () => {
     expect(new Set(seen).size).toBeGreaterThan(5)
     expect(seen[0]).toBeLessThan(end - 40)
     expect([...seen].sort((a, b) => a - b)).toEqual(seen)
+  })
+
+  test('a step taken while the letter is on its way does not count as its arrival', async ({ page }) => {
+    const figure = await open(page, 4)
+    const verdict = figure.locator('.verdict')
+    const early = await figure.getByRole('button', { name: kit.next, exact: true }).evaluate(async (next: HTMLButtonElement) => {
+      for (let step = 0; step < 3; step++) {
+        next.click()
+        await new Promise(requestAnimationFrame)
+      }
+      return next.closest('.figure')!.querySelector('.verdict')!.textContent
+    })
+    expect(early).toBe('On its way')
+    await expect(verdict).toHaveText('Delivered')
+    // 70% of the way along the last link.
+    await expect.poll(() => x(envelope(figure))).toBeCloseTo(isWide(page) ? 696.4 : 157.6, 1)
+  })
+
+  test('a letter on its way when the window crosses 700 px has arrived', async ({ page }) => {
+    const figure = await open(page, 4)
+    const next = figure.getByRole('button', { name: kit.next, exact: true })
+    for (let step = 0; step < 3; step++) await next.click()
+    await page.setViewportSize({ width: isWide(page) ? 380 : 1000, height: 800 })
+    await expect(figure.locator('.verdict')).toHaveText('Delivered')
+    await expect.poll(() => x(envelope(figure))).toBeCloseTo(isWide(page) ? 696.4 : 157.6, 1)
   })
 
   test('a replay runs once, moves its token without drawing the figure again, and stops when the figure is scrolled away', async ({ page }) => {
@@ -729,7 +836,7 @@ test.describe('motion', () => {
     // At once: nothing has had the time to travel.
     expect(await x(envelope(figure))).toBeCloseTo(isWide(page) ? 243.4 : 202.4, 1)
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
-    const route = figure.locator('.stage-over .line-route').first()
+    const route = figure.locator('.stage-over .line-route').last()
     await expect(route).toHaveAttribute('d', isWide(page) ? 'M144 170L286 170' : 'M124 90L236 90')
     await expect(figure.locator('.verdict')).toHaveText('On its way')
 
@@ -769,6 +876,36 @@ test.describe('two layouts', () => {
     expect(stage.width).toBeCloseTo(visible, 0)
     expect(drawing.width).toBe(480)
     expect(drawing.x + 240).toBeCloseTo(visible / 2, 0)
+  })
+
+  test('a bare figure stands in the prose column on a wide page, with its readouts and Reset in the margin', async ({ page }) => {
+    const figure = await open(page, 7)
+    const box = async (selector: string) => (await figure.locator(selector).first().boundingBox())!
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const [stage, readout, reset, caption] = await Promise.all(['.figure-stage', '.readout', '.figure-reset-plain', '.figure-caption'].map(box))
+    expect(stage!.width).toBe(620)
+    expect(readout!.x).toBeCloseTo(stage!.x + 640, 0)
+    expect(readout!.y).toBeCloseTo(stage!.y, 0)
+    expect(reset!.x).toBeCloseTo(stage!.x + 640, 0)
+    expect(reset!.y + reset!.height).toBeCloseTo(stage!.y + stage!.height, 0)
+    expect(caption!.x).toBeCloseTo(stage!.x, 0)
+    expect(caption!.y).toBeGreaterThan(stage!.y + stage!.height)
+    await page.setViewportSize({ width: 800, height: 800 })
+    const under = await Promise.all(['.figure-stage', '.readout', '.figure-caption', '.figure-reset-plain'].map(box))
+    expect(under.map(({ x }) => Math.round(x))).toEqual(Array(4).fill(Math.round(under[0]!.x)))
+    expect(under.map(({ y }) => y)).toEqual(under.map(({ y }) => y).sort((a, b) => a - b))
+  })
+
+  test('the drawing follows a high-contrast mode, whatever theme the reader chose', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const figure = await open(page, 6)
+    for (const theme of THEMES) {
+      await setTheme(page, theme)
+      await expect(figure.locator('.stage path').first()).toHaveCSS('stroke', 'rgb(255, 255, 255)')
+      // A print stays a print.
+      await expect(figure.locator('.print .dark').first()).toHaveCSS('fill', 'rgb(22, 38, 58)')
+    }
   })
 
   test('hydration keeps the drawing the reader sees, and shifts nothing', async ({ page }) => {

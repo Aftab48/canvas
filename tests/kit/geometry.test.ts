@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   along,
+  between,
   constrain,
   dimensionShape,
   dotsPath,
@@ -207,5 +208,19 @@ describe('a route', () => {
 
   it('survives having no length', () => {
     expect(along([p(5, 5), p(5, 5)], 0.5)).toEqual(p(5, 5))
+  })
+})
+
+describe('numbers that settle', () => {
+  it('go from the old value to the new one', () => {
+    expect(between({ x: 10, y: 4 }, { x: 20, y: 4 }, 0)).toEqual({ x: 10, y: 4 })
+    expect(between({ x: 10, y: 4 }, { x: 20, y: 0 }, 0.25)).toEqual({ x: 12.5, y: 3 })
+  })
+
+  it('go at once if they have nowhere to come from', () => {
+    expect(between({ x: 10 }, { x: 20, y: 8 }, 0)).toEqual({ x: 10, y: 8 })
+    // A figure keeps NaN as null, because it compares its numbers as JSON.
+    for (const nowhere of [NaN, Infinity, null as unknown as number]) expect(between({ x: nowhere }, { x: 20 }, 0.5)).toEqual({ x: 20 })
+    expect(between({ x: 10 }, { x: NaN }, 0.5)).toEqual({ x: NaN })
   })
 })
