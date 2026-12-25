@@ -1,0 +1,33 @@
+Suppose you open an essay on your phone while waiting for a bus, with one bar of signal and about four minutes to spare. Which parts of the page need to be there first, and which can wait until you scroll?
+
+<Fig n={1} />
+
+You probably moved the dot, and the number beside it kept up. Nothing else on this page depends on that number. The figure is a stand-in with the same moving parts as a real one: a drawing, a control, a readout and a button that puts everything back.
+
+The words around it are stand-ins too. They exist so that somebody can check the width of the column, the space between paragraphs and the way a line breaks at 360 pixels, which is about as narrow as a current phone gets.
+
+<Note>
+A margin note sits beside the paragraph on a wide screen and folds into the text on a narrow one. This note runs to three lines or so, because a one-line note would hide most spacing mistakes.
+</Note>
+
+## What the first screen has to carry
+
+A page like this arrives in two parts. The first is plain HTML, which already holds every sentence and a still picture of every figure. The second is the code that makes the figures move, and a browser can start drawing the first part long before the second one turns up.
+
+That order matters on a slow connection. If the words had to wait for the code, you'd be looking at an empty page for however long the slowest file took, and most people would leave before it finished. So the text comes first. The nearest figure follows it, and anything further down the page stays asleep.
+
+There's a cost, though a small one. Scroll fast enough and you could reach a figure before its code does. You'd still see the drawing and its caption, since those came with the page; the slider would ignore you for a moment and then start working. The code begins loading one full screen early, which is usually enough of a head start to hide the gap.
+
+Some words need explaining the first time they appear. The browser calls the visible part of a page the <Term definition="the part of a page you can see without scrolling">viewport</Term>, and the distance from the viewport to a figure is what decides when that figure wakes up.
+
+## Why the second figure sits so far down
+
+Long pages are where this gets interesting. An essay on this site has five to seven figures, and a reader who stops halfway shouldn't pay for the ones they never reached. If every figure loaded at once, a phone would spend its first few seconds unpacking drawings that nobody had asked for.
+
+To test that, the second figure has to be properly out of reach when the page opens. That is the only reason this section keeps going. A short placeholder would put both figures within a screen of each other, both would load straight away, and the test would pass without proving a thing.
+
+A paragraph of ordinary length helps with the layout as well. Real essays mix short paragraphs with longer ones, and a column that looks calm with four even blocks of text can look ragged as soon as one of them runs to six lines. Quotes, commas and numbers such as 1,234 or 98.6% deserve a look too, because they show up the gaps in a typeface sooner than letters do. So does an *italic phrase* in the middle of a sentence, or a [link to somewhere else](https://example.com/) near the end of one.
+
+One more paragraph, and then the figure. By now you've scrolled past two headings, a note and a definition, and the page has loaded nothing new since it opened. Keep going. Somewhere around here the browser notices that the last figure is less than a screen away and asks for its code, and if you opened the network panel first you can watch the request go out.
+
+<Fig n={2} />
