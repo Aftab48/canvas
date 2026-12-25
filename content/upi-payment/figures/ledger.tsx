@@ -64,7 +64,7 @@ export const PLACES: Record<Layout['name'], Places> = {
     knob: 86,
     balloons: [
       { at: { x: 200, y: 36 }, to: { x: 75.1, y: 36 }, area: true },
-      { at: { x: 262, y: 116 }, to: { x: 304, y: 74 } },
+      { at: { x: 254, y: 124 }, to: { x: 304, y: 74 } },
     ],
     heads: 116,
     axis: { x: 480, from: 107, to: 394 },
