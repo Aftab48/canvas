@@ -24,6 +24,7 @@ export const figures: Figures = {
   'upi-payment/2': () => import('./upi-payment/figures/2-read-the-shops-code'),
   // upi-payment figure 2: end
   // upi-payment figure 3: begin
+  'upi-payment/3': () => import('./upi-payment/figures/3-look-up-the-address'),
   // upi-payment figure 3: end
   // upi-payment figure 4: begin
   'upi-payment/4': () => import('./upi-payment/figures/4-carry-the-pin'),
