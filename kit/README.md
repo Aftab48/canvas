@@ -143,7 +143,7 @@ What to notice in it:
 
 **Colour is never the only sign.** `fault` goes with hatching and a cross, `pass` with a tick, and a third kind of thing with a pattern, a letter or its place.
 
-**Nothing moves by itself.** Motion starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen and obey reduced motion. Never call `setInterval` or write a CSS animation.
+**Nothing moves by itself.** Motion starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen or behind another tab, and obey reduced motion. Never call `setInterval` or write a CSS animation.
 
 ## Stage
 
@@ -182,7 +182,7 @@ Speed: a drag redraws the figure at every step, so keep a drawing to tens of ele
 | `number`, `title` | "Figure 3" and the title, which is an invitation: "Scratch the code" |
 | `caption` | One sentence about what just happened. At rest it makes the figure's whole point |
 | `description` | Two to five sentences on the figure at rest, for a reader who can't see it. It is the accessible name of the drawing |
-| `onReset` | Put the exact default state back. The kit then focuses the first control the reader can use, without any settling |
+| `onReset` | Put the exact default state back. The kit then focuses the first control the reader can use, without any settling. The page scrolls to that control after a key and stays still after a tap |
 | children | The `<Stage>` |
 | `controls`, `readouts` | The two groups under the stage |
 | `captionRoom` | The one or two longest captions the figure can have. Their height is kept, so nothing below moves |
@@ -264,7 +264,7 @@ These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing of
 | `Dimension` | How long something is. `from`, `to`, the value as text, `reach?` for a line that starts at a point with a mark of its own, `beyond?` for the end where the value goes if it doesn't fit. The arrows flip outside by themselves |
 | `Scale` | A line with ticks and numbers. `from`, `to`, `min`, `max`, `ticks`, `format?`, `line?` (`'object'` when a handle rides on it), `before?` for numbers above it or to its left |
 | `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child. Below |
-| `Tick`, `Cross` | `at`, `size?` (10 on or beside an object, 12 standing alone, 24 across an area), `casing?` over print. Without `at` they stand in a line of text |
+| `Tick`, `Cross` | `at`, `size?` (10 on or beside an object, 12 standing alone, 24 across an area), `casing?` over print or on hatching, where one arm would be lost among the lines. Without `at` they stand in a line of text |
 | `Arrowhead` | `at` its point, `from` the direction it comes from |
 | `Mark` | Your own small symbol around 0,0 that keeps its size: `at`, `width`, `height`, `turn?`. With `units` it grows with the drawing. Without `at` it can stand in the key |
 | `Disc` | The yellow disc of a handle, with a glyph as its child |
