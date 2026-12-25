@@ -67,6 +67,8 @@ export interface Push {
   /**
    * Google has taken the privilege away, so a high priority is treated as normal. A switch, not a counter: the
    * documentation gives no number of messages, only that it judges 7 days of messages that showed nothing.
+   * This is the rule for any app. No page says whether it holds for one exempt from battery limits, as Pager asks to
+   * be, so `present` answers 'unknown' for that case.
    */
   downgraded?: boolean
 }

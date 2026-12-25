@@ -8,8 +8,9 @@
  * 1. Flip the phone's state. Default: `present('locked', 'call')`, a full-screen ring. The reader picks locked, in-use,
  *    dnd or saver and triggers a call. Draw `result`, `sound` and `bannerMs`; the verdict comes from `decidedBy`,
  *    and `variesByMaker` and `basis` say how sure it is. `rules[].citations` hold the pages. Battery Saver assumes the
- *    app is exempt from battery limits, as Pager asks to be: the figure must say so. With `batteryExempt: false`
- *    the result is 'unknown', which means "depends on the phone maker".
+ *    app is exempt from battery limits, as Pager asks to be: the figure must say so. There `decidedBy` is the locked
+ *    phone's own row, so key those words on `state`, or on `rules[0].id`, which is 'saver-exempt/call'. With
+ *    `batteryExempt: false` the result is 'unknown', which means "depends on the phone maker".
  *
  * 2. Follow the ring. Default: `run({})`, where all five handovers are done. A stepper walks
  *    `attempts[0].handovers`. To let the reader cut one, pass `first: { fault }` using the `FAULTS` entry for that
@@ -29,8 +30,9 @@
  *
  * 6. Miss the call. Default: `run({ first: { response: 'ignore' } })`: rings, rings again, becomes a message at 4:20.
  *    The reader picks a `ResponseId`. The earlier controls all fit in: pass what `decide` returned as `decision`, what
- *    `present(state, 'call', modifiers)` returned as `phone`, and `budget`'s `fault` as `first.fault`. Draw each
- *    attempt's `ring`, then `ending`.
+ *    `present(state, 'call', modifiers)` returned as `phone`, and `budget`'s `fault` as `first.fault`, in a
+ *    list if the reader can cut a handover too. When `second` is given, give it the same `fault`: only a missing
+ *    `second` copies `first`. Draw each attempt's `ring`, then `ending`.
  *
  * Speed, measured in Node on the build machine: `deliver` takes about 5 microseconds a call and the others 1 or less,
  * and the first call of each stays under half a millisecond. All of them can run on every pointer move.

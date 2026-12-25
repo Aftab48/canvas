@@ -308,7 +308,7 @@ export interface Controls {
   minute: number
   /** How long ago the event happened, in minutes. */
   ageMinutes: number
-  /** Calls already made today. */
+  /** Calls already made today. With `threadRang` on, show at least 1, because that call counts here too. */
   callsToday: number
   /** Whether this thread rang in the last 2 hours. */
   threadRang: boolean
