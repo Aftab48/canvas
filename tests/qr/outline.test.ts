@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outlinePath } from '@/content/qr-code/figures/outline'
+import { bordersPath, outlinePath } from '@/content/qr-code/figures/outline'
 
 /** The squares marked # in a drawing. */
 const setOf = (...rows: string[]) => new Set([...rows.join('')].flatMap((mark, square) => (mark === '#' ? [square] : [])))
@@ -44,5 +44,22 @@ describe('the outline of a set of squares', () => {
     const areas = loops(outlinePath(setOf('#..', '.#.', '...'), 3)).map(area)
     expect(areas.reduce((sum, one) => sum + one)).toBe(2)
     expect(loops(outlinePath(setOf('..#', '#..', '...'), 3)).map(area)).toEqual([1, 1])
+  })
+})
+
+describe('the borders between kinds of squares', () => {
+  const kinds = (...rows: string[]) => [...rows.join('')].map((kind) => (kind === '.' ? null : kind))
+
+  it('are nothing where there is no kind, and four lines round a single one', () => {
+    expect(bordersPath(kinds('..', '..'), 2)).toBe('')
+    expect(bordersPath(kinds('aa', 'aa'), 2)).toBe('M0 0h2M0 2h2M0 0v2M2 0v2')
+  })
+
+  it('has the line that two kinds share once', () => {
+    expect(bordersPath(kinds('ab', 'ab'), 2)).toBe('M0 0h2M0 2h2M0 0v2M1 0v2M2 0v2')
+  })
+
+  it('goes on in one line past a third kind, and stops where nothing has a kind', () => {
+    expect(bordersPath(kinds('aa.', 'bc.', '...'), 3)).toBe('M0 0h2M0 1h2M0 2h2M0 0v2M1 1v1M2 0v2')
   })
 })

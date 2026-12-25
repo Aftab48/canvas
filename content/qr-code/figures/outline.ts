@@ -45,3 +45,21 @@ export function outlinePath(squares: ReadonlySet<number>, size: number) {
   }
   return path
 }
+
+/**
+ * The lines between squares of different kinds, and round the outside, in units of one square. A line that two kinds
+ * share is there once, so that it can be dashed: two outlines on top of each other would fill each other's gaps. A square
+ * whose kind is null has no lines of its own.
+ */
+export function bordersPath(kinds: readonly (string | null)[], size: number) {
+  const kindAt = (row: number, col: number) => (row < 0 || col < 0 || row >= size || col >= size ? null : kinds[row * size + col])
+  let path = ''
+  for (const isLevel of [true, false])
+    for (let line = 0; line <= size; line++)
+      for (let start = 0, i = 0; i <= size; i++) {
+        if (i < size && (isLevel ? kindAt(line - 1, i) !== kindAt(line, i) : kindAt(i, line - 1) !== kindAt(i, line))) continue
+        if (i > start) path += isLevel ? `M${start} ${line}h${i - start}` : `M${line} ${start}v${i - start}`
+        start = i + 1
+      }
+  return path
+}
