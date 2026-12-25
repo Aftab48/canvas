@@ -100,7 +100,7 @@ const PLACES = {
     width: 322,
     warning: { x: 168, y: 358 },
     /** The balloons with the names, and the pieces under the names: from the line of the shop's name to that of the width. */
-    rows: [36, 121, 205, 290].map((y) => ({ balloon: { x: 369, y }, piece: { x: 369, y: y + 32 } })),
+    rows: [36, 119, 203, 286].map((y) => ({ balloon: { x: 369, y }, piece: { x: 369, y: y + 36 } })),
     dx: 15,
     most: { name: 27, piece: 38 },
   },
