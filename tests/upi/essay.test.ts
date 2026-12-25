@@ -532,21 +532,19 @@ describe('figure 5, Break a hop', () => {
 
 describe('figure 6, Settle up', () => {
   const DAY = upi.dayOfPayments()
-  /** Minutes since 21:00 of the evening before, for a payment and for the close of a round. */
-  const offset = (minute: number) => (minute - 1260 + 1440) % 1440
-  const closeOf = ({ toHour }: upi.Cycle) => ((toHour * 60 - 1260 + 1439) % 1440) + 1
-  const sentBy = (minute: number) => upi.net(DAY.filter((payment) => offset(payment.minute) < minute), BANKS)
-  const whole = sentBy(1440)
-  /** Every place the handle can rest: 0 to 1440 in steps of 10. */
-  const STOPS = Array.from({ length: 145 }, (_, i) => i * 10)
-  const payers = (result: ReturnType<typeof sentBy>) => result.banks.filter(({ netPaise }) => netPaise < 0)
+  const sentBy = (passed: number) => upi.sentBy(DAY, passed)
+  const whole = sentBy(upi.DAY_LENGTH)
+  /** Every place the clock can stand, whether the reader drags it or a day of payments goes by. */
+  const STOPS = Array.from({ length: upi.DAY_LENGTH / upi.DAY_STEP + 1 }, (_, i) => i * upi.DAY_STEP)
+  const timeAt = (passed: number) => clock(upi.DAY_OPENS + passed)
 
   it('has these four rows for the whole day', () => {
-    const rows = whole.banks.map(({ bank, sentPaise, receivedPaise, netPaise }) => [
-      bank,
-      rupees(sentPaise),
-      rupees(receivedPaise),
-      `${netPaise < 0 ? 'pays' : 'gets'} ${rupees(Math.abs(netPaise))}`,
+    for (const passed of STOPS) expect(sentBy(passed).banks.map(({ bank }) => bank)).toEqual(BANKS)
+    const rows = whole.banks.map((bank) => [
+      bank.bank,
+      rupees(bank.sentPaise),
+      rupees(bank.receivedPaise),
+      `${upi.dueOf(bank)} ${rupees(Math.abs(bank.netPaise))}`,
     ])
     expect(rows).toEqual([
       ['monsoon', '₹43,164', '₹15,643', 'pays ₹27,521'],
@@ -558,7 +556,8 @@ describe('figure 6, Settle up', () => {
 
   it('brings ₹1,06,433 in 200 payments down to ₹39,444, so 63% cancels and 37 paise in the rupee moves', () => {
     expect([whole.counted, rupees(whole.grossPaise), rupees(whole.movedPaise)]).toEqual([200, '₹1,06,433', '₹39,444'])
-    expect(Math.round((1 - whole.movedPaise / whole.grossPaise) * 100)).toBe(63)
+    expect(Math.round(upi.cancelled(whole) * 100)).toBe(63)
+    expect(upi.cancelled(sentBy(0))).toBe(0)
     expect(Math.round((whole.movedPaise / whole.grossPaise) * 100)).toBe(37)
     expect([whole.declined, whole.invalid]).toEqual([0, 0])
   })
@@ -568,7 +567,7 @@ describe('figure 6, Settle up', () => {
   })
 
   it('has sent 169 payments by 18:30, and settling then would move ₹29,628', () => {
-    expect(clock(1260 + 1290)).toBe('18:30')
+    expect(timeAt(1290)).toBe('18:30')
     const then = sentBy(1290)
     expect([then.counted, rupees(then.grossPaise), rupees(then.movedPaise)]).toEqual([169, '₹89,169', '₹29,628'])
   })
@@ -577,22 +576,21 @@ describe('figure 6, Settle up', () => {
     const counts = STOPS.map((minute) => sentBy(minute).counted)
     expect(counts.slice(0, 2)).toEqual([0, 3])
     expect(counts.slice(-2)).toEqual([199, 200])
-    // One and two payments are seen only while the day is being sent.
+    // So no caption ever has a single payment in it.
     expect(counts.filter((count) => count === 1 || count === 2)).toEqual([])
-    expect([2, 4].map((minute) => sentBy(minute).counted)).toEqual([1, 2])
   })
 
   it('has one, two or three payers at the stops of the handle, two of them for the whole day', () => {
     const counts = [0, 0, 0, 0, 0]
-    for (const minute of STOPS) counts[payers(sentBy(minute)).length]!++
+    for (const minute of STOPS) counts[upi.payersOf(sentBy(minute)).length]!++
     expect(counts).toEqual([1, 5, 60, 79, 0])
-    expect(payers(whole).map(({ bank }) => bank)).toEqual(['monsoon', 'lantern'])
+    expect(upi.payersOf(whole).map(({ bank }) => bank)).toEqual(['monsoon', 'lantern'])
     expect(list(['x', 'y', 'z'])).toBe('x, y and z')
   })
 
   it('has a bank with nothing to pay at one stop: Monsoon at 21:10, before its first payment', () => {
     const even = STOPS.slice(1).flatMap((minute) =>
-      sentBy(minute).banks.filter(({ netPaise }) => netPaise === 0).map(({ bank, sentPaise, receivedPaise }) => [clock(1260 + minute), bank, sentPaise, receivedPaise]),
+      sentBy(minute).banks.filter((bank) => upi.dueOf(bank) === 'even').map(({ bank, sentPaise, receivedPaise }) => [timeAt(minute), bank, sentPaise, receivedPaise]),
     )
     expect(even).toEqual([['21:10', 'monsoon', 0, 0]])
   })
@@ -606,8 +604,37 @@ describe('figure 6, Settle up', () => {
 
   it('has every payment leave one bank owing another, in the order of the scale', () => {
     expect(DAY.every(({ from, to }) => from !== to)).toBe(true)
-    const places = DAY.map(({ minute }) => offset(minute))
+    const places = DAY.map(({ minute }) => upi.sinceOpening(minute))
     expect(places).toEqual([...places].sort((a, b) => a - b))
+    // So the payments that have gone out are the first ones of the day, which is how the figure draws them.
+    for (const passed of STOPS) expect(places.filter((place) => place < passed)).toEqual(places.slice(0, sentBy(passed).counted))
+  })
+
+  it('leaves each bank at most one bar when it settles, as long as what the bank pays or gets', () => {
+    for (const passed of STOPS)
+      for (const bank of sentBy(passed).banks) {
+        expect(upi.barsOf(bank, false)).toEqual({ sent: bank.sentPaise, received: bank.receivedPaise })
+        expect(upi.barsOf(bank, true)).toEqual({ sent: Math.max(0, -bank.netPaise), received: Math.max(0, bank.netPaise) })
+      }
+  })
+
+  it('picks the caption, the verdict and the words of the handle for every state there is', () => {
+    const said = (passed: number, state: upi.DayState) => {
+      const sent = sentBy(passed)
+      return [upi.settleCaption(sent, DAY.length, state), upi.settleVerdict(sent, state), upi.dayPlace(passed)].join(' ')
+    }
+    const between = STOPS.slice(1, -1)
+    expect([said(0, 'sent'), said(0, 'sending')]).toEqual(['empty empty start', 'sending empty start'])
+    expect([said(1440, 'sent'), said(1440, 'settled')]).toEqual(['day owed end', 'settled settled end'])
+    expect(new Set(between.map((passed) => said(passed, 'sent')))).toEqual(new Set(['soFar owed during']))
+    expect(new Set(between.map((passed) => said(passed, 'settled')))).toEqual(new Set(['settledSoFar settled during']))
+    expect(new Set([...between, 1440].map((passed) => said(passed, 'sending').slice(0, 12)))).toEqual(new Set(['sending owed']))
+  })
+
+  it('starts at 21:00, when the first of the ten rounds opens', () => {
+    expect([timeAt(0), timeAt(720), timeAt(1440)]).toEqual(['21:00', '09:00', '21:00'])
+    expect(upi.SETTLEMENT_CYCLES).toHaveLength(10)
+    expect(upi.SETTLEMENT_CYCLES[0]).toEqual({ id: 1, fromHour: 21, toHour: 24 })
   })
 
   it("draws every bar to Jackfruit Bank's ₹45,578, the longest at any time of the day", () => {
@@ -624,8 +651,8 @@ describe('figure 6, Settle up', () => {
   })
 
   it('marks the close of the ten rounds here, the last at the right end', () => {
-    expect(upi.SETTLEMENT_CYCLES.map(closeOf)).toEqual([180, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440])
-    expect(upi.SETTLEMENT_CYCLES.map((cycle) => clock(1260 + closeOf(cycle))).slice(0, 2)).toEqual(['00:00', '05:00'])
+    expect(upi.SETTLEMENT_CYCLES.map(upi.closeOf)).toEqual([180, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440])
+    expect(upi.SETTLEMENT_CYCLES.map((cycle) => timeAt(upi.closeOf(cycle))).slice(0, 2)).toEqual(['00:00', '05:00'])
   })
 
   it('has six payments in the quiet hours from midnight to 05:00', () => {

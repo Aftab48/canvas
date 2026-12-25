@@ -60,4 +60,5 @@ export * from './net'
 // upi-payment figure 5: begin
 // upi-payment figure 5: end
 // upi-payment figure 6: begin
+export * from './settling'
 // upi-payment figure 6: end
