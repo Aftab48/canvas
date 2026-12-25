@@ -193,7 +193,7 @@ The kit adopts these names in phase 1. The figure and its marks are in `styles/f
 | `.choice` | A `fieldset` whose options are `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot |
 | `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">`. Switched on, an ink bar joins the end of the track to the thumb |
 | `.contents-still` | The small drawing in a contents row, in the right-hand column from 700 px and under the text below that |
-| `.needs-js` | Hidden when JavaScript is off |
+| `.needs-js` | Hidden when JavaScript is off. In a figure that is not live, also hidden while the shell's files fail to load or take longer than ten seconds |
 
 `button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time.
 
