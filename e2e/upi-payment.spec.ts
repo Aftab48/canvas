@@ -234,17 +234,19 @@ test('its contents row leads there, and shows a still that nobody can grab', asy
 // upi-payment figure 2: begin
 // upi-payment figure 2: end
 // upi-payment figure 3: begin
-import { LOOK_UP_PLACES } from '@/content/upi-payment/figures/look-up-places'
+import { LENS_MAP } from '@/content/upi-payment/figures/lens-places'
 import { ACTORS, lookUp, type Actor } from '@/lib/upi'
 import { upiPaymentFigure3 } from '@/strings/en'
 
 test.describe('figure 3, Look up the address', () => {
-  const { title, map, card, verdict } = upiPaymentFigure3
+  const { title, map, card, verdict, key } = upiPaymentFigure3
   const caption = upiPaymentFigure3.caption(amount)
   const ACCOUNT = SAMPLE_PAYMENT.shopAccount
 
   const lensOf = (figure: Locator) => figure.getByRole('slider', { name: map.lens.name, exact: true })
   const lensAt = (actor: Actor) => map.lens.at(ACTORS.indexOf(actor) + 1, map.parties[actor])
+  /** The verdict, with the number of the party it is about in front. */
+  const verdictFor = (actor: Actor) => `${ACTORS.indexOf(actor) + 1}${verdict[actor]}`
   /** The party on the card and its three rows, which are the last words on the drawing. */
   const cardOf = async (figure: Locator) => (await labels(figure).allTextContents()).slice(-7)
   const cardFor = (actor: Actor) => [
@@ -258,7 +260,7 @@ test.describe('figure 3, Look up the address', () => {
     await stage.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const { x, y, width } = (await stage.boundingBox())!
     const isWide = await stage.evaluate((element) => element.matches('.stage-wide'))
-    const places = LOOK_UP_PLACES[isWide ? 'wide' : 'narrow']
+    const places = LENS_MAP[isWide ? 'wide' : 'narrow']
     const scale = width / (isWide ? 880 : 360)
     return { places, on: (point: { x: number; y: number }) => [x + point.x * scale, y + point.y * scale] as const }
   }
@@ -266,7 +268,7 @@ test.describe('figure 3, Look up the address', () => {
   test('shows what the party under the lens can read while the lens is dragged there, by its knob or by its rings', async ({ page }) => {
     const figure = await open(page, 3)
     await expect(captionOf(figure)).toHaveText(caption.start)
-    await expect(verdictOf(figure)).toHaveText(verdict.app)
+    await expect(verdictOf(figure)).toHaveText(verdictFor('app'))
     expect(await cardOf(figure)).toEqual(cardFor('app'))
     await expect(figure).not.toContainText(ACCOUNT)
     // The knob stands on the point that its focus ring goes round.
@@ -283,14 +285,14 @@ test.describe('figure 3, Look up the address', () => {
     await page.mouse.down()
     // Near the switch and not on it, with the finger still down.
     await page.mouse.move(...over(places.parties.switch, knob + 8), { steps: 8 })
-    await expect(verdictOf(figure)).toHaveText(verdict.switch)
+    await expect(verdictOf(figure)).toHaveText(verdictFor('switch'))
     expect(await cardOf(figure)).toEqual(cardFor('switch'))
     await expect(captionOf(figure)).toHaveText(caption.switch)
     await expect(spokenBy(figure)).toHaveText('')
     await page.mouse.up()
     await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', lensAt('switch'))
     await expect(spokenBy(figure)).toHaveText(
-      `The switch. Address, meenastores at examplepay. Name, Meena Stores. Account, ${ACCOUNT}. ${verdict.switch}.`,
+      `The switch. Address, meenastores at examplepay. Name, Meena Stores. Account, 0 0 0 0 0 0 0 0 4 2 7 1. ${verdict.switch}.`,
     )
 
     await expect.poll(() => figure.locator('.handle-place').evaluate((lens) => lens.getAnimations().length)).toBe(0)
@@ -307,12 +309,21 @@ test.describe('figure 3, Look up the address', () => {
     const { places, on } = await stageOf(figure)
     for (const actor of ['shopApp', 'yourBank'] as const) {
       await page.mouse.click(...on(places.parties[actor]))
-      await expect(verdictOf(figure)).toHaveText(verdict[actor])
+      await expect(verdictOf(figure)).toHaveText(verdictFor(actor))
       expect(await cardOf(figure)).toEqual(cardFor(actor))
     }
-    // The shop, which isn't a party, and the card.
+    // Its number, with its name when there is room for one, is as good as its picture.
+    for (const [i, actor] of ACTORS.entries()) {
+      await page.mouse.click(...on(places.names[i]!.at))
+      await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', lensAt(actor))
+    }
+    const { app } = places.parties
+    await page.mouse.click(...on({ x: app.x, y: app.y + 50 * places.scale }))
+    await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', lensAt('app'))
+    await page.mouse.click(...on(places.parties.yourBank))
+    // The shop, which isn't a party, and every line of the card.
     await page.mouse.click(...on(places.speaker))
-    await labels(figure).last().click({ force: true })
+    for (const line of (await labels(figure).all()).slice(-7)) await line.click({ force: true })
     await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', lensAt('yourBank'))
   })
 
@@ -320,7 +331,7 @@ test.describe('figure 3, Look up the address', () => {
     const figure = await open(page, 3)
     await lensOf(figure).focus()
     await page.keyboard.press('End')
-    await expect(verdictOf(figure)).toHaveText(verdict.shopApp)
+    await expect(verdictOf(figure)).toHaveText(verdictFor('shopApp'))
     expect(await cardOf(figure)).toEqual(cardFor('shopApp'))
     expect((await cardOf(figure)).at(-1)).toBe('000000004271')
 
@@ -331,11 +342,13 @@ test.describe('figure 3, Look up the address', () => {
     for (const [i, actor] of ACTORS.entries()) {
       if (i) await page.keyboard.press(i % 2 ? 'ArrowRight' : 'ArrowDown')
       await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', lensAt(actor))
-      await expect(verdictOf(figure)).toHaveText(verdict[actor])
+      await expect(verdictOf(figure)).toHaveText(verdictFor(actor))
       await expect(captionOf(figure)).toHaveText(caption[actor])
       expect(await cardOf(figure)).toEqual(cardFor(actor))
       // The way it was told, if somebody told it.
-      await expect(figure.locator('.stage-layout .line-route')).toHaveCount(lookUp(SAMPLE_PAYMENT, actor).toldBy ? 1 : 0)
+      const arrows = lookUp(SAMPLE_PAYMENT, actor).toldBy ? 1 : 0
+      await expect(figure.locator('.stage-layout .line-route')).toHaveCount(arrows)
+      await expect(figure.locator('.figure-key').getByText(key)).toBeVisible({ visible: arrows > 0 })
       // The knob, which is the only thing that a hand has changed.
       await expect(figure.locator('.stage-layout .live')).toHaveCount(1)
     }
@@ -349,7 +362,7 @@ test.describe('figure 3, Look up the address', () => {
     // Back on the same party, but the caption is about that party now and not about the whole figure.
     await expect(captionOf(figure)).toHaveText(caption.app)
     await lensOf(figure).press('End')
-    await expect(verdictOf(figure)).toHaveText(verdict.shopApp)
+    await expect(verdictOf(figure)).toHaveText(verdictFor('shopApp'))
     await button(figure, kit.reset).click()
     await expect(lensOf(figure)).toBeFocused()
     await expect.poll(() => drawn(figure)).toBe(before)
@@ -369,6 +382,9 @@ test.describe('figure 3, Look up the address', () => {
         await measure()
       }
       expect([...heights], `${width} px`).toHaveLength(1)
+      // The balloon in front of the verdict stays round when the words want its room.
+      const { width: across, height: down } = (await verdictOf(figure).locator('.balloon').boundingBox())!
+      expect(across, `${width} px`).toBeCloseTo(down, 1)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     }
   })
@@ -385,7 +401,7 @@ test.describe('figure 3, Look up the address', () => {
       await expect(figure.locator('.stage-layout:visible .handle-look')).toBeVisible()
       await expect(lensOf(figure)).toHaveCount(0)
       await expect(captionOf(figure)).toHaveText(caption.start)
-      await expect(verdictOf(figure)).toHaveText(verdict.app)
+      await expect(verdictOf(figure)).toHaveText(verdictFor('app'))
       await expect(button(figure, kit.reset)).toBeHidden()
     })
   })

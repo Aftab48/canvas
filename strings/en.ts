@@ -640,9 +640,14 @@ export const upiPaymentFigure3 = {
       'The switch gives their bank the account number; that it knows the shop’s name is inferred, since it holds the account.',
     shopApp: 'This bank gave the shop its address and keeps the book that says which account the address means.',
   }),
-  /** The card for a screen reader, after every move and in the description. The sign in an address is spoken as a word. */
+  /** The arrow on the drawing. */
+  key: 'How the party under the lens was told',
+  /**
+   * The card for a screen reader, after every move and in the description. The sign in an address is spoken as a word, and an
+   * account number digit by digit.
+   */
   aloud: (party: string, rows: string[][]) =>
-    `${party}. ${rows.map(([field, value]) => `${field}, ${value!.replace('@', ' at ')}.`).join(' ')}`,
+    `${party}. ${rows.map(([field, value]) => `${field}, ${value!.replace('@', ' at ').replace(/\d(?=\d)/g, '$& ')}.`).join(' ')}`,
   /** `arrow` is the names of the two parties it runs between, if there is one. */
   description: (card: string, arrow?: string[]) =>
     `The six parties of figure 1, with a round lens over one of them and a card that lists what this party can read about the shop. Under the lens: ${card}${
