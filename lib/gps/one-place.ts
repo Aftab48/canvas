@@ -64,7 +64,9 @@ export interface Ground {
  * stays on the ground and is pushed out from whatever it comes too close to. Null when that leaves it no room.
  *
  * A satellite that comes near the line through the other two lands on it, or nobody would ever hit it. With the keys it
- * does so only on its way to the line. Otherwise a press away from it, shorter than `catches`, would be taken back.
+ * does so only on its way to the line. Otherwise a press away from it, shorter than `catches`, would be taken back. On the
+ * line it keeps its distance along it: pushed out in any other direction, a satellite dragged up against its neighbour
+ * would stop a few centimetres beside the line.
  */
 export function standAmong(places: readonly Point[], index: number, wanted: Point, byKey: boolean, { half, gap, catches }: Ground): Point | null {
   const others = places.filter((_, i) => i !== index)
@@ -78,7 +80,7 @@ export function standAmong(places: readonly Point[], index: number, wanted: Poin
   if (!isFree(at)) return null
   if (index > 2) return at
   const [a, b] = others as [Point, Point]
-  const landed = ontoLine(at, a, b, catches + hair)
+  const landed = apart(ontoLine(at, a, b, catches + hair), [a, b], gap)
   const isComing = !byKey || offLine(at, a, b) < offLine(places[index]!, a, b)
   return isComing && isFree(landed) ? landed : at
 }
