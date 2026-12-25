@@ -116,7 +116,7 @@ export default function MoveTheHospital() {
             <>
               <PlaceNames layout={layout} names={words.places} />
               <Arrowhead at={edge} from={at} />
-              {/* Outside the circle and without paper, so that it hides nobody who can be asked, nor anybody else. */}
+              {/* Outside the circle, where nobody is yellow, and without paper, so that it hides nobody. */}
               <Label at={edge} dx={isRight ? 6 : -6} anchor={isRight ? 'start' : 'end'} bare>
                 {RADIUS}
               </Label>
