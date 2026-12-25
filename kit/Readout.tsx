@@ -27,15 +27,14 @@ export interface ReadoutProps {
 export function Readout({ label = '', value, unit, tone, mark, spoken, room }: ReadoutProps) {
   const text = unit ? `${value}\u00a0${unit}` : String(value)
   useTell(label ? 'readout' : 'verdict', label, [label, spoken ?? text].filter(Boolean).join(' '))
+  const printed = <Value text={String(value)} unit={unit} />
   const sign = mark ?? (tone === 'pass' ? <Tick size={12} /> : tone === 'fault' ? <Cross size={12} /> : null)
   return (
     <p className={label ? 'readout' : 'readout verdict'} data-tone={tone}>
       {!label && sign}
       {label && `${label} `}
       <output aria-live="off" data-room={room}>
-        <span>
-          <Value text={String(value)} unit={unit} />
-        </span>
+        {room ? <span>{printed}</span> : printed}
       </output>
       {label && sign}
     </p>

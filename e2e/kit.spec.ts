@@ -495,12 +495,16 @@ test.describe('the controls', () => {
   test('a verdict keeps the room of its longest words, and a unit of several words has one weight', async ({ page }) => {
     const figure = await open(page, 10)
     const verdict = figure.locator('.verdict')
-    const caption = figure.locator('.figure-caption').first()
-    const places = async () => [(await verdict.boundingBox())!.height, (await caption.boundingBox())!.y]
-    const before = await places()
+    // From the top of the verdict to the caption, wherever the page has scrolled to.
+    const room = () =>
+      verdict.evaluate((element) => {
+        const caption = element.closest('.figure')!.querySelector('.figure-caption')!
+        return Math.round(caption.getBoundingClientRect().top - element.getBoundingClientRect().top)
+      })
+    const before = await room()
     for (const letter of 'ABCD') await page.getByRole('slider', { name: `Glass ${letter}` }).press('Home')
     await expect(verdict).toHaveText('All four are level')
-    expect(await places()).toEqual(before)
+    expect(await room()).toBe(before)
     await expect(figure.locator('.readout .unit')).toHaveText('\u00a0parts in a hundred')
   })
 
