@@ -425,6 +425,18 @@ describe('failures come back as a status', () => {
     expect(statuses([75, 90, 105].map((d) => at(d)))).toEqual(new Set(['converged']))
   })
 
+  it('can answer from another start with a far place and a small ellipse when the bunch defeats the first', () => {
+    const satellites = [0, 1 / 3, 2 / 3, 1].map((d) => at(d))
+    const signals = gps.measure(satellites, origin, { sigma: 5, seed: 131 })
+    const fix = solved(satellites, signals.map((s) => s.range), { start: origin })
+    // It did not come from the start: the first step kept is one of the others.
+    expect(fix.iterations[0]!.x).toBeGreaterThan(800)
+    expect(gps.distance(fix.estimate, origin)).toBeCloseTo(898, 0)
+    const ellipse = gps.uncertainty(fix.covariance)
+    expect(ellipse).toMatchObject({ ok: true, grade: 'tight' })
+    expect(ellipse.ok && ellipse.radius).toBeCloseTo(23.2, 1)
+  })
+
   it('may not settle with a satellite on the phone, and always does with it 50 m away', () => {
     const others = [90, 210, 330].map((d) => at(d))
     expect(statuses([origin, ...others])).toContain('not-converged')

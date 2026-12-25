@@ -278,6 +278,7 @@ function prepare(
  *
  * Takes 0.01 ms with a `start` and 0.03 ms without one on a desktop, so it can run on every pointer move. It never
  * throws and never returns NaN: when there is no answer, `ok` is false and `status` says why.
+ * When the steps from `start` end singular, other starts are tried, and the fix can be a far place with a small ellipse.
  *
  * @param satellites Where the satellites are, in metres.
  * @param measuredRanges One distance in metres for each satellite, or null for a satellite that was not heard.
