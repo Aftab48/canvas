@@ -90,6 +90,19 @@ describe('a payment that works', () => {
     ])
   })
 
+  it('shows the checked name before the PIN, and tells the shop before you see "paid"', () => {
+    expect(result.steps.map((step) => step.appShows)).toEqual([
+      ...Array<string>(4).fill('lookingUp'),
+      'payeeName',
+      ...Array<string>(11).fill('waiting'),
+      'paid',
+    ])
+    expect(result.steps.map((step) => step.shopShows)).toEqual([
+      ...Array<string>(14).fill('waiting'),
+      ...Array<string>(3).fill('paid'),
+    ])
+  })
+
   it('starts with nothing sent', () => {
     expect(result.start).toMatchObject({
       state: 'created',
@@ -103,6 +116,49 @@ describe('a payment that works', () => {
 })
 
 describe('faults', () => {
+  it('sends the recovery messages between the right parties, under their official names', () => {
+    // From the notes, "Faults" and "Credit unanswered, step by step", and the circulars they cite: OC17, OC45, OC106.
+    const table: Record<upi.RecoveryHopId, [upi.Actor, upi.Actor, upi.MessageName | null, upi.PayType | null]> = {
+      debitCheck: ['switch', 'yourBank', 'ReqChkTxn', null],
+      debitCheckReply: ['yourBank', 'switch', 'RespChkTxn', null],
+      creditCheck: ['switch', 'theirBank', 'ReqChkTxn', null],
+      creditCheckReply: ['theirBank', 'switch', 'RespChkTxn', null],
+      creditUndo: ['switch', 'theirBank', 'ReqPay', 'REVERSAL'],
+      creditUndoReply: ['theirBank', 'switch', 'RespPay', 'REVERSAL'],
+      debitReversal: ['switch', 'yourBank', 'ReqPay', 'REVERSAL'],
+      debitReversalReply: ['yourBank', 'switch', 'RespPay', 'REVERSAL'],
+      payDeclined: ['switch', 'app', 'RespPay', 'PAY'],
+      shopDeclined: ['switch', 'shopApp', 'ReqTxnConfirmation', null],
+      failedScreen: ['app', 'you', null, null],
+      pendingResult: ['switch', 'app', 'RespPay', 'PAY'],
+      shopPending: ['switch', 'shopApp', 'ReqTxnConfirmation', null],
+      pendingScreen: ['app', 'you', null, null],
+      appCheck: ['app', 'switch', 'ReqChkTxn', null],
+      appCheckReply: ['switch', 'app', 'RespChkTxn', null],
+      lateCredit: ['theirBank', 'switch', null, null],
+      lateReturn: ['theirBank', 'switch', null, null],
+      updatedScreen: ['app', 'you', null, null],
+    }
+    const used = new Map(everyRun.flatMap((options) => run(SAMPLE_PAYMENT, options).steps).map((step) => [step.id, step]))
+    for (const [id, expected] of Object.entries(table)) {
+      const { from, to, message, type } = used.get(id as upi.HopId)!
+      expect([from, to, message, type], id).toEqual(expected)
+    }
+    expect(used.size).toBe(upi.MAIN_HOPS.length + Object.keys(table).length)
+  })
+
+  it('offers the endings of a silence in a fixed order, the default first', () => {
+    expect(upi.FAULTS.debitUnanswered.branches).toEqual(['neverDebited', 'debitUndone'])
+    expect(upi.FAULTS.creditUnanswered.branches).toEqual([
+      'creditedLate',
+      'returnedLate',
+      'undoSaysCredited',
+      'undoSaysNotCredited',
+      'checkSaysCredited',
+      'checkSaysDeclined',
+    ])
+  })
+
   const head = upi.MAIN_HOPS.slice(0, 9)
   const undoAndDecline = ['debitReversal', 'debitReversalReply', 'payDeclined', 'shopDeclined', 'failedScreen']
 
@@ -160,6 +216,39 @@ describe('faults', () => {
       expect(summary(result)).toEqual(['returned', 'reversed', 'returned', 'failed', 'failed'])
       expect(result.end).toMatchObject({ yourChangePaise: 0, shopChangePaise: 0 })
     }
+  })
+
+  it('keeps the books right at every hop on the way back', () => {
+    const books = (options: upi.RunOptions, from: upi.HopId, to: upi.HopId) => {
+      const { steps } = run(SAMPLE_PAYMENT, options)
+      const at = (id: upi.HopId) => steps.findIndex((step) => step.id === id)
+      return steps.slice(at(from), at(to) + 1).map((step) => [step.id, step.state, step.money, step.shopChangePaise])
+    }
+    const putBack = [
+      ['debitReversal', 'reversalRequested', 'taken', 0],
+      ['debitReversalReply', 'reversed', 'returned', 0],
+    ]
+    // The credit was asked for only if the request arrived.
+    expect(books({ fault: 'bankUnreachable' }, 'creditRequest', 'debitReversalReply')).toEqual([
+      ['creditRequest', 'debited', 'taken', 0],
+      ...putBack,
+    ])
+    expect(books({ fault: 'creditDeclined' }, 'creditRequest', 'debitReversalReply')).toEqual([
+      ['creditRequest', 'creditRequested', 'taken', 0],
+      ['creditReply', 'creditRequested', 'taken', 0],
+      ...putBack,
+    ])
+    // Whether the shop has the money is unknown from the silence until its bank answers.
+    expect(books({ fault: 'creditUnanswered', branch: 'undoSaysNotCredited' }, 'creditReply', 'debitReversalReply')).toEqual([
+      ...['creditReply', 'creditCheck', 'creditCheckReply', 'creditUndo'].map((id) => [id, 'creditRequested', 'taken', null]),
+      ['creditUndoReply', 'creditRequested', 'taken', 0],
+      ...putBack,
+    ])
+    expect(books({ fault: 'creditUnanswered', branch: 'returnedLate' }, 'creditUndoReply', 'debitReversalReply')).toEqual([
+      ...['creditUndoReply', 'pendingResult', 'shopPending', 'pendingScreen'].map((id) => [id, 'deemedApproved', 'taken', null]),
+      ['lateReturn', 'deemedApproved', 'taken', 0],
+      ...putBack,
+    ])
   })
 
   it('noticeLost: the money is right and the app asks after a minute', () => {

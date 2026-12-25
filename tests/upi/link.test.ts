@@ -137,6 +137,8 @@ describe('text fields', () => {
   })
 
   it('counts characters, not code units, up to each limit', () => {
+    // From the notes, "toLink".
+    expect(LINK_LIMITS).toEqual({ pa: 255, pn: 99, mc: 4, tr: 35, tn: 50 })
     expect(problems({ pn: '🍵'.repeat(LINK_LIMITS.pn), tn: 'x'.repeat(50), tr: 'x'.repeat(35) })).toEqual([])
     expect(problems({ pn: '🍵'.repeat(LINK_LIMITS.pn + 1) })).toEqual(['pn tooLong'])
   })
