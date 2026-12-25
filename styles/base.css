@@ -215,9 +215,9 @@ input[type='range']:active::-moz-range-thumb {
   cursor: grabbing;
 }
 
-/* The ring goes round the thumb. The outline stays, invisible, because high-contrast modes paint it. */
+/* The ring goes round the thumb. */
 input[type='range']:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 
@@ -451,12 +451,21 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 .switch input:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 
 .switch input:focus-visible::before {
   border-radius: 50%;
+}
+
+/* A high-contrast mode takes away every gradient and every shadow, which is what the track, its ticks, the bar of a switch
+   and the ring round a thumb are made of. These two keep their own drawing there. Its ink and its paper are the mode's. */
+@media (forced-colors: active) {
+  input[type='range'],
+  .switch input {
+    forced-color-adjust: none;
+  }
 }
 
 /* Header */

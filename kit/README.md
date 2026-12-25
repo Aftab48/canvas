@@ -272,6 +272,8 @@ Most phone keyboards compose, which means that they hold on to a word until it i
 
 A plain button is `<button type="button">`, straight in `controls` or in one of the classes below. The stylesheet does the rest, `disabled` included. The kit has no select.
 
+In a high-contrast mode every control of the kit keeps its shape, its state and one focus ring, in the colours of the mode. A control that you draw yourself has to be looked at there: a test can switch the mode on with `page.emulateMedia({ forcedColors: 'active' })` in Chromium.
+
 These classes arrange the controls:
 
 | Class | What it does |

@@ -246,7 +246,7 @@ Controls and words:
 
 Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area.
 
-A high-contrast mode replaces the colours of text and boxes and leaves an SVG alone. `--paper`, `--ink` and `--ink-soft` therefore become the mode's own two colours there, or a reader who chose the paper theme on a dark system would get navy lines on black. A print keeps its light plate.
+A high-contrast mode replaces the colours of text and boxes and leaves an SVG alone. `--paper`, `--ink` and `--ink-soft` therefore become the mode's own two colours there, or a reader who chose the paper theme on a dark system would get navy lines on black. A print keeps its light plate. The mode also drops gradients and shadows and paints whatever is transparent. Sliders and switches keep their own drawing for that reason, in the mode's ink and with the yellow thumb, which looks like a handle on the stage there too.
 
 ## The stage on phones
 

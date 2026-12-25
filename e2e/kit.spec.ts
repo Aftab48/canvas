@@ -52,6 +52,22 @@ async function drag(page: Page, from: { x: number; y: number }, by: { x: number;
 
 const setTheme = (page: Page, theme: string) => page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
 
+/** The bright marks along one row of a control's picture: how many there are, and how much of the row they take. */
+async function brightAcross(control: Locator, height: number) {
+  const picture = (await control.screenshot()).toString('base64')
+  return control.evaluate(
+    async (_, [data, share]) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))]))
+      const drawing = new OffscreenCanvas(bitmap.width, 1).getContext('2d')!
+      drawing.drawImage(bitmap, 0, -Math.floor(bitmap.height * share))
+      const { data: bytes } = drawing.getImageData(0, 0, bitmap.width, 1)
+      const row = Array.from({ length: bitmap.width }, (_, i) => bytes[i * 4]! > 127)
+      return { marks: row.filter((isBright, i) => isBright && !row[i - 1]).length, share: row.filter(Boolean).length / row.length }
+    },
+    [picture, height] as const,
+  )
+}
+
 /** The figure as it is drawn, without what it has read out. */
 const drawn = (figure: Locator) =>
   figure.evaluate((element) => {
@@ -998,6 +1014,59 @@ test.describe('two layouts', () => {
     }
     await page.emulateMedia({ forcedColors: 'none' })
     expect(new Set((await feet()).map((foot) => foot.split(' ')[0]))).toEqual(new Set(['1px']))
+  })
+
+  test('a high-contrast mode keeps the track of a slider, its ticks and the bar of a switch that is on', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark', reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    const time = figure.getByRole('slider', { name: 'Time on the ring' })
+    const whistle = figure.getByRole('switch', { name: 'Whistle on the spout' })
+    for (const theme of THEMES) {
+      await setTheme(page, theme)
+      // The line and the thumb on it, from end to end, and under the line one tick more than there are steps.
+      const line = await brightAcross(time, 0.5)
+      expect(line.marks).toBe(1)
+      expect(line.share).toBeGreaterThan(0.9)
+      expect((await brightAcross(time, 0.6)).marks).toBe(13)
+      await whistle.setChecked(true)
+      expect((await brightAcross(whistle, 0.5)).share).toBeGreaterThan(0.85)
+      await whistle.setChecked(false)
+      expect((await brightAcross(whistle, 0.5)).share).toBeLessThan(0.6)
+    }
+  })
+
+  test('a high-contrast mode shows one ring round a control that has the focus, and one outline round Reset without it', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' })
+    const outlines = (control: Locator) =>
+      control.evaluate((element) =>
+        [null, '::before'].filter((part) => {
+          const { outlineStyle, outlineWidth, content } = getComputedStyle(element, part)
+          return (part === null || content !== 'none') && outlineStyle !== 'none' && parseFloat(outlineWidth) > 0
+        }),
+      )
+    const figure = await open(page, 5)
+    const reset = figure.getByRole('button', { name: kit.reset, exact: true })
+    const { color, backgroundColor } = await reset.evaluate((button) => ({
+      color: getComputedStyle(button).borderTopColor,
+      backgroundColor: getComputedStyle(document.documentElement).backgroundColor,
+    }))
+    expect(color, 'the larger box should not show').toBe(backgroundColor)
+    for (const control of [reset, figure.getByRole('switch').first()]) {
+      await control.focus()
+      expect(await outlines(control)).toEqual(['::before'])
+    }
+    // The ring of a slider is a shadow on its thumb, so the box round the whole of it has none.
+    const time = figure.getByRole('slider', { name: 'Time on the ring' })
+    await time.focus()
+    expect(await outlines(time)).toEqual([])
+    await open(page, 1)
+    await handle(page, 'Pin').focus()
+    expect(await outlines(handle(page, 'Pin'))).toEqual(['::before'])
   })
 
   test('hydration keeps the drawing the reader sees, and shifts nothing', async ({ page }) => {
