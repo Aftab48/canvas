@@ -262,6 +262,24 @@ test.describe('theme switch', () => {
     expect(html.indexOf('canvas-theme')).toBeLessThan(html.indexOf('<body'))
   })
 
+  test('a page brought back from memory, or open in another tab, picks up a new choice', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' })
+    const control = page.getByLabel(site.theme.label)
+    // Playwright switches the browser's page memory off, so this sends the event that a restored page gets.
+    await page.evaluate(() => {
+      localStorage.setItem('canvas-theme', 'blueprint')
+      dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    expect(await theme(page)).toBe('blueprint')
+    await expect(control).toHaveValue('blueprint')
+
+    const other = await page.context().newPage()
+    await other.goto('/', { waitUntil: 'networkidle' })
+    await other.getByLabel(site.theme.label).selectOption('system')
+    await expect(control).toHaveValue('system')
+    expect(await theme(page)).toBe('system')
+  })
+
   test('ignores a stored value it does not know', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('canvas-theme', 'sepia'))
     await page.goto('/')
