@@ -281,6 +281,36 @@ export const qrCodeFigure5 = {
     `A QR code printed on a sticker, with one upright scratch on it. Its ${lost.length} blocks are told apart by colour, and three of them also by a notch in each dark square. ${
       shuffled ? 'They are mixed together all over the code' : 'Each stands in an upright band of its own, the first at the right'
     }. Each has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}. ${verdict}.`,
+
+export const qrCodeFigure6 = {
+  title: 'Pick a mask',
+  masks: 'Mask',
+  /** A tile for a screen reader, and what stands under it in each drawing. */
+  tile: (mask: number, score: number, isChosen: boolean) => `Mask ${mask}, score ${score}${isChosen ? ', the encoder’s choice' : ''}`,
+  under: {
+    narrow: (mask: number, score: number) => `${mask}: ${score}`,
+    wide: (mask: number, score: number) => `Mask ${mask}\n${score}`,
+  },
+  heading: { narrow: 'Mask: score', wide: 'Lowest score wins' },
+  mark: { label: 'Mark on the code', none: 'None', runs: 'Runs', patches: 'Patches', lookalikes: 'Stripes' },
+  readouts: { score: 'Score', points: 'points', runs: 'Runs', patches: 'Patches', lookalikes: 'Stripes', balance: 'Balance' },
+  verdict: { same: 'Same message', different: 'Reads the wrong text' },
+  caption: {
+    chosen: (mask: number) =>
+      `The same message can be drawn eight ways, and this encoder keeps mask ${mask} because it has the fewest points against it.`,
+    other: (mask: number, score: number, gap: number, best: number) =>
+      `Mask ${mask} has ${score} points against it, ${gap} more than mask ${best}, but the code still reads as the same address.`,
+    runs: (marks: number, points: number) => `The ${marks} runs of five or more squares in one colour cost ${points} points between them.`,
+    patches: (marks: number, points: number) => `The ${marks} two-by-two patches in one colour cost ${points} points between them.`,
+    lookalikes: (marks: number, points: number) =>
+      marks === 1
+        ? `The one stripe that looks like a slice through a corner marker, with four light squares at one end, costs ${points} points, real marker or not.`
+        : `The ${marks} stripes that look like a slice through a corner marker, each with four light squares at one end, cost ${points} points, real markers or not.`,
+    noLookalikes: 'No stripe here looks like a slice through a corner marker with four light squares at one end, so this rule costs nothing.',
+  },
+  description: (size: number, mask: number, score: number, isChosen: boolean) =>
+    `A QR code ${size} squares a side, and beside it eight small tiles that show the mask patterns, each with its score. Mask ${mask} is selected, with a score of ${score}${isChosen ? ', the lowest' : ''}. Drawn with any of the eight, the code carries the same message.`,
+  note: 'The dark squares on a tile are the ones its mask flips between dark and light. No mask touches the markers.',
 }
 // qr-code: end
 
