@@ -210,7 +210,8 @@ export interface DimensionShape {
 /**
  * Where the parts of a dimension line go. The value stands in a break in the line when there is room for it. When there
  * is not, the arrows move outside and point in, and the value stands beyond one end. A `reach` starts at a point that
- * carries a mark already, so it has no arrowhead there.
+ * carries a mark already, so it has no arrowhead there. With `outside` the value stands beyond an end in any case, and
+ * the arrows move only when they have no room themselves.
  *
  * It decides by the smallest window that shows the layout, so that the server and every browser agree.
  */
@@ -219,7 +220,7 @@ export function dimensionShape(
   to: Point,
   text: string,
   { px }: Pick<Layout, 'px'>,
-  { reach = false, beyond = 'end' }: { reach?: boolean; beyond?: 'start' | 'end' } = {},
+  { reach = false, beyond = 'end', outside = false }: { reach?: boolean; beyond?: 'start' | 'end'; outside?: boolean } = {},
 ): DimensionShape {
   const gap = Math.hypot(to.x - from.x, to.y - from.y)
   const cos = gap ? (to.x - from.x) / gap : 1
@@ -228,7 +229,7 @@ export function dimensionShape(
   const { width, height } = labelSize(text)
   // How much of the line a level label covers, whatever the angle of the line.
   const covered = Math.min(width / Math.abs(cos), height / Math.abs(sin))
-  const inside = gap * px >= covered + ROOM
+  const inside = !outside && gap * px >= covered + ROOM
 
   // Beside the end of the line, the label touches it with a side or a corner and never covers it.
   const beside = (end: Point, way: 1 | -1) => {
@@ -237,12 +238,12 @@ export function dimensionShape(
   }
   const middle = { at: along(from, gap / 2), toX: 0, toY: 0 }
 
-  const flipped = reach ? gap * px < TAIL : !inside
+  const flipped = reach ? gap * px < TAIL : !inside && !(outside && gap * px >= ROOM)
   if (!flipped)
     return {
       lines: [[from, to]],
       heads: reach ? [{ at: to, from }] : [{ at: from, from: to }, { at: to, from }],
-      label: inside ? middle : beside(to, 1),
+      label: inside ? middle : reach || beyond === 'end' ? beside(to, 1) : beside(from, -1),
     }
   const before = along(from, -TAIL / px)
   const after = along(to, TAIL / px)

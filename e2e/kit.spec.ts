@@ -1020,6 +1020,21 @@ test('a leader takes the ink of the ground it crosses, is drawn once at every pl
   await expect(figure.locator('.stage-mark:not(.stage-label) > .balloon')).toHaveText(['1', '2', '3', '4', '6'])
 })
 
+test('a dimension line can lie under the art and still over the grid', async ({ page }) => {
+  const figure = await open(page, 6)
+  const under = figure.locator('.under-art')
+  // The line, two arrowheads and the value.
+  await expect(under).toHaveCount(4)
+  const order = await under.evaluateAll((marks) =>
+    marks.map((mark) => {
+      const { zIndex, position } = getComputedStyle(mark)
+      return `${position} ${zIndex} ${getComputedStyle(mark.closest('.stage-layout')!).isolation}`
+    }),
+  )
+  expect(new Set(order)).toEqual(new Set(['absolute -1 isolate']))
+  await expect(figure.locator('.stage-label', { hasText: '8 m' })).toBeVisible()
+})
+
 test.describe('two layouts', () => {
   test('only the one on show stays in the page, and crossing 700 px keeps the state', async ({ page }) => {
     const figure = await open(page, 1)

@@ -206,6 +206,19 @@ describe('dimension lines', () => {
     expect(short.heads).toEqual([{ at: p(110, 50), from: p(126, 50) }])
   })
 
+  it('can have the value beyond an end when it would fit in the line, and keep their arrows inside', () => {
+    const { lines, heads, label } = shape(120, '35 km', { outside: true })
+    expect(lines).toEqual([[p(100, 50), p(220, 50)]])
+    expect(heads.map(({ at, from }) => [at.x, from.x])).toEqual([[100, 220], [220, 100]])
+    expect([label.at.x, label.toX]).toEqual([224, 1])
+    const before = shape(120, '35 km', { outside: true, beyond: 'start' }).label
+    expect([before.at.x, before.toX]).toEqual([96, -1])
+    // Too short for two arrowheads, whatever stands beside it.
+    expect(shape(20, '35 km', { outside: true })).toEqual(shape(20))
+    const reach = shape(120, '35 km', { outside: true, reach: true })
+    expect([reach.heads.length, reach.label.at.x]).toEqual([1, 224])
+  })
+
   it('survive a gap of nothing', () => {
     expect(JSON.stringify(shape(0))).not.toContain('null')
   })

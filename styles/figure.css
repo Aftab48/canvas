@@ -130,6 +130,11 @@
   pointer-events: none;
 }
 
+/* A mark that lies under everything in `art`, and still over the paper and its grid. */
+.under-art {
+  z-index: -1;
+}
+
 .plate {
   position: absolute;
   inset: 0;

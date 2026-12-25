@@ -126,7 +126,7 @@ The contents page has no headline. It's the header, then (from phase 2) a workin
 | Second material | Hatch in `--ink-soft`, 4 px apart, leaning the other way. Never with a cross |
 | Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour. The leader takes the ink of a print or of yellow where it crosses one. With no number to refer to, it ends at the name |
 | End of a leader | A 5 px dot when it points at an area. When it points at an object it stops at the edge |
-| Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short |
+| Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short. The value can stand beyond the end where a break would cut something that matters |
 | Reach line | A dimension line from a point that carries a mark already, so it has no arrowhead there |
 | Arrow | An open two-stroke head in the weight of its line |
 | Objects | Flat front view, or a plan seen from above on a map. Nothing is isometric. The same object keeps the same view everywhere |
@@ -214,6 +214,7 @@ The stage and the marks on it:
 | `.stage`, `.stage-over` | The SVG, and more SVG over the marks. Lines default to object lines, and no stroke scales with the drawing |
 | `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text. A `<text>` in it is a 13 px letter in weight 600, centred on its point |
 | `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels. A label has its `--dy` in rem, so that larger type doesn't ride up into the thing it names |
+| `.under-art` | On a mark: it lies under everything in the drawing's SVG and over the grid. A filled shape hides it |
 | `.stage-label`, with `.label-soft`, `.label-strong`, `.label-large`, `.label-bare`, `.label-live`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Large is 17 px. Bare has no backing, and live has a yellow one with an ink outline |
 | `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button. It stays transparent while it is pressed or switched off |
 | `.ring-close` | On the button in a `.stage-spot`: the focus ring lies straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of the stage, which would cut the ring off |

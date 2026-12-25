@@ -35,6 +35,12 @@ const grounds = {
   narrow: { card: { x: 236, y: 24, width: 72, height: 32 }, plate: { x: 236, y: 96, width: 72, height: 32 } },
 }
 
+/** A dimension line with its value beyond the end, and one that lies under a disc of the drawing. */
+const lengths = {
+  wide: { outside: { x: 24, y: 176 }, under: { x: 24, y: 208 }, disc: { cx: 40, cy: 208 } },
+  narrow: { outside: { x: 256, y: 600 }, under: { x: 256, y: 628 }, disc: { cx: 272, cy: 628 } },
+}
+
 /** The foot of the sheet: kinds, words on dark and on yellow, a yellow line over print, letters in symbols. */
 const looks = {
   wide: { kinds: { x: 40, y: 440 }, run: { x: 270, y: 440 }, dark: { x: 440, y: 440 }, large: { x: 520, y: 452 }, changed: { x: 640, y: 452 }, hub: { x: 750, y: 452 } },
@@ -118,6 +124,7 @@ export default function ReadTheMarks() {
                 <rect className="dark" {...dark} width={24} height={24} />
               </g>
               <rect className="line-context" {...(isWide ? { x: 560, y: 24 } : { x: 244, y: 176 })} width={96} height={56} />
+              <circle className="solid" {...lengths[name].disc} r={8} />
               <rect className="live" {...card} />
               <g className="print">
                 <rect className="solid" {...plate} />
@@ -133,6 +140,7 @@ export default function ReadTheMarks() {
           const box = isWide ? { x: 560, y: 24 } : { x: 244, y: 176 }
           const { kinds, dark, large, changed, hub } = looks[name]
           const { card, plate } = grounds[name]
+          const { outside, under } = lengths[name]
           return (
             <>
               {lines.map(({ text }, i) => (
@@ -162,6 +170,12 @@ export default function ReadTheMarks() {
               </Dimension>
               <Dimension from={{ x: sizes.x + 200, y: sizes.y + 24 }} to={{ x: sizes.x + 200, y: sizes.y + 74 }} reach>
                 30 m short
+              </Dimension>
+              <Dimension from={outside} to={{ x: outside.x + 56, y: outside.y }} outside>
+                8 m
+              </Dimension>
+              <Dimension from={under} to={{ x: under.x + 88, y: under.y }} className="under-art">
+                12 m
               </Dimension>
               <Callout n={1} at={{ x: box.x - 28, y: box.y + 28 }} to={{ x: box.x, y: box.y + 28 }} />
               <Callout n={2} at={{ x: box.x + 60, y: box.y + 84 }} to={{ x: box.x + 32, y: box.y + 32 }} area />
