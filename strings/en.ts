@@ -72,3 +72,21 @@ export const kitPage = {
   /** Takes an ISO date: `2026-12-25` becomes "checked 25 Dec 2026". */
   checked: (iso: string) => `checked ${date.format(new Date(iso))}`,
 }
+
+// The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
+// two lines and nowhere else, so that essays written at the same time never touch the same lines.
+
+// qr-code: begin
+// qr-code: end
+
+// upi-payment: begin
+// upi-payment: end
+
+// phone-location: begin
+// phone-location: end
+
+// blood-donor: begin
+// blood-donor: end
+
+// phone-ring: begin
+// phone-ring: end
