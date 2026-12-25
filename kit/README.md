@@ -401,7 +401,7 @@ It prints the median, the 95th percentile and the worst of the whole time and of
 | `answer` | All of that without the delay. Compare this one |
 | `raster` | Filling in the pixels, after the total and on other threads. The slower CPU doesn't apply to it |
 
-Leave `delay` out of any judgement of a figure. A test sends a touch in a way that holds it back for most of a frame, so an empty page with one handler shows the same 13 ms at the median and 24 at the 95th percentile, and a mouse on that page shows 1. How long a real phone takes there, nobody has measured.
+Leave `delay` out of any judgement of a figure. No figure causes it: an empty page with one handler shows the same 13 ms at the median and 24 at the 95th percentile when a test touches it, and 1 ms when the test uses a mouse. How long a real phone takes there, nobody has measured.
 
 Other programs swing every number, by a factor of two on a busy machine. So never compare a run with one from an hour ago. To see what a change did, keep the old `out/`, serve both builds and use `--against`, which takes the two pages in turn within the same minutes. The first input after a load has a line of its own, because the browser compiles the code then.
 
