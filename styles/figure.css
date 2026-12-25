@@ -147,6 +147,9 @@
   background: var(--paper);
   font: var(--type-label);
   font-variant-numeric: tabular-nums;
+  /* Tabular figures need unrounded glyph advances. Without this, Chromium on Linux rounds each digit's
+     advance separately when it hints the font, and 1 comes out a pixel narrower than 8. */
+  text-rendering: geometricPrecision;
   white-space: nowrap;
 }
 
@@ -261,6 +264,9 @@
   color: var(--ink);
   font: var(--type-readout);
   font-variant-numeric: tabular-nums;
+  /* Tabular figures need unrounded glyph advances. Without this, Chromium on Linux rounds each digit's
+     advance separately when it hints the font, and 1 comes out a pixel narrower than 8. */
+  text-rendering: geometricPrecision;
 }
 
 .readout .unit {
