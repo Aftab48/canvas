@@ -355,13 +355,16 @@ input[type='range']:focus-visible::-moz-range-thumb {
   gap: var(--s1);
 }
 
-/* Wide enough for "Pause", so the row keeps still when Play becomes that. */
+/* Wide enough for "Pause", so the row keeps still when Play becomes that, and narrow enough to leave room for
+   "Step 17 of 17" beside the three of them on a phone. */
 .stepper button {
-  min-inline-size: calc(var(--touch) * 1.75);
+  min-inline-size: calc(var(--touch) * 1.5);
+  padding-inline: var(--s1);
 }
 
 .stepper-count {
-  margin-inline-start: var(--s1);
+  margin-inline-start: calc(var(--s1) / 2);
+  white-space: nowrap;
   font: var(--type-control);
   font-variant-numeric: tabular-nums;
 }

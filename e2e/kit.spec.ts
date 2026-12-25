@@ -377,9 +377,12 @@ test.describe('a stepper', () => {
     await expect(count(figure)).toHaveText('3 steps')
     await expect(button(figure, kit.back)).toBeDisabled()
     await button(figure, kit.next).focus()
+    const height = async () => (await figure.locator('.stepper').boundingBox())!.height
+    const before = await height()
     for (const step of [1, 2, 3]) {
       await page.keyboard.press('Enter')
       await expect(count(figure)).toHaveText(kit.step(step, 3))
+      expect(await height(), 'the count should stay beside the buttons').toBe(before)
     }
     await expect(button(figure, kit.next)).toBeDisabled()
     await expect(button(figure, kit.next)).toBeFocused()

@@ -238,7 +238,7 @@ The three ways to move:
 
 ## Under the stage
 
-Put the control that gives the first result first. The verdict is the first readout.
+Put the control that gives the first result first. The verdict is the first readout. A slider prints its own value, so don't give the same number a readout as well.
 
 | Component | Props |
 | --- | --- |

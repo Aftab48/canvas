@@ -61,6 +61,7 @@ export function useAnnouncer(words: Words) {
 
       // Screen readers pass over a region whose text is the same as before, so a repeat gets a space at its end.
       const text = sentences.join(' ')
+      if (!text) return
       region.current!.textContent = text === region.current!.textContent ? `${text}\u00a0` : text
     }
   }, [])
