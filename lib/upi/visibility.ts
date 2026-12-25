@@ -77,6 +77,8 @@ const RULES: Readonly<Record<Field, Readonly<Record<Actor, Rule>>>> = {
     theirBank: ['reads', 'creditRequest'],
     shopApp: ['reads'],
   },
+  // ReqValAdd also has a place for the payer's address (API specification 1.2, section 5.6.7). Whether it is filled in is
+  // not settled, so do not say that the switch or the shop's side first learns your address at the hops below.
   yourAddress: {
     you: ['reads'],
     app: ['reads'],
@@ -140,7 +142,8 @@ export function visibility(actor: Actor, at: MainHopId | 'start' | 'end' = 'end'
  * The text a lens shows for a field: the whole value when it is readable, the last four digits when it is masked
  * (draw the hidden part yourself), and null when there is nothing the actor can read. The amount comes in rupees.
  *
- * @param pin What the reader has typed in figure 4. It is not part of the payment and is never stored.
+ * @param pin What the reader has typed in figure 4. It is not part of the payment and is never stored. While nothing is
+ *   typed, a PIN that can be read gives an empty string, not null.
  */
 export function reveal(payment: Payment, field: Field, sight: Sight, pin = ''): string | null {
   if (sight.access !== 'reads' && sight.access !== 'masked') return null

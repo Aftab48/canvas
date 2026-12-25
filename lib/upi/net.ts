@@ -121,8 +121,9 @@ export interface Cycle {
 }
 
 /**
- * The ten cycles in which payments are settled, as of 18 September 2026 (ten since 1 August 2024). The day begins with
- * the cycle that opens at 21:00 the evening before. Two further cycles a day, for disputes, are not listed.
+ * The ten cycles in which payments are settled, as of 18 September 2026 (ten since 1 August 2024). NPCI numbers the one
+ * that opens at 21:00 first, so all ten in order run from one evening to the next. Two further cycles a day, for
+ * disputes, are not listed.
  */
 export const SETTLEMENT_CYCLES: readonly Cycle[] = [
   { id: 1, fromHour: 21, toHour: 24 },

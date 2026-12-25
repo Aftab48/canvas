@@ -21,7 +21,7 @@ import { sightsWhen, type Sights } from './visibility'
  * - `reversalRequested`: your bank has been asked to put the money back.
  * - `reversed`: over, and the money is back in your account.
  * - `deemedApproved`: the shop's bank never gave a usable answer. The payment is treated as passed and is settled
- *   between the banks, but nobody has confirmed the credit. This is what "pending" means.
+ *   between the banks, but nobody has confirmed the credit. It shows as pending, unless `sameShopBank` is set.
  * - `creditedLate`: over. The shop's bank confirmed the credit afterwards.
  */
 export type PaymentState =
@@ -83,9 +83,10 @@ export interface Snapshot {
 }
 
 /**
- * NPCI's own code behind an answer.
+ * NPCI's own code behind an answer, or, for `RB`, behind the switch's decision when no answer came.
  * - `00`: approved, or reversal done.
- * - `ND`: nothing to give back, because your account was never debited.
+ * - `ND`: nothing to give back, because your account was never debited. NPCI words it as declining the reversal, but it
+ *   settles the matter, so the hop counts as `ok`.
  * - `NC`: no credit was given.
  * - `CS`: asked to undo the credit, the shop's bank says that it did credit, so the payment stands.
  * - `RB`: deemed approved. This is the code in the settlement file; the message to the apps says DEEMED.
@@ -104,8 +105,9 @@ export interface Step extends HopFacts, Snapshot {
   code: AnswerCode | null
   /**
    * How long the receiver of a silent hop waits before it acts. `atMost` is the longest wait allowed and `atLeast` is
-   * the shortest: neither is a measured time. Null on hops that arrive, and on a silent hop with no published limit.
-   * Do not add these up into a total: NPCI publishes none.
+   * the shortest: neither is a measured time. The `atLeast` minute runs from sending the payment, not from the loss.
+   * Null on hops that arrive, and on a silent hop with no published limit. Do not add these up into a total: NPCI
+   * publishes none.
    */
   wait: { seconds: number; limit: 'atMost' | 'atLeast' } | null
   /** True for what happens hours or days afterwards, once the banks have compared their records. */
@@ -231,7 +233,10 @@ export interface Run {
    * `shopNotice` goes first, so the order of those two must not be stated as a fact.
    */
   steps: readonly Step[]
-  /** Runs of neighbouring steps with the same phase, as positions in `steps`, for a shorter stepper. */
+  /**
+   * Runs of neighbouring steps with the same phase, as positions in `steps`, for a shorter stepper. After some faults a
+   * phase comes back later in the run, so `id` is not unique here; `first` is.
+   */
   phases: readonly { id: PhaseId; first: number; last: number }[]
   /** After the last hop. */
   end: Snapshot

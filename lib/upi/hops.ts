@@ -1,7 +1,8 @@
 /**
  * The parties, the hops and the documented constants of one UPI payment. The message names and the handling of the PIN
- * come from NPCI documents of 2016 and 2017, the newest that are public. The limits are those of NPCI's circular of
- * 18 September 2026 and of the RBI's rules of 20 September 2019.
+ * come from NPCI documents of 2016 and 2017; the current ones go to member banks and are not public. The time limits
+ * are from NPCI's circular of 18 September 2026, the single status check from its circular of 5 March 2021, and the
+ * deadlines for returning money from the RBI's rules of 20 September 2019.
  */
 
 /**
@@ -125,8 +126,8 @@ export interface HopFacts {
   type: PayType | null
   phase: PhaseId
   /**
-   * What the message holds, as far as the documents opened say. On recovery hops the list is not complete, so an
-   * empty list there means "not looked up", never "carries nothing". A `pin` is always locked: see `pinLockedFor`.
+   * What matters here of what the message holds, not every element of it, so never state that a message carries
+   * nothing else. On recovery hops an empty list means "not looked up". A `pin` is always locked: see `pinLockedFor`.
    */
   carries: readonly Item[]
   /** Whose key the PIN is locked with on this hop, or null when the hop has no PIN. */
@@ -221,7 +222,7 @@ export const REVERSAL_TIMEOUT_S = 10
 export const VALIDATE_ADDRESS_TIMEOUT_S = 10
 /** Status checks the switch makes on a silent bank. It was three until 9 March 2021. */
 export const SWITCH_MAX_CHECKS = 1
-/** Shortest wait before the app's bank may ask the switch what happened, in seconds. */
+/** Shortest time between sending the payment and the app's bank asking the switch what happened, in seconds. */
 export const APP_FIRST_CHECK_S = 60
 /** Most times the app's bank may ask, preferably within two hours. */
 export const APP_MAX_CHECKS = 3

@@ -19,7 +19,10 @@ export interface LinkFields {
   am?: number | string | null
 }
 
-/** Most characters allowed in each field, for `maxLength` on an input. */
+/**
+ * Most characters allowed in each field, for `maxLength` on an input. For all but `mc` they are the limits of the
+ * payment messages that these values end up in; the link format itself states none.
+ */
 export const LINK_LIMITS = { pa: 255, pn: 99, mc: 4, tr: 35, tn: 50 } as const
 
 /** Figure 2's default state: the shop's address and name, with no amount. */
@@ -94,8 +97,9 @@ function readAmount(given: number | string): { value: string } | { reason: LinkR
  * Builds the link a shop's code carries: `upi://pay?pa=...&pn=...`, in the order pa, pn, mc, tr, tn, am, cu, with
  * `cu=INR` only when there is an amount. Serves figure 2, which passes `link` to the QR encoder. It never throws.
  *
- * It leaves out the format's `sign`, `mode` and `orgid`: a real shop's code gets those from its payment bank, and a
- * drawing must not invent a signature. Two decimals on the amount are our choice; the format also allows `am=10`.
+ * It leaves out `sign`, `mode` and `orgid`, although the format lists them as required: a drawing must not invent a
+ * signature. A real app may warn about a code without one. Two decimals on the amount are our choice; the format also
+ * allows `am=10`.
  */
 export function toLink(fields: LinkFields): LinkResult {
   const problems: { field: keyof LinkFields; reason: LinkReason }[] = []
