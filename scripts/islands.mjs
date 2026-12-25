@@ -1,6 +1,6 @@
 // Runs after `next build`. Next has written every page as finished HTML, along with about 137 kB of its own browser
 // code that this site does not need. This step bundles islands/ into out/_islands/, takes Next's scripts out of every
-// page, puts the islands entry in, deletes the files nothing uses any more and checks that no link broke.
+// page, puts the one that starts the islands in, deletes the files nothing uses any more and checks that no link broke.
 import { mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -78,9 +78,11 @@ const isNextScript = (attributes, body) =>
 const isThemeScript = (body) => body.includes("'canvas-theme'")
 
 /**
- * Takes Next's scripts out of a page, writes `head` at the end of its <head> and lists each figure's files on its
- * slot. A script that is neither Next's nor one of ours stops the build, because it means that Next or React has
- * changed what it writes, and guessing could leave a page broken.
+ * Takes Next's scripts out of a page, writes `head` ahead of its stylesheet and lists each figure's files on its slot.
+ * It goes that early because a script after a stylesheet waits for it, and the shell's files are the largest there are.
+ *
+ * A script that is neither Next's nor one of ours stops the build, because it means that Next or React has changed what
+ * it writes, and guessing could leave a page broken.
  *
  * Plain patterns are safe here because React wrote the HTML. It escapes < > and " in all text and attributes, so a
  * <script> in an essay's prose is &lt;script&gt; in the file and never looks like a tag.
@@ -106,7 +108,7 @@ export function rewriteHtml(html, { head, needs }) {
     })
   if (themes !== 1) throw new Error(`Expected one theme script in the page and found ${themes}`)
   if (!page.includes('</head>')) throw new Error('The page has no </head>')
-  return page.replace('</head>', () => `${head}</head>`)
+  return page.replace(/<link rel="stylesheet"|<\/head>/, (tag) => head + tag)
 }
 
 /** Every address in a page's src and href that points into this site but has no file behind it. */
@@ -132,7 +134,7 @@ async function main() {
   const strings = join(ROOT, 'strings', 'en.ts')
   const entry = process.env.CANVAS_LAB === '1' ? 'islands/entry.lab.ts' : 'islands/entry.ts'
   const chunks = await bundle({ input: { entry }, strings, ...esm })
-  const [early] = await bundle({ input: 'islands/early.ts', strings, format: 'iife' })
+  const [starter] = await bundle({ input: 'islands/shell.ts', strings, format: 'iife' })
   const url = (name) => `/_islands/${name}`
 
   const main = chunks.find((chunk) => chunk.isEntry)
@@ -142,11 +144,7 @@ async function main() {
     const [, slug, n] = /[\\/]([^\\/]+)[\\/]figures[\\/](\d+)-[^\\/]+$/.exec(chunk.facadeModuleId ?? '') ?? []
     if (slug) needs[`${slug}/${n}`] = withImports(chunk, chunks).filter((name) => !shell.includes(name))
   }
-  const head = [
-    `<script>${early.code.trim()}</script>`,
-    ...shell.slice(1).map((name) => `<link rel="modulepreload" href="${url(name)}"/>`),
-    `<script type="module" src="${url(main.fileName)}"></script>`,
-  ].join('')
+  const head = `<script data-needs="${shell.map(url).join(' ')}">${starter.code.trim()}</script>`
   const urls = Object.fromEntries(Object.entries(needs).map(([id, names]) => [id, names.map(url)]))
 
   const files = readdirSync(OUT, { withFileTypes: true, recursive: true })

@@ -8,7 +8,7 @@ const samples = join(import.meta.dirname, 'samples')
 const contents = readFileSync(join(samples, 'contents.html'), 'utf8')
 const prose = readFileSync(join(samples, 'prose-about-tags.html'), 'utf8')
 
-const ENTRY = '<script type="module" src="/_islands/entry-abc.js"></script>'
+const ENTRY = '<script data-needs="/_islands/entry-abc.js">start()</script>'
 const options = { head: ENTRY, needs: { 'placeholder/1': ['/_islands/1-slide.js', '/_islands/shared.js'] } }
 
 const bodyOf = (html: string) => /<body>[\s\S]*<\/body>/.exec(html)![0]
@@ -17,11 +17,12 @@ describe('rewriteHtml', () => {
   it.each([
     ['the contents page', contents],
     ['a page about tags', prose],
-  ])('leaves %s with the theme script, the entry and no other script', (_, html) => {
+  ])('leaves %s with the entry, ahead of the stylesheet, the theme script and no other', (_, html) => {
     expect(html).toContain('__next_f')
     const page = rewriteHtml(html, options)
     const scripts = [...page.matchAll(/<script[^>]*>/g)].map(([tag]) => tag)
-    expect(scripts).toEqual(['<script>', '<script type="module" src="/_islands/entry-abc.js">'])
+    expect(scripts).toEqual(['<script data-needs="/_islands/entry-abc.js">', '<script>'])
+    expect(page).toContain(`${ENTRY}<link rel="stylesheet"`)
     expect(page).toContain("localStorage.getItem('canvas-theme')")
     expect(page).not.toMatch(/__next_[fr]\b(?!\.push\(\[1,&quot;not real)|TURBOPACK|noModule|<link[^>]* as="script"/)
   })
@@ -40,7 +41,7 @@ describe('rewriteHtml', () => {
     expect(paragraphs).toContain('&lt;script src=')
     expect(page).toContain(paragraphs)
     expect(page.indexOf(ENTRY)).toBeLessThan(page.indexOf('<body>'))
-    expect(page.match(/data-needs="[^"]*"/g)).toEqual(['data-needs="/_islands/1-slide.js /_islands/shared.js"'])
+    expect(bodyOf(page).match(/data-needs="[^"]*"/g)).toEqual(['data-needs="/_islands/1-slide.js /_islands/shared.js"'])
   })
 
   it('stops the build rather than guess', () => {

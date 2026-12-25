@@ -10,8 +10,8 @@ declare global {
   }
 }
 
-// scripts/islands.mjs writes this inline into <head>, ahead of everything that can be slow to arrive. It notes what
-// the reader does to a figure that is not live yet, in order, and islands.tsx does it again once the figure is.
+// Part of the script in shell.ts, which is inline in <head>, so it runs ahead of everything that can be slow to arrive.
+// It notes what the reader does to a figure that is not live yet, in order, and islands.tsx does it again once it is.
 const touches: Touch[] = (window.figureTouches = [])
 
 for (const [type, selector] of [

@@ -69,10 +69,22 @@ test('no page carries any of Next’s scripts, and each one loads the islands en
     const html = readFileSync(join(out, name), 'utf8')
     const scripts = html.match(/<script\b[^>]*>[\s\S]*?<\/script>|<link\b[^>]*(?:as="script"|modulepreload)[^>]*>/g)!
     expect(scripts.join('\n'), name).not.toMatch(/\/_next\/|__next|TURBOPACK|id="_R_"/)
-    expect(html, name).toMatch(/<script type="module" src="\/_islands\/entry[^"]*\.js"><\/script><\/head>/)
+    // The one inline script that starts the entry names the shell's files. It sits ahead of the stylesheet, because a
+    // script after a stylesheet waits for it.
+    expect(html.match(/<script data-needs="\/_islands\/entry[^" ]*\.js(?: \/_islands\/[^" ]*\.js)*">/g), name).toHaveLength(1)
+    expect(html.indexOf('<script data-needs='), name).toBeLessThan(html.indexOf('<link rel="stylesheet"'))
   }
   expect(files.filter((name) => /_next.*\.js$|__next.*\.txt$/.test(name))).toEqual([])
 })
+
+for (const path of ['/', '/404'])
+  test(`${path} is drawn before any script file arrives`, async ({ page }) => {
+    // Safari keeps a page this short blank while a script tag waits for its file. A frame means that it has drawn.
+    await page.route('**/*.js', () => {})
+    await page.goto(path, { waitUntil: 'commit' })
+    await expect(page.locator('main')).toBeVisible()
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+  })
 
 test.describe('figures as islands', () => {
   test('the HTML already holds the default state of both figures, in place', async ({ request }) => {
@@ -90,6 +102,16 @@ test.describe('figures as islands', () => {
     await expectWorking(page, 1)
     await figure(page, 2).root.scrollIntoViewIfNeeded()
     await expectWorking(page, 2)
+  })
+
+  test('a figure works when its code arrives before the stylesheet', async ({ page }) => {
+    await page.route('**/*.css', async (route) => {
+      await page.waitForResponse(/\/react-/)
+      await page.waitForTimeout(300)
+      await route.continue()
+    })
+    await page.goto(ESSAY)
+    await expectWorking(page, 1)
   })
 
   test('the second figure asks for its code only when it is within one screen', async ({ page }) => {
@@ -533,6 +555,6 @@ test('the local server follows vercel.json: one address per page, and hashed fil
   }
   const cache = async (path: string) => (await request.get(path)).headers()['cache-control']
   expect(await cache(ESSAY)).toBe('public, max-age=0, must-revalidate')
-  expect(await cache(/\/_islands\/entry[^"]*/.exec(html)![0])).toBe('public, max-age=31536000, immutable')
+  expect(await cache(/\/_islands\/entry[^" ]*/.exec(html)![0])).toBe('public, max-age=31536000, immutable')
   expect(await cache(/\/_next\/static\/[^"]*\.css/.exec(html)![0])).toBe('public, max-age=31536000, immutable')
 })
