@@ -284,6 +284,7 @@ test.describe('figure 4, Turn time into distance', () => {
     await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
     await expect(wrongBy(figure)).toHaveText(`150${m}`)
     await expect(captionOf(figure)).toHaveText(say('500', `150${m}`, 1.5))
+    await expect(figure.locator('.figure-note')).toHaveText(`Radio covers 30${cm} in a billionth of a second, and 300${m} in a millionth.`)
     await expect(drawing(figure).getByText(`150${m}`, { exact: true })).toBeVisible()
     await expect(drawing(figure).getByText('500 billionths', { exact: true })).toHaveCount(isWide ? 1 : 0)
     expect(await radius(figure)).toBe(isWide ? 405 : 225)

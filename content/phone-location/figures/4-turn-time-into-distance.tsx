@@ -146,6 +146,7 @@ export default function TurnTimeIntoDistance() {
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
       keyWhen="narrow"
+      note={words.note(length(range(NANOSECOND), { fine: true }), length(range(1000 * NANOSECOND)))}
     >
       <Stage
         wide={{ height: 380 }}

@@ -553,7 +553,8 @@ export const phoneLocationFigure4 = {
     pitches: ({ error, distance, pitches }: ErrorInWords) =>
       `An error of ${error} puts the phone ${distance} too far from the satellite, about ${inPitches(pitches, 'football ')}.`,
   },
-  key: ['The right distance', 'The distance the phone measures', 'Football pitches, 100\u00a0m\u00a0each'],
+  key: ['The true distance', 'The distance the phone measures', 'Football pitches, 100\u00a0m\u00a0each'],
+  note: (short: string, long: string) => `Radio covers ${short} in a billionth of a second, and\u00a0${long}\u00a0in\u00a0a\u00a0millionth.`,
   /** `error` is null when the timing is right. */
   description: (error: Omit<ErrorInWords, 'pitches'> | null) =>
     `A satellite and a phone, 300 metres apart. A circle round the satellite runs through the phone. ${
