@@ -23,6 +23,8 @@ describe('tables', () => {
       capacity,
     })
 
+    expect(qr.repairLimit(checkPerBlock)).toBe(limit)
+
     const code = mustEncode('a'.repeat(capacity), { version, level, mask: 0 })
     expect(code.size).toBe(size)
     expect(code.modules).toHaveLength(size * size)
@@ -38,6 +40,10 @@ describe('tables', () => {
     })
     if (alignment) expect(code.roles[(alignment - 2) * size + alignment - 2]).toBe('alignment')
     expect(qr.encode('a'.repeat(capacity + 1), { version, level })).toMatchObject({ ok: false, capacity })
+  })
+
+  it('repairs nothing with no check byte or a single one, and one byte with two or three', () => {
+    expect([0, 1, 2, 3].map(qr.repairLimit)).toEqual([0, 0, 1, 1])
   })
 
   it('has the role counts the notes give for 3-M, and they cover the code', () => {
