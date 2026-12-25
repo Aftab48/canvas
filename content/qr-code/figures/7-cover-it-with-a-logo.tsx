@@ -161,8 +161,8 @@ export default function CoverItWithALogo() {
       }
       keyItems={[
         { mark: blocks.length > 1 ? [1, blocks.length] : 1, text: words.key(blocks.length) },
-        // As wide as a balloon, so that the two lines of the key begin level.
-        { mark: <span style={{ inlineSize: 'var(--balloon)', textAlign: 'center' }}><Tick /></span>, text: words.marker },
+        // As wide and as tall as a balloon, so that the two texts of the key stand level, one above the other or side by side.
+        { mark: <span style={{ inlineSize: 'var(--balloon)', lineHeight: 'var(--balloon)', textAlign: 'center' }}><Tick /></span>, text: words.marker },
       ]}
     >
       <Stage
