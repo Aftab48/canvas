@@ -125,11 +125,17 @@ export default function PickAMask() {
         art={(layout) => {
           const { plate, tiles } = PLACES[layout.name]
           const { side, inset } = tiles
+          // On a phone a square is 6 px, and the usual 5 px of ink under the yellow would make a light run look dark.
+          const edge = rule === 'runs' && layout.name === 'narrow' ? 'calc(var(--line-detail) * 4)' : undefined
           return (
             <>
               <Sticker {...plate} size={CODE.size}>
                 <path className="dark" d={darkPath(modules, CODE.size)} />
-                <path className={`${dots}line-live-edge`} style={vars({ '--dot': 'calc(var(--dot-2) * 2)' })} d={markLines} />
+                <path
+                  className={`${dots}line-live-edge`}
+                  style={vars({ '--dot': 'calc(var(--dot-2) * 2)', strokeWidth: edge })}
+                  d={markLines}
+                />
                 <path className={`${dots}line-live`} style={vars({ '--dot': 'var(--dot-2)' })} d={markLines} />
               </Sticker>
               <g className="print">
