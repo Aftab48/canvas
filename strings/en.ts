@@ -197,6 +197,55 @@ export const qrCodeFigure2 = {
       on && `Switched on and printed: ${on}. `
     }${off && `Switched off and left empty inside dashed outlines: ${off}. `}Seven spare squares sit at the left edge.`,
 }
+/** A character in a sentence: a letter or a digit as it is, a sign in quotes, and a space by name. */
+const named = (character: string, space: string) =>
+  character === ' ' ? space : /[a-z\d]/i.test(character) ? character : `“${character}”`
+
+export const qrCodeFigure3 = {
+  title: 'Spell it in squares',
+  start: 'Chai at 4 pm',
+  field: {
+    label: 'Your text',
+    hint: 'Up to 17 plain letters, digits and signs, one byte each',
+    dropped: 'This figure only takes plain letters, digits and signs, so the rest was left out.',
+  },
+  /** On the drawing. */
+  text: 'Your text',
+  byte: (character: string, value: number) => `${named(character, 'Space')} is byte ${value}`,
+  order: 'Bits 1 to 8, laid from the bottom right',
+  readouts: {
+    characters: 'Characters',
+    laid: 'Squares laid',
+    of: (part: string, whole: string) => `${part} of ${whole}`,
+  },
+  verdict: (text: string) => (text ? `Reads back as “${text}”` : 'Reads back as an empty message'),
+  caption: {
+    first: (character: string, value: number) =>
+      `${named(character, 'A space')} is byte ${value}, which is eight bits, and each bit becomes one square: dark for 1, light for 0.`,
+    empty: 'Type something, and its first letter fills the eight squares above the header.',
+    letters: (characters: number, squares: number) =>
+      `Your ${characters} characters fill ${squares} squares, laid two wide from the bottom right, up one column and down the next.`,
+    one: 'Your one character fills 8 squares, straight after the header.',
+    none: 'There is no text yet, so the header stands alone.',
+    padding: (bytes: number) =>
+      `Four zeros mark the end, and ${bytes} padding ${bytes === 1 ? 'byte fills' : 'bytes fill'} the room your text left over.`,
+    full: 'Four zeros mark the end, and 17 characters leave no room to fill.',
+    check: 'The hatched squares are seven check bytes, which come last and are worked out from everything before them.',
+    mask: 'Before it finishes, the encoder flips some squares in a fixed pattern, so the code no longer shows the bits as they were laid.',
+  },
+  key: {
+    header: 'The header: 4 squares for the kind of text and 8 for its length',
+    path: 'The path the bits follow, two squares wide',
+  },
+  description: {
+    text: (text: string) => (text ? `A row of 17 cells holds the text “${text}”.` : 'A row of 17 cells stands empty.'),
+    byte: (character: string, value: number, bits: string) =>
+      `Its first character, ${named(character, 'a space')}, is byte ${value}, or ${bits} in bits, drawn large as a block of squares, two wide and four tall.`,
+    code: (laid: number, total: number) => `Beside it is a small QR code with ${laid} of its ${total} data squares laid, starting at the bottom right.`,
+    path: 'A line snakes up and down over the rest to show where the other bits go.',
+    finished: 'Beside it is the finished code, in which some of the squares have been flipped.',
+  },
+}
 // qr-code: end
 
 // upi-payment: begin
