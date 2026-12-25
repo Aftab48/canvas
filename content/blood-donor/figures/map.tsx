@@ -36,7 +36,7 @@ export const Region = ({ sheet: { x, y, scale } }: { sheet: Sheet }) => (
 
 /** What lies inside is cut off at the edge of the map, whose corners are marked. */
 export function Extent({ sheet: { x, y, scale }, children }: { sheet: Sheet; children?: ReactNode }) {
-  const [width, height] = [MAP.widthKm * scale, MAP.heightKm * scale]
+  const [width, height] = [fmt(MAP.widthKm * scale), fmt(MAP.heightKm * scale)]
   const [left, top, right, foot] = [x + 0.5, y + 0.5, x + width - 0.5, y + height - 0.5]
   return (
     <svg x={x} y={y} width={width} height={height} viewBox={`${x} ${y} ${width} ${height}`}>
@@ -61,10 +61,10 @@ export interface Person {
   part: Part
 }
 
-/** Radii of a ring and of a yellow disc on the map, in drawing units. */
+/** Radii of a ring and of a yellow disc on the map, in drawing units. Four dashes go round the small ring and five round the large. */
 export const SIZES: Record<Layout['name'], { ring: number; disc: number }> = {
-  narrow: { ring: 4, disc: 4.6 },
-  wide: { ring: 5.2, disc: 6 },
+  narrow: { ring: 4.46, disc: 4.6 },
+  wide: { ring: 5.57, disc: 6 },
 }
 
 const circle = ({ x, y }: Point, r: number) => `M${fmt(x - r)} ${fmt(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
@@ -101,16 +101,30 @@ export function People({ people, ring, disc }: { people: readonly Person[]; ring
 }
 
 /**
- * The hospital, in CSS pixels, with its exact place at 0,0. Yellow only where a reader can drag it. The stem and the dot
- * have a thin edge in the page's colour, or they would be lost over yellow discs in the blueprint theme.
+ * The stem of the pin and the dot at its exact place, which is 0,0. They have a thin edge in the page's colour, or they would
+ * be lost over yellow discs in the blueprint theme. The stem goes on behind the head, which grows a little while it is held.
  */
-export const Pin = ({ live }: { live?: boolean }) => (
+export const PinStem = () => (
   <>
     <path className="casing" style={vars({ strokeWidth: 'var(--line-ring)' })} d="M0 0V-14" />
     <path className="casing dots" d="M0 0h.01" />
     <path className="dots" style={vars({ '--dot': 'var(--dot-3)' })} d="M0 0h.01" />
-    <path d="M0 0V-14" />
+    <path d="M0 0V-16" />
+  </>
+)
+
+/** Yellow only where a reader can drag it. */
+export const PinHead = ({ live }: { live?: boolean }) => (
+  <>
     <circle className={live ? 'live' : 'solid'} cy={-26} r={11.25} />
     <path className={live ? 'on-signal' : undefined} d="M-3.5 -31v10M3.5 -31v10M-3.5 -26h7" />
+  </>
+)
+
+/** The hospital, in CSS pixels. */
+export const Pin = ({ live }: { live?: boolean }) => (
+  <>
+    <PinStem />
+    <PinHead live={live} />
   </>
 )
