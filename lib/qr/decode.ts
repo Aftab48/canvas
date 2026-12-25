@@ -24,7 +24,8 @@ const RATIO = [1, 0, 1, 1, 1, 0, 1]
  * matter to this test.
  *
  * A pass means enough survives to find the code, not that every phone will. A fail means this simple test cannot find
- * it, not that no scanner could. Never throws: anything that is not a whole code finds nothing.
+ * it, not that no scanner could. Never throws. It looks at the corners alone: whether the grid is a size this library
+ * can read is for `decode` to say.
  */
 export function canLocate(modules: Modules): Located {
   const size = Math.sqrt(modules.length)
