@@ -230,6 +230,143 @@ test.describe('without JavaScript', () => {
 // blood-donor figure 4: begin
 // blood-donor figure 4: end
 // blood-donor figure 5: begin
+import { RULES, type Rule } from '@/lib/blood'
+import { bloodDonorFigure5 } from '@/strings/en'
+
+test.describe('figure 5, Apply the rules', () => {
+  const { switches, rules, caption, key, say } = bloodDonorFigure5
+  const switchOf = (figure: Locator, rule: Rule) => figure.getByRole('switch', { name: switches[rule] })
+  /** How many people are drawn with a plain ring, which is one path, as the dashed ones are. */
+  const rings = (figure: Locator, kind: 'plain' | 'dashed') =>
+    figure
+      .locator(`.stage-layout:visible svg.stage path.solid${kind === 'plain' ? ':not([class*=line])' : '.line-past'}`)
+      .evaluateAll((paths) => paths.reduce((sum, path) => sum + (path.getAttribute('d')!.match(/M/g) ?? []).length, 0))
+  /** The numbers in the circles, in the order of the people. `on-signal` is for those who are drawn in yellow. */
+  const numbers = async (figure: Locator, className: 'label-soft' | 'on-signal') =>
+    (await figure.locator(`.stage-layout:visible .stage-label.${className}`).allTextContents()).join('')
+  /** Who is stopped by which rule, as tests/blood/essay.test.ts pins it row by row, with a 0 for a plain ring. */
+  const AT_REST = [
+    ...['103000000100', '044003003000', '100004000003', '123033140504', '050024300020'],
+    ...['100430006100', '350400040014', '001603101400', '014040000001', '420'],
+  ]
+    .join('')
+    .replaceAll('0', '')
+
+  test('leaves 64 of 111, brings ten back when the wait between donations goes off, and leaves 64 after Reset', async ({ page }) => {
+    const figure = await open(page, 5)
+    await expect(verdictOf(figure)).toHaveText('64 of 111 can be asked')
+    await expect(captionOf(figure)).toHaveText(caption['all-on'](64, 111, 4))
+    await expect(descriptionOf(figure)).toHaveText(
+      'Circles in rows stand for the 111 invented donors whose red cells suit an O positive patient. The rules that are on leave 64 who can be asked. The other 47 are dashed, and each holds the number of the first rule that stopped that person: rule 1 stops 13, rule 2 stops 4, rule 3 stops 11, rule 4 stops 14, rule 5 stops 3 and rule 6 stops 2.',
+    )
+    expect(await numbers(figure, 'label-soft')).toBe(AT_REST)
+    expect([await rings(figure, 'plain'), await rings(figure, 'dashed'), await found(figure)]).toEqual([64, 47, 0])
+    const before = await drawn(figure)
+
+    await switchOf(figure, 'gap').click()
+    await expect(verdictOf(figure)).toHaveText('74 of 111 can be asked')
+    await expect(captionOf(figure)).toHaveText(caption.off(rules.gap, 10, 4))
+    expect([await rings(figure, 'plain'), await rings(figure, 'dashed'), await found(figure)]).toEqual([64, 37, 10])
+    expect(await numbers(figure, 'on-signal')).toBe('4444444444')
+    // Four more people had waited too short a time, but another rule stops them as well.
+    expect(await numbers(figure, 'label-soft')).not.toContain('4')
+    await expect(descriptionOf(figure)).toContainText('rule 3 stops 11, rule 5 stops 7 and rule 6 stops 2.')
+    await expect(spokenBy(figure)).toHaveText(`${say(switches.gap, false)}. 74 of 111 can be asked.`)
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(verdictOf(figure)).toHaveText('64 of 111 can be asked')
+    await expect(switchOf(figure, 'approved')).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('does the same from the keyboard, and marks in yellow only what the last switch brought back', async ({ page }) => {
+    const figure = await open(page, 5)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    for (const rule of RULES.slice(0, 4)) {
+      await page.keyboard.press('Tab')
+      await expect(switchOf(figure, rule)).toBeFocused()
+    }
+    await page.keyboard.press('Space')
+    await expect(verdictOf(figure)).toHaveText('74 of 111 can be asked')
+    expect(await found(figure)).toBe(10)
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Space')
+    await expect(switchOf(figure, 'haemoglobin')).not.toBeChecked()
+    await expect(verdictOf(figure)).toHaveText('81 of 111 can be asked')
+    await expect(captionOf(figure)).toHaveText(caption.off(rules.haemoglobin, 7, 5))
+    expect(await numbers(figure, 'on-signal')).toBe('5555555')
+
+    await page.keyboard.press('Space')
+    await expect(verdictOf(figure)).toHaveText('74 of 111 can be asked')
+    await expect(captionOf(figure)).toHaveText(caption.on(rules.haemoglobin, 7))
+    expect(await found(figure)).toBe(0)
+    await expect(spokenBy(figure)).toHaveText(`${say(switches.haemoglobin, true)}. 74 of 111 can be asked.`)
+
+    // With all six on again the figure makes its whole point again.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Space')
+    await expect(captionOf(figure)).toHaveText(caption['all-on'](64, 111, 4))
+  })
+
+  test('leaves all 111 with every rule off, 17 of whom gave blood too recently', async ({ page }) => {
+    const figure = await open(page, 5)
+    for (const rule of RULES) await switchOf(figure, rule).click()
+    await expect(verdictOf(figure)).toHaveText('111 of 111 can be asked')
+    await expect(captionOf(figure)).toHaveText(caption['all-off'](111, 17))
+    await expect(descriptionOf(figure)).toContainText('No rule is on, so all of them can be asked.')
+    expect(await rings(figure, 'dashed')).toBe(0)
+  })
+
+  test('keeps its height, and nothing on the page scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 5)
+    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
+      const seen = new Set<string>()
+      const measure = async () => {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${Math.max(0, overflow)} over`)
+      }
+      await measure()
+      // Each rule off and on again from all six, and then one after the other until none is left.
+      for (const rule of [...RULES.flatMap((one) => [one, one]), ...RULES]) {
+        const wasOn = await switchOf(figure, rule).isChecked()
+        await switchOf(figure, rule).click()
+        await expect(switchOf(figure, rule)).toBeChecked({ checked: !wasOn })
+        await measure()
+      }
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      expect([...seen], `${width} px`).toEqual([expect.stringMatching(/^\d+ high, 0 over$/)])
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows who is stopped with all six rules on, their names, and no switch that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      await expect(verdictOf(figure)).toHaveText('64 of 111 can be asked')
+      await expect(captionOf(figure)).toHaveText(
+        'These six rules from Haemologix leave 64 of the 111 invented donors whose red cells suit an O positive patient, and rule 4, the wait between donations, stops the most.',
+      )
+      expect(await numbers(figure, 'label-soft')).toBe(AT_REST)
+      await expect(figure.locator('.figure-key .balloon')).toHaveText(['1', '2', '3', '4', '5', '6'])
+      await expect(figure.locator('.figure-key li > span:last-child')).toHaveText([
+        'The donor’s registration is approved',
+        'Aged 18 to 65',
+        'At least 50 kg (India’s national minimum is 45 kg for a 350 ml donation)',
+        '90 days since the last donation for men, 120 for women',
+        'Haemoglobin of at least 13.0 g/dL for men and 12.5 for women (the national minimum is 12.5 for everyone)',
+        'Every test result on file is negative',
+        key.passes,
+        key.stopped,
+      ])
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // blood-donor figure 5: end
 // blood-donor figure 6: begin
 // blood-donor figure 6: end
