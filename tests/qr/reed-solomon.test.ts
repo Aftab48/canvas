@@ -94,6 +94,8 @@ describe('rsDecode', () => {
         !result.ok ? 'beyond-repair' : result.changed.length ? 'wrong-message' : 'unnoticed',
       )
       if (!result.ok) expect(result).toMatchObject({ bytes: received, changed: [] })
+      // Right or wrong, whatever it calls repaired is a valid block.
+      if (result.ok) expect(result.bytes).toEqual(qr.rsEncode(result.bytes.subarray(0, 16), checkCount))
       if (result.changed.length) expect(result.changed.length).toBeLessThanOrEqual(limit)
     }
   })
