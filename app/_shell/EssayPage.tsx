@@ -1,10 +1,15 @@
 import type { MDXContent } from 'mdx/types'
 import type { ComponentType, ReactNode } from 'react'
+import { preload } from 'react-dom'
 import type { BuiltEssay } from '@/content'
 import { Balloon } from '@/kit/Balloon'
 import { Sources } from '@/kit/Sources'
 import { Term } from '@/kit/Term'
 import { site } from '@/strings/en'
+
+// Captions are set in the italic, and an essay's first figure stands near the top of its page. Fetched late, the
+// italic can turn a caption of three lines into two and change the height of a figure the reader is already looking at.
+const captionFont = new URL('../../styles/fonts/literata-400-italic.woff2', import.meta.url)
 
 export function Note({ children }: { children: ReactNode }) {
   return <aside className="note">{children}</aside>
@@ -27,6 +32,7 @@ interface Props {
 }
 
 export function EssayPage({ meta, Body, Figure, next }: Props) {
+  preload(captionFont.pathname, { as: 'font', type: 'font/woff2', crossOrigin: '' })
   return (
     <main className="essay">
       <article>
