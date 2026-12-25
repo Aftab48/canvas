@@ -327,25 +327,22 @@ describe('figure 4, Carry the PIN', () => {
   })
 
   it('carries the PIN over three lines and no more', () => {
-    const route = MAIN_HOPS.filter((id) => HOPS[id].carries.includes('pin')).map((id) => [HOPS[id].from, HOPS[id].to])
+    const route = upi.pinHops().map((id) => [HOPS[id].from, HOPS[id].to])
     expect(route).toEqual([['you', 'app'], ['app', 'switch'], ['switch', 'yourBank']])
+    // The first is your finger on the phone. The other two are messages, and each has its padlock on the drawing.
+    expect(upi.pinHops().filter((id) => HOPS[id].message)).toEqual(['payRequest', 'debitRequest'])
   })
 
   it('shows 4926 to you, the switch and your bank, and 135790 to the same three', () => {
-    expect(shown('4926')).toEqual(['4926', null, '4926', '4926', null, null])
+    expect(upi.SAMPLE_PIN).toBe('4926')
+    expect(shown(upi.SAMPLE_PIN)).toEqual(['4926', null, '4926', '4926', null, null])
     expect(shown('135790')).toEqual(['135790', null, '135790', '135790', null, null])
-    expect(['4926', '135790'].map(upi.pinProblem)).toEqual([null, null])
+    expect([upi.SAMPLE_PIN, '135790'].map(upi.pinProblem)).toEqual([null, null])
   })
 
-  it('has a note or an access that picks the card sentence of each party', () => {
-    expect(ACTORS.map((actor) => visibility(actor).pin).map(({ note, access }) => note ?? access)).toEqual([
-      'typedIt',
-      'sealed',
-      'opensAndRelocks',
-      'opensAndChecks',
-      'no',
-      'no',
-    ])
+  it('has a note or an access that picks the card sentence of each party, and the party it names', () => {
+    expect(ACTORS.map(upi.pinCard)).toEqual(['typedIt', 'sealed', 'opensAndRelocks', 'opensAndChecks', 'no', 'no'])
+    expect(ACTORS.map(upi.pinLockedAfter)).toEqual(['switch', 'switch', 'yourBank', null, null, null])
   })
 
   it('takes four or six digits and says why not otherwise', () => {
