@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LOOK_UP_PLACES, routeUnder } from '@/content/upi-payment/figures/look-up-places'
-import { lensStops, partyAt, routeOf } from '@/content/upi-payment/figures/places'
+import { LENS_MAP, partyTapped, routeUnder } from '@/content/upi-payment/figures/lens-places'
+import { lensStops, routeOf } from '@/content/upi-payment/figures/places'
+import { layoutOf } from '@/kit/geometry'
 import { ACTORS, lookUp, lookUpCaption, SAMPLE_PAYMENT, visibility, type Actor } from '@/lib/upi'
 import { upiPaymentFigure3 as words } from '@/strings/en'
 
@@ -31,7 +32,7 @@ describe('the lens of figure 3', () => {
 })
 
 describe.each(['narrow', 'wide'] as const)('the lens on its map, %s', (name) => {
-  const places = LOOK_UP_PLACES[name]
+  const places = LENS_MAP[name]
   const stops = lensStops(places)
 
   it('ends the way a party was told at the edge of the lens over it, and otherwise at the party', () => {
@@ -46,8 +47,20 @@ describe.each(['narrow', 'wide'] as const)('the lens on its map, %s', (name) => 
     }
   })
 
-  it('stands on the party that a tap on it finds', () => {
-    expect(stops.map((stop) => partyAt(places, stop))).toEqual(ACTORS)
-    expect(ACTORS.map((actor) => partyAt(places, places.parties[actor]))).toEqual(ACTORS)
+  const tap = (x: number, y: number) => partyTapped(places, layoutOf(name, 424), { x, y })
+
+  it('goes to the party whose picture, number or name is tapped, down to the foot of the phone', () => {
+    expect(stops.map(({ x, y }) => tap(x, y))).toEqual(ACTORS)
+    expect(ACTORS.map((actor) => tap(places.parties[actor].x, places.parties[actor].y))).toEqual(ACTORS)
+    expect(places.names.map(({ at }) => tap(at.x, at.y))).toEqual(ACTORS)
+    const { app } = places.parties
+    for (const x of [-27, 27]) expect(tap(app.x + x * places.scale, app.y + 55 * places.scale)).toBe('app')
+  })
+
+  it('stays where it is for a tap on the shop or on the empty sheet', () => {
+    const { speaker, shop } = places
+    for (const x of [-16, 0, 16]) expect(tap(speaker.x + x * places.scale, speaker.y)).toBeNull()
+    expect(tap(shop.x, shop.y)).toBeNull()
+    expect(tap(places.parties.switch.x, places.parties.yourBank.y)).toBeNull()
   })
 })
