@@ -143,7 +143,7 @@ export function compareDamage(
  * Whether a damaged code scans, and if not, what stops it first.
  * - `scans`: found, read, and the text is the original.
  * - `not-found`: a corner marker is gone, so a scanner never gets as far as reading.
- * - `format-unreadable`: found, but both copies of the level and mask are lost.
+ * - `format-unreadable`: found, but neither copy of the level and mask still says the right thing.
  * - `beyond-repair`: found, but at least one block has more wrong bytes than it can repair.
  * - `wrong-message`: every block claims to be repaired, and what comes out is not the original. Very rare here.
  */
@@ -153,14 +153,23 @@ export type ScanVerdict = 'scans' | 'not-found' | 'format-unreadable' | 'beyond-
  * The verdict for figures 1, 5 and 7, from the two separate results. "Found" is `located.found`. "Read" is
  * `decoded.ok`, unless this returns `wrong-message`.
  *
+ * Show this verdict, not `decoded.reason`. What is left of a scratched format strip can name another level and mask.
+ * The decoder then cuts the bytes into the wrong blocks and reports those as beyond repair, while `compareDamage`
+ * counts hardly any wrong bytes. This knows the original, so it blames the format strip.
+ *
  * @param code the undamaged code, for comparison
  * @param located `canLocate` of the damaged drawing
  * @param decoded `decode` of the damaged drawing
  */
-export function scanVerdict(code: Pick<QrCode, 'blocks'>, located: Located, decoded: DecodeResult): ScanVerdict {
+export function scanVerdict(
+  code: Pick<QrCode, 'level' | 'mask' | 'blocks'>,
+  located: Located,
+  decoded: DecodeResult,
+): ScanVerdict {
   if (!located.found) return 'not-found'
   if (!decoded.messageBytes) {
-    return !decoded.ok && decoded.reason === 'format-unreadable' ? 'format-unreadable' : 'beyond-repair'
+    const formatKnown = decoded.formatCopies.some(({ level, mask }) => level === code.level && mask === code.mask)
+    return formatKnown ? 'beyond-repair' : 'format-unreadable'
   }
   const original = code.blocks.flatMap((block) => block.message)
   const same =

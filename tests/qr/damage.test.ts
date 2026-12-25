@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as qr from '@/lib/qr'
-import { gridOf } from '@/lib/qr/grid'
+import { formatBits, gridOf } from '@/lib/qr/grid'
 import { createRandom } from '@/lib/random'
 import { ADDRESS, mustEncode } from './helpers'
 
@@ -171,6 +171,24 @@ describe('the figures', () => {
     })
     // About 0.1 ms when measured. The bound is loose so that a busy machine cannot fail it.
     expect(times.sort((a, b) => a - b)[100]).toBeLessThan(5)
+  })
+
+  it('blames the format strip when what is left of it names another level and mask', () => {
+    // 3-M with mask 2 reads 101111001111100. Turn 6 of its dark squares light and it is 1 bit away from H with mask 5.
+    const code = mustEncode(ADDRESS, { mask: 2 })
+    const [first, second] = gridOf(3).format
+    const misread = second.filter((_, bit) => !((formatBits('H', 5) >> bit) & 1))
+    const damaged = qr.applyDamage(code.modules, [...first, ...misread])
+    expect(qr.decode(damaged)).toMatchObject({ ok: false, reason: 'beyond-repair', level: 'H', mask: 5 })
+    // No byte is wrong, so "beyond repair" would contradict the count beside it.
+    expect(qr.compareDamage(code, damaged)).toMatchObject({ bytesChanged: 0, formatBitsChanged: [10, 6] })
+    expect(verdict(code, damaged)).toBe('format-unreadable')
+
+    // With the true format still in the other copy, too many wrong bytes are what stops it.
+    const lost = code.places.flatMap((place, square) => (place && place.byte < 30 ? [square] : []))
+    const both = qr.applyDamage(code.modules, [...misread, ...lost])
+    expect(qr.compareDamage(code, both).worst.changed.length).toBeGreaterThan(13)
+    expect(verdict(code, both)).toBe('beyond-repair')
   })
 
   it('calls a code that reads as something else a wrong message', () => {
