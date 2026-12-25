@@ -216,7 +216,7 @@ Strong pale lines carry the new plating, and a thinner, bluer set drops back beh
 
 Five kinds of line stay distinct in a single white on one dark blue.
 
-- **Taken:** proof that a very dark blueprint is authentic. This ground is `#16104C`, as dark as the one Canvas uses.
+- **Taken:** proof that a dark blueprint is authentic. This ground is `#16104C`; Canvas sits between it and the 1925 sheet above, whose blue is `#1F6182`.
 - **Avoided:** place names spread letter by letter over the map, so that "Ballard" takes seven glances.
 
 ### Pine Brook Bridge, bottom chord exploded (Historic American Engineering Record, 2003)
@@ -293,7 +293,6 @@ Under all four sits the lettering: sentence-case Barlow for anything drawn or op
 - **A title strip of filing facts** at the foot of each essay, from the Texas and Apollo sheets. The date and reading time under the title cover what a reader needs.
 - **Zone numbers** in the corners of a drawing, from the F-1 book. Those help on a sheet with seventy parts, and Canvas figures will have a handful.
 - **A slider drawn as a dimension line.** It would confuse a control with a measurement, so the slider is styled as a drafting scale and dimension lines stay on the drawing.
-- **A lighter blueprint blue**, `#123A66`. `docs/DESIGN.md` records how the two looked side by side.
 
 ## Links
 

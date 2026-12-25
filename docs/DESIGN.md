@@ -19,21 +19,23 @@ Two themes, named paper and blueprint. A script recomputed every ratio below on 
 
 | Token | Paper | Contrast | Blueprint | Contrast | Used for |
 | --- | --- | --- | --- | --- | --- |
-| `--paper` | `#F1F3EF` | | `#12294A` | | Page and stage |
-| `--ink` | `#16263A` | 13.70 | `#EAF0F5` | 12.68 | Text, object lines, rules |
-| `--ink-soft` | `#4A5969` | 6.43 | `#AFC0D2` | 7.83 | Captions, notes, context, past positions |
-| `--grid` | `#D5DBD7` | 1.26 | `#24426E` | 1.44 | The stage grid and nothing else. Never text |
-| `--signal` | `#FFD21F` | 1.30 | `#FFD21F` | 10.05 | Fill of a handle or a just-changed part, focus rings, selected text |
+| `--paper` | `#F1F3EF` | | `#123A66` | | Page and stage |
+| `--ink` | `#16263A` | 13.70 | `#EAF0F5` | 10.03 | Text, object lines, rules |
+| `--ink-soft` | `#4A5969` | 6.43 | `#AFC0D2` | 6.20 | Captions, notes, context, past positions |
+| `--grid` | `#D5DBD7` | 1.26 | `#24508A` | 1.42 | The stage grid and nothing else. Never text |
+| `--signal` | `#FFD21F` | 1.30 | `#FFD21F` | 7.95 | Fill of a handle or a just-changed part, focus rings, selected text |
 | `--on-signal` | `#16263A` | 10.56 on yellow | `#16263A` | 10.56 on yellow | Text on yellow |
-| `--fault` | `#BF311B` | 5.12 | `#FF9580` | 6.84 | Failed, blocked. Always with hatching or a cross |
-| `--pass` | `#0B7564` | 5.02 | `#5FD6C1` | 8.24 | Succeeded. Always with a tick or a label |
-| `--kind-1` | `#2A62C9` | 5.10 | `#9CC2FF` | 8.03 | First of up to three kinds |
-| `--kind-2` | `#7043C4` | 5.72 | `#CDB6FF` | 8.14 | Second kind |
-| `--kind-3` | `#A8540A` | 4.78 | `#FFB876` | 8.58 | Third kind |
+| `--fault` | `#BF311B` | 5.12 | `#FF9580` | 5.41 | Failed, blocked. Always with hatching or a cross |
+| `--pass` | `#0B7564` | 5.02 | `#5FD6C1` | 6.51 | Succeeded. Always with a tick or a label |
+| `--kind-1` | `#2A62C9` | 5.10 | `#9CC2FF` | 6.35 | First of up to three kinds |
+| `--kind-2` | `#7043C4` | 5.72 | `#CDB6FF` | 6.44 | Second kind |
+| `--kind-3` | `#A8540A` | 4.78 | `#FFB876` | 6.79 | Third kind |
 
 On paper the yellow has almost no contrast with the page, which is why it always sits inside a 1.5 px ink outline. Links are ink with an underline; a blue link would be the most saturated thing on most pages.
 
 A figure that has to tell more than three kinds apart uses pattern or position for the rest. No essay has an accent colour of its own.
+
+The blueprint ground was the one colour left open until there were pages to look at. On a page with a drawing, the spec's `#12294A` and the lighter `#123A66` both worked. On the contents page, where nothing but type and rules sits on the colour, `#12294A` was the navy that any site turns when it goes dark, and `#123A66` still looked like a blueprint. In lightness it falls between the two real sheets the research sampled, from 1904 and 1925. The grid moved to `#24508A` with it.
 
 ## Type
 
@@ -102,7 +104,9 @@ Everything hangs from one left edge: site name, titles, prose, figure rules, sta
                                        --------------------
 ```
 
-Spacing runs on an 8 px unit. Paragraphs are 24 px apart, a figure or a new section gets 48. Text is left aligned and never justified. The stage has square corners, controls have 2 px, and there are no shadows and no gradients.
+Spacing runs on an 8 px unit. Paragraphs are 24 px apart, a figure or a new section gets 48. Text is left aligned and never justified. The stage has square corners, controls have 2 px, and nothing has a shadow or a colour wash. (The stylesheets do use `linear-gradient` and `box-shadow`, to paint flat hairlines and the hard edge of the focus ring.)
+
+A screen with fewer than 1.5 dots to the pixel can't draw a 1.5 px rule or a 0.5 px one; it rounds both to 1 px and drops the grid. On those screens the heavy rule is 2 px, and the light rule and the grid take a whole pixel at half strength, so the two rules still differ.
 
 The contents page has no headline. It's the header, then (from phase 2) a working figure, then one ruled row per essay. A row's right-hand column holds a small still of the essay's drawing; until the essay exists, the word "Coming" stands there instead and the title drops to `--ink-soft`.
 
@@ -145,7 +149,7 @@ A control says what it does in the reader's terms: "Scratch", "Send payment", "R
 
 ## Figure anatomy and the class contract
 
-The kit adopts these names in phase 1. They live in `styles/figure.css`, and the placeholder figure in `app/lab/placeholder/figures/` is the working example.
+The kit adopts these names in phase 1. The figure and its marks are in `styles/figure.css`, controls and the focus ring in `styles/base.css`, and the contents row in `styles/pages.css`. The placeholder figure in `app/lab/placeholder/figures/` is the working example.
 
 ```html
 <figure class="figure" id="figure-3" aria-labelledby="figure-3-title">
@@ -172,24 +176,26 @@ The kit adopts these names in phase 1. They live in `styles/figure.css`, and the
 | --- | --- |
 | `.figure` | 1.5 px ink rule above, 0.5 px below. Spans the full block |
 | `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
-| `.figure-reset` | The Reset button, at the right end of the title line |
+| `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
 | `.figure-stage` | The live area: the 8 px grid, square corners, no border. Edge to edge under 700 px. Takes its shape from `--stage-width` and `--stage-height`, which a layout sets in its own drawing units, and is never under 300 px tall on a phone |
 | `.stage` | The SVG. Its lines default to object lines, and no stroke scales with the drawing |
 | `.stage-mark` | Anything that must keep its real size: a balloon, a label, an arrowhead. Placed over the SVG at `--x` and `--y` in drawing units, centred on that point |
 | `.stage-label` | A 13 px label, backed with the page colour so that grid and lines break behind it |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
 | `.live` | The yellow fill, on a shape or a group |
+| `.solid` | An outline that hides what's drawn behind it: filled with the page colour |
 | `.leader`, `.leader-dot` | A callout's line, and its 5 px end dot (a line of almost no length with a round cap) |
 | `.dimension` | A dimension line from `--x1` to `--x2` at height `--y`, with its `.stage-label` inside. Add `.dimension-tight` when the gap is too short for the value |
 | `.balloon`, `.balloon-wide` | The numbered balloon, for the stage, the key and a sentence |
-| `.figure-panel`, `.figure-controls`, `.figure-readouts`, `.readout` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
+| `.figure-panel`, `.figure-controls`, `.figure-readouts`, `.readout` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first. A unit goes in `<span class="unit">` inside the `output` |
 | `.figure-legend`, `.figure-caption`, `.figure-key` | The italic caption, then the callout key |
 | `.slider`, `.slider-name` | A label over a native range input. Set `--ticks` to the number of intervals; it starts at 10 |
-| `.choice` | A `fieldset` whose options are `<label><input type="radio"><span>…</span></label>` |
-| `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">` |
+| `.choice` | A `fieldset` whose options are `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot |
+| `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">`. Switched on, an ink bar joins the end of the track to the thumb |
+| `.contents-still` | The small drawing in a contents row, in the right-hand column from 700 px and under the text below that |
 | `.needs-js` | Hidden when JavaScript is off |
 
-`button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, and each option in a `.choice`, is at least 44 px tall.
+`button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time.
 
 Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. An SVG handle can't use the same CSS, so the kit draws its ring as two circles from the same tokens.
 
@@ -201,17 +207,17 @@ So a stage has two layouts. The wide one is drawn in an 880-unit viewBox and use
 
 Where the wide layout names its parts on the drawing, the narrow one keeps only the balloons, at full size, and the names move down into the key.
 
-The placeholder is a simpler case. It has one layout, centred in a stage 300 px tall on a phone.
+The placeholder is a simpler case. It has one layout, centred in a stage 300 px tall on a phone, so its dot does shrink there. You can't drag that dot, only the slider that moves it, which is why it stays an outline until it has moved and turns yellow after that.
 
 ## Review against the generic defaults
 
-The frontend-design skill lists five looks that generated pages fall into. An honest line on each:
+The frontend-design skill lists five looks that generated pages fall into. An honest line on each, written from the screenshots:
 
 1. **Cream page, serif display, terracotta accent.** No. The paper is a cool grey-green, titles are a condensed sans, and the accent is yellow.
-2. **Near-black page with one neon accent.** The closest risk, and it's in the blueprint theme.
-3. **Broadsheet with hairline rules, square corners and dense columns.** The rules and square stages are here, on purpose.
+2. **Near-black page with one neon accent.** The closest risk, and the first version of the blueprint theme failed it on any page without a drawing. The lighter ground fixed that, along with the grid. What's left of the resemblance is one yellow on a dark page, and that yellow appears only where a hand can go.
+3. **Broadsheet with hairline rules, square corners and dense columns.** The rules and square stages are here on purpose, and the contents page, five titles between rules, comes nearest to it. It has one column, a condensed sans and a lot of air, so it reads as a parts list and not as a front page. The working figure and the stills arrive in phase 2 and will pull it further away.
 4. **Rounded cards with soft shadows.** None.
-5. **Template chrome.** No capitals above headings, no middle dots, no monospace labels, no arrows. The meta line joins its two facts with a comma.
+5. **Template chrome.** No capitals above headings, no middle dots, no monospace labels, no arrows. The meta line joins its two facts with a comma, and the source list lost its numbers because no sentence refers to a source by one.
 
 ## Where this departs from the spec
 
@@ -227,6 +233,8 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 10. **The fonts are custom subsets,** 12 files and about 167 KiB, with Barlow's hinting removed. Only Literata 400 and Barlow Condensed 600 are preloaded, since they set the prose and the titles.
 11. **Each figure is its own React root** in the built site, because Next's client runtime is taken out of the pages. That's why no figure uses `useId` or reads a context from outside itself.
 12. **Contents titles have a type role of their own.** The spec's table has none. They use the essay title's face at its phone size, a step smaller on phones.
+13. **The blueprint ground is `#123A66`, not `#12294A`,** and its grid `#24508A`. The colour section says why. Every text and line colour was recomputed on it, and the lowest is `--fault` at 5.41 to 1, against the 4.7 the spec asks for.
+14. **Rules and grid change weight on low-resolution screens,** because 1.5 px and 0.5 px don't exist there.
 
 ## Token reference
 
@@ -234,10 +242,10 @@ All of these are in `styles/tokens.css`, and nothing outside that file may write
 
 | Property | Paper | Blueprint | Use |
 | --- | --- | --- | --- |
-| `--paper` | `#F1F3EF` | `#12294A` | Page, stage and control background; the inside of a balloon |
+| `--paper` | `#F1F3EF` | `#123A66` | Page, stage and control background; the inside of a balloon |
 | `--ink` | `#16263A` | `#EAF0F5` | Text, object lines, rules, outlines |
 | `--ink-soft` | `#4A5969` | `#AFC0D2` | Notes, captions, meta line, context lines, past positions |
-| `--grid` | `#D5DBD7` | `#24426E` | Stage grid only |
+| `--grid` | `#D5DBD7` | `#24508A` | Stage grid only |
 | `--signal` | `#FFD21F` | `#FFD21F` | Handles, just-changed parts, focus ring, selected text |
 | `--on-signal` | `#16263A` | `#16263A` | Text on yellow |
 | `--fault` | `#BF311B` | `#FF9580` | Failed or blocked, with hatching or a cross |
@@ -246,7 +254,7 @@ All of these are in `styles/tokens.css`, and nothing outside that file may write
 | `--kind-2` | `#7043C4` | `#CDB6FF` | Second kind |
 | `--kind-3` | `#A8540A` | `#FFB876` | Third kind |
 
-The rest are the same in both themes. Where a phone value differs it follows after a semicolon.
+The rest are the same in both themes. Where the value on a phone differs, it follows the semicolon.
 
 | Property | Value | Use |
 | --- | --- | --- |
@@ -276,11 +284,15 @@ The rest are the same in both themes. Where a phone value differs it follows aft
 | `--gutter` | `20px` | Between the two columns |
 | `--edge` | `16px` | Side padding under 700 px |
 | `--touch` | `44px` | Smallest touch target |
+| `--theme-width` | `5.5rem` | Width of the theme select, so the header never moves |
 | `--radius` | `2px` | Corners of controls |
 | `--line-object` | `1.5px` | Object lines, the rule above a figure, outlines round yellow |
 | `--line-detail` | `1px` | Detail, context, past and route lines, control borders |
-| `--line-fine` | `0.5px` | Stage grid, light rules |
+| `--line-fine` | `0.5px` | Stage grid and light rules |
 | `--line-ring` | `3px` | Focus ring |
+| `--rule-heavy` | `var(--line-object) solid var(--ink)` | Rule above a figure; 2 px on a low-resolution screen |
+| `--rule` | `var(--line-fine) solid var(--ink)` | Light rules: below a figure, under the header, between contents rows; 1 px at half strength on a low-resolution screen |
+| `--grid-line` | `var(--grid) var(--line-fine), transparent 0` | One line of the stage grid, as gradient stops; softened on a low-resolution screen |
 | `--line-link` | `0.14em` | Distance from a link to its underline |
 | `--dash-past` | `4 3` | Past or hidden |
 | `--dash-route` | `10 3 2 3` | Path or route |
