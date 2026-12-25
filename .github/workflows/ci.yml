@@ -25,7 +25,10 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build:lab
+      # The build the live host runs. The end-to-end step makes its own lab build afterwards.
+      - run: npm run build
+      - name: Check that no lab page is in the live build
+        run: test ! -e out/lab
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run e2e
       - run: npm run budgets
