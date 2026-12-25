@@ -58,6 +58,10 @@ describe('the gate, on the cases run against the real function', () => {
   })
 })
 
+it("keeps the gate's two fixed limits", () => {
+  expect(ring.GATE_LIMITS).toEqual({ oldestEventMs: 1_800_000, sameThreadMs: 7_200_000 })
+})
+
 describe('the order of the gate', () => {
   // Everything is wrong at once. Mending one thing at a time must uncover the rules in Pager's order.
   it('stops at the first rule that matches', () => {

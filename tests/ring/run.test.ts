@@ -62,6 +62,15 @@ describe('the relay', () => {
     expect(ending).toEqual({ kind: 'message', atMs: attempts.at(-1)!.endMs, label: 'You haven’t heard this yet' })
   })
 
+  it('says who finds out about each break', () => {
+    const by = (who: ring.Fault['noticedBy']) =>
+      Object.entries(ring.FAULTS).filter(([, { noticedBy }]) => noticedBy === who).map(([id]) => id)
+    expect(by('server')).toEqual(['no-phone', 'agent-not-ready', 'send-failed'])
+    expect(by('app')).toEqual(['start-refused', 'not-noticed', 'cannot-join'])
+    // Nobody reports these, so the server waits out its 140 s.
+    expect(by('timeout')).toEqual(['phone-offline', 'push-expired', 'app-stopped', 'window-missed'])
+  })
+
   it('covers every fault, and any handover can drop the call', () => {
     const broken = new Set(Object.values(ring.FAULTS).map(({ at }) => at))
     expect(broken).toEqual(new Set(['prepare', ...ring.HANDOVERS.map(({ id }) => id)]))

@@ -154,6 +154,9 @@ describe('an ordinary alert', () => {
     expect(shown('locked', 'ordinary', { ringer: 'vibrate' })).toBe('notification vibrate inferred')
     expect(shown('in-use', 'ordinary', { ringer: 'silent' })).toBe('notification none inferred')
     expect(shown('dnd', 'ordinary', { dndTotal: true })).toBe('silent none platform-source')
+    // Nothing sounds yet, so the ringer has no say.
+    expect(shown('dnd', 'ordinary', { ringer: 'vibrate' })).toBe('silent none documented')
+    expect(shown('dozing', 'ordinary', { ringer: 'vibrate' })).toBe('delayed none documented')
   })
 
   it('stays unknown where the model has no row', () => {
