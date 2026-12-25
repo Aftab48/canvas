@@ -109,6 +109,17 @@ describe('correctClock', () => {
     expect(gap).toBeCloseTo(Math.max(...reach), 9)
   })
 
+  it('is still too big when the overlap reaches only some of the corners', () => {
+    // A flat triangle: the third circle covers the crossing of the first two only in part.
+    const three = [spot(-960, -410), spot(260, -50), spot(740, -140)] as const
+    const phone = spot(200, -110)
+    const measured = three.map((s) => gps.distance(s, phone) + 300) as [number, number, number]
+    const { state, corners } = gps.correctClock(three, measured, 0)
+    const reach = corners.map((corner, i) => measured[i]! - gps.distance(corner, three[i]!))
+    expect(Math.min(...reach)).toBeLessThan(-5)
+    expect(state).toBe('too-big')
+  })
+
   it('takes a tolerance in metres', () => {
     const near = gps.correctClock(satellites, ranges, metres(149))
     expect(near.state).toBe('meet')

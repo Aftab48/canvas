@@ -14,11 +14,25 @@ describe('blocking', () => {
     ['is on the other side', -100, 0, false],
     ['runs parallel to the walls, outside', 0, 100, false],
     ['touches the corner only', 100, -25, false],
+    ['crosses the wall line beyond the building', 100, -40, false],
   ])('%s', (_, x, y, blocked) => {
     const satellite = { x, y }
     expect(gps.visible(satellite, phone, [building]).state).toBe(blocked ? 'blocked' : 'direct')
     // The answer cannot depend on which end is the phone.
     expect(gps.visible(phone, satellite, [building]).state).toBe(blocked ? 'blocked' : 'direct')
+  })
+
+  it('lets a signal run along a wall, on every side', () => {
+    const { x, y, width, height } = building
+    for (const [from, to] of [
+      [{ x, y: y - 50 }, { x, y: y + height + 50 }],
+      [{ x: x + width, y: y - 50 }, { x: x + width, y: y + height + 50 }],
+      [{ x: x - 50, y }, { x: x + width + 50, y }],
+      [{ x: x - 50, y: y + height }, { x: x + width + 50, y: y + height }],
+    ] as const) {
+      expect(gps.visible(from, to, [building]).state).toBe('direct')
+      expect(gps.visible(to, from, [building]).state).toBe('direct')
+    }
   })
 
   it('agrees with checking a thousand points along the line', () => {
@@ -108,8 +122,12 @@ describe('reflections', () => {
   })
 
   it('needs both legs clear', () => {
-    const inTheWay = { x: 20, y: 25, width: 10, height: 10 } // across the leg from the wall to the phone
-    expect(gps.visible(satellite, phone, [block, wall, inTheWay], { reflections: true }).state).toBe('blocked')
+    const before = { x: 0, y: 110, width: 10, height: 10 } // across the leg from the satellite to the wall
+    const after = { x: 20, y: 25, width: 10, height: 10 } // across the leg from the wall to the phone
+    for (const inTheWay of [before, after]) {
+      expect(gps.visible(satellite, phone, [wall, inTheWay]).state).toBe('direct')
+      expect(gps.visible(satellite, phone, [block, wall, inTheWay], { reflections: true }).state).toBe('blocked')
+    }
   })
 
   it('takes the shortest of several bounces', () => {
@@ -117,6 +135,13 @@ describe('reflections', () => {
     const seen = gps.visible(satellite, phone, [block, wall, nearer], { reflections: true })
     expect(seen.reflectedBy).toBe(2)
     expect(seen.extra).toBeCloseTo(Math.hypot(360, 400) - 500, 9)
+    // Whichever wall comes first in the list. The farther one stands clear of the nearer one's shadow.
+    const lower = { x: -400, y: -60, width: 800, height: 10 }
+    const bounces = [wall, lower].map((it) => gps.visible(satellite, phone, [block, it], { reflections: true }).extra)
+    expect(Math.min(...bounces)).toBeGreaterThan(0)
+    for (const order of [[block, wall, lower], [block, lower, wall]]) {
+      expect(gps.visible(satellite, phone, order, { reflections: true }).extra).toBe(Math.min(...bounces))
+    }
   })
 
   it('never arrives early, and never later than twice the distance to the wall', () => {

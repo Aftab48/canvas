@@ -342,6 +342,12 @@ describe('signals that did not arrive', () => {
     expect(fix.iterations[0]!.radii[1]).toBeNull()
     expect(fix.residuals[3]).toBeCloseTo(0, 6)
   })
+
+  it('leaves them out of the root mean square too', () => {
+    const whole = solved(cross, [1004, 998, 998, 1000])
+    const withGap = solved([origin, ...cross], [null, 1004, 998, 998, 1000])
+    expect(withGap.iterations.at(-1)!.rms).toBeCloseTo(whole.iterations.at(-1)!.rms, 9)
+  })
 })
 
 describe('iterations', () => {

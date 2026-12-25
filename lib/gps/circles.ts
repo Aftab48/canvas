@@ -34,8 +34,8 @@ export interface ClockCorrection {
   /** By how many metres a circle misses the crossing of the other two, at worst. Null when two do not cross. */
   gap: number | null
   /**
-   * The corners of the overlap or of the hole: for each pair of circles, the crossing nearer the third satellite. One
-   * point when they meet. Empty when two do not cross.
+   * For each pair of circles, the crossing nearer the third satellite. With satellites spread evenly round the phone
+   * these are the corners of the overlap or of the hole. One point when they meet. Empty when two do not cross.
    */
   corners: Point[]
 }
