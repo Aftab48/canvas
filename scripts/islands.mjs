@@ -3,9 +3,9 @@
 // page, puts the islands entry in, deletes the files nothing uses any more and checks that no link broke.
 import { mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { rolldown } from 'rolldown'
+import { isMain } from './is-main.mjs'
 import { fileFor } from './serve-out.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
@@ -92,7 +92,11 @@ export function rewriteHtml(html, { head, needs }) {
       if (isNextScript(attributes, body)) return ''
       if (isThemeScript(body)) themes += 1
       else if (!/ type="application\/ld\+json"/.test(attributes))
-        throw new Error(`scripts/islands.mjs does not know this script: ${tag.slice(0, 200)}`)
+        throw new Error(
+          `scripts/islands.mjs does not know this script: ${tag.slice(0, 200)}\n` +
+            'If Next or React was upgraded, look at isNextScript in that file and save tests/samples again. ' +
+            'If a page asked for this script, it has no place on this site. $RC or $RS means a Suspense boundary.',
+        )
       return tag
     })
     .replace(/<link\b[^>]*>/g, (tag) => (/ as="script"| rel="modulepreload"/.test(tag) ? '' : tag))
@@ -174,4 +178,4 @@ async function main() {
   for (const [id, names] of Object.entries(needs)) console.log(`${kB(total(names))}  ${id}: ${names.join(', ')}`)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main()
+if (isMain(import.meta)) await main()

@@ -4,7 +4,7 @@
 import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isMain } from './is-main.mjs'
 
 export const PORT = 4310
 
@@ -83,7 +83,7 @@ export function serve(port = PORT) {
   })
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMain(import.meta)) {
   const port = Number(process.argv[2] ?? PORT)
   await serve(port)
   console.log(`Serving out/ at http://127.0.0.1:${port}`)
