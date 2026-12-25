@@ -4,6 +4,7 @@
  * the words that quote it are wrong too.
  */
 import { describe, expect, it } from 'vitest'
+import { GAP, reduce as turnOn, RINGS, SEEDS, START as RING_AT_REST } from '@/content/phone-location/figures/bunch-state'
 import { draggedTo, moveOn, PHONE, satelliteAt, SKIES, START as AT_REST } from '@/content/phone-location/figures/drag-state'
 import { CITY_SIGMA, CONFIDENCE, HELP_SEED, HELP_SPREAD, NOISE } from '@/content/phone-location/figures/shared'
 import { keyTarget } from '@/kit/geometry'
@@ -500,27 +501,27 @@ describe("figure 5, Fix the phone's clock", () => {
 })
 
 describe('figure 6, Bunch them up', () => {
-  const START = [225, 315, 405, 495]
-  const GAP = 25
-  const onRing = (degrees: number) => spot(1000 * Math.cos((degrees * Math.PI) / 180), 1000 * Math.sin((degrees * Math.PI) / 180))
-  const SEEDS = Array.from({ length: 20 }, (_, i) => 78 + i)
-
-  const ovalOf = (angles: readonly number[]) => ovalFor(angles.map(onRing), origin)
+  const { angles: START } = RING_AT_REST
+  const judge = (angles: readonly number[]) => gps.judgeRing(angles, { sigma: NOISE, confidence: CONFIDENCE, seeds: SEEDS })
+  const reachOf = (angles: readonly number[]) => judge(angles).oval.radius
+  const covered = (angles: readonly number[]) => {
+    const { from, to } = gps.ringArc(angles)
+    return to - from
+  }
   function cloud(angles: readonly number[]) {
-    const sats = angles.map(onRing)
-    const oval = ovalOf(angles)
-    const places = SEEDS.map((seed) => solved(gps.solve(sats, rangesOf(gps.measure(sats, origin, { sigma: NOISE, seed })), { start: origin })).estimate)
-    const misses = places.map((at) => gps.distance(at, origin))
+    const { oval, readings } = judge(angles)
+    const misses = readings.map((at) => gps.distance(at, origin))
     return {
-      inside: places.filter((at) => gps.isInside(oval, origin, at)).length,
+      inside: readings.filter((at) => gps.isInside(oval, origin, at)).length,
       within: misses.filter((miss) => miss <= oval.radius).length,
       farthest: max(...misses),
+      count: readings.length,
     }
   }
   const show = (angles: readonly number[]) => {
-    const oval = ovalOf(angles)
+    const { oval, verdict } = judge(angles)
     const { inside, farthest } = cloud(angles)
-    return [round(gps.fan(angles.map(onRing), origin)), ...axes(oval), oval.grade, tenth(oval.radius / ovalOf(START).radius), inside, round(farthest)]
+    return [round(covered(angles)), ...axes(oval), verdict, tenth(oval.radius / reachOf(START)), inside, round(farthest)]
   }
   /** Every ring order on a grid of gaps. Turning the whole ring only turns the picture, so the first stands still. */
   function* reachable(step: number) {
@@ -528,10 +529,11 @@ describe('figure 6, Bunch them up', () => {
       for (let b = GAP; a + b <= 310; b += step) for (let c = GAP; a + b + c <= 335; c += step) yield [0, a, a + b, a + b + c]
     }
   }
+  const tightest = [60, 85, 110, 135]
 
   it('has these readouts in the rest state, on the way, and in the tightest bunch', () => {
     // Degrees covered, long and short half axis, grade, times the rest state, specks inside the oval, farthest speck.
-    expect([START, [315, 340, 405, 495], [0, 25, 50, 135], [40, 65, 90, 135], [60, 85, 110, 135]].map(show)).toEqual([
+    expect([START, [315, 340, 405, 495], [0, 25, 50, 135], [40, 65, 90, 135], tightest].map(show)).toEqual([
       [270, 8.7, 8.7, 'tight', 1, 19, 10],
       [180, 14.9, 7.6, 'tight', 1.7, 18, 17],
       [135, 26.2, 8.6, 'loose', 3, 18, 31],
@@ -541,34 +543,47 @@ describe('figure 6, Bunch them up', () => {
   })
 
   it('goes from 9 m to 67 m, more than 7 times, by the readouts and by the exact values', () => {
-    const [rest, tightest] = [ovalOf(START), ovalOf([60, 85, 110, 135])]
-    expect([round(rest.radius), round(tightest.radius)]).toEqual([9, 67])
-    expect([Math.floor(67 / 9), Math.floor(tightest.radius / rest.radius)]).toEqual([7, 7])
+    const [rest, bunched] = [reachOf(START), reachOf(tightest)]
+    expect([round(rest), round(bunched)]).toEqual([9, 67])
+    expect(gps.growth(bunched, rest)).toEqual({ times: 7, isMore: true })
+    expect(Math.floor(bunched / rest)).toBe(7)
     // The library's own "times worse" divides the dilutions instead.
-    expect(tenth(tightest.dilution!.horizontal / gps.bestDilution(4))).toBe(5.6)
+    expect(tenth(judge(tightest).oval.dilution!.horizontal / gps.bestDilution(4))).toBe(5.6)
   })
 
   it('reaches the tightest bunch in the end-to-end test: nine presses of 20 degrees and eight of 2', () => {
-    let angles = START
-    for (const by of [...Array<number>(9).fill(20), ...Array<number>(8).fill(2)]) angles = gps.bunch(angles, 0, angles[0]! + by, GAP)
-    expect(angles).toEqual([421, 446, 471, 496])
-    expect(show(angles)).toEqual([75, 66.9, 13.4, 'poor', 7.7, 19, 72])
+    let state = RING_AT_REST
+    for (const by of [...Array<number>(9).fill(20), ...Array<number>(8).fill(2)])
+      state = turnOn(state, { type: 'turn', satellite: 0, to: state.angles[0]! + by })
+    expect(state).toEqual({ angles: [421, 446, 471, 496], moved: true })
+    expect(show(state.angles)).toEqual([75, 66.9, 13.4, 'poor', 7.7, 19, 72])
+    expect(state.angles.map(gps.hourOf)).toEqual([5, 6, 7, 8])
+  })
+
+  it('has turned loose after seven presses of 20 degrees: 130 degrees covered and exactly 3 times 9 m', () => {
+    let state = RING_AT_REST
+    for (let press = 1; press <= 7; press++) state = turnOn(state, { type: 'turn', satellite: 0, to: state.angles[0]! + 20 })
+    expect([round(covered(state.angles)), round(reachOf(state.angles)), judge(state.angles).verdict]).toEqual([130, 27, 'loose'])
+    expect(gps.growth(reachOf(state.angles), reachOf(START))).toEqual({ times: 3, isMore: false })
   })
 
   it('has an oval in every reachable layout, never past 67 m, with never under 75 degrees covered (5 degree grid)', () => {
     let layouts = 0
-    let [widest, narrowest, evenest] = [0, 360, 360]
+    let [widest, narrowest, evenest, fattest] = [0, 360, 360, 0]
     for (const angles of reachable(5)) {
       layouts++
-      const { radius } = ovalOf(angles)
-      const fan = gps.fan(angles.map(onRing), origin)
-      widest = max(widest, radius)
+      const { oval } = gps.judgeRing(angles, { sigma: NOISE, confidence: CONFIDENCE, seeds: [] })
+      const fan = covered(angles)
+      widest = max(widest, oval.radius)
+      fattest = max(fattest, oval.semiMinor)
       narrowest = min(narrowest, fan)
-      if (round(radius) / 9 < 1.5) evenest = min(evenest, fan)
+      if (gps.growth(oval.radius, 9).times === 1) evenest = min(evenest, fan)
     }
     expect([layouts, tenth(widest), round(narrowest)]).toEqual([26_235, 66.9, 75])
-    // The largest oval is 107 of the 150 units to a satellite.
-    expect(round(widest * 1.6)).toBe(107)
+    // The largest oval ends 13 and 14 units short of the arc over the directions covered.
+    expect(Object.values(RINGS).map(({ arc, scale }) => round(arc - widest * scale))).toEqual([13, 14])
+    // Across, it stays under the 48 units at which the balloon of the true place stands.
+    expect(tenth(fattest)).toBeLessThan(15)
     // The caption for a ratio under 1.5 covers layouts with all four satellites in 175 degrees, not "most sides".
     expect(round(evenest)).toBe(175)
   })
@@ -576,16 +591,30 @@ describe('figure 6, Bunch them up', () => {
   it('keeps 18 to 20 of the readings inside the oval, and none past 72 m, in every reachable layout (10 degree grid)', () => {
     const clouds = [...reachable(10)].map(cloud)
     expect(clouds).toHaveLength(3654)
+    expect(countBy(clouds.map(({ count }) => count))).toEqual({ 20: 3654 })
     expect(Object.keys(countBy(clouds.map(({ inside }) => inside)))).toEqual(['18', '19', '20'])
     expect(min(...clouds.map(({ within }) => within))).toBe(18)
     expect(round(max(...clouds.map(({ farthest }) => farthest)))).toBe(72)
     // Turning the ring turns the readings with it.
-    expect(cloud([100, 125, 150, 175]).farthest).toBeCloseTo(cloud([60, 85, 110, 135]).farthest, 6)
+    expect(cloud([100, 125, 150, 175]).farthest).toBeCloseTo(cloud(tightest).farthest, 6)
   })
 
-  it('passes through readouts that are exactly 2, 3, 4, 5, 6 and 7 times 9 m, where "more than" is wrong', () => {
+  it('says "twice" and "3 times" where the readouts are exactly that, and "more than" everywhere else', () => {
     const layouts = [[0, 25, 56, 201], [0, 25, 50, 131], [0, 25, 50, 105], [0, 25, 52, 321], [0, 25, 50, 83], [0, 25, 50, 77]]
-    expect(layouts.map((angles) => round(ovalOf(angles).radius))).toEqual([18, 27, 36, 45, 54, 63])
+    expect(layouts.map((angles) => round(reachOf(angles)))).toEqual([18, 27, 36, 45, 54, 63])
+    expect(layouts.map((angles) => gps.growth(reachOf(angles), reachOf(START)))).toEqual([2, 3, 4, 5, 6, 7].map((times) => ({ times, isMore: false })))
+    // True of the exact values too, for every readout there is.
+    for (let shown = 14; shown <= 67; shown++) expect((shown - 0.5) / reachOf(START)).toBeGreaterThan(gps.growth(shown, 9).times)
+  })
+
+  it('has one caption at rest, one while the oval stays under 14 m and one from there on', () => {
+    const caption = (angles: readonly number[], moved: boolean) => gps.ringCaption(gps.growth(reachOf(angles), reachOf(START)), moved)
+    expect(caption(START, false)).toBe('start')
+    expect(caption(START, true)).toBe('spread')
+    expect(caption([247, 315, 405, 495], true)).toBe('spread')
+    expect(caption([315, 340, 405, 495], true)).toBe('stretched')
+    expect(gps.growth(13.4, 9).times).toBe(1)
+    expect(gps.growth(13.6, 9)).toEqual({ times: 1.5, isMore: true })
   })
 })
 
