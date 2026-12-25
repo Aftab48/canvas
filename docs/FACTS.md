@@ -9,7 +9,7 @@ A row has one of four statuses:
 - **cut**: the essay does not say it.
 - **open**: it needs a person, or it could not be settled.
 
-Rows starting with V are the items the essay's brief asked to have verified before publishing. Where the two halves of one item ended differently, they are split into a and b. Rows starting with F are facts the essay relies on, including a few that came up in the brief's figures and build notes. "Worked out here" marks arithmetic done for this project from sourced figures.
+Rows starting with V are the items the essay's brief asked to have verified before publishing. An item that covers more than one question is split into a, b and c. Rows starting with F are facts the essay relies on, including a few that came up in the brief's figures and build notes. "Worked out here" marks arithmetic done for this project from sourced figures. Where this file says what an essay or a figure does, it describes what that essay must do when it is published, and some are not built yet.
 
 ## Essay 1: How a QR code survives damage
 
@@ -22,8 +22,8 @@ Page numbers are the ones printed in the 2006 standard.
 | Item | What the essay may state | Status | Settled by | Checked |
 | --- | --- | --- | --- | --- |
 | V1. Blocks and check bytes per block | Any value in Table 9 for versions 1 to 6. For example, a version 3 code at level M is one block of 70 bytes, 44 data and 26 check bytes, and can repair 13. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], ISO/IEC, Table 9 (pp. 38, 39) and Table 7 (pp. 33, 34). All 24 rows agree with [Thonky][thonky-table], [Nayuki][nayuki] and [ZXing][zxing-version]. Byte capacities agree with [Denso Wave's table][denso-capacity]. | 25 Dec 2026 |
-| V2. Mask constant and penalty weights | The 15 format bits are combined with 101010000010010 (hex 5412). The four penalty weights are 3, 3, 40 and 10. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], clause 6.9.1 (p. 55), Annex C (p. 78), clause 6.8.2.1 (p. 53) and Table 11 (p. 54). [Nayuki][nayuki], [ZXing][zxing-format] and [Thonky][thonky-format] use the same values. | 25 Dec 2026 |
-| V3. The encoder against three published vectors and a second implementation | Nothing yet. The published vectors have been found and reproduced by a throwaway encoder; the site's own encoder still has to pass them. | open | Vectors: [ISO/IEC 18004:2006][iso2006], Annex I.2 (pp. 94 to 96) and Figure 1 (p. 7); [Thonky][thonky-coding]; [Reed-Solomon codes for coders][wikiversity], Wikiversity; [ZXing's encoder tests][zxing-tests]. | 25 Dec 2026 |
+| V2. Mask constant and penalty weights | The 15 format bits are combined with 101010000010010 (hex 5412). The four penalty weights are 3, 3, 40 and 10. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], clause 6.9.1 (p. 55), Annex C (p. 78), clause 6.8.2.1 (p. 53) and Table 11 (p. 54). [Nayuki][nayuki], ZXing ([constant][zxing-format], [weights][zxing-mask]) and Thonky ([constant][thonky-format], [weights][thonky-mask]) use the same values. | 25 Dec 2026 |
+| V3. The encoder against three published vectors and a second implementation | Nothing yet. The published vectors have been found and reproduced by a throwaway encoder; the site's own encoder still has to pass them. | open | Vectors: [ISO/IEC 18004:2006][iso2006], Annex I.2 (pp. 94 to 96) and Figure 1 (p. 7); Thonky's [version 1][thonky-coding] and [version 5][thonky-final] examples; [Reed-Solomon codes for coders][wikiversity], Wikiversity; [ZXing's encoder tests][zxing-tests]. | 25 Dec 2026 |
 
 The first line of page 55 says the mask with the highest score is chosen. That sentence belongs to the clause on Micro QR; for an ordinary QR code the lowest score wins (pp. 50 and 54).
 
@@ -49,7 +49,7 @@ On F4, the 19 and the 9 are bytes, not letters. A short header comes first, so t
 
 - **Three corners matter completely.** This holds for the readers tried, not for every reader that could exist. A cleverer one might infer a missing corner, and losing a few squares of a corner is not always fatal. Say "could not read", because some readers got past the finding step and failed later.
 - **Check bytes in small codes.** For three small codes the standard promises less than half: version 1 at L is rated at 2 repairs, version 1 at M at 4 and version 2 at L at 4, where halving gives 3, 5 and 5. The four readers tried all repaired the larger number.
-- **Version 3 for figure 1.** This page's address is 37 bytes long. Version 3 holds 53 bytes at L and 42 at M, but only 32 at Q and 24 at H, so the code has to grow to 33 squares a side at Q and 37 at H.
+- **Version 3 for figure 1.** The essay's own address is 37 bytes long. Version 3 holds 53 bytes at L and 42 at M, but only 32 at Q and 24 at H, so the code has to grow to 33 squares a side at Q and 37 at H.
 - **Which mask the encoder picks.** Real encoders count the penalties differently and choose different masks for the same message, and the code still scans. The essay does not say that every encoder picks the same one.
 - **Seventeen characters in figure 3.** The limit is 17 bytes. An accented letter such as "é" takes two and most emoji take four.
 
@@ -64,9 +64,9 @@ On F4, the 19 and the 9 are bytes, not letters. A short header comes first, so t
 
 The message names and the handling of the PIN come from public NPCI documents of 2016, 2017 and 2021; the current versions go to members only. Timers, cycles and roles come from NPCI's consolidated circular of 18 September 2026.
 
-That circular carries a "Confidential" watermark, although NPCI lists it on [its public circulars page][npci-circulars] and publishes the file on its own site. This project links to it and hosts no copy. The two older circulars cited below, OC 214 and OC 197, support the bank timers and the ten cycles without it.
+That circular carries a "Confidential" watermark, although NPCI lists it on [its public circulars page][npci-circulars] and publishes the file on its own site. This project links to it and hosts no copy. Two older circulars, OC 214 and OC 197, support the bank timers and the ten cycles without it.
 
-NPCI has rebuilt its site and the older addresses no longer work, so several links go to the Internet Archive's copies of NPCI's files.
+NPCI has rebuilt its site and refuses plain downloads of its older files, so several links go to the Internet Archive's copies of them.
 
 ### Verify before publishing
 
@@ -228,7 +228,7 @@ The CDSCO file prints the older criteria first; the rules in force are on its PD
 | F1. Eight groups from two systems | A, B, AB or O, each positive or negative. The sign refers to the D marker only. | confirmed | [Handbook of Transfusion Medicine, 5th edition][uk-handbook], United Kingdom Blood Services, 2013, pp. 8-9, copy at the Infected Blood Inquiry. [Blood types][nhsbt-types], NHS Blood and Transplant. | 25 Dec 2026 |
 | F2. Who can give to whom | "For red cells, O negative can go to any of the eight groups, and an AB positive patient can take from any of them. Plasma turns the letters round: AB plasma can go to anyone, and an O patient can take plasma from anyone. The plus or minus does not matter for plasma." | red cells confirmed; plasma softened to the letter only | [Blood types][nhsbt-types], NHS Blood and Transplant, all eight pages. [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, p. 46. [Handbook of Transfusion Medicine][uk-handbook], p. 22. [National standards for blood centres][dghs-2022], Directorate General of Health Services, 2022, 7.6, 8.12.1 and 8.12.3. | 25 Dec 2026 |
 | F3. The gap between donations | The minimum gap between whole blood donations is 90 days for men and 120 days for women. | confirmed | [G.S.R. 166(E)][gsr166], Gazette of India, Gazette p. 19. Further reading: [The 90 vs 120-day trap][hx-article], Haemologix, 17 September 2026. | 25 Dec 2026 |
-| F4. The matching rules in the code | A donor must be approved, 18 to 65, at least 50 kg and past a gap that depends on sex, with haemoglobin above a floor and no result on file other than negative. | confirmed, with corrections below | [donorAgent.ts][hx-donor], Haemologix, lines 159-243. [donorScoring.ts][hx-scoring], Haemologix, lines 10-17. | 25 Dec 2026 |
+| F4. The matching rules in the code | A donor must be approved, 18 to 65, at least 50 kg and past a gap that depends on sex, with haemoglobin at or above a floor and no result on file other than negative. | confirmed, with corrections below | [donorAgent.ts][hx-donor], Haemologix, lines 159-243. [donorScoring.ts][hx-scoring], Haemologix, lines 10-17. | 25 Dec 2026 |
 | F5. The 35 km radius | "When nobody has set a distance, Haemologix starts a request it rates high urgency at 35 km." | softened | [hospitalAgent.ts][hx-hospital], Haemologix, lines 135-148. | 25 Dec 2026 |
 | F6. Distance | Distance is measured along the curve of the Earth (great-circle distance), rounded to one decimal of a kilometre. | confirmed | [donorAgent.ts][hx-distance], Haemologix, lines 115-136. | 25 Dec 2026 |
 | F7. Who each step alerts | "Each step alerts only people who have not been asked yet." | softened | [donorAgent.ts][hx-dedupe], Haemologix, lines 535-541. [donorNotifyPolicy.ts][hx-notify], Haemologix, line 99. | 25 Dec 2026 |
@@ -246,7 +246,7 @@ On F10, no Indian document that was opened gives a reason for the 120 days. The 
 - **Clear screening results.** A missing result does not exclude a donor. It lowers their place in the ranking, and the blood centre does the testing.
 - **35 km as the default.** It is only the starting distance for a high-urgency request with no distance set. Without one, a critical request starts at 20 km, a medium one at 50 and a low one at 75. The hospital's form always sends a distance and starts at 10 km.
 - **Alerting only the new ring.** A step alerts the best-placed donors not yet asked anywhere in the wider circle, up to a cap, so somebody nearer who missed the cap can be asked at the next step.
-- **Many more steps for rare groups.** The circle stops growing at 100 km. From 10 km it goes to 35, 70 and 100, so three widenings is the most any request from the form's starting distance can have.
+- **Many more steps for rare groups.** By default the circle stops growing at 100 km. From 10 km it goes to 35, 70 and 100, so three widenings is the most any request from the form's starting distance can have.
 - **Two units within the hour.** Indian rules require every unit to be tested before use ([G.S.R. 166(E) with the earlier rules][gsr166], CDSCO copy, PDF p. 33), so a donor who walks in can't usually meet that. "A hospital needs two units of a rare group today" is safer. If the hour stays, it is an hour for finding people.
 - **Where the radius steps live.** The brief points to `escalation.ts`. The arithmetic is in `escalationLadder.ts`.
 
@@ -300,7 +300,7 @@ On V5, those duties apply only where the maker's mechanism is stricter than Andr
 | F7. An app that plays its own ringtone | On Android 17, an app that plays sound with no screen showing and no foreground service running makes no sound and gets no error. Pager lets the notification carry the ringtone, which avoids this. | confirmed | [Background audio hardening][bg-audio], Android Developers, updated 22 December 2026. | 25 Dec 2026 |
 | F8. Battery Saver | Battery Saver restricts apps in the background, and the phone's maker decides exactly how. Ordinary alerts may arrive late. An app the owner has exempted from battery optimisation, as Pager asks to be, is let off the background limit. | softened: no page says that an urgent push still rings for an app without the exemption | [Power management][power-pie], Android Developers. [Use Battery Saver on a Pixel phone][pixel-saver], Google Help. [Restrictions on background starts][fgs-bg], Android Developers. | 25 Dec 2026 |
 
-The gaps between maintenance windows in figure 4 are Android 17's default values (1, 2, 4, then 6 hours), read from [its source code][doze-config]. The guide says only that they grow to a few hours, so the figure calls them defaults.
+The gaps between maintenance windows in figure 4 are Android 17's default values (1, 2, 4, then 6 hours), read from [its source code][doze-config]. [Android's guide to Doze][doze-aosp] says only that they grow to a few hours, so the figure calls them defaults.
 
 ### Where the brief was corrected
 
@@ -337,8 +337,11 @@ The gaps between maintenance windows in figure 4 are Android 17's default values
 [thonky-table]: https://www.thonky.com/qr-code-tutorial/error-correction-table
 [thonky-coding]: https://www.thonky.com/qr-code-tutorial/error-correction-coding
 [thonky-format]: https://www.thonky.com/qr-code-tutorial/format-version-tables
+[thonky-mask]: https://www.thonky.com/qr-code-tutorial/data-masking
+[thonky-final]: https://www.thonky.com/qr-code-tutorial/structure-final-message
 [zxing-version]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/decoder/Version.java
 [zxing-format]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/decoder/FormatInformation.java
+[zxing-mask]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/encoder/MaskUtil.java
 [zxing-tests]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/test/java/com/google/zxing/qrcode/encoder/EncoderTestCase.java
 [wikiversity]: https://en.wikiversity.org/wiki/Reed%E2%80%93Solomon_codes_for_coders
 
@@ -433,6 +436,7 @@ The gaps between maintenance windows in figure 4 are Android 17's default values
 [fcm-v2]: https://firebase.google.com/docs/cloud-messaging/send/v2-api
 [power-limits]: https://developer.android.com/topic/performance/power/power-details
 [doze]: https://developer.android.com/training/monitoring-device-state/doze-standby
+[doze-aosp]: https://source.android.com/docs/core/power/platform_mgmt
 [doze-config]: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/core/res/res/values/config_device_idle.xml
 [fsi]: https://source.android.com/docs/core/permissions/fsi-limits
 [set-fsi]: <https://developer.android.com/reference/android/app/Notification.Builder#setFullScreenIntent(android.app.PendingIntent,%20boolean)>
