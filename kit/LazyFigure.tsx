@@ -98,6 +98,10 @@ function CatchUp({ id }: { id: string }) {
  * The boundary is Activity, not Suspense, on purpose. Both let React hydrate their content later, but once a page
  * holds more than about 12 kB of figures React writes the content of a Suspense boundary at the end of the document
  * and moves it into place with a script, which leaves an empty space for a reader without JavaScript.
+ *
+ * Figures that share state need care. If the value of a context above this changes while some figure below is still
+ * asleep, React holds back the whole update, so the figure in the reader's hand stops responding. Put a store in the
+ * context whose identity never changes, and read it with useSyncExternalStore.
  */
 export function lazyFigure(loaders: FigureLoaders) {
   const figures = new Map<string, LazyExoticComponent<ComponentType>>()
