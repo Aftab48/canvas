@@ -50,7 +50,8 @@ export function PlaceholderFigure({ number, title, caption, dots = 0 }: Props) {
           <path className="line-detail" d={`M40 184V88M${x} 168V88`} />
           <path className="leader" d={`M80 208L184 312M${x + 17} 217L${x + 64} 264`} />
           <circle className="line-past" cx={along(START)} cy={200} r={24} />
-          <g className="live">
+          {/* The slider moves the dot, so it is yellow only once the reader has changed it. */}
+          <g className={position === START ? 'solid' : 'live'}>
             <circle className="figure-dot" cx={x} cy={200} r={24} />
           </g>
         </svg>

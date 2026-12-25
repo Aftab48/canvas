@@ -124,6 +124,11 @@
   stroke-linecap: round;
 }
 
+/* An outline that hides whatever is drawn behind it. */
+.solid {
+  fill: var(--paper);
+}
+
 .live {
   fill: var(--signal);
 }
