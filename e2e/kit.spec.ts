@@ -174,6 +174,19 @@ test('a handle can hang beside its point, with a touch area and a key of its own
   await expect(mark).toHaveAttribute('aria-valuetext', '51%')
 })
 
+test('the number a screen reader gets goes up with the value on a line that climbs the page', async ({ page }) => {
+  await open(page, 7)
+  const mercury = handle(page, 'Mercury')
+  const number = async (name: string) => Number(await mercury.getAttribute(name))
+  const before = await number('aria-valuenow')
+  await mercury.press('ArrowUp')
+  expect(await number('aria-valuenow')).toBeGreaterThan(before)
+  await mercury.press('Home')
+  expect(await number('aria-valuenow')).toBe(await number('aria-valuemin'))
+  await mercury.press('End')
+  expect(await number('aria-valuenow')).toBe(await number('aria-valuemax'))
+})
+
 test.describe('a handle with stops', () => {
   test('goes through them with the keys', async ({ page }) => {
     await open(page, 2)
@@ -273,6 +286,38 @@ test.describe('by touch', () => {
     await swipe(page, { x: stage.x + 200, y: stage.y + stage.height - 30 }, { x: 0, y: -160 })
     await expect.poll(() => scrolled(page)).toBeGreaterThan(before.y + 60)
     expect(await placeOf(pin)).toEqual({ x, y })
+  })
+
+  test('a finger drags a handle while another one rests on the page', async ({ page }, { project }) => {
+    test.skip(project.name !== 'pixel', 'needs a browser whose touches a test can move')
+    await open(page, 1)
+    const pin = handle(page, 'Pin')
+    const start = await placeOf(pin)
+    const { x, y } = await middleOf(pin)
+    const client = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...touchPoints: { x: number; y: number; id: number }[]) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    const thumb = { x: 340, y: 700, id: 0 }
+    await touch('touchStart', thumb)
+    await touch('touchStart', thumb, { x, y, id: 1 })
+    for (let i = 1; i <= 5; i++) await touch('touchMove', thumb, { x: x + i * 8, y, id: 1 })
+    await expect.poll(async () => (await placeOf(pin)).x).toBe(start.x + 40)
+    await touch('touchEnd')
+  })
+
+  test('a swipe that starts on a slider scrolls and leaves its value alone', async ({ page }, { project }) => {
+    test.skip(project.name !== 'pixel', 'needs a browser whose touches a test can move')
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const slot = page.locator('[data-figure="kit/5"]')
+    await slot.scrollIntoViewIfNeeded()
+    await expect(slot).toHaveAttribute('data-live', 'true')
+    const slider = page.getByRole('slider', { name: 'Time on the ring' })
+    await slider.evaluate((input) => input.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const y = await scrolled(page)
+    const box = (await slider.boundingBox())!
+    await swipe(page, { x: box.x + box.width * 0.8, y: box.y + box.height / 2 }, { x: 0, y: -150 })
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(y + 60)
+    await expect(slider).toHaveValue('4')
   })
 
   test('a sideways rub on the print moves the eraser, and an upward swipe there scrolls', async ({ page }, { project }) => {
@@ -477,6 +522,16 @@ test.describe('a stepper', () => {
     await figure.scrollIntoViewIfNeeded()
     await page.waitForTimeout(1800)
     await expect(count(figure)).toHaveText('3 steps')
+
+    // Another tab in front of this one.
+    await button(figure, kit.play).click()
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect(button(figure, kit.play)).toBeVisible()
+    await page.waitForTimeout(1800)
+    await expect(count(figure)).toHaveText('3 steps')
   })
 })
 
@@ -503,6 +558,26 @@ test.describe('Reset', () => {
       await expect(first(page)).toBeFocused()
       await expect.poll(() => drawn(figure)).toBe(before)
     })
+
+  test('leaves the page where it is after a tap, and goes to the control after a key', async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 })
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const slot = page.locator('[data-figure="kit/5"]')
+    const reset = slot.getByRole('button', { name: kit.reset, exact: true })
+    const first = page.getByRole('slider', { name: 'Time on the ring' })
+    await reset.scrollIntoViewIfNeeded()
+    await expect(slot).toHaveAttribute('data-live', 'true')
+    // With Reset halfway down the window, the first control is under its lower edge.
+    await reset.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const y = await page.evaluate(() => scrollY)
+    const place = await middleOf(reset)
+    await page.mouse.click(place.x, place.y)
+    await expect(first).toBeFocused()
+    await expect(first).not.toBeInViewport()
+    expect(await page.evaluate(() => scrollY)).toBe(y)
+    await reset.press('Enter')
+    await expect(first).toBeInViewport()
+  })
 })
 
 test.describe('the live region', () => {
@@ -526,6 +601,15 @@ test.describe('the live region', () => {
     await expect(figure.locator('output').nth(1)).not.toHaveText('10.3 squares')
     await page.mouse.up()
     await expect(spoken(figure)).toHaveText(/^A fair way apart\. Distance [\d.]+\ssquares\./)
+  })
+
+  test('still speaks after a right press whose release never arrived', async ({ page }) => {
+    const figure = await open(page, 1)
+    await page.mouse.move(5, 5)
+    await page.mouse.down({ button: 'right' })
+    await handle(page, 'Pin').press('ArrowDown')
+    await expect(spoken(figure)).toHaveText(/^A fair way apart\./)
+    await page.mouse.up({ button: 'right' })
   })
 
   test('takes a sentence of the figure’s own, units in words, and a caption that says something new', async ({ page }) => {
@@ -831,6 +915,17 @@ test.describe('words outside the figures', () => {
     await expect(definition(page)).toBeHidden()
     await word(page).click()
     await expect(definition(page)).toBeVisible()
+  })
+
+  test('a term gives a finger 44 px, though its line is lower than that', async ({ page }) => {
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const missed = await word(page).evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      const [middleX, middleY] = [x + width / 2, y + height / 2]
+      const reach = [[0, -21], [0, 21], [-21, 0], [21, 0]] as const
+      return reach.filter(([dx, dy]) => document.elementFromPoint(middleX + dx, middleY + dy) !== element)
+    })
+    expect(missed).toEqual([])
   })
 
   test('its definition stands in the margin on a wide page and in the line below that', async ({ page }) => {
