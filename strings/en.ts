@@ -96,6 +96,7 @@ export const shareAlt: Record<string, string> = {
   // phone-location
   // blood-donor
   // phone-ring
+  'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
