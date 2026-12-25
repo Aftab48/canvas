@@ -1,0 +1,17 @@
+I’m Aftab Alam, and Canvas is my site. It explains everyday systems whose working parts you never see, using drawings you can take hold of. Two of its subjects come from software I built: Haemologix, which connects hospitals with blood donors, and Pager, which phones me when an email can’t wait. My portfolio is at [aftabalam.tech](https://aftabalam.tech).
+
+An AI coding agent built the site from a spec I wrote, and it drafted the prose as well. I answer for what the essays say.
+
+## How the figures work
+
+None of the figures is a recording. Scratch the QR code in the first essay, and a decoder written for this site tries to read what you’ve left of it. “Still scans” and “Cannot be read” are its answers. The code came out of an encoder written for this site too.
+
+Each mechanism is plain TypeScript with unit tests, in a folder called lib that’s kept apart from the drawing. A small React component on top passes on whatever you’ve just moved, and draws the result as SVG.
+
+All of that runs in your browser, so nothing you do to a figure is sent anywhere. The site doesn’t track you or set cookies. If you change the theme, your browser remembers which one until you go back to System.
+
+The code is [on GitHub](https://github.com/Aftab48/canvas), and every published essay goes into the [RSS feed](/feed.xml).
+
+<Note>
+The MIT licence covers the code. It doesn’t cover the words or the drawings, which are my copyright.
+</Note>

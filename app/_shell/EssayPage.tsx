@@ -6,7 +6,7 @@ import { Sources } from '@/kit/Sources'
 import { Term } from '@/kit/Term'
 import { site } from '@/strings/en'
 
-function Note({ children }: { children: ReactNode }) {
+export function Note({ children }: { children: ReactNode }) {
   return <aside className="note">{children}</aside>
 }
 
