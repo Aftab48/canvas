@@ -110,6 +110,7 @@ export {
   type ScanVerdict,
   type ScratchCaption,
 } from './damage'
+export { byteFates, characterOf, corruptCaption, sendCorrupted, type ByteFate, type CorruptCaption } from './corrupt-a-byte'
 
 /** The six layers figure 2 switches on and off, and `spare` for the seven squares left over. */
 export type Layer = 'corners' | 'timing' | 'alignment' | 'format' | 'message' | 'check' | 'spare'
