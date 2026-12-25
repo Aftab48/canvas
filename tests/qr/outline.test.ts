@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bordersPath, outlinePath } from '@/content/qr-code/figures/outline'
+import { bordersPath, outlinePath, trackOf } from '@/content/qr-code/figures/outline'
+import { placementPath } from '@/lib/qr'
 
 /** The squares marked # in a drawing. */
 const setOf = (...rows: string[]) => new Set([...rows.join('')].flatMap((mark, square) => (mark === '#' ? [square] : [])))
@@ -61,5 +62,21 @@ describe('the borders between kinds of squares', () => {
 
   it('goes on in one line past a third kind, and stops where nothing has a kind', () => {
     expect(bordersPath(kinds('aa.', 'bc.', '...'), 3)).toBe('M0 0h2M0 1h2M0 2h2M0 0v2M1 1v1M2 0v2')
+  })
+})
+
+describe('the way the bits go', () => {
+  const corners = (path: readonly number[]) => trackOf(path, 21).map(({ x, y }) => [x, y])
+
+  it('snakes up and down the middle of the columns, with a corner at each turn', () => {
+    expect(corners(placementPath(1))).toEqual([
+      [20, 20.5], [20, 9.5], [18, 9.5], [18, 20.5], [16, 20.5], [16, 9.5], [14, 9.5], [14, 20.5], [12, 20.5], [12, 0.5],
+      [10, 0.5], [10, 20.5], [8, 20.5], [8, 9.5], [5, 9.5], [5, 12.5], [3, 12.5], [3, 9.5], [1, 9.5], [1, 12.5],
+    ])
+  })
+
+  it('begins half-way along a column when the squares before that are full, and is nothing when all are', () => {
+    expect(corners(placementPath(1).slice(20)).slice(0, 3)).toEqual([[20, 10.5], [20, 9.5], [18, 9.5]])
+    expect(corners(placementPath(1).slice(208))).toEqual([])
   })
 })

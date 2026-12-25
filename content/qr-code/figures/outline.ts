@@ -1,3 +1,5 @@
+import type { Point } from '@/lib/qr'
+
 /**
  * The outline of a set of squares, in units of one square, as closed loops with a corner only where it turns. A dash
  * pattern runs evenly along it, and it can be filled too: a hole runs the other way round from the loop outside it.
@@ -62,4 +64,22 @@ export function bordersPath(kinds: readonly (string | null)[], size: number) {
         start = i + 1
       }
   return path
+}
+
+/**
+ * The way along the middle of the two-square columns that the bits fill, in units of one square, with a point wherever it
+ * turns. It changes column on the level, also under a corner marker, which the bits pass over.
+ *
+ * @param path squares from `placementPath`, from the first of a pair to the last one
+ */
+export function trackOf(path: readonly number[], size: number): Point[] {
+  const points: Point[] = []
+  for (let i = 0; i < path.length; i += 2) {
+    const next = { x: path[i]! % size, y: Math.floor(path[i]! / size) + 0.5 }
+    const last = points.at(-1)
+    if (last && last.x === points.at(-2)?.x && last.x === next.x) points.pop()
+    if (last && last.x !== next.x && last.y !== next.y) points.push({ x: next.x, y: last.y })
+    points.push(next)
+  }
+  return points
 }
