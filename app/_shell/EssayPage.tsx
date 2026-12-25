@@ -40,7 +40,7 @@ export function EssayPage({ meta, Body, Figure, next }: Props) {
         <div className="essay-body">
           <Body components={essayComponents(meta.slug, Figure)} />
         </div>
-        <Sources sources={meta.sources} checked={meta.factsChecked} />
+        <Sources sources={meta.sources} checked={meta.factsChecked} note={meta.sourcesNote} />
       </article>
       <nav className="essay-nav" aria-label={site.essayNav}>
         {next && (

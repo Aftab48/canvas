@@ -363,7 +363,7 @@ A unit follows its number after a no-break space, `\u00a0`, which the formatters
 
 ## Outside the figures
 
-`Term` and `Sources` belong to the page and not to a figure. In MDX, `<Term definition="a number from 0 to 255">byte</Term>` opens on a tap or on focus, in the margin from 1100 px and in the line below that. With JavaScript off the definition shows in brackets. `<Sources sources={meta.sources} checked={meta.factsChecked} />` is the list that ends an essay.
+`Term` and `Sources` belong to the page and not to a figure. In MDX, `<Term definition="a number from 0 to 255">byte</Term>` opens on a tap or on focus, in the margin from 1100 px and in the line below that. With JavaScript off the definition shows in brackets. `<Sources sources={meta.sources} checked={meta.factsChecked} />` is the list that ends an essay. An optional `note` is one plain line under that list, such as a trademark notice; an essay sets it as `sourcesNote` in its `meta.ts`.
 
 ## Testing a figure
 
