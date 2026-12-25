@@ -17,13 +17,16 @@ import {
   decode,
   encode,
   freshParts,
+  gridAt,
   placementPath,
   plainText,
   spellingCaption,
   stepOf,
   toBits,
+  versionInfo,
   type BitPart,
   type BitStream,
+  type QrCode,
   type Spelling,
   type SpellingStep,
 } from '@/lib/qr'
@@ -34,28 +37,29 @@ import { SOFT } from './print'
 interface State extends Spelling {
   /** Where the last action started from, or null at rest. */
   before: Spelling | null
-  /** Whether something the reader typed had to be left out. */
-  dropped: boolean
+  /** How many times in a row something the reader typed had to be left out. */
+  dropped: number
 }
 
 type Action = { type: 'type'; input: string } | { type: 'step'; to: number } | { type: 'reset' }
 
-const START: State = { text: words.start, step: 1, before: null, dropped: false }
+const START: State = { text: words.start, step: 1, before: null, dropped: 0 }
 
 function reduce({ text, step, dropped }: State, action: Action): State {
   switch (action.type) {
     case 'reset':
       return START
-    case 'type':
-      return { ...plainText(action.input), step: 2, before: { text, step } }
+    case 'type': {
+      const typed = plainText(action.input)
+      return { text: typed.text, step: 2, before: { text, step }, dropped: typed.dropped ? dropped + 1 : 0 }
+    }
     case 'step':
       return { text, step: action.to as SpellingStep, before: { text, step }, dropped }
   }
 }
 
 /** Version 1 at level L: its squares a side, the characters it has room for, and the squares of the bits in order. */
-const SIZE = 21
-const MOST = 17
+const { size: SIZE, capacity: MOST } = versionInfo(1, 'L')
 const PATH = placementPath(1)
 const DATA = new Set(PATH)
 /** The header, and the eight squares behind it that hold the first character of any text. */
@@ -106,15 +110,13 @@ function spell(text: string) {
 }
 
 /** How much of that is on the grid. */
-function lay({ text, step, before }: State, { parts, bits }: BitStream) {
+function lay({ text, step, before }: State, stream: BitStream, code: QrCode) {
+  const { parts } = stream
   const fresh = freshParts(parts, before, { text, step })
   const laid = squaresOf(parts.filter((part) => stepOf(part) <= step))
-  // Bit k is on square k of the path. What is not laid yet stays light.
-  const dark = new Uint8Array(SIZE ** 2)
-  PATH.forEach((square, k) => (dark[square] = laid.has(square) ? bits[k]! : 0))
   return {
     laid,
-    dark,
+    grid: gridAt(step, stream, code),
     rest: PATH.slice(laid.size),
     /** The squares of this step, and those that the last action laid. */
     added: squaresOf(parts.filter((part) => stepOf(part) === step)),
@@ -147,11 +149,11 @@ export default function SpellItInSquares() {
   // Trying the eight masks is more than half the work of a render, and a step needs no new code.
   const { stream, code } = useMemo(() => spell(text), [text])
   const { parts, bits, characterCount } = stream
-  const { laid, dark, rest, added, fresh, typed } = lay(state, stream)
+  const { laid, grid, rest, added, fresh, typed } = lay(state, stream, code)
   const first = parts.find(({ characterIndex }) => characterIndex === 0)
   const isFinished = step === 5
-  /** What the finished code says, read off its squares. */
-  const read = isFinished ? decode(code.modules) : null
+  /** What a reader makes of the squares as they stand, which is nothing before the last step. */
+  const read = decode(grid)
   const track = trackOf(rest, SIZE)
   const digits = first && [first.start, first.start + 4].map((start) => bits.subarray(start, start + 4).join('')).join(' ')
   /** Whether the squares that are drawn large still stand on the grid like that. */
@@ -165,6 +167,7 @@ export default function SpellItInSquares() {
       caption={captionOf(step, stream)}
       captionRoom={[words.caption.mask, words.caption.letters(MOST, MOST * 8)]}
       say={dropped ? words.field.dropped : undefined}
+      sayKey={dropped}
       sayCaption
       description={[
         words.description.text(text),
@@ -182,6 +185,8 @@ export default function SpellItInSquares() {
             value={text}
             hint={dropped ? words.field.dropped : words.field.hint}
             room={words.field.dropped}
+            // Without it a letter in the middle of a full text would push out the last one.
+            maxLength={MOST}
             onChange={(input) => dispatch({ type: 'type', input })}
           />
           {/* The key stops Play when the reader types. */}
@@ -190,12 +195,12 @@ export default function SpellItInSquares() {
       }
       readouts={
         <>
-          {/* Seventeen wide letters without a space would run out of the column. */}
-          <div style={{ flexBasis: '100%', overflowWrap: 'anywhere' }}>
+          {/* Seventeen wide letters without a space would run out of the column, and two spaces would print as one. */}
+          <div style={{ flexBasis: '100%', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
             <Readout
-              value={read?.ok ? words.verdict(read.text) : ''}
-              tone={read?.ok && read.text === text ? 'pass' : undefined}
-              room={words.verdict('W'.repeat(MOST))}
+              value={read.ok ? words.verdict.reads(read.text) : words.verdict.unfinished}
+              tone={read.ok && read.text === text ? 'pass' : undefined}
+              room={words.verdict.reads('W'.repeat(MOST))}
             />
           </div>
           <Readout
@@ -243,10 +248,10 @@ export default function SpellItInSquares() {
               <path className={detail} d={whole} />
               <Sticker {...plate} size={SIZE}>
                 {isFinished ? (
-                  <path className="dark" d={darkPath(code.modules, SIZE)} />
+                  <path className="dark" d={darkPath(grid, SIZE)} />
                 ) : (
                   <>
-                    <path className="dark" style={SOFT} d={darkPath(code.modules, SIZE, (square) => !DATA.has(square))} />
+                    <path className="dark" style={SOFT} d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
                     <path className="line-context" d={outlinePath(new Set(rest), SIZE)} />
                     <path className="live" d={outlinePath(fresh, SIZE)} />
                     {step === 4 && (
@@ -254,7 +259,7 @@ export default function SpellItInSquares() {
                         <path d={outlinePath(added, SIZE)} />
                       </Hatch>
                     )}
-                    <path className="dark" d={darkPath(dark, SIZE)} />
+                    <path className="dark" d={darkPath(grid, SIZE, (square) => DATA.has(square))} />
                     <path className="line-detail" d={outlinePath(laid, SIZE) + outlinePath(new Set(HEADER), SIZE)} />
                     <path d={outlinePath(added, SIZE) + (isOnGrid ? outlinePath(new Set(FIRST), SIZE) : '')} />
                     <path className="line-route" d={pathOf(track)} />

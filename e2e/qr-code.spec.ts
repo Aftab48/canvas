@@ -299,7 +299,8 @@ test.describe('figure 3, Spell it in squares', () => {
     await expect(characters(figure)).toHaveText('12 of 17')
     await expect(laid(figure)).toHaveText('20 of 208')
     await expect(captionOf(figure)).toHaveText(caption.first('C', 67))
-    await expect(verdictOf(figure)).toHaveText('')
+    await expect(verdictOf(figure)).toHaveText(verdict.unfinished)
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
     await expect(figure.locator('.stage .live[d^=M]')).toHaveCount(0)
 
     await fieldOf(figure).fill('Hi')
@@ -310,7 +311,7 @@ test.describe('figure 3, Spell it in squares', () => {
     // The letters are yellow in their row, on the grid and in the large drawing of the first.
     await expect(figure.locator('.stage .live[d^=M]')).toHaveCount(3)
     await expect(spokenBy(figure)).toHaveText(
-      `${kit.step(2, 5)}. ${readouts.characters} 2 of 17. ${readouts.laid} 28 of 208. ${caption.letters(2, 16)}`,
+      `${kit.step(2, 5)}. ${verdict.unfinished}. ${readouts.characters} 2 of 17. ${readouts.laid} 28 of 208. ${caption.letters(2, 16)}`,
     )
 
     const path = figure.locator('.figure-key li', { hasText: key.path })
@@ -319,7 +320,7 @@ test.describe('figure 3, Spell it in squares', () => {
       [4, '208 of 208', caption.check],
       [5, '208 of 208', caption.mask],
     ] as const) {
-      await expect(verdictOf(figure)).toHaveText('')
+      await expect(verdictOf(figure)).toHaveText(verdict.unfinished)
       await button(figure, kit.next).click()
       await stepIs(figure, step)
       await expect(laid(figure)).toHaveText(squares)
@@ -328,7 +329,7 @@ test.describe('figure 3, Spell it in squares', () => {
       await expect(figure.locator('.stage pattern')).toHaveCount(step === 4 ? 1 : 0)
       await expect(path).toHaveCSS('visibility', step < 4 ? 'visible' : 'hidden')
     }
-    await expect(verdictOf(figure)).toHaveText(verdict('Hi'))
+    await expect(verdictOf(figure)).toHaveText(verdict.reads('Hi'))
     await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
   })
 
@@ -349,7 +350,7 @@ test.describe('figure 3, Spell it in squares', () => {
       await page.keyboard.press('Enter')
       await stepIs(figure, step)
     }
-    await expect(verdictOf(figure)).toHaveText(verdict(`${start}!`))
+    await expect(verdictOf(figure)).toHaveText(verdict.reads(`${start}!`))
   })
 
   test('leaves out what takes more than one byte and says so, and copes with no text at all', async ({ page }) => {
@@ -365,7 +366,7 @@ test.describe('figure 3, Spell it in squares', () => {
     await button(figure, kit.back).click()
     await expect(captionOf(figure)).toHaveText(caption.empty)
     for (let i = 0; i < 4; i++) await button(figure, kit.next).click()
-    await expect(verdictOf(figure)).toHaveText(verdict(''))
+    await expect(verdictOf(figure)).toHaveText(verdict.reads(''))
 
     await fieldOf(figure).fill('a')
     await expect(figure.locator('.control-help')).toHaveText(field.hint)
@@ -376,6 +377,33 @@ test.describe('figure 3, Spell it in squares', () => {
     await expect(figure.locator('.control-help')).toHaveText(field.hint)
     await button(figure, kit.next).click()
     await expect(captionOf(figure)).toHaveText(caption.full)
+  })
+
+  test('takes no letter in the middle of a full text, and shows two spaces as two', async ({ page }) => {
+    const figure = await open(page, 3)
+    await fieldOf(figure).fill('abcdefghijklmnopq')
+    await fieldOf(figure).evaluate((field: HTMLInputElement) => field.setSelectionRange(3, 3))
+    await page.keyboard.type('XY')
+    // A letter let in here would push the last one out, and the next would land at the end.
+    await expect(fieldOf(figure)).toHaveValue('abcdefghijklmnopq')
+    await page.keyboard.press('Backspace')
+    await page.keyboard.type('X')
+    await expect(fieldOf(figure)).toHaveValue('abXdefghijklmnopq')
+
+    await fieldOf(figure).fill('a  b')
+    for (let i = 0; i < 3; i++) await button(figure, kit.next).click()
+    expect(await verdictOf(figure).innerText()).toBe(verdict.reads('a  b'))
+  })
+
+  test('says again that a character was left out when it happens again', async ({ page }) => {
+    const figure = await open(page, 3)
+    await fieldOf(figure).focus()
+    await page.keyboard.insertText('é')
+    await expect(spokenBy(figure)).toContainText(field.dropped)
+    const heard = await spokenBy(figure).textContent()
+    await page.keyboard.insertText('é')
+    await expect.poll(() => spokenBy(figure).textContent()).not.toBe(heard)
+    await expect(spokenBy(figure)).toContainText(field.dropped)
   })
 
   test('typing stops Play', async ({ page }) => {

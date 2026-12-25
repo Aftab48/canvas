@@ -217,11 +217,15 @@ export const qrCodeFigure3 = {
     laid: 'Squares laid',
     of: (part: string, whole: string) => `${part} of ${whole}`,
   },
-  verdict: (text: string) => (text ? `Reads back as “${text}”` : 'Reads back as an empty message'),
+  verdict: {
+    /** At every step before the last, when a reader can make nothing of the squares yet. */
+    unfinished: 'Cannot be read yet',
+    reads: (text: string) => (text ? `Reads back as “${text}”` : 'Reads back as an empty message'),
+  },
   caption: {
     first: (character: string, value: number) =>
       `${named(character, 'A space')} is byte ${value}, which is eight bits, and each bit becomes one square: dark for 1, light for 0.`,
-    empty: 'Type something, and its first letter fills the eight squares above the header.',
+    empty: 'There is no first letter yet, so the eight squares above the header stay empty.',
     letters: (characters: number, squares: number) =>
       `Your ${characters} characters fill ${squares} squares, laid two wide from the bottom right, up one column and down the next.`,
     one: 'Your one character fills 8 squares, straight after the header.',
@@ -233,7 +237,7 @@ export const qrCodeFigure3 = {
     mask: 'Before it finishes, the encoder flips some squares in a fixed pattern, so the code no longer shows the bits as they were laid.',
   },
   key: {
-    header: 'The header: 4 squares for the kind of text and 8 for its length',
+    header: 'The header: 4 squares for the kind of text, 8 for its length',
     path: 'The path the bits follow, two squares wide',
   },
   description: {
