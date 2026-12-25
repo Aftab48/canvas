@@ -9,7 +9,8 @@
   padding-block: var(--s1) var(--s3);
   border-block-start: var(--rule-heavy);
   border-block-end: var(--rule);
-  scroll-margin-block-start: var(--s3);
+  /* A link to a figure leaves 24 px above it, not the room that a control gets. */
+  scroll-margin-block-start: calc(var(--s3) - var(--scroll-room));
 }
 
 .figure-head {

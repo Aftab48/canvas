@@ -1201,6 +1201,27 @@ for (const theme of THEMES)
     }
   })
 
+test('Tab leaves a control and its ring clear of the edge of the window, and a link to a figure leaves 24 px above it', async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 })
+  await wakeAll(page)
+  /** Between the control that has the focus and the nearer edge of the window. A page at its end can't scroll any more. */
+  const room = () =>
+    page.evaluate(() => {
+      const { top, bottom } = document.activeElement!.getBoundingClientRect()
+      const isAtFoot = scrollY >= document.documentElement.scrollHeight - innerHeight - 1
+      return Math.min(top, isAtFoot ? Infinity : innerHeight - bottom)
+    })
+  await page.getByRole('radio', { name: 'Key' }).focus()
+  for (const [key, times] of [['Tab', 24], ['Shift+Tab', 24]] as const)
+    for (let i = 0; i < times; i++) {
+      await page.keyboard.press(key)
+      // The ring reaches out 6.5 px.
+      await expect.poll(room).toBeGreaterThanOrEqual(6.5)
+    }
+  await page.goto(`${KIT}#figure-9`, { waitUntil: 'networkidle' })
+  await expect.poll(() => page.locator('#figure-9').evaluate((figure) => Math.round(figure.getBoundingClientRect().top))).toBe(24)
+})
+
 test.describe('words outside the figures', () => {
   test('every block of a page has its space above it, whatever kind it is', async ({ page }) => {
     for (const path of [KIT, '/lab/placeholder', '/about', ...builtEssays().map(({ slug }) => `/${slug}`)]) {

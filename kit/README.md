@@ -416,7 +416,7 @@ A figure is finished when all of this is true.
 - [ ] Both drawings are done by hand and checked at 360, 620 (a window of 760) and 880 px, in both themes. No label touches another, or leaves the stage.
 - [ ] At rest only what can be grabbed is yellow, and Reset clears the rest.
 - [ ] Every failure has its cross or its hatching, and every colour a second sign.
-- [ ] Tab goes through the handles and controls in the order they matter, and arrows do everything a drag does.
+- [ ] Tab goes through the handles and controls in the order they matter, and arrows do everything a drag does. The page keeps 52 px between the edge of the window and whatever has the focus, so the figure needs no scroll margin of its own.
 - [ ] A drag changes the drawing and the readouts while the finger moves.
 - [ ] Handles stay 22 px inside the stage, and the development console is quiet.
 - [ ] `captionRoom` holds the longest caption, and every verdict, help line or error that can wrap has its `room`, so the page doesn't jump.

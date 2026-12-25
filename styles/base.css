@@ -15,6 +15,9 @@ html {
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Where a control stands once Tab has brought it into the window: clear of its edge, with the whole of its ring. It takes
+     the height of a control, because Firefox doesn't scroll for one while any part of it shows. */
+  scroll-padding-block: var(--scroll-room);
 }
 
 body {

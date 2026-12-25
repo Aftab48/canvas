@@ -244,7 +244,7 @@ Controls and words:
 
 `button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time. One that is switched off has a dashed outline and soft ink, and an option that can't be chosen is struck through.
 
-Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area.
+Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area. When Tab brings a control into the window it stops 52 px from the edge, so the ring is never cut there, and a link to a figure leaves 24 px above it.
 
 A high-contrast mode replaces the colours of text and boxes and leaves an SVG alone. `--paper`, `--ink` and `--ink-soft` therefore become the mode's own two colours there, or a reader who chose the paper theme on a dark system would get navy lines on black. A print keeps its light plate. The mode also drops gradients and shadows and paints whatever is transparent. Sliders and switches keep their own drawing for that reason, in the mode's ink and with the yellow thumb, which looks like a handle on the stage there too.
 
@@ -358,6 +358,7 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--gutter` | `20px` | Between the two columns |
 | `--edge` | `16px` | Side padding under 700 px |
 | `--touch` | `44px` | Smallest touch target |
+| `--scroll-room` | `52px` | Between the edge of the window and a control that Tab has brought in: the height of a control and its ring |
 | `--theme-width` | `5.5rem` | Width of the theme select, so the header never moves |
 | `--control-least` | `230px` | Least width of a column of controls |
 | `--option` | `6.5rem` | Most that one of four or five options takes |
