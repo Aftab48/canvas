@@ -83,7 +83,8 @@ export default function OneDistanceOneCircle() {
           const scene: Scene = {
             satellite: toStage(sheet, satellite),
             phone: toStage(sheet, PHONE),
-            others: others.map((other) => toStage(sheet, other)),
+            // To hundredths. The server and a browser can differ in the last digit of a sine, and would then pick other places.
+            others: others.map((other) => toStage(sheet, other)).map(({ x, y }) => ({ x: fmt(x), y: fmt(y) })),
           }
           return (
             <>
