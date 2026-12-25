@@ -558,6 +558,57 @@ export const bloodDonorFigure1 = {
 // blood-donor figure 4: begin
 // blood-donor figure 4: end
 // blood-donor figure 5: begin
+export const bloodDonorFigure5 = {
+  title: 'Apply the rules',
+  switches: {
+    approved: 'Approved donor',
+    age: 'Age',
+    weight: 'Weight',
+    gap: 'Wait between donations',
+    haemoglobin: 'Haemoglobin',
+    tests: 'Past test results',
+  },
+  /** Read out before the verdict. */
+  say: (name: string, isOn: boolean) => `${name}, ${isOn ? 'on' : 'off'}`,
+  verdict: (left: number, donors: number) => `${left} of ${donors} can be asked`,
+  /** The rules as a caption calls them. */
+  rules: {
+    approved: 'approval check',
+    age: 'age limits',
+    weight: 'weight limit',
+    gap: 'wait between donations',
+    haemoglobin: 'haemoglobin limit',
+    tests: 'check on past test results',
+  },
+  /** No switch ever changes the count by fewer than two, so there is no form for one person. */
+  caption: {
+    'all-on': (left: number, donors: number, wait: number) =>
+      `These six rules from Haemologix leave ${left} of the ${donors} invented donors whose red cells suit an O positive patient, and rule ${wait}, the wait between donations, stops the most.`,
+    'all-off': (donors: number, tooRecent: number) =>
+      `With every rule off, all ${donors} are left, including ${tooRecent} who gave blood too recently to give again.`,
+    off: (rule: string, people: number, number: number) =>
+      `Without the ${rule}, ${people} more people can be asked, each still marked\u00a0${number}.`,
+    on: (rule: string, people: number) => `With the ${rule} back, ${people} fewer people can be asked.`,
+  },
+  key: {
+    approved: 'The donor’s registration is approved',
+    age: (least: number, most: number) => `Aged ${least} to ${most}`,
+    weight: (kg: number) => `At least ${kg}\u00a0kg (India’s national minimum is 45\u00a0kg for a 350\u00a0ml donation)`,
+    gap: (men: number, women: number) => `${men} days since the last donation for men, ${women} for women`,
+    haemoglobin: (men: number, women: number) =>
+      `Haemoglobin of at least ${men.toFixed(1)}\u00a0g/dL for men and ${women.toFixed(1)} for women (the national minimum is 12.5 for everyone)`,
+    tests: 'Every test result on file is negative',
+    passes: 'Can be asked',
+    stopped: 'Stopped first by the rule whose number it holds',
+  },
+  description: (donors: number, left: number, stops: string) =>
+    `Circles in rows stand for the ${donors} invented donors whose red cells suit an O positive patient. ${
+      left === donors
+        ? 'No rule is on, so all of them can be asked.'
+        : `The rules that are on leave ${left} who can be asked. The other ${donors - left} are dashed, and each holds the number of the first rule that stopped that person: ${stops}.`
+    }`,
+  stops: (rule: number, people: number) => `rule ${rule} stops ${people}`,
+}
 // blood-donor figure 5: end
 // blood-donor figure 6: begin
 // blood-donor figure 6: end
