@@ -15,7 +15,7 @@ Rows starting with V are the items the essay's brief asked to have verified befo
 
 ISO/IEC 18004:2006, the second edition of the QR code standard, was read in full in [the copy posted by Public.Resource.Org][iso2006]. Its tables were also compared with three independent reproductions: [Thonky's tutorial][thonky-table], [Project Nayuki's generator][nayuki] and [the ZXing source][zxing-version]. The current edition is ISO/IEC 18004:2024. It is sold, and only [ISO's official preview][iso2024] was seen, so nothing here has been checked against its tables. The preview's foreword lists two main changes, to print-quality grading and to a clarified reference decoding algorithm.
 
-Page numbers are the ones printed in the 2006 standard.
+Page numbers are the ones printed in the 2006 standard. Every number the essay prints that has no row here is worked out by the site's own code and pinned in `tests/qr/essay.test.ts`, apart from the sums with 7, 4 and 9, which are plain arithmetic.
 
 ### Verify before publishing
 
@@ -23,7 +23,7 @@ Page numbers are the ones printed in the 2006 standard.
 | --- | --- | --- | --- | --- |
 | V1. Blocks and check bytes per block | Any value in Table 9 for versions 1 to 6. For example, a version 3 code at level M is one block of 70 bytes, 44 data and 26 check bytes, and can repair 13. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], ISO/IEC, Table 9 (pp. 38, 39) and Table 7 (pp. 33, 34). All 24 rows agree with [Thonky][thonky-table], [Nayuki][nayuki] and [ZXing][zxing-version]. Byte capacities agree with [Denso Wave's table][denso-capacity]. | 25 Dec 2026 |
 | V2. Mask constant and penalty weights | The 15 format bits are combined with 101010000010010 (hex 5412). The four penalty weights are 3, 3, 40 and 10. | confirmed, against the 2006 edition | [ISO/IEC 18004:2006][iso2006], clause 6.9.1 (p. 55), Annex C (p. 78), clause 6.8.2.1 (p. 53) and Table 11 (p. 54). [Nayuki][nayuki], ZXing ([constant][zxing-format], [weights][zxing-mask]) and Thonky ([constant][thonky-format], [weights][thonky-mask]) use the same values. | 25 Dec 2026 |
-| V3. The encoder against three published vectors and a second implementation | Nothing yet. The published vectors have been found and reproduced by a throwaway encoder; the site's own encoder still has to pass them. | open | Vectors: [ISO/IEC 18004:2006][iso2006], Annex I.2 (pp. 94 to 96) and Figure 1 (p. 7); Thonky's [version 1][thonky-coding] and [version 5][thonky-final] examples; [Reed-Solomon codes for coders][wikiversity], Wikiversity; [ZXing's encoder tests][zxing-tests]. | 25 Dec 2026 |
+| V3. The encoder against three published vectors and a second implementation | That the encoder reproduces the published examples and agrees with two other encoders. The essay does not say so. | confirmed | `tests/qr/encode.test.ts`, "published codes", redraws the codes of [ISO/IEC 18004:2006][iso2006], Annex I.2 (pp. 94 to 96) and Figure 1 (p. 7), Thonky's [version 5 example][thonky-final] and [ZXing's encoder tests][zxing-tests]. `tests/qr/reed-solomon.test.ts`, "gives the published check bytes", adds Thonky's [version 1 example][thonky-coding] and [Reed-Solomon codes for coders][wikiversity], Wikiversity. `tests/qr/cross-check.test.ts`, "draws the same squares as uqr and as qr", compares 576 codes with [uqr][uqr], a port of Nayuki's encoder, and with [qr][paulmillr-qr], and "is read by the second decoder" reads the site's codes with qr. | 25 Dec 2026 |
 
 The first line of page 55 says the mask with the highest score is chosen. That sentence belongs to the clause on Micro QR; for an ordinary QR code the lowest score wins (pp. 50 and 54).
 
@@ -38,27 +38,45 @@ The first line of page 55 says the mask with the highest score is chosen. That s
 | F5. Format information | Level and mask are 15 bits with their own error correction, stored twice near the corner markers. Each copy survives up to 3 wrong bits. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 6.9.1 and Figure 25 (pp. 55, 56), Annex C (p. 78). | 25 Dec 2026 |
 | F6. Masks | There are eight. The encoder scores each on four penalty rules and keeps the lowest score. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 6.8 and Table 10 (p. 50), clause 6.8.2.1 (p. 53), Table 11 (p. 54). | 25 Dec 2026 |
 | F7. Quiet margin | A light margin four squares wide is required all round. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.7 (p. 17). [Point for determining the code area][denso-area], Denso Wave. | 25 Dec 2026 |
-| F8. No single square matters, three corners matter completely | "Blank out any one corner square and none of the four readers tried could read the code." Usable once the site's own test has run, with the number of readers that test covers. | softened | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16) and clause 11 b (p. 63), for reading from the three corners. The result with four software readers is this project's own trial. | 25 Dec 2026 |
-| F9. The corner marker's ratio | Dark, light, dark, light, dark in the ratio 1:1:3:1:1 through the centre. Denso Wave says its team surveyed printed matter and picked the ratio that turned up least often. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16), Figure 12 (p. 17), clause 11 b (p. 63). [History of QR Code][denso-history], Denso Wave. | 25 Dec 2026 |
+| F8. Three corners matter completely | "With any one marker blanked out, neither this page's reader nor a second one, written by somebody else, could read the code." | softened | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16) and clause 11 b (p. 63), for reading from the three corners. The result with two readers is this project's own: `tests/qr/cross-check.test.ts`, "neither reads a code with any one corner wiped", 96 codes of this page's address at every level, mask and corner. The second reader is [qr][paulmillr-qr] 0.7.2, Paul Miller. | 25 Dec 2026 |
+| F9. The corner marker's ratio | Dark, light, dark, light, dark in the ratio 1:1:3:1:1 through the centre. Denso Wave says its team surveyed fliers, magazines, cardboard boxes and other printed matter, and picked the ratio that turned up least often. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16), Figure 12 (p. 17), clause 11 b (p. 63). [History of QR Code][denso-history], Denso Wave. | 25 Dec 2026 |
+| F10. What the corner markers do | They show a reader where the code is and which way up it sits. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 5.3.2.1 (p. 16). | 25 Dec 2026 |
+| F11. Timing lines | A row and a column of alternating squares that let a reader work out where every other square falls. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 4.1.23 (p. 4). | 25 Dec 2026 |
+| F12. Alignment marker | It helps a reader keep its place when the picture is moderately distorted. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 4.1.1 (p. 2). | 25 Dec 2026 |
+| F13. What the squares are for | At level M this page's address takes 841 squares: 352 for the message with its header and padding, 208 for check bytes, 274 for markers, timing lines and format strip, and 7 spare. | confirmed, worked out here | `tests/qr/essay.test.ts`, "has these squares in each part". | 25 Dec 2026 |
+| F14. Losing the format strip | A reader that loses both copies can't make sense of the rest. | confirmed for this page's reader | `tests/qr/decode.test.ts`, "gives its own reason when both copies are lost, even though every byte is sound". | 25 Dec 2026 |
+| F15. Reed-Solomon elsewhere | Music CDs use it too. | confirmed | [Error Correction Feature][denso-ec], Denso Wave, note at the foot. | 25 Dec 2026 |
+| F16. A repair can go wrong | With two check bytes, and the "e" and the "t" of "Seat 14B" wrong, the repair goes through and the message is still wrong. | confirmed, worked out here | `tests/qr/essay.test.ts`, `repairs into the wrong message for 3 of the 45 pairs with 2 check bytes, "e" and the first "t" among them`. | 25 Dec 2026 |
+| F17. Blocks dealt in turn | The encoder lays a byte from each block in turn, so at level H bytes laid one after another belong to different blocks. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 6.6 and Figure 15 (pp. 45, 46). `tests/qr/encode.test.ts`, "lays 5-H in the order of ISO figure 15". That no two neighbours in the whole order share a block was checked once with a throwaway test on this page's level H code. | 25 Dec 2026 |
+| F18. The code with the shuffle off | It is not a real QR code, and only this page's reader can read it. Figure 5 says so; the essay does not repeat it. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 6.6 (pp. 45, 46), which requires the interleaving. `tests/qr/essay.test.ts`, "is read by this page alone with the shuffle off, even when it is whole": the second reader and this page's ordinary reading both fail on it, undamaged. | 25 Dec 2026 |
+| F19. Why there are masks | Blank patches, and stripes like the one through a corner marker, can slow a reader down, so the encoder flips squares to even out dark and light and break such patterns up. | confirmed | [ISO/IEC 18004:2006][iso2006], clause 4.1.3 (p. 2) and clause 6.8 (p. 50). [History of QR Code][denso-history], Denso Wave, on a mark that a reader mistakes for a corner marker. | 25 Dec 2026 |
+| F20. A logo in the middle | On this page's address, this page's reader copes with a centred logo up to 34% of the code's width at level M; at L, Q and H the figures are 20%, 42% and 43%. | confirmed, worked out here | `tests/qr/essay.test.ts`, "scans centred up to 20% of the width at L, 34% at M, 42% at Q and 43% at H, and never beyond". | 25 Dec 2026 |
+| F21. Any one square outside the markers | "Outside the corner markers, you can change any one square of this code and it still reads." | confirmed for this page's address and reader | `tests/qr/essay.test.ts`, "reads the code with any one square outside the corner markers changed, either way, at all four levels". | 25 Dec 2026 |
+| F22. The 27 squares inside them | "Inside them are 27 dark squares, nine to a marker, and losing any one of those stops this page's reader." | confirmed for this page's reader only | `tests/qr/essay.test.ts`, "is stopped by any one of 27 dark squares going light: those on the middle row and column of each marker". | 25 Dec 2026 |
+| F23. A design over a code | Denso Wave asks for care, because a design uses up the code's repairs and can slow a reader down or stop it. | confirmed, paraphrased | [FAQ][denso-faq], Denso Wave, the question about colours and inserted illustrations. | 25 Dec 2026 |
+| F24. Tighter ways to pack text | The standard has them for digits, capitals and kanji: 10 bits for three digits, 11 for two capitals, 13 for a kanji that would take two bytes. | confirmed | [ISO/IEC 18004:2006][iso2006], clauses 6.3.2, 6.3.3 and 6.3.5 (pp. 20, 21). | 25 Dec 2026 |
 
 On F2, the share is of all bytes, message and check bytes together, and not of the picture's area. It varies by version (10% for version 3 at L, 32.8% for version 5 at H), and it counts in full only if the damage is spread evenly between blocks.
 
 On F4, the 19 and the 9 are bytes, not letters. A short header comes first, so the longest messages are 17 and 7 bytes.
 
+On F22, the second reader stops at the same 27 squares at levels L, M and Q. At level H that depends on the size of the picture: at 6 pixels a square it still read the code without 24 of them (`tests/qr/essay.test.ts`, "stops the second reader with the same 27 squares, though at H not in a picture of every size"). So the essay never says "always" or "any reader", and it says that some readers manage with a damaged corner that stops this one.
+
 ### Where the brief was corrected
 
-- **Three corners matter completely.** This holds for the readers tried, not for every reader that could exist. A cleverer one might infer a missing corner, and losing a few squares of a corner is not always fatal. Say "could not read", because some readers got past the finding step and failed later.
-- **Check bytes in small codes.** For three small codes the standard promises less than half: version 1 at L is rated at 2 repairs, version 1 at M at 4 and version 2 at L at 4, where halving gives 3, 5 and 5. The four readers tried all repaired the larger number.
+- **No single square matters.** True only outside the corner markers (F21). Inside them, 27 squares each stop this page's reader (F22), so the essay says both.
+- **Three corners matter completely.** This holds for the two readers tried, not for every reader that could exist. A cleverer one might infer a missing corner, and losing a few squares of a corner is not always fatal. Say "could not read", because the second reader sometimes got past the finding step and failed later.
+- **Check bytes in small codes.** For three small codes the standard promises less than half: version 1 at L is rated at 2 repairs, version 1 at M at 4 and version 2 at L at 4, where halving gives 3, 5 and 5. This page's reader repairs the larger number (`tests/qr/decode.test.ts`, "repairs any damage within the limit of every block, and says which bytes it repaired"), and the essay's last section says that the standard promises less.
 - **Version 3 for figure 1.** The essay's own address is 37 bytes long. Version 3 holds 53 bytes at L and 42 at M, but only 32 at Q and 24 at H, so the code has to grow to 33 squares a side at Q and 37 at H.
 - **Which mask the encoder picks.** Real encoders count the penalties differently and choose different masks for the same message, and the code still scans. The essay does not say that every encoder picks the same one.
 - **Seventeen characters in figure 3.** The limit is 17 bytes. An accented letter such as "é" takes two and most emoji take four.
 
 ### Still open
 
-- The site's own encoder tests (V3) and its corner test (F8) must pass before the essay claims either.
-- The tables of the 2024 edition were not seen, and neither the 2000 nor the 2015 edition was opened.
-- No official statement was found of how a given phone's camera copes with a damaged code, so the essay makes no claim about particular phones.
-- Denso Wave [asks publications and websites][denso-faq] that use the words "QR Code" to say that it is their registered trademark. One line on the site covers it.
+- Resolved: the site's own encoder tests (V3) and its corner test (F8) pass, on 25 December 2026.
+- Resolved: Denso Wave [asks publications and websites][denso-faq] that use the words "QR Code" to say that it is their registered trademark. The line stands under the essay's source list.
+- Cut: no official statement was found of how a given phone's camera copes with a damaged code, so the essay makes no claim about particular phones.
+- Left for the owner: the tables of the 2024 edition were not seen, and neither the 2000 nor the 2015 edition was opened. The essay says that its numbers follow the 2006 edition and that the current one has to be bought. Its source list links the preview of the 2024 edition, because the 2006 text that was read is a copy posted by a third party.
 
 ## Essay 2: How a UPI payment travels
 
@@ -344,6 +362,8 @@ The gaps between maintenance windows in figure 4 are Android 17's default values
 [zxing-mask]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/main/java/com/google/zxing/qrcode/encoder/MaskUtil.java
 [zxing-tests]: https://raw.githubusercontent.com/zxing/zxing/master/core/src/test/java/com/google/zxing/qrcode/encoder/EncoderTestCase.java
 [wikiversity]: https://en.wikiversity.org/wiki/Reed%E2%80%93Solomon_codes_for_coders
+[uqr]: https://github.com/unjs/uqr
+[paulmillr-qr]: https://github.com/paulmillr/qr
 
 [npci-circulars]: https://www.npci.org.in/circulars/upi
 [upi-cc]: https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf
