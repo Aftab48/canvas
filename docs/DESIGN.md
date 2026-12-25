@@ -262,6 +262,8 @@ The picture a link shows in a chat is a card of 600 by 315 px, photographed at t
 
 It holds the signature figure at rest on the stage grid, in the paper theme, with the essay's title at the top left in `--type-share` and the site's name at the bottom left in `--type-figure`. The figure's own parts draw it, in `content/<slug>/share.tsx`, so the picture can't show something the figure doesn't. `npm run share` takes the photographs.
 
+The icon on an iPhone's home screen, `app/apple-icon.png`, is the mark from the browser tab on the paper colour, 180 by 180 px. It has no square drawn round it, because the phone cuts the tile's corners off and the tile's own edge does that job. `node scripts/touch-icon.mjs` draws it from `app/icon.svg`.
+
 ## Review against the generic defaults
 
 The frontend-design skill lists five looks that generated pages fall into. An honest line on each, written from the screenshots:
