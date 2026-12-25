@@ -273,6 +273,55 @@ export const qrCodeFigure3 = {
     path: 'A line snakes up and down over the rest to show where the other bits go.',
     finished: 'Beside it is the finished code, in which some of the squares have been flipped.',
   },
+}
+
+/** What figure 4 sends, one byte for each of its eight characters. */
+const seat = 'Seat 14B'
+
+export const qrCodeFigure4 = {
+  title: 'Corrupt a byte',
+  message: seat,
+  rows: { received: 'Message, as it arrived', checks: 'Check bytes, two for each repair', none: 'none', after: 'After repair' },
+  slider: 'Check bytes',
+  byte: (place: number, total: number, what: string, value: number, isWrong: boolean) =>
+    `Byte ${place} of ${total}, ${what}, ${value}${isWrong ? ', wrong' : ''}`,
+  what: {
+    character: (character: string) => (character === ' ' ? 'a space' : `character ${character}`),
+    unprintable: 'no printable character',
+    check: 'check byte',
+  },
+  readouts: { wrong: 'Wrong bytes', limit: 'Can repair', of: (part: number, whole: number) => `${part} of ${whole}` },
+  verdict: {
+    repaired: 'Repaired',
+    intact: 'Nothing to repair',
+    'beyond-repair': 'Cannot be repaired',
+    'wrong-message': 'Repaired, and still wrong',
+    unnoticed: 'Wrong, and nothing noticed',
+  },
+  /** After the count that opens a caption. */
+  areWrong: ['byte is wrong', 'bytes are wrong'] as const,
+  /** `wrong` is that opening: "Two bytes are wrong". */
+  caption: {
+    intact: 'Every byte arrived as it was sent, so the message reads right with or without check bytes.',
+    exact: (wrong: string, checks: number, isOne: boolean) =>
+      `${wrong}, and ${checks} check bytes are just enough to put ${isOne ? 'it' : 'them'} right, because each repair takes two.`,
+    odd: (wrong: string, checks: number, isOne: boolean) =>
+      `${wrong}, and ${checks} check bytes put ${isOne ? 'it' : 'them'} right, but ${checks - 1} would have done, because each repair takes two.`,
+    spare: (wrong: string, checks: number, limit: number) => `${wrong}, and ${checks} check bytes could have repaired ${limit}.`,
+    oneCheck: 'One check byte has noticed that something is wrong, but can’t put it right, because each repair takes two.',
+    beyond: (wrong: string, checks: number, limit: number) => `${wrong}, and ${checks} check bytes can repair only ${limit}.`,
+    wrong: 'The repair went through without complaint, but it landed on a different message.',
+    unnoticed: 'With no check bytes nothing can tell that the message is wrong, so it goes straight through.',
+    cancelled: 'The wrong bytes happen to cancel out, so the check byte saw nothing.',
+  },
+  /** `arrived` and `after` have a number in place of each byte that stands for no printable character. */
+  description: (arrived: string, checks: number, limit: number, after: string, verdict: string) =>
+    `Eight bytes sent as “${seat}” have arrived as “${arrived}”, each in a box with its character and its number. ${
+      checks === 0
+        ? 'No check bytes came with them.'
+        : `Under them ${checks === 1 ? 'stands 1 check byte' : `stand ${checks} check bytes`}, enough for ${limit === 1 ? '1 repair' : `${limit || 'no'} repairs`}.`
+    } After repair the message reads “${after}”. ${verdict}.`,
+}
 
 export const qrCodeFigure5 = {
   title: 'Spread the damage',
@@ -283,20 +332,6 @@ export const qrCodeFigure5 = {
     /** The same words as in figure 1. */
     repairs: 'Repairs used, worst block',
     bytes: 'Bytes broken',
-
-export const qrCodeFigure7 = {
-  title: 'Cover it with a logo',
-  logo: { name: 'Logo', at: (column: number, row: number) => `Middle at column ${column}, row ${row}` },
-  width: 'Logo width',
-  levels,
-  strips: 'Repairs each block can make',
-  readouts: {
-    found: 'Found',
-    read: 'Read',
-    yes: 'yes',
-    no: 'no',
-    /** The same words as in figure 1, at every level. */
-    repairs: 'Repairs used, worst block',
     of: (part: string, whole: string) => `${part} of ${whole}`,
   },
   verdict: {
@@ -320,6 +355,7 @@ export const qrCodeFigure7 = {
     `A QR code printed on a sticker, with one upright scratch on it. Its ${lost.length} blocks are told apart by colour, and three of them also by a notch in each dark square. ${
       shuffled ? 'They are mixed together all over the code' : 'Each stands in an upright band of its own, the first at the right'
     }. Each has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}. ${verdict}.`,
+}
 
 export const qrCodeFigure6 = {
   title: 'Pick a mask',
@@ -350,6 +386,26 @@ export const qrCodeFigure6 = {
   description: (size: number, mask: number, score: number, isChosen: boolean) =>
     `A QR code ${size} squares a side, and beside it eight small tiles that show the mask patterns, each with its score. Mask ${mask} is selected, with a score of ${score}${isChosen ? ', the lowest' : ''}. Drawn with any of the eight, the code carries the same message.`,
   note: 'The dark squares on a tile are the ones its mask flips between dark and light. No mask touches the markers.',
+}
+
+export const qrCodeFigure7 = {
+  title: 'Cover it with a logo',
+  logo: { name: 'Logo', at: (column: number, row: number) => `Middle at column ${column}, row ${row}` },
+  width: 'Logo width',
+  levels,
+  strips: 'Repairs each block can make',
+  readouts: {
+    found: 'Found',
+    read: 'Read',
+    yes: 'yes',
+    no: 'no',
+    /** The same words as in figure 1, at every level. */
+    repairs: 'Repairs used, worst block',
+    of: (part: string, whole: string) => `${part} of ${whole}`,
+  },
+  verdict: {
+    scans: 'Still scans',
+    'not-found': 'Cannot be found',
     'beyond-repair': 'Cannot be read',
     neither: 'Cannot be found or read',
   },
@@ -403,53 +459,6 @@ export const qrCodeFigure6 = {
         ? `A strip of ${limit} boxes stands for the bytes the code can repair, and the logo has broken ${lost[0]}.`
         : `Each of the code’s ${lost.length} blocks has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}.`
     } ${verdict}.`,
-
-/** What figure 4 sends, one byte for each of its eight characters. */
-const seat = 'Seat 14B'
-
-export const qrCodeFigure4 = {
-  title: 'Corrupt a byte',
-  message: seat,
-  rows: { received: 'Message, as it arrived', checks: 'Check bytes, two for each repair', none: 'none', after: 'After repair' },
-  slider: 'Check bytes',
-  byte: (place: number, total: number, what: string, value: number, isWrong: boolean) =>
-    `Byte ${place} of ${total}, ${what}, ${value}${isWrong ? ', wrong' : ''}`,
-  what: {
-    character: (character: string) => (character === ' ' ? 'a space' : `character ${character}`),
-    unprintable: 'no printable character',
-    check: 'check byte',
-  },
-  readouts: { wrong: 'Wrong bytes', limit: 'Can repair', of: (part: number, whole: number) => `${part} of ${whole}` },
-  verdict: {
-    repaired: 'Repaired',
-    intact: 'Nothing to repair',
-    'beyond-repair': 'Cannot be repaired',
-    'wrong-message': 'Repaired, and still wrong',
-    unnoticed: 'Wrong, and nothing noticed',
-  },
-  /** After the count that opens a caption. */
-  areWrong: ['byte is wrong', 'bytes are wrong'] as const,
-  /** `wrong` is that opening: "Two bytes are wrong". */
-  caption: {
-    intact: 'Every byte arrived as it was sent, so the message reads right with or without check bytes.',
-    exact: (wrong: string, checks: number, isOne: boolean) =>
-      `${wrong}, and ${checks} check bytes are just enough to put ${isOne ? 'it' : 'them'} right, because each repair takes two.`,
-    odd: (wrong: string, checks: number, isOne: boolean) =>
-      `${wrong}, and ${checks} check bytes put ${isOne ? 'it' : 'them'} right, but ${checks - 1} would have done, because each repair takes two.`,
-    spare: (wrong: string, checks: number, limit: number) => `${wrong}, and ${checks} check bytes could have repaired ${limit}.`,
-    oneCheck: 'One check byte has noticed that something is wrong, but can’t put it right, because each repair takes two.',
-    beyond: (wrong: string, checks: number, limit: number) => `${wrong}, and ${checks} check bytes can repair only ${limit}.`,
-    wrong: 'The repair went through without complaint, but it landed on a different message.',
-    unnoticed: 'With no check bytes nothing can tell that the message is wrong, so it goes straight through.',
-    cancelled: 'The wrong bytes happen to cancel out, so the check byte saw nothing.',
-  },
-  /** `arrived` and `after` have a number in place of each byte that stands for no printable character. */
-  description: (arrived: string, checks: number, limit: number, after: string, verdict: string) =>
-    `Eight bytes sent as “${seat}” have arrived as “${arrived}”, each in a box with its character and its number. ${
-      checks === 0
-        ? 'No check bytes came with them.'
-        : `Under them ${checks === 1 ? 'stands 1 check byte' : `stand ${checks} check bytes`}, enough for ${limit === 1 ? '1 repair' : `${limit || 'no'} repairs`}.`
-    } After repair the message reads “${after}”. ${verdict}.`,
 }
 // qr-code: end
 
