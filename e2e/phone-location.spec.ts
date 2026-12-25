@@ -250,3 +250,16 @@ test.describe('without JavaScript', () => {
     for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
   })
 })
+
+// phone-location figure 2: begin
+// phone-location figure 2: end
+// phone-location figure 3: begin
+// phone-location figure 3: end
+// phone-location figure 4: begin
+// phone-location figure 4: end
+// phone-location figure 5: begin
+// phone-location figure 5: end
+// phone-location figure 6: begin
+// phone-location figure 6: end
+// phone-location figure 7: begin
+// phone-location figure 7: end

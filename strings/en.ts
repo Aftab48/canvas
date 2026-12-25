@@ -514,6 +514,18 @@ export const phoneLocationFigure1 = {
         : 'The screen is hatched and crossed out, because the phone has no useful fix.'
     }`,
 }
+// phone-location figure 2: begin
+// phone-location figure 2: end
+// phone-location figure 3: begin
+// phone-location figure 3: end
+// phone-location figure 4: begin
+// phone-location figure 4: end
+// phone-location figure 5: begin
+// phone-location figure 5: end
+// phone-location figure 6: begin
+// phone-location figure 6: end
+// phone-location figure 7: begin
+// phone-location figure 7: end
 // phone-location: end
 
 // blood-donor: begin

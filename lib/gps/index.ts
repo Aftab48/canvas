@@ -51,3 +51,16 @@ export * from './circles'
 export * from './visible'
 export * from './place'
 export * from './judge'
+
+// phone-location figure 2: begin
+// phone-location figure 2: end
+// phone-location figure 3: begin
+// phone-location figure 3: end
+// phone-location figure 4: begin
+// phone-location figure 4: end
+// phone-location figure 5: begin
+// phone-location figure 5: end
+// phone-location figure 6: begin
+// phone-location figure 6: end
+// phone-location figure 7: begin
+// phone-location figure 7: end
