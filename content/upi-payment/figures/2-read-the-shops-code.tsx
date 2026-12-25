@@ -110,7 +110,7 @@ const PIECES = ['start', 'pa', 'pn', 'am'] as const
 
 /** From the top. The amount comes first, because typing one is the quickest way to see the code change. */
 const FIELDS = [
-  { field: 'am', inputMode: 'decimal', room: words.error.notANumber },
+  { field: 'am', inputMode: 'decimal', room: words.error.tooManyDecimals },
   { field: 'pn', inputMode: 'text', room: words.error.tooBig },
   { field: 'pa', inputMode: 'email', room: words.error.badAddress },
 ] as const
@@ -119,6 +119,9 @@ export default function ReadTheShopsCode() {
   const [{ typed, edited, problems, sticker, fresh }, dispatch] = useReducer(reduce, START)
   const { shop, address, link, pieces, paise, amountFixed, size, squares, dark } = sticker
   const problem = problems[0]?.problem
+  /** What is wrong with the field that is being typed in. The verdict may be about another one. */
+  const slip = problems.find(({ field }) => field === edited)?.problem
+  const spokenAmount = paise === null ? null : rupees(paise, true)
   const warning = words.warning[codeWarning(address)]
   const caption = words.caption[codeCaption(edited, !problem, amountFixed)]
 
@@ -128,9 +131,9 @@ export default function ReadTheShopsCode() {
       title={words.title}
       caption={typeof caption === 'string' ? caption : caption(rupees(paise ?? 0))}
       captionRoom={[words.caption.start, words.caption.pn]}
-      say={words.say(squares)}
+      say={slip ? words.error[slip] : problem ? undefined : words.say(squares, spokenAmount)}
       sayCaption
-      description={words.description(shop, squares, address, paise === null ? null : rupees(paise, true), warning)}
+      description={words.description(shop, squares, address, spokenAmount, warning)}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
         <div className="control-columns">
@@ -153,7 +156,7 @@ export default function ReadTheShopsCode() {
       }
       readouts={
         <>
-          <Readout value={words.verdict[problem ?? 'good']} tone={problem && 'fault'} room={words.verdict.notANumber} />
+          <Readout value={words.verdict[problem ?? 'good']} tone={problem && 'fault'} room={words.verdict.badAddress} />
           <Readout
             label={words.readouts.link}
             value={link.length}

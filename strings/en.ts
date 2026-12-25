@@ -607,16 +607,16 @@ export const upiPaymentFigure1 = {
     `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”. Your account: ${yours}. The shop’s account: ${shops}.`,
 }
 // upi-payment figure 2: begin
-/** What is wrong with a link, for the verdict and under its field, where two of them are put another way. */
+/** What is wrong with a link, for the verdict and under its field, where two of them say more. A verdict fits on one line of a phone. */
 const linkProblems = {
   noAddress: 'The code needs an address',
   badAddress: 'An address looks like name@provider',
   noName: 'The code needs a name',
   badText: 'That character can’t go in a link',
-  tooBig: 'That’s too long for a code this small',
-  notANumber: 'Write the amount in digits, without commas',
+  tooBig: 'The name won’t fit a code this small',
+  notANumber: 'An amount takes digits, not commas',
   notPositive: 'The amount has to be more than ₹0',
-  tooManyDecimals: 'An amount can have two decimals at most',
+  tooManyDecimals: 'An amount has two decimals at most',
 }
 
 export const upiPaymentFigure2 = {
@@ -630,7 +630,7 @@ export const upiPaymentFigure2 = {
   verdict: { good: 'A link, with no money in it', ...linkProblems },
   error: {
     ...linkProblems,
-    badAddress: 'Write it like name@provider, in English letters',
+    badAddress: 'An address looks like name@provider, in English letters',
     tooBig: 'Too long, as letters outside English take more room',
   },
   readouts: { link: 'Link', characters: 'characters', payer: 'Who sets the amount', fixed: 'the shop', open: 'the payer' },
@@ -646,15 +646,16 @@ export const upiPaymentFigure2 = {
   },
   noAmount: 'No amount in this one',
   caption: {
-    start: 'The code holds one short link: the shop’s address and its name, no money, and normally no account number.',
-    amount: (amount: string) => `With ${amount} in the code the payer can’t change the amount; leave it out, and they type it.`,
-    noAmount: 'No amount in the code, so the payer types it.',
+    start: 'The code holds one short link: the shop’s address and name, no money, and normally no account number.',
+    amount: (amount: string) => `With ${amount} in the code the payer can’t change the amount; without one, they type it.`,
+    noAmount: 'With no amount in the code, the payer types one.',
     pa: 'The address decides who gets paid, and the name printed above the code doesn’t.',
     pn: 'A changed name wouldn’t fool a real app, which has to show the name fetched from the bank’s side.',
     problem: 'The drawing still shows the last version that worked.',
   },
   note: 'Meena Stores and its address are invented. Please don’t pay this code, or any that you make from it.',
-  say: (squares: string) => `${squares} wide`,
+  /** Read out after every change of the drawing. The rest would not tell one amount from another. */
+  say: (squares: string, amount: string | null) => `${squares} wide${amount ? `, asking for ${amount}` : ''}`,
   description: (shop: string, squares: string, address: string, amount: string | null, warning: string) =>
     `A shop’s payment sticker, with the name ${shop} above a QR code ${squares} wide. The link inside the code is written out in four parts: “upi colon slash slash pay”, the address ${address.replace('@', ' at ')}, the name ${shop}, and ${
       amount ? `an amount of ${amount}` : 'a last part that says there is no amount'

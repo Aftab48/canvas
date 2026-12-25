@@ -278,8 +278,13 @@ test.describe('figure 2, Read the shop’s code', () => {
     await expect(captionOf(figure)).toHaveText(caption.amount('₹180'))
     await expect(figure.locator('#figure-2-description')).toContainText('an amount of 180 rupees')
     await expect(spokenBy(figure)).toHaveText(
-      `${say('33 squares')}. ${verdict.good}. ${readouts.link} 70\u00a0${readouts.characters}. ${readouts.payer} ${readouts.fixed}. ${caption.amount('₹180')}`,
+      `${say('33 squares', '180 rupees')}. ${verdict.good}. ${readouts.link} 70\u00a0${readouts.characters}. ${readouts.payer} ${readouts.fixed}. ${caption.amount('₹180')}`,
     )
+
+    // As long a link in as large a code, so nothing but the amount tells the two apart.
+    await fieldOf(figure, 'am').fill('250')
+    await expect(spokenBy(figure)).toHaveText(`${say('33 squares', '250 rupees')}. ${verdict.good}.`)
+    await fieldOf(figure, 'am').fill('180')
 
     // In one go. Typed letter by letter, it passes through a good 1.
     await fieldOf(figure, 'am').fill('1,000')
@@ -346,6 +351,13 @@ test.describe('figure 2, Read the shop’s code', () => {
     await expect(helpOf(figure, 'pa')).toContainText(error.badAddress)
     await expect(helpOf(figure, 'pn')).toContainText(error.noName)
     await holds(figure, START, 29)
+
+    // The field being typed in is read out, also while the verdict goes on being about another.
+    await expect(spokenBy(figure)).toContainText(error.badAddress)
+    await fieldOf(figure, 'am').fill('1.005')
+    await expect(spokenBy(figure)).toHaveText(`${error.tooManyDecimals}. ${verdict.badAddress}.`)
+    await fieldOf(figure, 'am').fill('1')
+    await expect(spokenBy(figure)).toHaveText(`${verdict.badAddress}.`)
   })
 
   test('Reset puts the invented shop back and moves the focus to the amount', async ({ page }) => {
@@ -374,6 +386,7 @@ test.describe('figure 2, Read the shop’s code', () => {
       ['pn', 'मीना स्टोर्स'],
       ['pa', 'मीना'],
       ['am', '1,000'],
+      ['am', '1.005'],
       ['pa', ''],
     ]
     for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
@@ -395,6 +408,8 @@ test.describe('figure 2, Read the shop’s code', () => {
         expect(outside, `${text} at ${width} px`).toEqual([])
       }
       expect([...heights], `${width} px`).toHaveLength(1)
+      // On a phone the longest verdict takes one line, so no other leaves a blank one under it.
+      if (width === 360) expect((await verdictOf(figure).boundingBox())!.height).toBeLessThan(30)
     }
   })
 
