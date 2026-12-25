@@ -124,7 +124,7 @@ The contents page has no headline. It's the header, then (from phase 2) a workin
 | Handle, or just changed | `--signal` fill under the 1.5 px ink outline. Handles are round, apart from essay 1's scratch and logo |
 | Failed or blocked | Diagonal hatch in `--fault`, 1 px lines 6 px apart, plus a cross. 4 px apart in a shape under 16 px across |
 | Second material | Hatch in `--ink-soft`, 4 px apart, leaning the other way. Never with a cross |
-| Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour |
+| Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour. The leader takes the ink of a print or of yellow where it crosses one. With no number to refer to, it ends at the name |
 | End of a leader | A 5 px dot when it points at an area. When it points at an object it stops at the edge |
 | Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short |
 | Reach line | A dimension line from a point that carries a mark already, so it has no arrowhead there |
@@ -227,6 +227,7 @@ The stage and the marks on it:
 | `.print` | Keeps the paper theme's colours, for a printed thing and whatever is drawn on it |
 | `.casing` | A wider line in the plate's colour under a line that crosses printed squares |
 | `.leader`, `.leader-dot`, `.dots` | A callout's line, its 5 px end dot, and many dots as one path, 5 px across or the size in `--dot` |
+| `.plate` | A layer over the whole stage that is clipped to a part of it, for the stretch of a leader that lies on a print or on yellow |
 | `.balloon`, `.balloon-wide` | The numbered balloon, for the stage, the key and a sentence |
 
 Controls and words:
@@ -307,6 +308,7 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 29. **In essay 4, donors whose group can't be used are small soft dots,** and only a donor of the right group who is ruled out or too far keeps the spec's dashed outline. Dashing them all would put 294 dashed rings on a phone.
 30. **On a handle with stops, Shift and an arrow go to the first or the last stop.** The spec has ten units for Shift, and no handle here has more than eight stops, so ten of them would always be the end anyway. A handle that moves freely or along a line keeps the spec's one and ten.
 31. **A bare figure has its caption straight under the drawing, ahead of the controls and readouts,** where the spec's wireframe puts it after them. It has no title line, so the caption is what tells the reader what to do.
+32. **A leader may end at a name and have no balloon.** The spec ends every leader in a number. Where nothing refers to the part by one, a number would send the reader looking for a key line that isn't there.
 
 ## Token reference
 

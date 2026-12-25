@@ -291,7 +291,7 @@ These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing of
 | Component | What it draws |
 | --- | --- |
 | `Label` | Words, 13 px. `at`, `anchor?` (`start`, `middle`, `end`), `dx?`, `dy?`, `soft?` for a name beside its value or a number on a scale, `strong?` for weight 600, `large?` for the characters of a message at 17 px, `live?` for a yellow plate with an ink outline under words that the last action changed, `bare?` for no paper behind the words, `wrap?` in units. `\n` starts a new line. It can hold a `<Balloon>` |
-| `Callout` | A numbered pointer. `<Callout n at to? name? wrap? area? casing? plate? />` has its balloon at a fixed place, and the leader runs level or upright and then at 45 degrees. `<Callout n to offset={[24, -24]} gap? area? />` stands beside a target that moves and changes side at the stage's edge. `area` ends the leader in a dot; without it, end the leader at the edge of the object |
+| `Callout` | A numbered pointer. `<Callout n at to? name? wrap? area? casing? plate? signal? />` has its balloon at a fixed place, and the leader runs level or upright and then at 45 degrees. `<Callout n to offset={[24, -24]} gap? area? casing? signal? />` stands beside a target that moves and changes side at the stage's edge. `area` ends the leader in a dot; without it, end the leader at the edge of the object. More below |
 | `Dimension` | How long something is. `from`, `to`, the value as text, `reach?` for a line that starts at a point with a mark of its own, `beyond?` for the end where the value goes if it doesn't fit. The arrows flip outside by themselves |
 | `Scale` | A line with ticks and numbers. `from`, `to`, `min`, `max`, `ticks`, `format?`, `line?` (`'object'` when a handle rides on it), `before?` for numbers above it or to its left |
 | `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child: one `Mark` or `Disc`, which stands with its middle on the line. Below |
@@ -301,6 +301,10 @@ These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing of
 | `Disc` | The yellow disc of a handle, with a glyph as its child. `size?`, and `dx?` and `dy?` to stand off the point |
 | `Spot` | A native button or radio button over a part of the drawing: `x`, `y` (its top left corner), `width`, `height` in units, never under 44 px. It is transparent, pressed or not, so draw the part in `art`. Radio buttons need `name={figureId(6, 'mask', layout.name)}`, and a `<div role="radiogroup" aria-label="...">` around their Spots. A `<fieldset>` would show the browser's border. Where areas stand edge to edge as far as the side of the stage, draw each part 2 px smaller than its area and give the button `className="ring-close"`, or the stage cuts off the focus ring |
 | `Over` | SVG in drawing units over the marks before it |
+
+A leader changes its ink with the ground it lies on, and the callout has to be told where that is. `plate` is the rectangle of a printed plate that the leader runs onto, and `casing` clears its way through the printed squares there. `signal` is the same for a yellow area: `signal={rect}` when the leader runs onto it from the page, or plain `signal` when all of it lies on yellow. In the blueprint theme the page's ink is pale and can't be seen there.
+
+Leave out `n` where no key, caption or sentence calls the part by a number: `<Callout at to name="Alarm channel" />` is a leader that ends at its name. Such a name shows in both drawings, since the key has nothing to take it over with, so write it only for the drawing that has room.
 
 `Balloon` is the number on its own. An essay's MDX can print one in a sentence with `import { Balloon } from '@/kit/Balloon'` and `<Balloon n={1} />`. Do that only if both drawings show that balloon.
 

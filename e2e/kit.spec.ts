@@ -977,6 +977,31 @@ test.describe('motion', () => {
   })
 })
 
+test('a leader takes the ink of the ground it crosses, is drawn once at every place, and can end at a name', async ({ page }) => {
+  const figure = await open(page, 6)
+  await setTheme(page, 'blueprint')
+  const [pale, dark] = ['rgb(234, 240, 245)', 'rgb(22, 38, 58)']
+  /** One layer of a leader: what it is drawn on, and its ink. */
+  const layers = await figure.locator('.plate').evaluateAll((all) =>
+    all.map((layer) => {
+      const line = layer.querySelector('.casing, .leader')!
+      return [line.getAttribute('class'), getComputedStyle(line).stroke, getComputedStyle(layer).clipPath.startsWith('polygon(evenodd') ? 'around' : 'inside']
+    }),
+  )
+  expect(layers).toEqual([
+    ['leader', pale, 'around'],
+    ['leader', dark, 'inside'],
+    ['leader', pale, 'around'],
+    ['casing', 'rgb(241, 243, 239)', 'inside'],
+    ['leader', dark, 'inside'],
+  ])
+  // The other three with a fixed place lie on the page alone.
+  await expect(figure.locator('.stage-layout > .stage-over .leader')).toHaveCount(3)
+  await expect(figure.locator('.stage-label', { hasText: 'On yellow' })).toBeVisible()
+  await expect(figure.locator('.stage-label', { hasText: 'Over print' })).toBeVisible({ visible: isWide(page) })
+  await expect(figure.locator('.stage-mark:not(.stage-label) > .balloon')).toHaveText(['1', '2', '3', '6', '4'])
+})
+
 test.describe('two layouts', () => {
   test('only the one on show stays in the page, and crossing 700 px keeps the state', async ({ page }) => {
     const figure = await open(page, 1)
