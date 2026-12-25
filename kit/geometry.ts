@@ -108,6 +108,25 @@ export function keyTarget(move: Move, at: Point, key: string, far: boolean): Poi
 }
 
 /**
+ * Which way a handle can go from where it is, as a direction of length 1: to the next stop, along its line towards the
+ * end that is further off, or towards the middle of where it may go. For the small move that says it can be dragged.
+ */
+export function wayFrom(move: Move, at: Point): Point {
+  const next = () => {
+    if (move.kind === 'stops') return move.stops[nearest(move.stops, at) + 1] ?? move.stops.at(-2) ?? at
+    if (move.kind === 'line') {
+      const { axis, from, to } = move
+      return { ...at, [axis]: Math.abs(to - at[axis]) >= Math.abs(from - at[axis]) ? to : from }
+    }
+    const { x, y } = move.bounds
+    return { x: (x[0] + x[1]) / 2, y: (y[0] + y[1]) / 2 }
+  }
+  const { x, y } = next()
+  const far = Math.hypot(x - at.x, y - at.y)
+  return far < 1 ? { x: 1, y: 0 } : { x: (x - at.x) / far, y: (y - at.y) / far }
+}
+
+/**
  * Every number some way from its old value to its new one, 0 to 1. A number that wasn't there before, or isn't one now,
  * has nowhere to come from, so it goes at once.
  */

@@ -1,8 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { Component, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { StageContext, useFigure, useStage } from './context'
 import { fmt } from './format'
-import { layoutOf, toDrawing, type Layout, type Point } from './geometry'
+import { frontPath } from './front'
+import { layoutOf, toDrawing, type Layout, type Point, type Rect } from './geometry'
+import { hand } from './hand'
 import { figureId } from './ids'
+import { keepPrint } from './motion'
 import { vars } from './style'
 
 export interface StageProps {
@@ -16,6 +19,11 @@ export interface StageProps {
   marks?: (layout: Layout) => ReactNode
   /** A tap or a click anywhere on the drawing but on a handle or a button. A swipe is not one, so the page still scrolls. */
   onTap?: (point: Point, layout: Layout) => void
+  /**
+   * What is printed here, for a drawing of which an action changes everything at once: a code at another level. When the
+   * value changes, other than under a finger, the new print comes up over the old one. A Reset does that by itself.
+   */
+  print?: string | number | boolean
 }
 
 const wideWindow = '(width >= 700px)'
@@ -46,15 +54,15 @@ export function Stage({ wide, narrow, ...drawing }: StageProps) {
   )
 }
 
-interface DrawingProps extends Pick<StageProps, 'art' | 'marks' | 'onTap'> {
+interface DrawingProps extends Pick<StageProps, 'art' | 'marks' | 'onTap' | 'print'> {
   name: Layout['name']
   width?: number
   height: number
   className: string
 }
 
-function Drawing({ name, width, height, className, art, marks, onTap }: DrawingProps) {
-  const { number } = useFigure()
+function Drawing({ name, width, height, className, art, marks, onTap, print }: DrawingProps) {
+  const { number, resets } = useFigure()
   const box = useRef<HTMLDivElement>(null)
   const stands = useRef(false)
   // React runs a parent's layout effects after its children's when they come, and before theirs when they go.
@@ -75,6 +83,8 @@ function Drawing({ name, width, height, className, art, marks, onTap }: DrawingP
     }),
     [layout],
   )
+  const front = useMemo(() => frontPath(layout.width, layout.height), [layout])
+  const [key, ink] = ['key', 'ink'].map((plate) => figureId(number, plate, name))
   const tap = (event: MouseEvent) => {
     if (!(event.target as Element).closest('.handle, .handle-catch, button, label, input')) onTap!(parts.toPoint(event), layout)
   }
@@ -83,16 +93,31 @@ function Drawing({ name, width, height, className, art, marks, onTap }: DrawingP
       <div
         ref={box}
         className={`stage-layout ${className}`}
-        style={vars({ '--stage-width': layout.width, '--stage-height': layout.height })}
+        style={vars({
+          '--stage-width': layout.width,
+          '--stage-height': layout.height,
+          '--key-front': `url(#${key})`,
+          '--ink-front': `url(#${ink})`,
+          '--from': `${front.from}px`,
+          '--to': `${front.to}px`,
+        })}
         onClick={onTap && tap}
       >
+        <Print box={box} of={print} resets={resets} />
         <svg
           className="stage"
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           role="img"
           aria-labelledby={figureId(number, 'description')}
         >
-          {art?.(layout)}
+          {/* The two fronts that cross the sheet when the figure is first printed. styles/motion.css moves them. */}
+          <clipPath id={key}>
+            <path className="front" d={front.d} />
+          </clipPath>
+          <clipPath id={ink}>
+            <path className="front front-ink" d={front.d} />
+          </clipPath>
+          <g className="key-plate">{art?.(layout)}</g>
         </svg>
         {marks?.(layout)}
       </div>
@@ -100,15 +125,66 @@ function Drawing({ name, width, height, className, art, marks, onTap }: DrawingP
   )
 }
 
+interface PrintProps {
+  box: RefObject<HTMLDivElement | null>
+  of: StageProps['print']
+  resets: number
+}
+
+/** Draws nothing. It is a class because only a class can look at the page after a render and before the page changes. */
+class Print extends Component<PrintProps> {
+  getSnapshotBeforeUpdate(before: PrintProps) {
+    const { box, of, resets } = this.props
+    return resets !== before.resets || (of !== before.of && !hand.down) ? keepPrint(box.current!) : null
+  }
+
+  componentDidUpdate(before: PrintProps, _: unknown, pull: ReturnType<typeof keepPrint>) {
+    pull?.(this.props.resets !== before.resets)
+  }
+
+  render() {
+    return null
+  }
+}
+
 /** More SVG in drawing units, over the marks written before it. The kit's own lines use it. */
 export function Over({ className = '', children }: { className?: string; children: ReactNode }) {
   const { width, height } = useStage().layout
   return (
     <svg className={`stage-over ${className}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
-      {children}
+      <g className="ink-plate">{children}</g>
     </svg>
   )
 }
+
+export interface SheetProps extends Rect {
+  /** The slug of the essay whose still in the contents this is. The one becomes the other when the page changes. */
+  still?: string
+  /** Drawn in the units of the stage, as in `art`. */
+  children: ReactNode
+}
+
+/**
+ * A part of the drawing on a sheet of its own, over `art` and under the marks written after it. Written first in
+ * `marks`. For the printed thing that the reader follows from the contents page into an essay's first figure, because a
+ * browser can carry a box from one page to the next and not a part of an SVG.
+ */
+export const Sheet = ({ x, y, width, height, still, children }: SheetProps) => (
+  <svg
+    className="stage stage-sheet"
+    viewBox={`${fmt(x)} ${fmt(y)} ${fmt(width)} ${fmt(height)}`}
+    style={vars({
+      '--x': fmt(x),
+      '--y': fmt(y),
+      '--width': fmt(width),
+      '--height': fmt(height),
+      viewTransitionName: still && `still-${still}`,
+    })}
+    aria-hidden="true"
+  >
+    <g className="key-plate">{children}</g>
+  </svg>
+)
 
 export interface SpotProps {
   x: number

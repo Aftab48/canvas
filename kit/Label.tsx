@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { fmt } from './format'
+import type { Point } from './geometry'
 import { placeVars, type Place } from './Mark'
+import { useSettling } from './motion'
 import { vars } from './style'
 
 export interface LabelProps extends Place {
@@ -26,6 +28,7 @@ export interface LabelProps extends Place {
   toY?: number
 }
 
+const ORIGIN: Point = { x: 0, y: 0 }
 const SIDES = { start: 1, middle: 0, end: -1 }
 
 /** Words on the drawing, 13 px on every screen. Screen readers get the figure's description instead. */
@@ -42,28 +45,33 @@ export const Label = ({
   toX = SIDES[anchor],
   toY = 0,
   ...place
-}: LabelProps) => (
-  <span
-    className={[
-      'stage-mark stage-label',
-      soft && 'label-soft',
-      strong && 'label-strong',
-      large && 'label-large',
-      live && 'label-live',
-      bare && 'label-bare',
-      wrap && 'label-wrap',
-      className,
-    ]
-      .filter(Boolean)
-      .join(' ')}
-    style={vars({
-      ...placeVars(place),
-      '--to-x': toX ? fmt(toX) : undefined,
-      '--to-y': toY ? fmt(toY) : undefined,
-      '--width': wrap,
-    })}
-    aria-hidden="true"
-  >
-    {children}
-  </span>
-)
+}: LabelProps) => {
+  const label = useRef<HTMLSpanElement>(null)
+  useSettling(label, place.at ?? ORIGIN)
+  return (
+    <span
+      ref={label}
+      className={[
+        'stage-mark stage-label',
+        soft && 'label-soft',
+        strong && 'label-strong',
+        large && 'label-large',
+        live && 'label-live',
+        bare && 'label-bare',
+        wrap && 'label-wrap',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={vars({
+        ...placeVars(place),
+        '--to-x': toX ? fmt(toX) : undefined,
+        '--to-y': toY ? fmt(toY) : undefined,
+        '--width': wrap,
+      })}
+      aria-hidden="true"
+    >
+      {children}
+    </span>
+  )
+}

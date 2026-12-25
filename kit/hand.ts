@@ -14,13 +14,16 @@ if (typeof document === 'object') {
   for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const)
     addEventListener(
       type,
-      ({ pointerId, button }) => {
+      ({ pointerId, button, target }) => {
         // The right button opens a menu, and then its release may never arrive.
         if (type !== 'pointerdown') held.delete(pointerId)
         else if (button === 0) held.add(pointerId)
         hand.down = held.size > 0
         if (hand.down) hand.pointing = true
         else setTimeout(() => (hand.pointing = hand.down))
+        // A number under a finger that is still down goes to its new value at once. styles/motion.css turns it otherwise.
+        if (hand.down) (target as Element).closest?.('.figure')?.setAttribute('data-hand', '')
+        else for (const figure of document.querySelectorAll('[data-hand]')) figure.removeAttribute('data-hand')
       },
       true,
     )

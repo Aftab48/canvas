@@ -27,7 +27,7 @@ export interface ReadoutProps {
 export function Readout({ label = '', value, unit, tone, mark, spoken, room }: ReadoutProps) {
   const text = unit ? `${value}\u00a0${unit}` : String(value)
   useTell(label ? 'readout' : 'verdict', label, [label, spoken ?? text].filter(Boolean).join(' '))
-  const printed = <Value text={String(value)} unit={unit} />
+  const printed = <Value text={String(value)} unit={unit} turns={label !== ''} />
   const sign = mark ?? (tone === 'pass' ? <Tick size={12} /> : tone === 'fault' ? <Cross size={12} /> : null)
   return (
     <p className={label ? 'readout' : 'readout verdict'} data-tone={tone}>

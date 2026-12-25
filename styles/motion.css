@@ -1,0 +1,352 @@
+/*
+ * Motion. The site is printed: a drawing comes up as hatching that closes, plate after plate, and the yellow lands last
+ * and is pulled into register. After that only what an action changed moves, and it moves the same way.
+ * docs/DESIGN.md says why. Every length is a token and is zero with reduced motion.
+ *
+ * At rest nothing here applies. Hidden or clipped parts exist only while an animation runs, never as a style of their own,
+ * except on a figure that islands/print.ts has set to wait, off the screen, for the reader to reach it.
+ */
+
+/* ---- What an action changes. From @starting-style, so only for what comes into a live figure. ---- */
+
+/* The yellow is there at once, out of register, and is pulled home. In a scaled group --unit is its scale. */
+.figure-slot[data-live] .live {
+  transition: transform var(--t-quick) var(--ease);
+}
+
+@starting-style {
+  .live {
+    transform: translate(calc(var(--register) / var(--unit, 1) * -0.6), calc(var(--register) / var(--unit, 1) * -0.6));
+  }
+}
+
+/* An ink plate that is added to a print comes from the other side, on to outlines that are there already. */
+.figure-slot[data-live] .registers {
+  transition: transform var(--t-move) var(--ease);
+}
+
+@starting-style {
+  .registers {
+    transform: translate(calc(var(--register) / var(--unit, 1)), calc(var(--register) / var(--unit, 1)));
+  }
+}
+
+/* A stroke that is struck: a tick, an arm of a cross, a repair crossed off. The path has pathLength="1". The dash is longer
+   than that, because a browser measures it on the screen and the drawing may be up to 1.4 times its size there. */
+.drawn {
+  stroke-dasharray: 1.4 1.4;
+}
+
+.figure-slot[data-live] .drawn {
+  transition: stroke-dashoffset var(--t-move) var(--ease);
+}
+
+.figure-slot[data-live] .drawn + .drawn {
+  transition-delay: var(--t-quick);
+}
+
+@starting-style {
+  .drawn {
+    stroke-dashoffset: 1.4;
+  }
+}
+
+/* In a mask: a stroke along a way, which uncovers what is laid along it, from its start to its end. */
+.laying {
+  stroke: var(--ink);
+  stroke-dasharray: 1 1.1;
+  stroke-linecap: square;
+  vector-effect: none !important;
+}
+
+.figure-slot[data-live] .laying {
+  transition: stroke-dashoffset var(--t-travel) var(--ease-pass);
+}
+
+@starting-style {
+  .laying {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* Hatching is ruled in line by line: the edge that uncovers it lies along its lines, so no line is ever seen cut. */
+.ruled,
+.hatched > * {
+  clip-path: polygon(-5% -5%, 215% -5%, -5% 215%);
+}
+
+.hatched-plain > * {
+  clip-path: polygon(105% -5%, -115% -5%, 105% 215%);
+}
+
+.ruled .hatched > * {
+  clip-path: none;
+}
+
+.figure-slot[data-live] :is(.ruled, .hatched > *) {
+  transition: clip-path var(--t-move) var(--ease);
+}
+
+@starting-style {
+  .ruled,
+  .hatched > * {
+    clip-path: polygon(-5% -5%, -5% -5%, -5% -5%);
+  }
+
+  .hatched-plain > * {
+    clip-path: polygon(105% -5%, 105% -5%, 105% -5%);
+  }
+}
+
+/* A number is turned to, figure by figure. The strip of a wheel lies over the figure itself, which keeps its place in the
+   line and in the text but not its colour. */
+.wheels {
+  white-space: nowrap;
+}
+
+.wheel {
+  display: inline-block;
+  position: relative;
+  clip-path: inset(0);
+  color: transparent;
+}
+
+.wheel::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  /* The same, and nothing for a screen reader. */
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9' / '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--ink);
+  white-space: pre;
+  transform: translateY(calc(var(--figure) * -10%));
+}
+
+.figure-slot[data-live] .figure:not([data-hand]) .wheel::before {
+  transition: transform var(--t-move) var(--ease);
+}
+
+@starting-style {
+  .wheel::before {
+    transform: none;
+  }
+}
+
+/* The old print over the new one, while the front crosses both. Nothing in it is new. */
+.stage-old {
+  view-transition-name: none !important;
+}
+
+.stage-old :is(.live, .registers, .drawn, .laying, .ruled, .hatched > *) {
+  transition: none !important;
+}
+
+/* ---- The first print of a figure, once. ---- */
+
+/* Each front is a clip path on the stage, open unless it is crossing. */
+.front {
+  transform: rotate(-45deg) translateY(var(--to));
+}
+
+@keyframes pass {
+  from {
+    transform: rotate(-45deg) translateY(var(--from));
+  }
+}
+
+/* The clip is part of the animation, so that nothing is clipped once it is over, whatever the scripts do. */
+@keyframes expose-key {
+  from,
+  to {
+    clip-path: var(--key-front);
+  }
+}
+
+@keyframes expose-ink {
+  from,
+  to {
+    clip-path: var(--ink-front);
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--register) / var(--unit, 1) * -1), calc(var(--register) / var(--unit, 1) * -1));
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nudge {
+  40%,
+  50% {
+    transform: translate(calc(var(--way-x, 1) * var(--nudge) / var(--unit, 1)), calc(var(--way-y, 0) * var(--nudge) / var(--unit, 1)));
+  }
+}
+
+/* With JavaScript off, in print and with reduced motion a figure is simply there. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* Off the screen, until the reader gets there. */
+  .figure-slot[data-print='waiting'] .stage-layout {
+    opacity: 0;
+  }
+
+  /* Without the attribute as well: the figures of the first screen start with the first paint and wait for no script. */
+  .figure-slot:is([data-print='printing'], :not([data-print])) {
+    .key-plate {
+      animation: expose-key var(--t-pass) var(--ease-pass);
+    }
+
+    .ink-plate {
+      animation: expose-ink calc(var(--t-pass) + var(--t-lag)) var(--ease-pass);
+    }
+
+    .front {
+      animation: pass var(--t-pass) var(--ease-pass) backwards;
+    }
+
+    .front-ink {
+      animation-delay: var(--t-lag);
+    }
+
+    /* The type is set where the front has gone by, two plates later. */
+    .stage-mark,
+    .handle-look {
+      --passed: calc(var(--t-pass) * clamp(0, (var(--x) + var(--y)) / (var(--stage-width) + var(--stage-height)), 1));
+
+      animation: appear var(--t-quick) var(--ease) calc(var(--t-lag) * 2 + var(--passed)) backwards;
+    }
+
+    /* The yellow. */
+    .live {
+      animation: land var(--t-move) var(--ease) var(--t-spot) backwards;
+    }
+  }
+
+  /* The first handle on the drawing shows that it can be moved, and which way. A handle that is drawn in the art, because
+     its size means something, has the class there. */
+  .figure-slot[data-print='inviting'] :is(.handle-place:nth-child(1 of .handle-place) .handle-look, .handle-art) {
+    animation: nudge var(--t-nudge) var(--ease);
+  }
+}
+
+/* The sheet that was carried here from the contents page is printed already. The rest comes up around it. */
+[data-carried] .stage-sheet :is(.key-plate, .ink-plate) {
+  animation: none !important;
+}
+
+/* ---- The page ---- */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* A click during a transition is meant for the page under the picture of it. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* From one page to another the words are simply there. Only the sheet travels: the still is its upper part, and the rest of
+   it comes out from under the still's foot. */
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--t-pass);
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-image-pair(*) {
+  overflow: clip;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--t-quick);
+}
+
+/* The theme changes as one sheet: islands/turn.ts runs the front across the picture of the new page. */
+[data-turning] * {
+  view-transition-name: none !important;
+}
+
+[data-turning]::view-transition-old(root) {
+  display: block;
+  animation: none;
+}
+
+[data-turning]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+/* A row of the contents that is pointed at or focused: the thing the reader will take hold of there makes its small move. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .contents-row:hover .still-moves {
+    animation: nudge var(--t-nudge) var(--ease);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contents-row:has(a:focus-visible) .still-moves {
+    animation: nudge var(--t-nudge) var(--ease);
+  }
+}
+
+/* A definition grows from its term. In the line it takes its room there and then, and is set word by word. In the margin a
+   leader runs out from the word, turns into the definition and follows it. islands/terms.ts measures --reach and --drop. */
+.term-word[aria-expanded='true'] + .term-definition > * {
+  animation: appear var(--t-quick) var(--ease) calc(var(--t-move) * var(--share, 0)) backwards;
+}
+
+@media (width >= 1100px) and (scripting: enabled) {
+  @keyframes run-out {
+    from {
+      clip-path: inset(0 calc(100% + var(--reach)) 0 calc(var(--reach) * -1));
+    }
+
+    to {
+      clip-path: inset(0 0 0 calc(var(--reach) * -1));
+    }
+  }
+
+  @keyframes follow {
+    from {
+      transform: none;
+    }
+  }
+
+  .term-word[aria-expanded='true'] + .term-definition {
+    animation: run-out var(--t-move) var(--ease);
+  }
+
+  .term-word[aria-expanded='true'] + .term-definition > * {
+    animation: none;
+  }
+
+  .term-word[aria-expanded] + .term-definition::before {
+    content: '';
+    position: absolute;
+    inset: var(--drop) 100% auto auto;
+    inline-size: var(--reach);
+    border-block-start: var(--line-detail) solid var(--ink-soft);
+    transform: scaleX(0);
+    transform-origin: 100% 0;
+    animation: follow var(--t-move) var(--ease) var(--t-quick) backwards;
+  }
+}

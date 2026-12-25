@@ -31,3 +31,17 @@ for (const [type, selector] of [
     },
     true,
   )
+
+// A touch or a key ends the first print of every figure at once, so that whatever it was for is seen. styles/motion.css
+// stops as soon as the slot says 'printed'. One that waits off the screen goes on waiting, unless the touch is on it.
+for (const type of ['pointerdown', 'keydown'] as const)
+  addEventListener(
+    type,
+    ({ target }) => {
+      const own = (target as Element).closest?.<HTMLElement>('[data-figure]')
+      if (own) own.dataset.touched = ''
+      for (const slot of document.querySelectorAll<HTMLElement>('[data-figure]'))
+        if (slot === own || !/waiting|printed/.test(slot.dataset.print ?? '')) slot.dataset.print = 'printed'
+    },
+    true,
+  )
