@@ -131,6 +131,18 @@ test.describe('figure 1, Follow one payment', () => {
     await expect(figure.locator('.stage-layout .line-route')).toHaveCount(1)
   })
 
+  test('hands a payment on its way over to Play, which goes on from the same step', async ({ page }) => {
+    const figure = await open(page, 1)
+    await button(figure, send).click()
+    // The PIN takes a second and a half, the longest step there is.
+    await expect(verdictOf(figure)).toHaveText(verdict.payeeName)
+    await button(figure, kit.play).click()
+    await expect(captionOf(figure)).toHaveText(caption.pin)
+    await expect(button(figure, kit.pause)).toBeVisible()
+    await expect(captionOf(figure)).toHaveText(caption.payRequest)
+    await expect(stepOf(figure)).toHaveText('Step 7 of 17')
+  })
+
   test('Reset stops a payment on its way, puts everything back and moves the focus to the first control', async ({ page }) => {
     const figure = await open(page, 1)
     const before = await drawn(figure)
