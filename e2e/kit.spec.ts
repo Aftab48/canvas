@@ -1145,6 +1145,26 @@ test.describe('two layouts', () => {
     expect(kept).toBe(true)
   })
 
+  test('a label keeps clear of what it names when the reader has larger text', async ({ page }) => {
+    const figure = await open(page, 9)
+    /** From the bus's stop up to the middle of the words, and to their foot. */
+    const above = () =>
+      figure.locator('.stage-label').evaluate((label) => {
+        const { width, height, top } = label.offsetParent!.getBoundingClientRect()
+        const { style } = label as HTMLElement
+        const scale = width / Number(getComputedStyle(label).getPropertyValue('--stage-width'))
+        const point = top + height / 2 + (Number(style.getPropertyValue('--y')) - 150) * scale
+        const box = label.getBoundingClientRect()
+        return { middle: point - (box.top + box.height / 2), foot: point - box.bottom }
+      })
+    const normal = await above()
+    expect(normal.middle).toBeCloseTo(24, 1)
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    const larger = await above()
+    expect(larger.middle).toBeCloseTo(36, 1)
+    expect(larger.foot).toBeGreaterThan(normal.foot)
+  })
+
   test('hatching keeps its pitch in pixels at every width', async ({ page }) => {
     await page.goto('/lab/figure/kit/6', { waitUntil: 'networkidle' })
     for (const width of [360, 760, 1280]) {

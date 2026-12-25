@@ -286,7 +286,7 @@ These classes arrange the controls:
 
 ## Marks on the drawing
 
-These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing off its place in pixels.
+These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing off its place in pixels. The `dy` of a `Label` grows with the reader's text size, as the words do, so what is clear of the drawing at 100% is still clear of it at 150%.
 
 | Component | What it draws |
 | --- | --- |

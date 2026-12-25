@@ -213,7 +213,7 @@ The stage and the marks on it:
 | `.stage-layout`, with `.stage-wide` or `.stage-narrow` | One of the two drawings. It takes its shape from `--stage-width` and `--stage-height`, in its own drawing units, clips what leaves it, and is never under 300 px tall on a phone. The narrow one stops growing at 480 px and stands in the middle |
 | `.stage`, `.stage-over` | The SVG, and more SVG over the marks. Lines default to object lines, and no stroke scales with the drawing |
 | `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text. A `<text>` in it is a 13 px letter in weight 600, centred on its point |
-| `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels |
+| `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels. A label has its `--dy` in rem, so that larger type doesn't ride up into the thing it names |
 | `.stage-label`, with `.label-soft`, `.label-strong`, `.label-large`, `.label-bare`, `.label-live`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Large is 17 px. Bare has no backing, and live has a yellow one with an ink outline |
 | `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button. It stays transparent while it is pressed or switched off |
 | `.ring-close` | On the button in a `.stage-spot`: the focus ring lies straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of the stage, which would cut the ring off |
