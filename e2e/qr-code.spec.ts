@@ -181,7 +181,8 @@ test.describe('figure 1, Scratch the code', () => {
 
   test('another level moves nothing under the figure on a phone', async ({ page }) => {
     const figure = await open(page, 1)
-    for (const width of [360, 412, 430]) {
+    // 340 and 480 px are where the key once took another line at one level only; a phone's own fonts can move that point.
+    for (const width of [340, 360, 412, 430, 480]) {
       await page.setViewportSize({ width, height: 740 })
       const heights = new Set<number>()
       for (const level of ['H', 'Q', 'M', 'L'] as const) {
@@ -1273,7 +1274,7 @@ test.describe('figure 7, Cover it with a logo', () => {
 
   test('moves nothing under the figure on a phone, and nothing scrolls sideways', async ({ page }) => {
     const figure = await open(page, 7)
-    for (const width of [360, 412, 430]) {
+    for (const width of [360, 412, 430, 480]) {
       await page.setViewportSize({ width, height: 740 })
       const heights = new Set<number>()
       const measure = async () => heights.add(Math.round((await figure.boundingBox())!.height))

@@ -14,7 +14,7 @@ import { Slider } from '@/kit/Slider'
 import { Stage } from '@/kit/Stage'
 import { holdLogo, LEVELS, logoAnswers, logoCaption, logoCover, lostInSight, type Level, type Logo } from '@/lib/qr'
 import { qrCodeFigure7 as words } from '@/strings/en'
-import { codeAt, examine } from './address'
+import { codeAt, examine, mostBlocks } from './address'
 import { LostParts, RepairBoxes, RepairMarks } from './print'
 
 interface State extends Logo {
@@ -32,6 +32,10 @@ type Action =
   | { type: 'reset' }
 
 const START: State = { level: 'M', width: 24, centre: { x: 0.5, y: 0.5 }, before: null, last: 'none' }
+
+/** The key line as it is at the level with the most blocks, which is the one that takes the most room. */
+const BLOCKS_AT_MOST = mostBlocks()
+const MOST_BLOCKS = { mark: [1, BLOCKS_AT_MOST] as const, text: words.key(BLOCKS_AT_MOST) }
 
 function findingsOf(state: State) {
   const code = codeAt(state.level)
@@ -160,7 +164,7 @@ export default function CoverItWithALogo() {
         </>
       }
       keyItems={[
-        { mark: blocks.length > 1 ? [1, blocks.length] : 1, text: words.key(blocks.length) },
+        { mark: blocks.length > 1 ? [1, blocks.length] : 1, text: words.key(blocks.length), room: MOST_BLOCKS },
         // As wide and as tall as a balloon, so that the two texts of the key stand level, one above the other or side by side.
         { mark: <span style={{ inlineSize: 'var(--balloon)', lineHeight: 'var(--balloon)', textAlign: 'center' }}><Tick /></span>, text: words.marker },
       ]}
