@@ -210,6 +210,7 @@ const rows = {
       cite('restrictedApps', 'foreground services cannot be started unless an app activity is in the foreground'),
     ],
   },
+  // Android's page covers how an app leaves the stopped state. That it cannot ring until then is Pager's own README.
   stopped: {
     result: 'no-call',
     sound: 'none',
@@ -274,7 +275,10 @@ export interface Presentation {
   sound: Sound
   /** How long a banner stays, in ms. Null for a banner that stays until dealt with, and for every other result. */
   bannerMs: number | null
-  /** When the push reaches the phone. `never` covers a push that is refused or expires. */
+  /**
+   * When the push reaches the app. `never`: it expires first, or the app is force-stopped. A call whose service Android
+   * refuses to start still says `now`, because its push arrived: `run` drops it one handover later, at 'start'.
+   */
   delivery: 'now' | 'later' | 'maybe-later' | 'never' | 'unknown'
   /** The weakest basis among the rules used. Below 'documented', the wording must say so. */
   basis: Basis
@@ -328,7 +332,7 @@ export function present(state: PhoneState, alert: Alert, modifiers: Modifiers = 
       result,
       sound: rules.findLast((rule) => rule.sound !== null)?.sound ?? 'unknown',
       bannerMs: decider?.id === 'fsi-denied' ? DENIED_BANNER_MS : null,
-      delivery: DELIVERY[result] ?? 'now',
+      delivery: fault === 'start-refused' ? 'now' : (DELIVERY[result] ?? 'now'),
       basis: rules.length ? STRENGTH[Math.max(...strength)]! : 'unknown',
       variesByMaker: rules.some((rule) => rule.variesByMaker),
       decidedBy: decider?.id ?? null,

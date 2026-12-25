@@ -124,6 +124,19 @@ describe('conditions on top of a call', () => {
     expect(ids('saver', { downgraded: true, batteryExempt: false })).toEqual(['downgraded'])
   })
 
+  it('tells a push that never came from one whose service was refused', () => {
+    const delivery = (state: ring.PhoneState, modifiers?: ring.Modifiers) => ring.present(state, 'call', modifiers).delivery
+    // These two arrive, and only then does Android refuse the service. The relay agrees: it drops them at 'start'.
+    for (const modifiers of [{ appRestricted: true }, { downgraded: true, batteryExempt: false }]) {
+      expect(delivery('locked', modifiers)).toBe('now')
+      const relay = ring.run({ phone: ring.present('locked', 'call', modifiers) })
+      expect(relay.ok && relay.attempts[0]!.handovers.map(({ status }) => status).slice(0, 3)).toEqual(['done', 'done', 'dropped'])
+    }
+    expect(delivery('locked', { stopped: true })).toBe('never')
+    expect(delivery('dozing', { downgraded: true, batteryExempt: false })).toBe('never')
+    expect(delivery('dnd')).toBe('now')
+  })
+
   it('names what stopped a call in the terms of the relay', () => {
     const fault = (state: ring.PhoneState, modifiers?: ring.Modifiers) => ring.present(state, 'call', modifiers).fault
     expect(fault('locked')).toBe(null)
