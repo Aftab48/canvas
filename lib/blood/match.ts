@@ -13,7 +13,7 @@ import { isBloodGroup, type BloodRequest, type Clock, type Donor, type RequestPr
 /** The radius a hospital's request form starts at, in km. The first circle of figure 6. */
 export const FORM_RADIUS_KM = 10
 
-/** Where production starts, in km, when a request carries no distance. Figures 1 and 7 use `high`, 35 km. */
+/** Where production starts, in km, when a request carries no distance. Figure 1 uses `high`, 35 km. */
 export const RADIUS_BY_URGENCY: Record<Urgency, number> = { critical: 20, high: 35, medium: 50, low: 75 }
 
 /** Which filter stopped a donor, in the order production applies them, or `matched`. */

@@ -39,8 +39,8 @@
  *   group. `escalate(request, DONORS, CLOCK)` gives one step per circle: when, how wide, who is alerted now and how
  *   long the wait is. `batchFilledAt` says at which circle ten people had been asked, or null for never.
  *
- * 7 Run the whole request. Default: 35 km, 2 units and urgency high, as in figure 1. The reader sets the group, the
- *   place and the response rate. `simulate(request, DONORS, { ...CLOCK, assumedResponseRate, seed })` gives the
+ * 7 Run the whole request. Default: 10 km, 2 units and urgency critical, as in figure 6. The reader sets the group,
+ *   the place and the response rate. `simulate(request, DONORS, { ...CLOCK, assumedResponseRate, seed })` gives the
  *   circles searched, who said yes and when, the first yes or nobody, and `funnel` with the people left after each
  *   stage. Its `sayYes` counts replies that arrive after the run has ended, so do not caption it as "so far".
  *
