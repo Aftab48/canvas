@@ -18,6 +18,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "budgets": "node scripts/budgets.mjs",
+    "share": "npm run build:lab && node scripts/share.mjs",
     "serve": "node scripts/serve-out.mjs"
   },
   "dependencies": {

@@ -388,6 +388,13 @@
   cursor: pointer;
 }
 
+/* The focus ring straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of
+   the stage, which would cut the ring off, over pictures that are a little smaller than they are. */
+.stage-spot > .ring-close:focus-visible {
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--line-ring) + var(--line-object)) var(--ink);
+}
+
 /* A handle: its look, and over it the transparent box that takes the finger and the focus. */
 .handle-place {
   inline-size: 0;
@@ -614,6 +621,23 @@
   gap: 2px;
 }
 
+/* A line whose mark or words change with the state lies on top of its roomiest form, which nobody sees, so that the
+   key keeps its height. */
+.figure-key li.key-roomy {
+  display: grid;
+}
+
+.key-line {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: baseline;
+  gap: var(--s1);
+}
+
+.key-room {
+  visibility: hidden;
+}
+
 .key-gone {
   visibility: hidden;
 }
@@ -650,6 +674,55 @@
   grid-column: 1;
 }
 
+/* Its one line stands straight under the drawing, where a title would otherwise have said what to do, and the readouts and
+   Reset come after that. */
+@media (width < 1100px) {
+  .figure-bare {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s2);
+  }
+
+  .figure-bare > .figure-stage {
+    grid-row: 1;
+    margin-block-end: 0;
+  }
+
+  .figure-bare > .figure-legend {
+    grid-row: 2;
+    margin: 0;
+  }
+
+  .figure-bare > .figure-panel {
+    grid-row: 3;
+  }
+
+  .figure-bare > .figure-reset-plain {
+    grid-row: 4;
+    justify-self: start;
+    margin: 0;
+  }
+}
+
+/* On a tablet Reset stands at the other end of the readouts' row. */
+@media (700px <= width < 1100px) {
+  .figure-bare {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .figure-bare > :is(.figure-stage, .figure-legend) {
+    grid-column: 1 / -1;
+  }
+
+  .figure-bare > .figure-panel {
+    align-self: center;
+  }
+
+  .figure-bare > .figure-reset-plain {
+    grid-row: 3;
+  }
+}
+
 /* On a wide page its stage takes the prose column, with the readouts at the top of the margin beside it and Reset at the
    foot. The stage spans both rows, so a long panel pushes the button down and never lies under it. */
 @media (width >= 1100px) {
@@ -667,6 +740,10 @@
 
   .figure-bare > .figure-panel {
     grid-area: 1 / 2;
+  }
+
+  .figure-bare .figure-readouts {
+    flex-direction: column;
   }
 
   .figure-bare > .figure-reset-plain {

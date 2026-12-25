@@ -2,7 +2,7 @@ import type { Source } from '@/content/types'
 import { kitPage } from '@/strings/en'
 
 /** The reference list that ends an essay. `checked` is the ISO date on which every source was last read. */
-export const Sources = ({ sources, checked }: { sources: readonly Source[]; checked: string }) => (
+export const Sources = ({ sources, checked, note }: { sources: readonly Source[]; checked: string; note?: string }) => (
   <section className="sources" aria-labelledby="sources">
     <h2 id="sources">{kitPage.sources}</h2>
     <ol>
@@ -12,5 +12,6 @@ export const Sources = ({ sources, checked }: { sources: readonly Source[]; chec
         </li>
       ))}
     </ol>
+    {note && <p className="figure-note">{note}</p>}
   </section>
 )

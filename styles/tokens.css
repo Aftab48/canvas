@@ -39,6 +39,7 @@
   --type-label: 500 0.8125rem / 1rem var(--sans-semi); /* 13/16 */
   --type-readout: 600 1.0625rem / 1.5rem var(--sans); /* 17/24 */
   --type-control: 500 0.9375rem / 1.25rem var(--sans); /* 15/20 */
+  --type-share: 600 3rem / 3rem var(--sans-condensed); /* 48/48, on share images only */
   --type-field: 500 1rem / 1.5rem var(--sans); /* 16/24, because an iPhone zooms in on a smaller field */
 
   /* Spacing, on an 8 px unit */

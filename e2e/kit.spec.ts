@@ -458,6 +458,35 @@ test.describe('the controls', () => {
     await expect(drawn).toHaveText('Coal')
   })
 
+  test('a field keeps the caret where the reader is typing when the figure cleans the text', async ({ page }) => {
+    await open(page, 5)
+    const field = page.getByRole('textbox', { name: 'Name on the cup' })
+    await field.fill('Tea')
+    const caret = () => field.evaluate((input: HTMLInputElement) => input.selectionStart)
+    const put = (at: number) =>
+      field.evaluate((input: HTMLInputElement, place) => {
+        input.focus()
+        input.setSelectionRange(place, place)
+      }, at)
+    await put(1)
+    // The figure takes letters only. The 2 never arrives, and the caret must not go to the end on its account.
+    await page.keyboard.type('2')
+    await expect(field).toHaveValue('Tea')
+    expect(await caret()).toBe(1)
+    await page.keyboard.type('x')
+    await expect(field).toHaveValue('Txea')
+    expect(await caret()).toBe(2)
+    // Several characters at once, some of them dropped, as a paste or a phone's suggestion brings them.
+    await put(4)
+    await page.keyboard.insertText(' 4 u')
+    await expect(field).toHaveValue('Txea  u')
+    expect(await caret()).toBe(7)
+    await put(2)
+    await page.keyboard.insertText('9y9')
+    await expect(field).toHaveValue('Txyea  u')
+    expect(await caret()).toBe(3)
+  })
+
   test('a button is as wide as its words, and two of them share a row', async ({ page }) => {
     let figure = await open(page, 1)
     const swap = (await figure.getByRole('button', { name: 'Swap them' }).boundingBox())!
@@ -490,6 +519,21 @@ test.describe('the controls', () => {
     await expect(page.getByRole('slider', { name: 'Glass C' })).toHaveValue('100')
     await glass.evaluate((button: HTMLButtonElement) => (button.disabled = true))
     await expect(glass).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+
+  test('the ring of a button laid over the drawing can lie closer, for one at the side of the stage', async ({ page }) => {
+    const figure = await open(page, 10)
+    const glass = figure.getByRole('button', { name: 'Fill glass C' })
+    const ring = () =>
+      glass.evaluate((button) => {
+        const { outlineStyle, outlineWidth, outlineOffset, boxShadow } = getComputedStyle(button)
+        return { outlineStyle, outlineWidth, outlineOffset, ink: Math.max(...[...boxShadow.matchAll(/([\d.]+)px/g)].map(([, px]) => Number(px))) }
+      })
+    await glass.focus()
+    await page.keyboard.press('Shift')
+    expect(await ring()).toEqual({ outlineStyle: 'solid', outlineWidth: '3px', outlineOffset: '2px', ink: 6.5 })
+    await glass.evaluate((button) => button.classList.add('ring-close'))
+    expect(await ring()).toEqual({ outlineStyle: 'solid', outlineWidth: '3px', outlineOffset: '0px', ink: 4.5 })
   })
 
   test('a verdict keeps the room of its longest words, and a unit of several words has one weight', async ({ page }) => {
@@ -894,10 +938,28 @@ test.describe('two layouts', () => {
     expect(reset!.y + reset!.height).toBeCloseTo(stage!.y + stage!.height, 0)
     expect(caption!.x).toBeCloseTo(stage!.x, 0)
     expect(caption!.y).toBeGreaterThan(stage!.y + stage!.height)
+  })
+
+  test('a bare figure below that has its line straight under the drawing, then its readouts and Reset', async ({ page }) => {
+    const figure = await open(page, 7)
+    const box = async (selector: string) => (await figure.locator(selector).first().boundingBox())!
+    const parts = () => Promise.all(['.figure-stage', '.figure-caption', '.readout', '.figure-reset-plain'].map(box))
+    await page.setViewportSize({ width: 500, height: 800 })
+    const [stage, ...under] = await parts()
+    expect(under.map(({ x }) => Math.round(x))).toEqual([16, 16, 16])
+    let foot = stage!.y + stage!.height
+    for (const { y, height } of under) {
+      expect(y).toBeGreaterThanOrEqual(foot)
+      foot = y + height
+    }
+    // On a tablet the button stands at the other end of the readouts' row.
     await page.setViewportSize({ width: 800, height: 800 })
-    const under = await Promise.all(['.figure-stage', '.readout', '.figure-caption', '.figure-reset-plain'].map(box))
-    expect(under.map(({ x }) => Math.round(x))).toEqual(Array(4).fill(Math.round(under[0]!.x)))
-    expect(under.map(({ y }) => y)).toEqual(under.map(({ y }) => y).sort((a, b) => a - b))
+    const [drawing, caption, readout, reset] = await parts()
+    expect(caption!.y).toBeGreaterThan(drawing!.y + drawing!.height)
+    expect(readout!.y).toBeGreaterThan(caption!.y + caption!.height)
+    expect(readout!.x).toBeCloseTo(drawing!.x, 0)
+    expect(reset!.x + reset!.width).toBeCloseTo(drawing!.x + drawing!.width, 0)
+    expect(reset!.y + reset!.height / 2).toBeCloseTo(readout!.y + readout!.height / 2, 0)
   })
 
   test('the drawing follows a high-contrast mode, whatever theme the reader chose', async ({ page, browserName }) => {
@@ -910,6 +972,31 @@ test.describe('two layouts', () => {
       // A print stays a print.
       await expect(figure.locator('.print .dark').first()).toHaveCSS('fill', 'rgb(22, 38, 58)')
     }
+  })
+
+  test('a high-contrast mode shows which option is chosen', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const figure = await open(page, 5)
+    const heat = figure.getByRole('group', { name: 'Heat' })
+    // That mode takes away every gradient and background, so the foot of the box itself has to say it.
+    const feet = () =>
+      heat.locator('span').evaluateAll((options) =>
+        options.map((option) => {
+          const { borderBottomWidth, borderBottomColor } = getComputedStyle(option)
+          return `${borderBottomWidth} ${borderBottomColor}`
+        }),
+      )
+    const [thin, thick] = ['1px rgb(255, 255, 255)', '3px rgb(255, 255, 255)']
+    for (const theme of THEMES) {
+      await setTheme(page, theme)
+      await heat.getByRole('radio', { name: 'Low' }).check()
+      expect(await feet()).toEqual([thick, thin, thin])
+      await heat.getByRole('radio', { name: 'High' }).check()
+      expect(await feet()).toEqual([thin, thin, thick])
+    }
+    await page.emulateMedia({ forcedColors: 'none' })
+    expect(new Set((await feet()).map((foot) => foot.split(' ')[0]))).toEqual(new Set(['1px']))
   })
 
   test('hydration keeps the drawing the reader sees, and shifts nothing', async ({ page }) => {

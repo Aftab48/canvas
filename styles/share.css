@@ -1,0 +1,30 @@
+/* The share images, on lab pages only. A card is 600 by 315 px, and its stage gives it that height. */
+body:has(.share-card) .site-header {
+  display: none;
+}
+
+.share-card {
+  position: relative;
+  inline-size: 600px;
+  margin: 0;
+  padding: 0;
+}
+
+.share-card .figure-stage {
+  margin: 0;
+}
+
+/* The top of its capitals and the foot of the small line stand level with the dark edges of essay 1's code. The width
+   of the title says where it breaks, so nothing evens the lines out. */
+.share-card h1 {
+  position: absolute;
+  inset: 30px auto auto 28px;
+  font: var(--type-share);
+  text-wrap: wrap;
+}
+
+.share-card p {
+  position: absolute;
+  inset: auto auto 35px 28px;
+  font: var(--type-figure);
+}

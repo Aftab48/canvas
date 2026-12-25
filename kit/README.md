@@ -200,12 +200,12 @@ Speed: a drag redraws the figure at every step, so keep a drawing to tens of ele
 | children | The `<Stage>` |
 | `controls`, `readouts` | The two groups under the stage |
 | `captionRoom` | The one or two longest captions the figure can have. Their height is kept, so a new caption moves nothing. The lines above it have a `room` of their own, below |
-| `keyItems` | `{ mark, text, when?, gone? }[]`. `mark` is a number, a pair such as `[1, 4]` for a row of balloons, or a small drawing. `when: 'narrow'` hides a line from 700 px, and `gone` makes it invisible while its part is off the drawing |
+| `keyItems` | `{ mark, text, when?, gone?, room? }[]`. `mark` is a number, a pair such as `[1, 4]` for a row of balloons, or a small drawing. `when: 'narrow'` hides a line from 700 px, and `gone` makes it invisible while its part is off the drawing. Where a line's mark or words change with the state, give `room: { mark, text }`, the form that takes the most room, and the key keeps its height |
 | `keyWhen="narrow"` | Hides the whole key from 700 px, for a figure whose wide drawing names its parts |
 | `note` | One plain line under the key: what the figure rests on, or leaves out |
 | `resetLabel` | "Reset" if left out |
 | `say`, `sayKey`, `sayCaption`, `hold` | See "What a screen reader hears" |
-| `bare`, `id` | For a figure outside an essay: no rules, no number, no title line, and Reset as a plain button at the end. The title becomes its accessible name. From 1100 px its stage takes the 620 px of the prose column, and the controls, the readouts and Reset stand in the margin beside it, so give the wide drawing a width of 620 |
+| `bare`, `id` | For a figure outside an essay: no rules, no number, no title line, and Reset as a plain button at the end. The title becomes its accessible name. From 1100 px its stage takes the 620 px of the prose column, and the controls, the readouts and Reset stand in the margin beside it, so give the wide drawing a width of 620. Below that the caption stands straight under the drawing, ahead of the controls and readouts, and from 700 px Reset stands at the right-hand end of their row |
 | `ref` | The figure's element, for `useClock` and `useOnScreen` |
 
 There is no `needs-js` to add: the kit puts it on the controls, on Reset, and on the part of a handle that takes the finger. With JavaScript off the drawing, the readouts, the caption and the key are all still there, so check that the default state explains itself.
@@ -268,7 +268,7 @@ Put the control that gives the first result first. The verdict is the first read
 
 `name` is what the kit builds an id from, and it takes the label if you leave it out. Give one in two cases: the label changes while the figure is in use, or two controls of the figure have the same label. Two choices that are both called "Sign" would otherwise be one group of radio buttons, and picking in one would clear the other without any error.
 
-Most phone keyboards compose, which means that they hold on to a word until it is finished and lose letters if somebody changes the field before that. `TextField` takes care of it. Until the word is done the field shows what was typed, and after that it shows your clean text; your figure hears every letter either way.
+Most phone keyboards compose, which means that they hold on to a word until it is finished and lose letters if somebody changes the field before that. `TextField` takes care of it. Until the word is done the field shows what was typed, and after that it shows your clean text; your figure hears every letter either way. It also keeps the caret where the reader is typing when your reducer drops or changes a character, such as the curly apostrophe a phone puts in by itself.
 
 A plain button is `<button type="button">`, straight in `controls` or in one of the classes below. The stylesheet does the rest, `disabled` included. The kit has no select.
 
@@ -297,7 +297,7 @@ These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing of
 | `Arrowhead` | `at` its point, `from` the direction it comes from |
 | `Mark` | Your own small symbol around 0,0 that keeps its size: `at`, `width`, `height`, `turn?`. With `units` it grows with the drawing. Without `at` it can stand in the key. A letter in it is `<text>A</text>`, which the stylesheet sets at 13 px in the middle of its point; inside `<g className="on-signal">` it takes the ink for yellow. Don't put one in a mark with `units`, where it would shrink |
 | `Disc` | The yellow disc of a handle, with a glyph as its child. `size?`, and `dx?` and `dy?` to stand off the point |
-| `Spot` | A native button or radio button over a part of the drawing: `x`, `y` (its top left corner), `width`, `height` in units, never under 44 px. It is transparent, pressed or not, so draw the part in `art`. Radio buttons need `name={figureId(6, 'mask', layout.name)}`, and a `<div role="radiogroup" aria-label="...">` around their Spots. A `<fieldset>` would show the browser's border |
+| `Spot` | A native button or radio button over a part of the drawing: `x`, `y` (its top left corner), `width`, `height` in units, never under 44 px. It is transparent, pressed or not, so draw the part in `art`. Radio buttons need `name={figureId(6, 'mask', layout.name)}`, and a `<div role="radiogroup" aria-label="...">` around their Spots. A `<fieldset>` would show the browser's border. Where areas stand edge to edge as far as the side of the stage, draw each part 2 px smaller than its area and give the button `className="ring-close"`, or the stage cuts off the focus ring |
 | `Over` | SVG in drawing units over the marks before it |
 
 `Balloon` is the number on its own. An essay's MDX can print one in a sentence with `import { Balloon } from '@/kit/Balloon'` and `<Balloon n={1} />`. Do that only if both drawings show that balloon.
@@ -363,7 +363,7 @@ A unit follows its number after a no-break space, `\u00a0`, which the formatters
 
 ## Outside the figures
 
-`Term` and `Sources` belong to the page and not to a figure. In MDX, `<Term definition="a number from 0 to 255">byte</Term>` opens on a tap or on focus, in the margin from 1100 px and in the line below that. With JavaScript off the definition shows in brackets. `<Sources sources={meta.sources} checked={meta.factsChecked} />` is the list that ends an essay.
+`Term` and `Sources` belong to the page and not to a figure. In MDX, `<Term definition="a number from 0 to 255">byte</Term>` opens on a tap or on focus, in the margin from 1100 px and in the line below that. With JavaScript off the definition shows in brackets. `<Sources sources={meta.sources} checked={meta.factsChecked} />` is the list that ends an essay. An optional `note` is one plain line under that list, such as a trademark notice; an essay sets it as `sourcesNote` in its `meta.ts`.
 
 ## Testing a figure
 

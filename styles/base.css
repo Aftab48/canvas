@@ -44,7 +44,8 @@ body {
 .figure-reset:focus-visible::before,
 .handle:focus-visible::before,
 .switch input:focus-visible::before,
-.choice input:focus-visible + span {
+.choice input:focus-visible + span,
+.sources a:focus-visible::before {
   outline: var(--line-ring) solid var(--signal);
   outline-offset: 2px;
   box-shadow:
@@ -346,6 +347,13 @@ input[type='range']:focus-visible::-moz-range-thumb {
 .choice-row input:checked + span {
   color: var(--ink);
   background: linear-gradient(var(--ink) 0 0) bottom / 100% var(--line-ring) no-repeat;
+}
+
+/* A high-contrast mode takes that bar away, as it does every gradient, so there the box has a thicker foot. */
+@media (forced-colors: active) {
+  .choice-row input:checked + span {
+    border-block-end: var(--line-ring) solid var(--ink);
+  }
 }
 
 .choice-row input:active + span {

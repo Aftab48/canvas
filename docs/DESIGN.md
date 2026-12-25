@@ -53,6 +53,7 @@ Two families with separate jobs. Literata is for reading. Barlow is for everythi
 | Drawing label, key, balloon | `--type-label` | Barlow Semi Condensed 500 | 13/16 |
 | Readout | `--type-readout` | Barlow 600, tabular figures | 17/24 |
 | Control label, meta line | `--type-control` | Barlow 500 | 15/20 |
+| Title on a share image | `--type-share` | Barlow Condensed 600 | 48/48 |
 
 Sizes are written in rem, so the pixel values hold for a browser at its normal text size and grow for a reader who has asked for larger text. The meta line under a title ("Updated 25 Dec 2026, 9 min") is in Barlow because it files the page; the serif is kept for words that explain something.
 
@@ -191,7 +192,7 @@ The frame, and what is under the stage:
 
 | Class | What it does |
 | --- | --- |
-| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay. From 1100 px its stage takes the prose column, and its controls, readouts and Reset stand in the margin column beside that |
+| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay. Below 1100 px its caption comes straight under the drawing, then the controls and readouts, then Reset, which from 700 px stands at the right-hand end of the readouts' row. From 1100 px the stage takes the prose column with the caption under it, and the margin column beside it has the controls, the readouts one above the other, and Reset level with the foot of the stage |
 | `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
 | `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
@@ -213,6 +214,7 @@ The stage and the marks on it:
 | `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels |
 | `.stage-label`, with `.label-soft`, `.label-strong`, `.label-large`, `.label-bare`, `.label-live`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Large is 17 px. Bare has no backing, and live has a yellow one with an ink outline |
 | `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button. It stays transparent while it is pressed or switched off |
+| `.ring-close` | On the button in a `.stage-spot`: the focus ring lies straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of the stage, which would cut the ring off |
 | `.handle-place`, `.handle-look`, `.handle`, `.handle-catch` | A handle: where it stands, its picture, the transparent box over that which takes the finger and the focus, and the area from which a press or a sideways rub brings it to the finger. Only `.handle` keeps a finger from scrolling the page |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
 | `.line-live`, `.line-live-edge` | A 2 px yellow line, and the 5 px ink line that goes under it on the same path |
@@ -253,6 +255,12 @@ So a stage has two layouts. The wide one is drawn in an 880-unit viewBox and use
 Where the wide layout names its parts on the drawing, the narrow one keeps only the balloons, at full size, and the names move down into the key.
 
 The placeholder is a simpler case. It has one layout, centred in a stage 300 px tall on a phone, so its dot does shrink there. You can't drag that dot, only the slider that moves it, which is why it stays an outline until it has moved and turns yellow after that.
+
+## Share images
+
+The picture a link shows in a chat is a card of 600 by 315 px, photographed at two dots to the pixel, which gives the 1200 by 630 that chat apps ask for. Laid out at 1200 px, the 1.5 px lines and the grid would shrink to nothing once an app scales the picture down.
+
+It holds the signature figure at rest on the stage grid, in the paper theme, with the essay's title at the top left in `--type-share` and the site's name at the bottom left in `--type-figure`. The figure's own parts draw it, in `content/<slug>/share.tsx`, so the picture can't show something the figure doesn't. `npm run share` takes the photographs.
 
 ## Review against the generic defaults
 
@@ -296,6 +304,7 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 28. **Essay 3's button says "Measure again"** where the spec wrote "New noise". The spec's own rule is that a control says what it does in the reader's terms, and nobody has met noise yet at that point.
 29. **In essay 4, donors whose group can't be used are small soft dots,** and only a donor of the right group who is ruled out or too far keeps the spec's dashed outline. Dashing them all would put 294 dashed rings on a phone.
 30. **On a handle with stops, Shift and an arrow go to the first or the last stop.** The spec has ten units for Shift, and no handle here has more than eight stops, so ten of them would always be the end anyway. A handle that moves freely or along a line keeps the spec's one and ten.
+31. **A bare figure has its caption straight under the drawing, ahead of the controls and readouts,** where the spec's wireframe puts it after them. It has no title line, so the caption is what tells the reader what to do.
 
 ## Token reference
 
@@ -334,6 +343,7 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--type-readout` | `600 1.0625rem / 1.5rem var(--sans)` | Readout value |
 | `--type-control` | `500 0.9375rem / 1.25rem var(--sans)` | Control label, meta line, header |
 | `--type-field` | `500 1rem / 1.5rem var(--sans)` | What a reader types |
+| `--type-share` | `600 3rem / 3rem var(--sans-condensed)` | Title on a share image |
 | `--s1` | `8px` | 8 px step |
 | `--s2` | `16px` | 16 px step |
 | `--s3` | `24px` | 24 px, between paragraphs |

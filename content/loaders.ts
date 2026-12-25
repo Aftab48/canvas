@@ -8,6 +8,14 @@ import type { Figures } from '@/kit/FigureSlot'
 // the same lines.
 export const figures: Figures = {
   // qr-code: begin
+  'qr-code/0': () => import('./qr-code/figures/0-opening'),
+  'qr-code/1': () => import('./qr-code/figures/1-scratch-the-code'),
+  'qr-code/2': () => import('./qr-code/figures/2-find-the-parts'),
+  'qr-code/3': () => import('./qr-code/figures/3-spell-it-in-squares'),
+  'qr-code/4': () => import('./qr-code/figures/4-corrupt-a-byte'),
+  'qr-code/5': () => import('./qr-code/figures/5-spread-the-damage'),
+  'qr-code/6': () => import('./qr-code/figures/6-pick-a-mask'),
+  'qr-code/7': () => import('./qr-code/figures/7-cover-it-with-a-logo'),
   // qr-code: end
 
   // upi-payment: begin

@@ -13,6 +13,18 @@ h1 {
   padding-block-start: var(--s1);
 }
 
+/* The page opens on a working figure, and a rule parts it from the rows. */
+.contents > .figure-slot {
+  padding-block-end: var(--s3);
+  border-block-end: var(--rule);
+}
+
+/* The one line under it speaks for the page, so it is set like the promises in the rows. */
+.contents .figure-caption {
+  color: var(--ink);
+  font: var(--type-body);
+}
+
 .contents-list {
   list-style: none;
 }
@@ -80,6 +92,10 @@ h1 {
 }
 
 @media (width >= 1100px) {
+  .contents > .figure-slot {
+    padding-block-start: var(--s2);
+  }
+
   .contents-row {
     grid-template-columns: var(--column) var(--margin);
   }
@@ -110,6 +126,11 @@ h1 {
 
 .essay-body > * + * {
   margin-block-start: var(--s3);
+}
+
+/* Where a browser can, it keeps a paragraph from ending on one short word. */
+.essay-body p {
+  text-wrap: pretty;
 }
 
 .essay-body > * + h2,
@@ -255,14 +276,29 @@ h2 {
 
 /* A line of 22 px with 11 px above and below is a 44 px target. */
 .sources li {
+  position: relative;
+  inline-size: fit-content;
   padding-block: calc((var(--touch) - 1lh) / 2);
 }
 
 .sources a {
-  /* Over the second line of the same source, which would cover part of the target. */
-  position: relative;
   padding-block: calc((var(--touch) - 1lh) / 2);
   color: var(--ink);
+}
+
+/* The whole entry takes the finger, because a title can be as short as "FAQ". It takes the focus ring too: round each
+   line of a long title, the rings would lie over the words. */
+.sources a::before {
+  content: '';
+  position: absolute;
+  /* Over the next entry's link, whose box comes half a pixel out of its line. */
+  z-index: 1;
+  inset: 0;
+}
+
+.sources a:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
 }
 
 .essay-nav {
