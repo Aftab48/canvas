@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { fmt } from '@/kit/format'
-import { Disc } from '@/kit/Mark'
+import type { Point } from '@/kit/geometry'
+import { Disc, Mark } from '@/kit/Mark'
 import { Padlock } from '@/kit/objects/Padlock'
 import { Phone, phoneScreen } from '@/kit/objects/Phone'
 import { SoundArcs } from '@/kit/objects/SoundArcs'
@@ -10,11 +11,14 @@ import type { Landing, PhoneState } from '@/lib/ring'
 // The parts every figure of this essay draws a call with. No hooks here: the still of the contents page is drawn on the
 // server only.
 
-/** A phone call: one closed outline, 18 by 12, lying down. `isLifted` stands it up, which is how a call is answered. */
+/**
+ * A phone call: one closed outline, 18 by 10, lying down. `isLifted` stands it up, which is how a call is answered. Both
+ * have the middle of their outline on the point, so that they stand in the middle of a round button.
+ */
 export const Handset = ({ x, y, scale = 1, isLifted }: { x?: number; y?: number; scale?: number; isLifted?: boolean }) => (
   <path
-    transform={[moveTo(x, y), isLifted && 'rotate(-135)', scale !== 1 && `scale(${fmt(scale)})`].filter(Boolean).join(' ') || undefined}
-    d="M-9 3C-9 -6 9 -6 9 3V6H4V2Q0 0 -4 2V6H-9Z"
+    transform={[moveTo(x, y), scale !== 1 && `scale(${fmt(scale)})`, isLifted && 'rotate(-135)translate(0 -2.3)'].filter(Boolean).join(' ') || undefined}
+    d="M-9 1.9C-9 -7.1 9 -7.1 9 1.9V4.9H4V.9Q0 -1.1 -4 .9V4.9H-9Z"
   />
 )
 
@@ -26,6 +30,14 @@ export const CallDisc = () => (
       <Handset scale={0.8} />
     </Disc>
   </span>
+)
+
+/** The same call standing still, where it sets out from. It isn't yellow, because nobody can grab it. */
+export const CallAtRest = ({ at }: { at: Point }) => (
+  <Mark at={at} width={24} height={24}>
+    <circle className="solid" r={11.25} />
+    <Handset scale={0.8} />
+  </Mark>
 )
 
 /** How far down the phone the middle of each part of a call stands, in widths of the phone from its top edge. */
@@ -81,12 +93,12 @@ function Call({ width, landing, way }: CallProps) {
   return <ListLine width={width} y={down(DOWN.line)} box={box} inside={inside} />
 }
 
-/** One line of the notification list. */
-const ListLine = ({ width, y, box, inside }: { width: number; y: number; box: string; inside: string }) => {
+/** One line of the notification list. Only Pager's own has a box, so that it can be told from the others without a colour. */
+const ListLine = ({ width, y, box, inside }: { width: number; y: number; box?: string; inside: string }) => {
   const at = (share: number) => fmt(share * width)
   return (
     <g transform={moveTo(0, y)}>
-      <rect className={box} x={at(-0.4)} y={at(-0.1)} width={at(0.8)} height={at(0.2)} rx={at(0.03)} />
+      {box && <rect className={box} x={at(-0.4)} y={at(-0.1)} width={at(0.8)} height={at(0.2)} rx={at(0.03)} />}
       <g className={inside}>
         <circle cx={at(-0.3)} r={at(0.04)} />
         <path d={`M${at(-0.18)} 0H${at(0.26)}`} />
@@ -107,7 +119,7 @@ const Behind = ({ width, what }: { width: number; what: 'app' | 'list' }) =>
     />
   ) : (
     [-1, 1].map((side) => (
-      <ListLine key={side} width={width} y={fmt((DOWN.line - 1 + side * 0.25) * width)} box="line-context" inside="line-context" />
+      <ListLine key={side} width={width} y={fmt((DOWN.line - 1 + side * 0.25) * width)} inside="line-context" />
     ))
   )
 
@@ -158,7 +170,7 @@ const signs: Record<Exclude<PhoneState, 'locked' | 'in-use'>, ReactNode> = {
   // A circle with a bar.
   dnd: <path d="M8 0A8 8 0 1 1 -8 0A8 8 0 1 1 8 0M-4 0H4" />,
   // A battery with a plus.
-  saver: <path d="M-10 -5.5H7V5.5H-10ZM9.5 -2V2M-1.5 -3V3M-4.5 0H1.5" />,
+  saver: <path d="M-10 -5.5H7V5.5H-10ZM7 -2H9.5V2H7M-1.5 -3V3M-4.5 0H1.5" />,
   // A crescent moon.
   dozing: <path d="M3 -8A8.5 8.5 0 1 0 8 3.5A7.5 7.5 0 0 1 3 -8Z" />,
 }
@@ -174,4 +186,23 @@ export function StateMark({ state, x, y, scale = 1, isOnLive }: { state: PhoneSt
       )}
     </g>
   )
+}
+
+/** Where the signs of a phone's state stand, in its widths from its top left corner: their left edge, and their middle down. */
+export const STATE_AT = { left: 0.1, down: 0.18 }
+
+/** The state of a phone at the top of its screen, around the phone's middle: a padlock, and the sign of a mode beside it. */
+export function ScreenState({ state, width, isOnLive }: { state: PhoneState; width: number; isOnLive?: boolean }) {
+  const marks = state === 'locked' || state === 'in-use' ? [state] : (['locked', state] as const)
+  return marks.map((mark, i) => (
+    <StateMark
+      key={mark}
+      state={mark}
+      // The padlock starts where the banner and the list under it do, and the other sign stays clear of the camera.
+      x={(STATE_AT.left - 0.438 + 0.17 * i) * width}
+      y={(STATE_AT.down - 1) * width}
+      scale={width / 136}
+      isOnLive={isOnLive}
+    />
+  ))
 }
