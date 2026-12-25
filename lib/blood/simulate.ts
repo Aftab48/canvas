@@ -37,7 +37,7 @@ export interface Simulation {
   steps: SimulatedStep[]
   /**
    * The first donor to say yes, with the index of the step that alerted them, or null when nobody did. A yes can
-   * come from an earlier circle after the search has widened. It is a person on the way, not a unit of blood.
+   * come from an earlier circle after the search has widened. It is a person who said yes, not a unit of blood.
    */
   confirmed: (AskedDonor & { step: number; yesMinute: number }) | null
   /** Minutes after the request: the first yes, or when the last circle's wait ends with nobody. */

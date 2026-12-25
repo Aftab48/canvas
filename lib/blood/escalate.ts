@@ -101,6 +101,10 @@ export interface Escalation {
 /**
  * Figure 6. The whole search with nobody answering: which circles are tried, when, and who is alerted in each.
  * Starts at `request.radiusKm`. Every ladder ends at 100 km, so from 10 km there are four circles for every group.
+ *
+ * Two simplifications. Production looks for blood bank stock before it widens, and widens only if there is none:
+ * here there never is. And every circle is ranked at the time passed in, where production reads the clock again.
+ * On the 300 invented donors that changes who is alerted in fewer than 1 search in 100.
  */
 export function escalate(request: BloodRequest, donors: readonly Donor[], options: EscalateOptions): Escalation {
   const problem = requestProblem(request)

@@ -31,7 +31,7 @@ export interface Scores {
   timeOfDay: number
   /** Haemoglobin, body mass index, vaccinations and medicines. Weight 0.10. */
   health: number
-  /** The weighted sum, times 0.75 for a donor with no results on file. Ranking uses this one. */
+  /** The weighted sum, times 0.75 for an unscreened donor. Ranking uses this one. */
   final: number
 }
 

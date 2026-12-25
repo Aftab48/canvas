@@ -35,7 +35,7 @@ export interface RankedDonor {
   rank: number
   distanceKm: number
   scores: Scores
-  /** No haemoglobin or test result on file: ranked lower, not left out. */
+  /** Haemoglobin or at least one test result is missing: ranked lower, not left out. */
   unscreened: boolean
 }
 

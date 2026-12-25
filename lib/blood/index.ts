@@ -19,7 +19,8 @@
  *
  * 2 Who can give to whom. The reader picks a patient group and red cells or plasma. `compatible(donor, patient,
  *   component)` fills each cell of BLOOD_GROUPS by BLOOD_GROUPS. `donorsFor(patient, component)` is the picked
- *   column, and its length is the readout. `markers` and `antibodies` give the reason behind one cell.
+ *   column, and its length is the readout. For red cells `reaction` gives the reason behind one cell. For plasma it
+ *   is an antibody of the donor's (`antibodies(donor)`) that meets a marker of the patient's (`markers(patient)`).
  *
  * 3 Mix two bloods. The reader picks a donor and a patient. `reaction(donor, patient)` gives the outcome, the
  *   markers to draw on both people's cells, the antibodies in the patient's plasma, the markers they lock on to and
@@ -38,9 +39,10 @@
  *   group. `escalate(request, DONORS, CLOCK)` gives one step per circle: when, how wide, who is alerted now and how
  *   long the wait is. `batchFilledAt` says at which circle ten people had been asked, or null for never.
  *
- * 7 Run the whole request. The reader sets the group, the place and the response rate. `simulate(request, DONORS,
- *   { ...CLOCK, assumedResponseRate, seed })` gives the circles searched, who said yes and when, the first yes or
- *   nobody, and `funnel` with the people left after each stage.
+ * 7 Run the whole request. Default: 35 km, 2 units and urgency high, as in figure 1. The reader sets the group, the
+ *   place and the response rate. `simulate(request, DONORS, { ...CLOCK, assumedResponseRate, seed })` gives the
+ *   circles searched, who said yes and when, the first yes or nobody, and `funnel` with the people left after each
+ *   stage. Its `sayYes` counts replies that arrive after the run has ended, so do not caption it as "so far".
  *
  * Bad input is never thrown. `match`, `escalate` and `simulate` return their usual shape, empty, with `problem` set.
  * Speed for 300 donors, median on the build machine: `match` 0.3 ms, `applyRules` 0.5 ms, `escalate` and `simulate`
