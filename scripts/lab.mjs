@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process'
 
 const npm = process.env.npm_execpath
 if (!npm) throw new Error('Run this through npm: npm run build:lab or npm run dev:lab')
-const { status } = spawnSync(process.execPath, [npm, 'run', ...process.argv.slice(2)], {
+const [script, ...options] = process.argv.slice(2)
+const { status } = spawnSync(process.execPath, [npm, 'run', script, '--', ...options], {
   stdio: 'inherit',
   env: { ...process.env, CANVAS_LAB: '1' },
 })
