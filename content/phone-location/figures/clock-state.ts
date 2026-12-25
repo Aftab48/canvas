@@ -61,7 +61,8 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
+/** Wide, the circles are at their largest and still stop short of the names, which start at 640. */
 export const SHEETS: Record<Layout['name'], Sheet> = {
   narrow: { x: 180, y: 180, scale: 0.34, turned: true },
-  wide: { x: 320, y: 220, scale: 0.44 },
+  wide: { x: 256, y: 220, scale: 0.42 },
 }

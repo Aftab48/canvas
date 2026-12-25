@@ -466,7 +466,7 @@ describe("figure 5, Fix the phone's clock", () => {
   })
 
   it('has every two circles crossing from 0 to 640 and not from 660 on', () => {
-    // "Two circles would cross even with the clock wrong" speaks of the clock as it was, at 0.
+    // The caption where they meet says that two circles cross at "many settings": at 33 of the 51.
     expect(slider.filter((n) => correct(n).gap === null)).toEqual(slider.filter((n) => n >= 660))
   })
 
@@ -514,14 +514,16 @@ describe("figure 5, Fix the phone's clock", () => {
     }
     const all = [...SATS, PHONE]
     expect(all.map(on('narrow'))).toEqual([[180, 350], [33, 95], [327, 95], [190, 163]])
-    expect(all.map(on('wide'))).toEqual([[100, 220], [430, 29], [430, 411], [342, 233]])
-    expect([CLOCK_SHEETS.narrow, CLOCK_SHEETS.wide].map(({ scale }) => RANGES.map((r) => round(r * scale)))).toEqual([[238, 222, 204], [308, 288, 264]])
+    expect(all.map(on('wide'))).toEqual([[46, 220], [361, 38], [361, 402], [277, 233]])
+    expect([CLOCK_SHEETS.narrow, CLOCK_SHEETS.wide].map(({ scale }) => RANGES.map((r) => round(r * scale)))).toEqual([[238, 222, 204], [294, 275, 252]])
+    // Wide, no circle ever reaches the names, whose column starts at 640.
+    for (const [i, { x }] of SATS.entries()) expect(toStage(CLOCK_SHEETS.wide, { x: x + RANGES[i]!, y: 0 }).x).toBeLessThan(637)
     const ends = SATS.map((sat, i) => {
       const share = RANGES[i]! / gps.distance(sat, PHONE)
       return spot(sat.x + (PHONE.x - sat.x) * share, sat.y + (PHONE.y - sat.y) * share)
     })
     expect(ends.map(on('narrow'))).toEqual([[193, 112], [237, 183], [145, 186]])
-    expect(ends.map(on('wide'))).toEqual([[408, 237], [316, 294], [313, 174]])
+    expect(ends.map(on('wide'))).toEqual([[340, 236], [252, 290], [249, 176]])
   })
 })
 
