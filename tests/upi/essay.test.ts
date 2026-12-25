@@ -212,7 +212,7 @@ describe("figure 2, Read the shop's code", () => {
       [110, 41],
       [126, 41],
     ])
-    // The part with the longest address is 44 characters with its "&", so it is never cut.
+    // The part with the longest address, with its "&". The drawing cuts a part by its width and not by this count.
     expect(`pa=${full.pa}&`).toHaveLength(44)
   })
 
