@@ -333,8 +333,10 @@ test.describe('figure 6, Settle up', () => {
 
   test('follows the finger through the day, and a tap on the scale', async ({ page }) => {
     const figure = await open(page, 6)
-    const box = (await handle(figure).boundingBox())!
-    const stage = (await figure.locator('.stage-layout:visible').boundingBox())!
+    const drawing = figure.locator('.stage-layout:visible')
+    // The figure is taller than a phone, and the mouse can only reach what is on the screen.
+    await drawing.scrollIntoViewIfNeeded()
+    const [box, stage] = [(await handle(figure).boundingBox())!, (await drawing.boundingBox())!]
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
     await page.mouse.move(x, y)
     await page.mouse.down()
@@ -345,6 +347,8 @@ test.describe('figure 6, Settle up', () => {
     await expect(verdictOf(figure)).toHaveText(/^₹[\d,]+ to sort out$/)
     await page.mouse.up()
 
+    // A browser reports the release a moment later, and until then the handle takes no other press.
+    await expect(figure.locator('[data-held]')).toHaveCount(0)
     // Among the payments above the handle, in the hours after 02:32 when nothing is sent.
     await page.mouse.click(stage.x + stage.width * 0.27, y - 28)
     await expect(handle(figure)).toHaveAttribute('aria-valuetext', /^0[23]:\d0, 30 payments sent$/)
@@ -436,8 +440,9 @@ test.describe('figure 6, Settle up', () => {
         async (element, [settle, stops]) => {
           const grip = element.querySelector('[role=slider]')!
           const button = [...element.querySelectorAll('button')].find(({ textContent }) => textContent === settle)!
+          // Nothing moves, so there is no frame to wait for, and with 73 heights at each width the frames would add up.
           const measure = async () => {
-            await new Promise(requestAnimationFrame)
+            await new Promise((done) => setTimeout(done))
             return Math.round(element.getBoundingClientRect().height)
           }
           const all = [await measure()]
