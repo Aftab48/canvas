@@ -1,0 +1,26 @@
+/* Structure only. The visual design arrives after the design research. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The stage keeps its height whether or not its drawing has hydrated. */
+.stage {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: var(--stage-ratio);
+}

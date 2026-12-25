@@ -1,0 +1,7 @@
+/*
+ * Every colour, size and duration on the site, as custom properties.
+ * Nothing outside this file may write one directly; scripts/lint-tokens.mjs checks.
+ */
+:root {
+  --stage-ratio: 880 / 400;
+}
