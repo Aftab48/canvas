@@ -8,14 +8,15 @@ export const meta: EssayMeta = {
   published: '2026-12-25',
   updated: '2026-12-25',
   factsChecked: '2026-12-25',
-  // 1,565 words at 200 a minute, and 40 seconds for each of the seven figures.
+  // 1,564 words at 200 a minute, and 40 seconds for each of the seven figures.
   readingMinutes: 12,
   signatureFigure: 1,
   sources: [
     {
-      title: 'ISO/IEC 18004, QR code bar code symbology specification (2024; the numbers here follow the 2006 edition)',
-      publisher: 'ISO/IEC',
-      url: 'https://www.iso.org/standard/83389.html',
+      title:
+        'ISO/IEC 18004:2024, QR code bar code symbology specification, preview of the current edition (the tables were checked against the 2006 edition)',
+      publisher: 'ISO/IEC, at VDE Verlag',
+      url: 'https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec18004%7Bed4.0%7Den.pdf',
     },
     {
       title: 'Error Correction Feature',
@@ -40,6 +41,11 @@ export const meta: EssayMeta = {
       url: 'https://github.com/nayuki/QR-Code-generator',
     },
     { title: 'ZXing', publisher: 'ZXing project', url: 'https://github.com/zxing/zxing' },
+    {
+      title: 'qr, a QR code generator and reader (the second reader in the last section)',
+      publisher: 'Paul Miller',
+      url: 'https://github.com/paulmillr/qr',
+    },
   ],
   sourcesNote: 'QR Code is a registered trademark of Denso Wave Incorporated.',
 }
