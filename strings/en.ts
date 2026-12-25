@@ -522,6 +522,50 @@ export const phoneLocationFigure1 = {
 // phone-location figure 4: begin
 // phone-location figure 4: end
 // phone-location figure 5: begin
+interface ClockInWords {
+  /** What the phone takes off every timing, in billionths of a second. */
+  off: string
+  /** How far every circle misses the phone. */
+  miss: string
+}
+
+export const phoneLocationFigure5 = {
+  title: 'Fix the phone’s clock',
+  /** Short, so that its value stays on the line beside it on the narrowest phones: the title names the clock. */
+  slider: { label: 'Correction', unit: 'billionths of a second' },
+  solve: 'Solve',
+  readout: 'Each circle',
+  miss: {
+    'too-big': (miss: string) => `${miss} too big`,
+    meet: () => 'just right',
+    'too-small': (miss: string) => `${miss} too small`,
+  },
+  verdict: { 'too-big': 'The circles are too big', meet: 'The circles meet', 'too-small': 'The circles are too small' },
+  caption: {
+    start: ({ miss }: ClockInWords) => `The phone’s clock is fast, so all three circles run past the phone by the same ${miss}.`,
+    'too-big': ({ off, miss }: ClockInWords) => `Taking ${off} billionths of a second off every timing leaves each circle ${miss} too big.`,
+    meet: ({ off }: ClockInWords) =>
+      `Two circles would cross even with the clock wrong, but all three meet only at ${off} billionths of a second, so that was its error.`,
+    'too-small': ({ off, miss }: ClockInWords) =>
+      `Taking off ${off} billionths of a second is too much, and every circle now stops ${miss} short of the phone.`,
+    guess: () => 'The phone starts from a guess of its own, with its clock uncorrected.',
+    'first-try': ({ off }: ClockInWords) =>
+      `First try: the phone takes off ${off} billionths of a second, which is too much, and moves its guess.`,
+    'next-try': ({ off }: ClockInWords) => `Second try: ${off} billionths, and the guess is almost there.`,
+    solved: ({ off }: ClockInWords) =>
+      `Three tries give both answers: where the phone is, and that its clock was ${off} billionths of a second fast.`,
+  },
+  /** Read out when the phone has finished, ahead of the readout. */
+  solved: (off: string) => `The circles meet. The clock was ${off} billionths of a second fast`,
+  key: ['The phone', 'The miss, the same for all three circles', 'The dot: the phone’s guess at where it is'],
+  /** `guess` is how far the dot stands from the phone, when there is one. */
+  description: (state: 'too-big' | 'meet' | 'too-small', miss: string, guess: string | null) =>
+    `Three satellites, A, B and C, in a wide triangle with the phone inside it. ${
+      state === 'meet'
+        ? 'The circle round each one runs right through the phone.'
+        : `The circle round each one is ${miss} ${state === 'too-big' ? 'too big and runs past the phone' : 'too small and stops short of the phone'}. The miss is the same for all three, because one clock caused it.`
+    }${guess === null ? '' : ` A dot marks the phone’s guess at where it is, ${guess} off.`}`,
+}
 // phone-location figure 5: end
 // phone-location figure 6: begin
 // phone-location figure 6: end
