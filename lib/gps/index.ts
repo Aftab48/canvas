@@ -29,7 +29,8 @@
  *    distance error, and `measuredRange(satellite, phone, { clockError })` the radius of the wrong circle.
  * 5. Fix the phone's clock. State: the slider, whether "Solve" was pressed, the step shown. `correctClock` gives the
  *    three radii, the gap and the verdict for the slider. `solve(..., { start: { x, y, bias: 0 } }).iterations` gives
- *    the dot, the radii and the misfit for every step, starting from the oversized circles.
+ *    the dot, the radii and the misfit for every step, starting from the oversized circles. Put the phone well inside
+ *    the triangle of the satellites. The first step takes off too much, so the circles then grow back.
  * 6. Bunch them up. State: the satellites, the noise seed. For an ellipse that does not flicker with the noise, solve
  *    exact ranges: `measure` without `sigma`, then `solve` with one and `start: phone`. `dilution.horizontal /
  *    bestDilution(n)` is "times worse", `fan` the part of the sky filled. Fixes from several seeds make the cloud.

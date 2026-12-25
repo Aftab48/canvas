@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createRandom } from '@/lib/random'
 import * as gps from '@/lib/gps'
 
 const spot = (x: number, y: number) => ({ x, y })
@@ -52,7 +53,12 @@ describe('correctClock', () => {
     // Circles 1 and 2 cross at y = 400 - sqrt(650^2 - 300^2), which circle 3 covers by the rest of its radius.
     const lower = 400 - Math.sqrt(650 ** 2 - 300 ** 2)
     expect(start.corners[2]!.y).toBeCloseTo(lower, 9)
-    expect(start.gap).toBeGreaterThanOrEqual(650 - (lower + 500) - 1e-9)
+    // The other two pairs mirror each other in the y axis, so their circles are missed by the same amount.
+    const [first, second] = start.corners as [gps.Point, gps.Point]
+    expect(first.x).toBeCloseTo(-second.x, 6)
+    expect(first.y).toBeCloseTo(second.y, 6)
+    const side = 650 - gps.distance(first, satellites[0])
+    expect(start.gap).toBeCloseTo(Math.max(side, 650 - (lower + 500)), 6)
   })
 
   it('closes the gap steadily, then says the correction went too far', () => {
@@ -67,6 +73,40 @@ describe('correctClock', () => {
     const apart = gps.correctClock(satellites, ranges, metres(400))
     expect(apart).toMatchObject({ state: 'too-small', gap: null, corners: [] })
     expect(gps.correctClock(satellites, ranges, 1).radii).toEqual([0, 0, 0])
+  })
+
+  it('never misjudges the side, for any phone inside the triangle of the satellites', () => {
+    const random = createRandom(17)
+    const on = (degrees: number) => {
+      const angle = (degrees * Math.PI) / 180
+      return spot(1000 * Math.cos(angle), 1000 * Math.sin(angle))
+    }
+    for (let i = 0; i < 300; i++) {
+      const three = [0, 120, 240].map((d) => on(d + random.float(-25, 25))) as [gps.Point, gps.Point, gps.Point]
+      // A mix of the corners is inside. At least a tenth of each keeps it off the sides.
+      const share = [random.float(0.1, 1), random.float(0.1, 1), random.float(0.1, 1)]
+      const total = share[0]! + share[1]! + share[2]!
+      const part = (key: 'x' | 'y') => three.reduce((sum, s, k) => sum + (s[key] * share[k]!) / total, 0)
+      const at = spot(part('x'), part('y'))
+      const measured = three.map((s) => gps.distance(s, at) + 300) as [number, number, number]
+      for (let m = 0; m <= 600; m += 10) {
+        const { state } = gps.correctClock(three, measured, metres(m))
+        expect(state).toBe(m < 300 ? 'too-big' : m > 300 ? 'too-small' : 'meet')
+      }
+    }
+  })
+
+  it('stays too big when a circle passes nearer the outer crossing than the inner one', () => {
+    const three = [spot(0, -1000), spot(866, 500), spot(-866, 500)] as const
+    const measured = three.map((s) => gps.distance(s, spot(0, 300)) + 299.792458) as [number, number, number]
+    const { state, gap, corners } = gps.correctClock(three, measured, 0)
+    expect(state).toBe('too-big')
+    // Every corner is inside all three circles, on the edge of two, so the overlap can be shaded between them.
+    for (const corner of corners) {
+      three.forEach((s, i) => expect(gps.distance(corner, s)).toBeLessThanOrEqual(measured[i]! + 1e-6))
+    }
+    const reach = corners.map((corner, i) => measured[i]! - gps.distance(corner, three[i]!))
+    expect(gap).toBeCloseTo(Math.max(...reach), 9)
   })
 
   it('takes a tolerance in metres', () => {
