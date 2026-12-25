@@ -1,0 +1,830 @@
+import type { Locator, Page } from '@playwright/test'
+import { kit, kitPage } from '@/strings/en'
+import { expect, test } from './test'
+
+/** Every part of the kit, as small figures on one page. Each one is also alone at /lab/figure/kit/<n>. */
+const KIT = '/lab/kit'
+const FIGURES = [1, 2, 3, 4, 5, 6, 7]
+const THEMES = ['paper', 'blueprint'] as const
+
+const isWide = (page: Page) => page.viewportSize()!.width >= 700
+
+/** Opens one figure alone and waits until React runs it. */
+async function open(page: Page, n: number) {
+  await page.goto(`/lab/figure/kit/${n}`, { waitUntil: 'networkidle' })
+  await expect(page.locator(`[data-figure="kit/${n}"]`)).toHaveAttribute('data-live', 'true')
+  return page.locator('.figure')
+}
+
+/** Wakes every figure on the demo page by passing it, and goes back to the top. */
+async function wakeAll(page: Page) {
+  await page.goto(KIT, { waitUntil: 'networkidle' })
+  for (const n of FIGURES) {
+    const slot = page.locator(`[data-figure="kit/${n}"]`)
+    await slot.scrollIntoViewIfNeeded()
+    await expect(slot).toHaveAttribute('data-live', 'true')
+  }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+}
+
+const handle = (page: Page, name: string) => page.getByRole('slider', { name, exact: true })
+
+/** Where a handle stands, in drawing units. */
+const placeOf = (grip: Locator) =>
+  grip.evaluate((element) => {
+    const { style } = element.parentElement!
+    return { x: Number(style.getPropertyValue('--x')), y: Number(style.getPropertyValue('--y')) }
+  })
+
+const middleOf = async (target: Locator) => {
+  const { x, y, width, height } = (await target.boundingBox())!
+  return { x: x + width / 2, y: y + height / 2 }
+}
+
+/** Moves the mouse in small steps, as a hand does. */
+async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }, { release = true } = {}) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + by.x, from.y + by.y, { steps: 6 })
+  if (release) await page.mouse.up()
+}
+
+const setTheme = (page: Page, theme: string) => page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
+
+/** The figure as it is drawn, without what it has read out. */
+const drawn = (figure: Locator) =>
+  figure.evaluate((element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelector('[role=status]')!.textContent = ''
+    // A browser writes a style it has changed with spaces, and one it was given without them.
+    return copy.innerHTML.replace(/style="[^"]*"/g, (style) => style.replace(/\s/g, '').replace(';"', '"'))
+  })
+
+test.describe('a handle that moves freely', () => {
+  test('goes one unit on an arrow, ten on Shift, and stops at its bounds', async ({ page }) => {
+    await open(page, 1)
+    const unit = isWide(page) ? 24 : 16
+    const pin = handle(page, 'Pin')
+    const start = await placeOf(pin)
+    await pin.focus()
+    await page.keyboard.press('ArrowRight')
+    expect(await placeOf(pin)).toEqual({ x: start.x + unit, y: start.y })
+    await page.keyboard.press('ArrowDown')
+    expect(await placeOf(pin)).toEqual({ x: start.x + unit, y: start.y + unit })
+    await page.keyboard.press('Shift+ArrowRight')
+    expect(await placeOf(pin)).toEqual({ x: start.x + 11 * unit, y: start.y + unit })
+    await expect(pin).toHaveAttribute('aria-valuetext', 'column 15, row 4')
+    await page.keyboard.press('Shift+ArrowRight')
+    // Four squares are left to the edge of the sheet, not ten.
+    expect(await placeOf(pin)).toEqual({ x: start.x + 15 * unit, y: start.y + unit })
+    await page.keyboard.press('ArrowRight')
+    expect(await placeOf(pin)).toEqual({ x: start.x + 15 * unit, y: start.y + unit })
+  })
+
+  test('follows a drag in the same frame, stays in its bounds, and leaves an outline at home', async ({ page }) => {
+    const figure = await open(page, 1)
+    const pin = handle(page, 'Pin')
+    const outlines = figure.locator('.stage-mark .line-past')
+    await expect(outlines).toHaveCount(0)
+    // By the time an event reaches the window, the page has to show what it did.
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: string[] }).seen = [])
+      addEventListener('pointermove', () => {
+        const place = document.querySelector<HTMLElement>('.handle[aria-label=Pin]')!.parentElement!
+        ;(seen as string[]).push(place.style.getPropertyValue('--x'))
+      })
+    })
+    const from = await middleOf(pin)
+    const scale = await figure.locator('.stage-layout').evaluate((box) => box.clientWidth / (box.clientWidth < 700 && innerWidth < 700 ? 360 : 880))
+    const start = await placeOf(pin)
+    await drag(page, from, { x: 60, y: 30 }, { release: false })
+    const { x, y } = await placeOf(pin)
+    expect(x).toBeCloseTo(start.x + 60 / scale, 0)
+    expect(y).toBeCloseTo(start.y + 30 / scale, 0)
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+    expect(Number(seen.at(-1))).toBe(x)
+    expect(new Set(seen).size).toBeGreaterThan(3)
+    await expect(outlines).toHaveCount(1)
+    // The pointer stays with the handle outside the stage.
+    await page.mouse.move(from.x, 1, { steps: 4 })
+    expect((await placeOf(pin)).y).toBe(isWide(page) ? 32 : 50)
+    await page.mouse.up()
+    await page.mouse.move(from.x, from.y)
+    expect((await placeOf(pin)).y).toBe(isWide(page) ? 32 : 50)
+  })
+
+  test('can keep to a grid', async ({ page }) => {
+    await open(page, 1)
+    const tile = handle(page, 'Tile')
+    const unit = isWide(page) ? 24 : 16
+    const start = await placeOf(tile)
+    await drag(page, await middleOf(tile), { x: unit * 1.7, y: -unit * 0.4 })
+    const { x, y } = await placeOf(tile)
+    expect((x - start.x) % unit).toBe(0)
+    expect(x).toBeGreaterThan(start.x)
+    expect(y).toBe(start.y)
+    await tile.press('ArrowUp')
+    expect(await placeOf(tile)).toEqual({ x, y: start.y - unit })
+  })
+})
+
+test('a handle on a line keeps to its axis and knows Home and End', async ({ page }) => {
+  await open(page, 2)
+  const time = handle(page, 'Time of day')
+  const start = await placeOf(time)
+  await time.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(time).toHaveAttribute('aria-valuetext', '09:10')
+  await page.keyboard.press('ArrowUp')
+  await expect(time).toHaveAttribute('aria-valuetext', '09:20')
+  await page.keyboard.press('Shift+ArrowLeft')
+  await expect(time).toHaveAttribute('aria-valuetext', '07:40')
+  await page.keyboard.press('End')
+  await expect(time).toHaveAttribute('aria-valuetext', '00:00')
+  expect(Number(await time.getAttribute('aria-valuenow'))).toBe(Number(await time.getAttribute('aria-valuemax')))
+  await page.keyboard.press('Home')
+  expect(Number(await time.getAttribute('aria-valuenow'))).toBe(Number(await time.getAttribute('aria-valuemin')))
+  await drag(page, await middleOf(time), { x: 80, y: 60 })
+  const end = await placeOf(time)
+  expect(end.y).toBe(start.y)
+  expect(end.x).toBeGreaterThan(Number(await time.getAttribute('aria-valuemin')) + 40)
+})
+
+test.describe('a handle with stops', () => {
+  test('goes through them with the keys', async ({ page }) => {
+    await open(page, 2)
+    const ladder = handle(page, 'Ladder')
+    const at = (n: number) => expect(ladder).toHaveAttribute('aria-valuetext', `Lamp ${n} of 5`)
+    await ladder.focus()
+    for (const [key, lamp] of [
+      ['ArrowRight', 3],
+      ['ArrowDown', 4],
+      ['ArrowLeft', 3],
+      ['Home', 1],
+      ['ArrowUp', 1],
+      ['End', 5],
+      ['Shift+ArrowLeft', 1],
+      ['Shift+ArrowRight', 5],
+    ] as const) {
+      await page.keyboard.press(key)
+      await at(lamp)
+    }
+  })
+
+  test('follows the finger between them, reports the nearest at once, and settles when let go', async ({ page }) => {
+    const figure = await open(page, 2)
+    const ladder = handle(page, 'Ladder')
+    const lamps = isWide(page) ? [100, 270, 440, 610, 780] : [40, 110, 180, 250, 320]
+    const start = await placeOf(ladder)
+    const width = (await figure.locator('.stage-layout').boundingBox())!.width
+    const px = width / (isWide(page) ? 880 : 360)
+    await drag(page, await middleOf(ladder), { x: (lamps[3]! - lamps[1]!) * px + 9, y: -20 }, { release: false })
+    await expect(ladder).toHaveAttribute('aria-valuetext', 'Lamp 4 of 5')
+    expect((await placeOf(ladder)).y).toBeLessThan(start.y - 10)
+    await page.mouse.up()
+    await expect.poll(() => placeOf(ladder)).toEqual({ x: lamps[3], y: start.y })
+  })
+
+  test('comes to a tap on the drawing, at the place in the drawing that was tapped', async ({ page }) => {
+    const figure = await open(page, 2)
+    const { x, y, width, height } = (await figure.locator('.stage-layout').boundingBox())!
+    const lamp = isWide(page) ? 610 / 880 : 250 / 360
+    await page.mouse.click(x + width * lamp + 6, y + height * 0.6)
+    await expect(handle(page, 'Ladder')).toHaveAttribute('aria-valuetext', 'Lamp 4 of 5')
+  })
+})
+
+test.describe('an area that catches a handle', () => {
+  test('brings it to a press of the mouse and starts the drag', async ({ page }) => {
+    const figure = await open(page, 3)
+    const eraser = handle(page, 'Eraser')
+    const box = (await figure.locator('.handle-catch').boundingBox())!
+    const square = box.width / 17
+    // Along the row that holds the key's shaft.
+    await drag(page, { x: box.x + 7.5 * square, y: box.y + 7.5 * square }, { x: 5 * square, y: 0 })
+    await expect(figure.locator('output')).not.toHaveText('24 of 24')
+    await expect(eraser).toHaveAttribute('aria-valuetext', 'Column 9, row 4')
+    await expect(eraser).toBeFocused()
+  })
+})
+
+test.describe('by touch', () => {
+  /** A finger, through the browser's own input. Only Chromium gives a test one that can move. */
+  const swipe = async (page: Page, from: { x: number; y: number }, by: { x: number; y: number }) => {
+    const client = await page.context().newCDPSession(page)
+    const point = (share: number) => [{ x: from.x + by.x * share, y: from.y + by.y * share }]
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) })
+    for (let i = 1; i <= 8; i++) await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(i / 8) })
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await client.detach()
+  }
+  const scrolled = (page: Page) => page.evaluate(() => scrollY)
+
+  test('only a handle keeps a finger from scrolling the page', async ({ page }) => {
+    await wakeAll(page)
+    const kept = await page.evaluate(() =>
+      [...document.querySelectorAll('main *')].filter((element) => {
+        const { touchAction } = getComputedStyle(element)
+        return touchAction !== 'auto' && touchAction !== 'manipulation'
+      }).map((element) => `${element.className}: ${getComputedStyle(element).touchAction}`),
+    )
+    expect(new Set(kept)).toEqual(new Set(['handle needs-js: none', 'stage-area handle-catch needs-js: pan-y pinch-zoom']))
+  })
+
+  test('a finger drags a handle, and an upward swipe that starts beside it scrolls', async ({ page }, { project }) => {
+    test.skip(project.name !== 'pixel', 'needs a browser whose touches a test can move')
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const slot = page.locator('[data-figure="kit/1"]')
+    await expect(slot).toHaveAttribute('data-live', 'true')
+    await slot.locator('.figure-stage').evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const pin = handle(page, 'Pin')
+    const before = { place: await placeOf(pin), y: await scrolled(page) }
+    await swipe(page, await middleOf(pin), { x: 40, y: 70 })
+    const { x, y } = await placeOf(pin)
+    expect(Math.round(x - before.place.x)).toBe(40)
+    expect(Math.round(y - before.place.y)).toBe(70)
+    expect(await scrolled(page)).toBe(before.y)
+
+    const stage = (await slot.locator('.figure-stage').boundingBox())!
+    await swipe(page, { x: stage.x + 200, y: stage.y + stage.height - 30 }, { x: 0, y: -160 })
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(before.y + 60)
+    expect(await placeOf(pin)).toEqual({ x, y })
+  })
+
+  test('a sideways rub on the print moves the eraser, and an upward swipe there scrolls', async ({ page }, { project }) => {
+    test.skip(project.name !== 'pixel', 'needs a browser whose touches a test can move')
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const slot = page.locator('[data-figure="kit/3"]')
+    await slot.scrollIntoViewIfNeeded()
+    await expect(slot).toHaveAttribute('data-live', 'true')
+    await slot.locator('.figure-stage').evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const eraser = handle(page, 'Eraser')
+    const start = await placeOf(eraser)
+    const plate = (await slot.locator('.handle-catch').boundingBox())!
+    const y = await scrolled(page)
+    await swipe(page, { x: plate.x + 60, y: plate.y + 170 }, { x: 0, y: -120 })
+    await expect.poll(() => scrolled(page)).toBeGreaterThan(y + 40)
+    expect(await placeOf(eraser)).toEqual(start)
+    await expect(slot.locator('output')).toHaveText('24 of 24')
+
+    // The page may still be coasting.
+    await page.waitForTimeout(800)
+    await slot.locator('.figure-stage').evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const again = (await slot.locator('.handle-catch').boundingBox())!
+    const still = await scrolled(page)
+    await swipe(page, { x: again.x + 70, y: again.y + again.height * 0.44 }, { x: 120, y: 4 })
+    await expect(slot.locator('output')).not.toHaveText('24 of 24')
+    expect(await placeOf(eraser)).not.toEqual(start)
+    expect(await scrolled(page)).toBe(still)
+  })
+})
+
+test.describe('the controls', () => {
+  test('a slider takes the range keys, and a snap point holds a pointer but no key', async ({ page }) => {
+    const figure = await open(page, 5)
+    const time = page.getByRole('slider', { name: 'Time on the ring' })
+    await time.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(time).toHaveValue('5')
+    await expect(time).toHaveAttribute('aria-valuetext', '5 minutes')
+    await expect(figure.locator('.slider-value').first()).toHaveText('5 min')
+    await page.keyboard.press('End')
+    await expect(time).toHaveValue('12')
+    await page.keyboard.press('Home')
+    await expect(time).toHaveValue('0')
+
+    const start = page.getByRole('slider', { name: 'Put on at' })
+    const { x, y, width, height } = (await start.boundingBox())!
+    // 10:00 is in the middle of 08:00 to 12:00. Three px beside it is about two minutes off.
+    await page.mouse.click(x + width / 2 + 3, y + height / 2)
+    await expect(start).toHaveValue('600')
+    await start.press('ArrowRight')
+    await expect(start).toHaveValue('601')
+  })
+
+  test('a choice is one stop for Tab, and the arrows pass over what is not available', async ({ page }) => {
+    await open(page, 5)
+    const cups = page.getByRole('group', { name: 'Cups' })
+    await cups.getByRole('radio', { name: 'Two' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(cups.getByRole('radio', { name: 'Three' })).toBeDisabled()
+    await expect(cups.getByRole('radio', { name: 'A full pot' })).toBeChecked()
+    await page.keyboard.press('ArrowDown')
+    await expect(cups.getByRole('radio', { name: 'Five' })).toBeChecked()
+    await page.keyboard.press('ArrowLeft')
+    await expect(cups.getByRole('radio', { name: 'A full pot' })).toBeChecked()
+    await page.keyboard.press('Tab')
+    await expect(cups.locator(':focus')).toHaveCount(0)
+  })
+
+  test('a choice can start with nothing chosen, and its options can have longer names than they show', async ({ page }) => {
+    await open(page, 5)
+    const off = page.getByRole('radio', { name: 'Lid off' })
+    await expect(off).not.toBeChecked()
+    const height = async () => (await page.locator('.choice').filter({ has: off }).boundingBox())!.height
+    const before = await height()
+    await page.locator('.choice-row label').filter({ has: off }).click()
+    await expect(off).toBeChecked()
+    await expect(page.getByRole('group', { name: 'The lid is off' })).toHaveAccessibleDescription(/goes up with the steam/)
+    if (isWide(page)) expect(await height()).toBeGreaterThanOrEqual(before)
+  })
+
+  test('Space turns a switch', async ({ page }) => {
+    const figure = await open(page, 5)
+    const whistle = page.getByRole('switch', { name: 'Whistle on the spout' })
+    await expect(whistle).toBeChecked()
+    await whistle.focus()
+    await page.keyboard.press('Space')
+    await expect(whistle).not.toBeChecked()
+    await expect(figure.locator('.readout', { hasText: 'Whistle' }).locator('output')).toHaveText('no')
+    // The key line goes invisible with its part and keeps its room.
+    const line = figure.locator('.figure-key li')
+    await expect(line).toBeHidden()
+    expect((await line.boundingBox())!.height).toBeGreaterThan(10)
+  })
+
+  test('a text field has a limit, and its error is tied to it', async ({ page }) => {
+    await open(page, 5)
+    const field = page.getByRole('textbox', { name: 'Name on the cup' })
+    await expect(field).toHaveAccessibleDescription('Up to 12 letters')
+    await field.fill('')
+    await expect(field).toHaveAccessibleDescription('The cup needs a name')
+    await expect(field).toHaveAttribute('aria-invalid', 'true')
+    await field.pressSequentially('Coffee for four people')
+    await expect(field).toHaveValue('Coffee for f')
+    expect(await field.evaluate((input) => parseFloat(getComputedStyle(input).fontSize))).toBeGreaterThanOrEqual(16)
+  })
+
+  test('radio buttons laid over the drawing take the keys, in the layout on show', async ({ page }) => {
+    const figure = await open(page, 3)
+    await expect(figure.getByRole('radio')).toHaveCount(3)
+    await figure.getByRole('radio', { name: 'Key' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(figure.getByRole('radio', { name: 'House' })).toBeChecked()
+    await expect(figure.locator('output')).toHaveText('43 of 43')
+    const { x, y } = await middleOf(figure.getByRole('radio', { name: 'Boat' }))
+    await page.mouse.click(x, y)
+    await expect(figure.locator('output')).toHaveText('32 of 32')
+  })
+})
+
+test.describe('a stepper', () => {
+  const button = (figure: Locator, name: string) => figure.getByRole('button', { name, exact: true })
+  const count = (figure: Locator) => figure.locator('.stepper-count')
+
+  test('goes back and on, and keeps the focus where it ends', async ({ page }) => {
+    const figure = await open(page, 4)
+    await expect(count(figure)).toHaveText('3 steps')
+    await expect(button(figure, kit.back)).toBeDisabled()
+    await button(figure, kit.next).focus()
+    for (const step of [1, 2, 3]) {
+      await page.keyboard.press('Enter')
+      await expect(count(figure)).toHaveText(kit.step(step, 3))
+    }
+    await expect(button(figure, kit.next)).toBeDisabled()
+    await expect(button(figure, kit.next)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(count(figure)).toHaveText(kit.step(3, 3))
+    await button(figure, kit.back).press('Space')
+    await expect(count(figure)).toHaveText(kit.step(2, 3))
+  })
+
+  test('stops short of a step that cannot be reached, and still says how many there are', async ({ page }) => {
+    const figure = await open(page, 4)
+    await figure.getByRole('switch').press('Space')
+    await button(figure, kit.next).click()
+    await expect(count(figure)).toHaveText(kit.step(1, 3))
+    await expect(button(figure, kit.next)).toBeDisabled()
+    await button(figure, kit.play).click()
+    await expect(count(figure)).toHaveText('3 steps')
+    await expect(count(figure)).toHaveText(kit.step(1, 3), { timeout: 4000 })
+    await expect(button(figure, kit.play)).toBeVisible()
+  })
+
+  test('plays a step every 1.5 seconds and stops at the end', async ({ page }) => {
+    const figure = await open(page, 4)
+    await count(figure).evaluate((element) => {
+      const times = ((window as unknown as { times: number[] }).times = [])
+      new MutationObserver(() => (times as number[]).push(performance.now())).observe(element, { childList: true, characterData: true, subtree: true })
+    })
+    await button(figure, kit.play).click()
+    await expect(button(figure, kit.pause)).toBeVisible()
+    await expect(count(figure)).toHaveText(kit.step(3, 3), { timeout: 10_000 })
+    await expect(button(figure, kit.play)).toBeVisible()
+    const times = await page.evaluate(() => (window as unknown as { times: number[] }).times)
+    expect(times).toHaveLength(3)
+    for (const [i, time] of times.slice(1).entries()) {
+      expect(time - times[i]!).toBeGreaterThan(1400)
+      expect(time - times[i]!).toBeLessThan(2500)
+    }
+    await page.waitForTimeout(1800)
+    await expect(count(figure)).toHaveText(kit.step(3, 3))
+  })
+
+  test('stops playing when the reader pauses it, resets, or scrolls the figure away', async ({ page }) => {
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    const slot = page.locator('[data-figure="kit/4"]')
+    const figure = slot.locator('.figure')
+    await slot.scrollIntoViewIfNeeded()
+    await expect(slot).toHaveAttribute('data-live', 'true')
+    await button(figure, kit.play).click()
+    await button(figure, kit.pause).click()
+    await expect(button(figure, kit.play)).toBeVisible()
+    await button(figure, kit.play).click()
+    await button(figure, kit.reset).click()
+    await expect(button(figure, kit.play)).toBeVisible()
+
+    await button(figure, kit.play).click()
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    await expect(figure).not.toBeInViewport()
+    await expect(button(figure, kit.play)).toBeAttached()
+    await page.waitForTimeout(1800)
+    await expect(count(figure)).toHaveText('3 steps')
+    await figure.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(1800)
+    await expect(count(figure)).toHaveText('3 steps')
+  })
+})
+
+test.describe('Reset', () => {
+  /** Something to undo in each figure, and the control that has the focus afterwards. */
+  const cases: [n: number, change: (page: Page) => Promise<void>, first: (page: Page) => Locator][] = [
+    [1, (page) => handle(page, 'Pin').press('Shift+ArrowDown'), (page) => handle(page, 'Tile')],
+    [2, (page) => handle(page, 'Time of day').press('Home'), (page) => handle(page, 'Time of day')],
+    [3, (page) => page.getByRole('radio', { name: 'Boat' }).press('Space'), (page) => handle(page, 'Eraser')],
+    [4, (page) => page.getByRole('switch').press('Space'), (page) => page.getByRole('button', { name: kit.next })],
+    [5, (page) => page.getByRole('switch', { name: 'Filled' }).press('Space'), (page) => page.getByRole('slider', { name: 'Time on the ring' })],
+    [7, (page) => handle(page, 'Mercury').press('End'), (page) => handle(page, 'Mercury')],
+  ]
+  for (const [n, change, first] of cases)
+    test(`puts figure ${n} back exactly as it was and focuses its first control`, async ({ page }) => {
+      const figure = await open(page, n)
+      const before = await drawn(figure)
+      await change(page)
+      expect(await drawn(figure)).not.toBe(before)
+      const reset = figure.getByRole('button', { name: n === 7 ? 'Let it cool' : kit.reset, exact: true })
+      await reset.focus()
+      await page.keyboard.press('Enter')
+      await expect(first(page)).toBeFocused()
+      await expect.poll(() => drawn(figure)).toBe(before)
+    })
+})
+
+test.describe('the live region', () => {
+  const spoken = (figure: Locator) => figure.locator('[role=status]')
+
+  test('says nothing at first, then the verdict and what changed', async ({ page }) => {
+    const figure = await open(page, 1)
+    await page.waitForTimeout(900)
+    await expect(spoken(figure)).toHaveText('')
+    await handle(page, 'Pin').press('Shift+ArrowRight')
+    await expect(spoken(figure)).toHaveText('A fair way apart. Distance 5.1 squares. Pin at column 14, row 3.')
+    await handle(page, 'Pin').press('ArrowDown')
+    await expect(spoken(figure)).toHaveText('Close enough to touch. Distance 4.1 squares. Pin at column 14, row 4.')
+  })
+
+  test('waits until the reader lets go', async ({ page }) => {
+    const figure = await open(page, 1)
+    await drag(page, await middleOf(handle(page, 'Pin')), { x: 60, y: 40 }, { release: false })
+    await page.waitForTimeout(900)
+    await expect(spoken(figure)).toHaveText('')
+    await expect(figure.locator('output').nth(1)).not.toHaveText('10.3 squares')
+    await page.mouse.up()
+    await expect(spoken(figure)).toHaveText(/^A fair way apart\. Distance [\d.]+\ssquares\./)
+  })
+
+  test('takes a sentence of the figure’s own, units in words, and a caption that says something new', async ({ page }) => {
+    const figure = await open(page, 5)
+    await page.getByRole('radio', { name: 'High' }).press('Space')
+    await expect(spoken(figure)).toHaveText('Boiling. Ready at 09:03. Time needed 3 minutes.')
+    await page.getByRole('textbox').fill('')
+    await expect(spoken(figure)).toHaveText('The cup has no name. Boiling. Cup none.')
+    const lamps = await open(page, 2)
+    await handle(page, 'Time of day').press('ArrowRight')
+    await expect(spoken(lamps)).toHaveText('The lamp can be changed. Time 09:10.')
+    await handle(page, 'Time of day').press('Home')
+    await expect(spoken(lamps)).toHaveText(
+      'The lamp is on. Time 00:00. At 00:00 the street is lit, so lamp 2 has to wait for the morning.',
+    )
+  })
+
+  test('can say the same thing again', async ({ page }) => {
+    const figure = await open(page, 4)
+    await figure.getByRole('button', { name: kit.next }).click()
+    await expect(spoken(figure)).toHaveText('Step 1 of 3. On its way. Hands so far 1 of 3.')
+    const again = figure.getByRole('button', { name: 'Send it on again' })
+    const said: string[] = []
+    for (let i = 0; i < 2; i++) {
+      const before = await spoken(figure).textContent()
+      await again.click()
+      await expect.poll(() => spoken(figure).textContent()).not.toBe(before)
+      said.push((await spoken(figure).textContent())!)
+    }
+    expect(said.map((words) => words.trim())).toEqual(['On its way.', 'On its way.'])
+  })
+})
+
+test.describe('motion', () => {
+  const envelope = (figure: Locator) => figure.locator('.stage-mark:has(> .mark-units)')
+  const x = (token: Locator) => token.evaluate((element) => Number((element as HTMLElement).style.getPropertyValue('--x')))
+
+  test('a letter travels its route and stops where it should', async ({ page }) => {
+    const figure = await open(page, 4)
+    await expect(envelope(figure)).toHaveCount(0)
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: number[] }).seen = [])
+      const look = () => {
+        const token = document.querySelector<HTMLElement>('.stage-mark:has(> .mark-units)')
+        if (token) (seen as number[]).push(Number(token.style.getPropertyValue('--x')))
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await figure.getByRole('button', { name: kit.next }).click()
+    // 70% of the way from one stop to the next.
+    const end = isWide(page) ? 243.4 : 202.4
+    await expect.poll(() => x(envelope(figure))).toBeCloseTo(end, 1)
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+    expect(new Set(seen).size).toBeGreaterThan(5)
+    expect(seen[0]).toBeLessThan(end - 40)
+    expect([...seen].sort((a, b) => a - b)).toEqual(seen)
+  })
+
+  test('things settle into a new place, but never while they are dragged', async ({ page }) => {
+    const figure = await open(page, 1)
+    const pin = handle(page, 'Pin')
+    const [from, to] = [await placeOf(pin), await placeOf(handle(page, 'Tile'))]
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: number[] }).seen = [])
+      const place = document.querySelector<HTMLElement>('.handle[aria-label=Pin]')!.parentElement!
+      new MutationObserver(() => (seen as number[]).push(Number(place.style.getPropertyValue('--x')))).observe(place, { attributes: true })
+    })
+    await figure.getByRole('button', { name: 'Swap them' }).click()
+    await expect.poll(() => placeOf(pin)).toEqual(to)
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+    expect(seen.length).toBeGreaterThan(4)
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(from.x)
+    expect(Math.max(...seen)).toBeLessThanOrEqual(to.x)
+  })
+
+  test('with reduced motion every duration is zero, and the route is drawn with the letter at its end', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await wakeAll(page)
+    const moving = await page.evaluate(() =>
+      [...document.querySelectorAll('*')].flatMap((element) =>
+        [null, '::before', '::after'].flatMap((part) => {
+          const { transitionDuration, animationDuration } = getComputedStyle(element, part)
+          const isStill = [transitionDuration, animationDuration].every((all) => all.split(', ').every((one) => parseFloat(one) === 0))
+          return isStill ? [] : [`${element.className} ${part ?? ''}: ${transitionDuration} ${animationDuration}`]
+        }),
+      ),
+    )
+    expect(moving).toEqual([])
+
+    const figure = page.locator('#figure-4')
+    await figure.getByRole('button', { name: kit.next }).click()
+    // At once: nothing has had the time to travel.
+    expect(await x(envelope(figure))).toBeCloseTo(isWide(page) ? 243.4 : 202.4, 1)
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+    const route = figure.locator('.stage-over .line-route').first()
+    await expect(route).toHaveAttribute('d', isWide(page) ? 'M144 170L286 170' : 'M124 90L236 90')
+    await expect(figure.locator('.verdict')).toHaveText('On its way')
+
+    await page.locator('#figure-1').getByRole('button', { name: 'Swap them' }).click()
+    await expect(handle(page, 'Pin')).toHaveAttribute('aria-valuetext', 'column 13, row 8')
+  })
+})
+
+test.describe('two layouts', () => {
+  test('only the one on show stays in the page, and crossing 700 px keeps the state', async ({ page }) => {
+    const figure = await open(page, 1)
+    const layouts = figure.locator('.stage-layout')
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await expect(layouts).toHaveCount(1)
+    await expect(layouts).toHaveClass(/stage-wide/)
+    await handle(page, 'Pin').press('Shift+ArrowRight')
+    const caption = await figure.locator('.figure-caption').first().innerText()
+    await page.setViewportSize({ width: 380, height: 800 })
+    await expect(layouts).toHaveCount(1)
+    await expect(layouts).toHaveClass(/stage-narrow/)
+    await expect(handle(page, 'Pin')).toHaveAttribute('aria-valuetext', 'column 14, row 3')
+    expect(await placeOf(handle(page, 'Pin'))).toEqual({ x: 28 + 14 * 16, y: 50 + 3 * 16 })
+    await expect(figure.locator('.figure-caption').first()).toHaveText(caption)
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await expect.poll(() => placeOf(handle(page, 'Pin'))).toEqual({ x: 40 + 14 * 24, y: 32 + 3 * 24 })
+  })
+
+  test('the narrow drawing stops growing at 480 px and stands in the middle', async ({ page }) => {
+    const figure = await open(page, 1)
+    await page.setViewportSize({ width: 660, height: 800 })
+    const stage = (await figure.locator('.figure-stage').boundingBox())!
+    const drawing = (await figure.locator('.stage-layout').boundingBox())!
+    const visible = await page.evaluate(() => document.documentElement.clientWidth)
+    expect(stage.width).toBeCloseTo(visible, 0)
+    expect(drawing.width).toBe(480)
+    expect(drawing.x + 240).toBeCloseTo(visible / 2, 0)
+  })
+
+  test('hydration keeps the drawing the reader sees, and shifts nothing', async ({ page }) => {
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/*.js', async (route) => {
+      await released
+      await route.continue()
+    })
+    await page.goto(KIT)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+      const state = window as unknown as { shift: number; kept: Element }
+      state.shift = 0
+      state.kept = [...document.querySelectorAll('#figure-1 svg.stage')].find((svg) => svg.checkVisibility())!
+      if (PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) state.shift += (entry as unknown as { value: number }).value
+        }).observe({ type: 'layout-shift' })
+    })
+    release()
+    await expect(page.locator('[data-figure="kit/1"]')).toHaveAttribute('data-live', 'true')
+    await page.waitForTimeout(500)
+    const { shift, kept } = await page.evaluate(() => {
+      const state = window as unknown as { shift: number; kept: Element }
+      return { shift: state.shift, kept: state.kept.isConnected }
+    })
+    expect(shift).toBe(0)
+    expect(kept).toBe(true)
+  })
+
+  test('hatching keeps its pitch in pixels at every width', async ({ page }) => {
+    await page.goto('/lab/figure/kit/6', { waitUntil: 'networkidle' })
+    for (const width of [360, 760, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            [...document.querySelectorAll<SVGPatternElement>('pattern')].map((pattern) => {
+              const { a, b } = pattern.patternTransform.baseVal.consolidate()!.matrix
+              const { a: scale } = pattern.ownerSVGElement!.getScreenCTM()!
+              return Math.round(pattern.width.baseVal.value * Math.hypot(a, b) * scale * 10) / 10
+            }),
+          ),
+        )
+        .toEqual([6, 4, 6])
+    }
+  })
+})
+
+for (const width of [360, 1280])
+  test(`at ${width} px no text is under 12 px, no control under 44 px, and nothing sticks out`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await wakeAll(page)
+    const { small, tight, content, visible } = await page.evaluate(() => {
+      const seen = (element: Element) => element.checkVisibility()
+      const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      const small: string[] = []
+      for (let node = words.nextNode(); node; node = words.nextNode()) {
+        const parent = node.parentElement!
+        if (!node.textContent!.trim() || !seen(parent) || parent.closest('script, style, noscript')) continue
+        if (parseFloat(getComputedStyle(parent).fontSize) < 12) small.push(node.textContent!)
+      }
+      const tight = [...document.querySelectorAll('button, select, input, .handle, .handle-catch, .choice-row label, .switch, .sources a')]
+        // The box round a switch is its label.
+        .filter((element) => seen(element) && !element.matches('.switch input'))
+        .map((element) => ({ name: element.getAttribute('aria-label') ?? element.textContent, box: element.getBoundingClientRect() }))
+        .filter(({ box }) => box.width < 43.9 || box.height < 43.9)
+        .map(({ name, box }) => `${name}: ${box.width} by ${box.height}`)
+      const { scrollWidth: content, clientWidth: visible } = document.documentElement
+      return { small, tight, content, visible }
+    })
+    expect(small).toEqual([])
+    expect(tight).toEqual([])
+    expect(content).toBeLessThanOrEqual(visible)
+  })
+
+for (const theme of THEMES)
+  test(`Tab reaches every control in order, and each shows its ring in ${theme}`, async ({ page }) => {
+    await wakeAll(page)
+    await setTheme(page, theme)
+    const signal = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'))
+      probe.style.color = 'var(--signal)'
+      const { color } = getComputedStyle(probe)
+      probe.remove()
+      return color
+    })
+    for (const n of FIGURES) {
+      const figure = page.locator(n === 7 ? '#bare' : `#figure-${n}`)
+      // What a reader should come to: one radio button of each group, and nothing that is switched off.
+      const wanted = await figure.evaluate((element) => {
+        const groups = new Set<string>()
+        return [...element.querySelectorAll<HTMLInputElement>('button, input, [role=slider]')]
+          .filter((control) => control.checkVisibility() && !control.disabled)
+          .filter(({ type, name, checked }) => {
+            if (type !== 'radio') return true
+            const hasChecked = [...element.querySelectorAll<HTMLInputElement>('input[type=radio]')].some((other) => other.name === name && other.checked)
+            if (groups.has(name) || (hasChecked && !checked)) return false
+            groups.add(name)
+            return true
+          })
+          .map((control, i) => (control.dataset.stop = String(i)))
+      })
+      const controls = figure.locator('[data-stop]')
+      await controls.first().focus()
+      const reached: string[] = []
+      for (let i = 0; i < wanted.length; i++) {
+        const ring = await page.evaluate(() => {
+          const control = document.activeElement as HTMLElement
+          const rings = [control, control.nextElementSibling]
+            .flatMap((element) => (element ? [getComputedStyle(element), getComputedStyle(element, '::before')] : []))
+            .filter(({ outlineStyle, outlineWidth }) => outlineStyle === 'solid' && outlineWidth === '3px')
+            .map(({ outlineColor }) => outlineColor)
+          return { stop: control.dataset.stop, name: control.outerHTML.slice(0, 90), isRange: control.matches('input[type=range]'), rings }
+        })
+        reached.push(ring.stop!)
+        // The ring of a native range is on its thumb, whose style a script can't read. e2e/design.spec.ts compares pictures.
+        if (!ring.isRange) expect(ring.rings, ring.name).toContain(signal)
+        await page.keyboard.press('Tab')
+      }
+      expect(reached).toEqual(wanted)
+    }
+  })
+
+test.describe('words outside the figures', () => {
+  const word = (page: Page) => page.locator('.term-word').first()
+  const definition = (page: Page) => page.locator('.term-definition').first()
+
+  test('a term opens on focus or a tap, and closes on Escape or a second tap', async ({ page }) => {
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    await expect(definition(page)).toBeHidden()
+    await expect(word(page)).toHaveAttribute('aria-expanded', 'false')
+    await expect(word(page)).toHaveAccessibleDescription(/a drawing of a thing/)
+    await word(page).focus()
+    await expect(definition(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(definition(page)).toBeHidden()
+    await page.keyboard.press('Enter')
+    await expect(definition(page)).toBeVisible()
+    await word(page).evaluate((element) => element.blur())
+    await word(page).click()
+    await expect(definition(page)).toBeHidden()
+    await word(page).click()
+    await expect(definition(page)).toBeVisible()
+  })
+
+  test('its definition stands in the margin on a wide page and in the line below that', async ({ page }) => {
+    await page.goto(KIT, { waitUntil: 'networkidle' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await word(page).focus()
+    const paragraph = page.locator('.essay-body > p').first()
+    const beside = (await definition(page).boundingBox())!
+    const column = (await paragraph.boundingBox())!
+    expect(beside.x).toBeCloseTo(column.x + column.width + 20, 0)
+    expect(beside.y).toBeGreaterThanOrEqual(column.y - 1)
+    expect(beside.y).toBeLessThan(column.y + column.height)
+    await page.setViewportSize({ width: 600, height: 800 })
+    const inline = (await definition(page).boundingBox())!
+    expect(inline.x).toBeLessThan(column.width)
+    await expect(definition(page)).toHaveCSS('position', 'static')
+  })
+
+  test('a definition opens on focus before any script has arrived', async ({ page }) => {
+    await page.route('**/*.js', () => {})
+    await page.goto(KIT, { waitUntil: 'commit' })
+    await expect(definition(page)).toBeHidden()
+    await word(page).focus()
+    await expect(definition(page)).toBeVisible()
+  })
+
+  test('the sources give a link, a publisher and the date they were checked', async ({ page }) => {
+    await page.goto(KIT)
+    const source = page.locator('.sources li').first()
+    await expect(source.getByRole('link')).toHaveAttribute('href', /^https:/)
+    await expect(source).toHaveText(`Slider pattern, W3C, ARIA Authoring Practices Guide, ${kitPage.checked('2026-12-25')}`)
+  })
+
+  test('a balloon in a sentence is the one on the drawing', async ({ page }) => {
+    await page.goto(KIT)
+    const balloon = page.locator('.essay-body > p .balloon').first()
+    await expect(balloon).toHaveText('1')
+    const { width, height } = (await balloon.boundingBox())!
+    expect([width, height]).toEqual([18, 18])
+  })
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('every figure shows its default state, no control that would do nothing, and every definition', async ({ page }) => {
+    await page.goto(KIT)
+    for (const n of FIGURES) {
+      const figure = page.locator(n === 7 ? '#bare' : `#figure-${n}`)
+      await expect(figure.locator('.stage-layout:visible svg.stage')).toHaveCount(1)
+      await expect(figure.locator('.figure-caption').first()).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible .handle-look').first()).toBeVisible({ visible: [1, 2, 3, 7].includes(n) })
+    }
+    for (const control of await page.locator('main :is(input, button, select, [role=slider], .handle-catch)').all())
+      await expect(control).toBeHidden()
+    await expect(page.locator('#figure-1 output').nth(1)).toHaveText('10.3 squares')
+    for (const definition of await page.locator('.term-definition').all()) await expect(definition).toBeVisible()
+  })
+})
