@@ -1,0 +1,287 @@
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useStage } from './context'
+import { fmt } from './format'
+import { clamp, constrain, keyTarget, nearest, type Move, type Point, type Rect } from './geometry'
+import { atOnce } from './hand'
+import { Disc } from './Mark'
+import { vars } from './style'
+
+/** How a handle came to its new place. */
+export interface How {
+  /** A key press is a single call, with phase 'end'. A tap is a start and an end at the same point. */
+  phase: 'start' | 'move' | 'end'
+  by: 'pointer' | 'key'
+  /** Every point since the last call, however fast the pointer went, inside the handle's limits. A key gives two: from and to. */
+  path: Point[]
+  /** The place's number in the list, for a handle with stops. */
+  stop: number
+  /** For a handle with stops: where the finger is, between them. */
+  loose: Point
+}
+
+/** A size around the handle's point, in CSS pixels, or in drawing units with `units`. `dx` and `dy` move it off the point. */
+export interface Box {
+  width: number
+  height: number
+  dx?: number
+  dy?: number
+  units?: boolean
+}
+
+export interface HandleProps {
+  /** A noun without an article: "Coin", "Satellite A". */
+  name: string
+  /** What a screen reader says for where it is: "Column 28, row 18". */
+  value: string
+  /** Where the figure's state puts it. A handle never moves by itself. */
+  at: Point
+  move: Move
+  /** Where the reader wants it. The figure decides what to do with that and passes the result back in `at`. */
+  onMove: (target: Point, how: How) => void
+  /** Keys that mean something else here. Return a point to go there, null to do nothing, or undefined for the usual keys. */
+  onKey?: (event: KeyboardEvent) => Point | null | undefined
+  /** What it looks like, in CSS pixels around 0,0. A yellow disc if left out. Pass null when `art` draws it. */
+  children?: ReactNode
+  /** The size of what it looks like, which the focus ring goes round. 24 px across if left out. */
+  look?: Box & { square?: boolean }
+  /** What a finger can hold, if that is more than the look. Never under 44 px. */
+  touch?: Box
+  /** Where it stood at first. A dashed outline stays there once it has moved, until Reset. */
+  home?: Point
+  /** A part of the drawing where a press, a sideways rub or a tap brings the handle to the finger. */
+  catches?: Rect
+  /** A higher number is painted on top. Tab order stays the order in which the handles are written. */
+  order?: number
+  /** 'print' for a handle that lies on a printed plate. */
+  className?: string
+}
+
+/** Half a touch area, in CSS pixels. No handle's middle comes closer than this to the edge of the stage. */
+const EDGE = 22
+
+/** How far a finger goes sideways, in CSS pixels, before it is a rub and not the start of a scroll. */
+const RUB = 6
+
+const size = (n: number, units?: boolean) => (units ? `calc(${fmt(n)} / var(--stage-width) * 100cqi)` : `${fmt(n)}px`)
+
+/**
+ * Anything the reader drags. It is the only thing that keeps a finger from scrolling the page. The part that takes the
+ * focus is a transparent box over the drawing with the role of a slider, so the picture under it stays without JavaScript.
+ */
+export function Handle({
+  name,
+  value,
+  at,
+  move,
+  onMove,
+  onKey,
+  children,
+  look = { width: 24, height: 24 },
+  touch = look,
+  home,
+  catches,
+  order,
+  className = '',
+}: HandleProps) {
+  const { layout, toPoint } = useStage()
+  const grip = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ pointer: number; dx: number; dy: number; last: Point } | null>(null)
+  const rub = useRef<{ pointer: number; clientX: number; clientY: number } | null>(null)
+  const [held, setHeld] = useState(false)
+  /** With stops, the handle follows the finger between them and settles when it is let go. */
+  const [loose, setLoose] = useState<Point | null>(null)
+  const hasStops = move.kind === 'stops'
+  const place = loose ?? at
+  /** Between stops the finger may go anywhere that keeps the whole touch area on the stage. */
+  const edge = EDGE / layout.px
+  const onStage = ({ x, y }: Point) => ({
+    x: clamp(x, edge, layout.width - edge),
+    y: clamp(y, edge, layout.height - edge),
+  })
+
+  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, at, layout)
+
+  function send(phase: How['phase'], by: How['by'], points: Point[]) {
+    const path = points.map((point) => (hasStops ? onStage(point) : constrain(move, point, at)))
+    const last = path.at(-1)!
+    const target = constrain(move, last, at)
+    onMove(target, { phase, by, path, stop: hasStops ? nearest(move.stops, target) : -1, loose: last })
+  }
+
+  function hold(event: { pointerId: number }, start: Point, dx: number, dy: number) {
+    grip.current!.setPointerCapture(event.pointerId)
+    drag.current = { pointer: event.pointerId, dx, dy, last: start }
+    setHeld(true)
+    if (hasStops) setLoose(start)
+    send('start', 'pointer', [start])
+  }
+
+  function follow(event: PointerEvent) {
+    const { current } = drag
+    if (current?.pointer !== event.pointerId) return
+    const passed = event.nativeEvent.getCoalescedEvents?.() ?? []
+    const points = (passed.length > 0 ? passed : [event]).map((one) => {
+      const { x, y } = toPoint(one)
+      return { x: x + current.dx, y: y + current.dy }
+    })
+    current.last = points.at(-1)!
+    // Left to itself, React would draw this after the next frame. A drag has to show in this one.
+    atOnce(() => {
+      if (hasStops) setLoose(onStage(current.last))
+      send('move', 'pointer', points)
+    })
+  }
+
+  function letGo(event: PointerEvent) {
+    const { current } = drag
+    if (current?.pointer !== event.pointerId) return
+    drag.current = null
+    setHeld(false)
+    setLoose(null)
+    send('end', 'pointer', [current.last])
+  }
+
+  function press(event: PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) return
+    const { x, y } = toPoint(event)
+    hold(event, at, at.x - x, at.y - y)
+  }
+
+  function pressKey(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const own = onKey?.(event)
+    const target = own === undefined ? keyTarget(move, at, event.key, event.shiftKey) : own
+    if (target === undefined) return
+    event.preventDefault()
+    if (!target || (target.x === at.x && target.y === at.y)) return
+    // A handle with stops settles into the next one, as it does when a finger lets it go.
+    if (hasStops) send('end', 'key', [at, target])
+    else atOnce(() => send('end', 'key', [at, target]))
+  }
+
+  /** From a press on the drawing around it. */
+  function summon(event: { pointerId: number; clientX: number; clientY: number }) {
+    grip.current!.focus({ preventScroll: true })
+    hold(event, toPoint(event), 0, 0)
+  }
+
+  const area = catches && (
+    <div
+      className="stage-area handle-catch needs-js"
+      style={vars({
+        '--x': catches.x + catches.width / 2,
+        '--y': catches.y + catches.height / 2,
+        '--width': catches.width,
+        '--height': catches.height,
+      })}
+      // The press would take the focus away from the handle again.
+      onMouseDown={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return
+        // A finger or a pen may be about to scroll, so wait and see which way it goes.
+        if (event.pointerType === 'mouse') summon(event)
+        else rub.current = { pointer: event.pointerId, clientX: event.clientX, clientY: event.clientY }
+      }}
+      onPointerMove={(event) => {
+        const { current } = rub
+        if (current?.pointer !== event.pointerId) return
+        const across = Math.abs(event.clientX - current.clientX)
+        if (across < RUB || across < Math.abs(event.clientY - current.clientY)) return
+        rub.current = null
+        summon({ ...current, pointerId: current.pointer })
+        follow(event)
+      }}
+      onPointerUp={(event) => {
+        const { current } = rub
+        rub.current = null
+        if (current?.pointer !== event.pointerId) return
+        grip.current!.focus({ preventScroll: true })
+        const point = toPoint(event)
+        send('start', 'pointer', [point])
+        send('end', 'pointer', [point])
+      }}
+      onPointerCancel={() => (rub.current = null)}
+    />
+  )
+
+  const [least, most, now] =
+    move.kind === 'stops'
+      ? [1, move.stops.length, nearest(move.stops, at) + 1]
+      : move.kind === 'line'
+        ? [Math.min(move.from, move.to), Math.max(move.from, move.to), at[move.axis]]
+        : [...move.bounds.x, at.x]
+  const corner = look.square ? '0px' : '50%'
+
+  return (
+    <>
+      {home && (home.x !== at.x || home.y !== at.y) && (
+        <svg
+          className={`mark stage-mark ${className}`}
+          style={vars({
+            '--x': home.x,
+            '--y': home.y,
+            '--dx': look.dx && size(look.dx, look.units),
+            '--dy': look.dy && size(look.dy, look.units),
+            inlineSize: size(look.width, look.units),
+            blockSize: size(look.height, look.units),
+          })}
+          aria-hidden="true"
+        >
+          <rect className="line-past" width="100%" height="100%" rx={look.square ? 0 : '50%'} />
+        </svg>
+      )}
+      {area}
+      <div
+        className={`handle-place ${className}`}
+        data-held={held || undefined}
+        data-stops={hasStops || undefined}
+        style={vars({ '--x': fmt(place.x), '--y': fmt(place.y), zIndex: order })}
+      >
+        {children !== null && (
+          <span className="handle-look" aria-hidden="true">
+            {children ?? <Disc />}
+          </span>
+        )}
+        <div
+          ref={grip}
+          className="handle needs-js"
+          role="slider"
+          tabIndex={0}
+          aria-label={name}
+          aria-valuetext={value}
+          aria-valuemin={fmt(least)}
+          aria-valuemax={fmt(most)}
+          aria-valuenow={fmt(now)}
+          aria-orientation={move.kind === 'line' && move.axis === 'y' ? 'vertical' : undefined}
+          style={vars({
+            '--width': size(touch.width, touch.units),
+            '--height': size(touch.height, touch.units),
+            '--dx': size(touch.dx ?? 0, touch.units),
+            '--dy': size(touch.dy ?? 0, touch.units),
+            '--look-width': size(look.width, look.units),
+            '--look-height': size(look.height, look.units),
+            '--look-dx': size(look.dx ?? 0, look.units),
+            '--look-dy': size(look.dy ?? 0, look.units),
+            '--corner': corner,
+          })}
+          onPointerDown={press}
+          onPointerMove={follow}
+          // After a release, and also when the browser takes the pointer away.
+          onLostPointerCapture={letGo}
+          onKeyDown={pressKey}
+        />
+      </div>
+    </>
+  )
+}
+
+const warned = new Set<string>()
+
+/** Development only: a handle whose middle is under 22 px from the stage's edge loses part of its touch area there. */
+function warnNearEdge(name: string, { x, y }: Point, { width, height, px, name: layout }: ReturnType<typeof useStage>['layout']) {
+  const edge = EDGE / px - 0.1
+  const key = `${layout} ${name}`
+  if ((x >= edge && x <= width - edge && y >= edge && y <= height - edge) || warned.has(key)) return
+  warned.add(key)
+  console.warn(`The handle "${name}" is closer than ${Math.round(edge)} units to the edge of its ${layout} drawing, at ${x}, ${y}.`)
+}

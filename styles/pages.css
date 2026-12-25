@@ -149,12 +149,38 @@ h2 {
   margin-block-start: var(--s1);
 }
 
-.term {
+/* A defined word. Dotted under the word, so that it isn't taken for a link, and solid while its definition is open. */
+.term-word {
   font-style: normal;
 }
 
 .term-definition {
   color: var(--ink-soft);
+}
+
+@media (scripting: enabled) {
+  .term-word {
+    text-decoration: underline dotted;
+    text-decoration-thickness: calc(var(--line-detail) * 2);
+    text-decoration-color: var(--ink-soft);
+    text-underline-offset: var(--line-link);
+    cursor: pointer;
+  }
+
+  .term-word[aria-expanded='true'] {
+    text-decoration-style: solid;
+    text-decoration-thickness: var(--line-detail);
+  }
+
+  /* Before islands/terms.ts has run, the focus alone opens it. */
+  .term-definition {
+    display: none;
+  }
+
+  .term-word:focus:not([aria-expanded]) + .term-definition,
+  .term-word[aria-expanded='true'] + .term-definition {
+    display: inline;
+  }
 }
 
 @media (width >= 1100px) {
@@ -178,6 +204,27 @@ h2 {
     grid-column: 2;
     grid-row-end: span 3;
     padding: 0;
+  }
+
+  /* A definition opens beside the line its word is in, over any note that is there already. */
+  @media (scripting: enabled) {
+    .essay-body > :is(p, ul, ol) {
+      position: relative;
+    }
+
+    .term-word[aria-expanded] + .term-definition {
+      position: absolute;
+      z-index: 1;
+      inset-inline-start: calc(100% + var(--gutter));
+      inline-size: var(--margin);
+      padding-block-end: var(--s1);
+      background: var(--paper);
+      font: var(--type-note);
+    }
+
+    .term-bracket {
+      display: none;
+    }
   }
 
   .sources,
