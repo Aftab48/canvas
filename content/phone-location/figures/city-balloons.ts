@@ -43,7 +43,7 @@ export const isClear = (points: readonly Point[], gap: number, bars: readonly Ba
 
 /** Which side of the line through a and b a point is on. */
 const sideOf = (a: Point, b: Point, point: Point) => Math.sign((b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x))
-const isCrossedBy = (a: Point, b: Point, { from, to }: Bar) => sideOf(a, b, from) !== sideOf(a, b, to) && sideOf(from, to, a) !== sideOf(from, to, b)
+export const isCrossedBy = (a: Point, b: Point, { from, to }: Bar) => sideOf(a, b, from) !== sideOf(a, b, to) && sideOf(from, to, a) !== sideOf(from, to, b)
 
 /** What a balloon keeps off. */
 export interface Taken {

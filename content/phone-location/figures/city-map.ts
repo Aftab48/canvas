@@ -1,6 +1,6 @@
 import { clamp, dimensionShape, pathOf, type Layout, type Rect } from '@/kit/geometry'
 import { onEdge, type Building, type CityReading, type Ellipse, type Point, type Signal } from '@/lib/gps'
-import { add, apart, barsAt, inside, isClear, isIn, placesRound, takePlace, towards, WAYS, wordsAt, type Bar, type Frame, type Place, type Taken } from './city-balloons'
+import { add, apart, barsAt, gapTo, inside, isClear, isCrossedBy, isIn, placesRound, takePlace, towards, WAYS, wordsAt, type Bar, type Frame, type Place, type Taken } from './city-balloons'
 import { CITY, ROUGH_REACH, SHEETS, START, STREET } from './city-state'
 import { toStage, type Sheet } from './shared'
 
@@ -133,6 +133,7 @@ export function mapOn(layout: Layout, { signals: received, rough, dot: found }: 
   }
   const miss = place && isSeen ? missTo(place) : null
 
+  const oval = found ? barsRound(ringOn(sheet, found.oval, found.at)) : []
   const taken: Taken = {
     things: [
       ...(dot && !isSeen ? [disc(dot.at, 6)] : []),
@@ -149,9 +150,9 @@ export function mapOn(layout: Layout, { signals: received, rough, dot: found }: 
     ground: [
       ...(apart(home, phone) ? [disc(home, 17)] : []),
       ...streetOn(sheet).map(([from, to]) => ({ from, to, half: 0 })),
-      ...[...buildings.map(cornersOf), ...outlinesOf(sheet, found, rough)].flatMap((ring) =>
-        ring.map((from, i) => ({ from, to: ring[(i + 1) % ring.length]!, half: 0 })),
-      ),
+      ...buildings.flatMap((building) => barsRound(cornersOf(building))),
+      ...oval,
+      ...(rough ? barsRound(ringOn(sheet, { semiMajor: ROUGH_REACH, semiMinor: ROUGH_REACH, angle: 0 }, rough)) : []),
     ],
   }
   const late = longestDetour(received)
@@ -165,6 +166,7 @@ export function mapOn(layout: Layout, { signals: received, rough, dot: found }: 
   const put = (n: number, places: readonly Place[]) => {
     const one = takePlace(layout, taken, places)
     if (one) balloons.push({ n, ...one })
+    return !!one
   }
   if (dot) put(1, placesRound(dot.at, name === 'wide' ? 6 : 4, px))
   if (late >= 0) put(2, placesAlong(signals[late]!.points as [Point, Point], name === 'wide' ? [1, -1] : [undefined], px))
@@ -172,7 +174,10 @@ export function mapOn(layout: Layout, { signals: received, rough, dot: found }: 
   if (rough) {
     const [middle, reach] = [toStage(sheet, rough), ROUGH_REACH * sheet.scale]
     const ways = [6, 0, 4, 2, 7, 5, 3, 1].map((i) => WAYS[i]!)
-    put(4, [22, -22, 36].flatMap((away) => ways.map((way) => ({ at: add(middle, way, reach + away / px), to: add(middle, way, reach) }))))
+    const places = [22, -22, 36].flatMap((away) => ways.map((way) => ({ at: add(middle, way, reach + away / px), to: add(middle, way, reach) })))
+    // Where the oval runs beside the circle, a leader could be taken to point at either.
+    const isPlain = ({ at, to }: Place) => oval.every((bar) => gapTo(to, bar) > 10 / px && !isCrossedBy(at, to, bar))
+    if (!put(4, places.filter(isPlain))) put(4, places)
   }
   return { phone, signals, heads: headsOn(signals, px), detour: late < 0 ? null : { extra: received[late]!.extra, at: written }, dot, miss, balloons }
 }
@@ -197,11 +202,8 @@ const cornersOf = ({ x, y, width, height }: Rect): Point[] => [
   { x, y: y + height },
 ]
 
-/** The oval and the circle of the rough place on a drawing, each as a ring of points. */
-const outlinesOf = (sheet: Sheet, dot: CityReading['dot'], rough: CityReading['rough']) => {
-  const round = Array.from({ length: 24 }, (_, i) => i * 15)
-  const circle = { semiMajor: ROUGH_REACH, semiMinor: ROUGH_REACH, angle: 0 }
-  return [dot && { oval: dot.oval, at: dot.at }, rough && { oval: circle, at: rough }].flatMap((ring) =>
-    ring ? [round.map((degrees) => toStage(sheet, onEdge(ring.oval as Ellipse, ring.at, degrees)))] : [],
-  )
-}
+/** The outline of an oval on a drawing, as points. */
+const ringOn = (sheet: Sheet, oval: Pick<Ellipse, 'semiMajor' | 'semiMinor' | 'angle'>, at: Point) =>
+  Array.from({ length: 24 }, (_, i) => toStage(sheet, onEdge(oval as Ellipse, at, i * 15)))
+
+const barsRound = (ring: readonly Point[]): Bar[] => ring.map((from, i) => ({ from, to: ring[(i + 1) % ring.length]!, half: 0 }))

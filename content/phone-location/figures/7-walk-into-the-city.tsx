@@ -15,7 +15,7 @@ import { Readout } from '@/kit/Readout'
 import { Stage } from '@/kit/Stage'
 import { vars } from '@/kit/style'
 import { Switch } from '@/kit/Switch'
-import { cityCaption, judgeCity, uncertainty, type CityVerdict, type Point, type Signal } from '@/lib/gps'
+import { cityCaption, judgeCity, uncertainty, type CityVerdict, type Point } from '@/lib/gps'
 import { phoneLocationFigure7 as words } from '@/strings/en'
 import { longestDetour, mapOn, onSheet, signalsOn, streetOn } from './city-map'
 import { CITY, MODEL, moveOn, reduce, ROUGH_REACH, SHEETS, START } from './city-state'
@@ -31,24 +31,23 @@ const TONES: Record<CityVerdict, 'pass' | 'fault' | undefined> = {
   jumped: 'fault',
 }
 
-/** As long as they get, for the room that the captions keep. */
+/** As long as they get, for the room that the captions and the readouts keep. */
 const LONGEST = { heard: 2, total: 6, late: 3, blocked: 3, opening: { heard: count(5), late: count(3) }, miss: length(24), reach: length(100), alone: length(100) }
 
 /** The street from edge to edge, and the buildings, which hide what runs behind them. They never change. */
 const Ground = ({ sheet }: { sheet: Sheet }) => (
   <>
     <path className="line-context" d={streetOn(sheet).map(pathOf).join('')} />
-    {CITY.buildings.map((building, i) => (
-      <rect key={i} className="solid" {...onSheet(sheet, building)} />
-    ))}
+    {CITY.buildings.map((building, i) => {
+      const { x, y, width, height } = onSheet(sheet, building)
+      return <rect key={i} className="solid" x={fmt(x)} y={fmt(y)} width={fmt(width)} height={fmt(height)} />
+    })}
   </>
 )
 const GROUND: Record<Layout['name'], ReactNode> = { narrow: <Ground sheet={SHEETS.narrow} />, wide: <Ground sheet={SHEETS.wide} /> }
 
 /** For the numbers of a dot that isn't there. */
 const NOWHERE = { x: NaN, y: NaN, xx: NaN, xy: NaN, yy: NaN }
-
-const namesOf = (signals: readonly Signal[], state: Signal['state']) => LETTERS.filter((_, i) => signals[i]!.state === state)
 
 export default function WalkIntoTheCity() {
   const [state, dispatch] = useReducer(reduce, START)
@@ -64,9 +63,9 @@ export default function WalkIntoTheCity() {
   const total = signals.length
   const [miss, reach] = dot ? [length(dot.miss), length(dot.oval.radius)] : [words.readouts.none, words.readouts.none]
   const spoken = dot && { miss: length(dot.miss, { spoken: true }), reach: length(dot.oval.radius, { spoken: true }) }
-  const parts = (['direct', 'reflected', 'blocked'] as const).flatMap((state) => {
-    const names = namesOf(signals, state)
-    return names.length ? words.signals[state](list(names), names.length, length(signals[longestDetour(signals)]?.extra ?? 0, { spoken: true })) : []
+  const parts = (['direct', 'reflected', 'blocked'] as const).flatMap((way) => {
+    const names = LETTERS.filter((_, i) => signals[i]!.state === way)
+    return names.length ? words.signals[way](list(names), names.length, length(signals[longestDetour(signals)]?.extra ?? 0, { spoken: true })) : []
   })
 
   return (
@@ -84,7 +83,7 @@ export default function WalkIntoTheCity() {
         alone: alone ? length(alone.miss) : '',
       })}
       captionRoom={[words.caption.shared(LONGEST), words.caption['help-only'](LONGEST)]}
-      description={words.description(!touched ? 'corner' : reading.isIndoors ? 'indoors' : 'outdoors', list(parts), spoken && spoken.miss, help)}
+      description={words.description(phone === START.phone ? 'corner' : reading.isIndoors ? 'indoors' : 'outdoors', list(parts), spoken && spoken.miss, help)}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
         // Straight in the controls they would spread over the height of the readouts.
@@ -99,8 +98,8 @@ export default function WalkIntoTheCity() {
         <>
           <Readout value={words.verdict[reading.verdict]} tone={TONES[reading.verdict]} room={words.verdict.wrong} />
           <Readout label={words.readouts.heard} value={words.readouts.of(heard, total)} />
-          <Readout label={words.readouts.miss} value={miss} spoken={spoken?.miss} room={words.readouts.none} />
-          <Readout label={words.readouts.reach} value={reach} spoken={spoken?.reach} room={words.readouts.none} />
+          <Readout label={words.readouts.miss} value={miss} spoken={spoken?.miss} room={LONGEST.reach} />
+          <Readout label={words.readouts.reach} value={reach} spoken={spoken?.reach} room={LONGEST.reach} />
         </>
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
@@ -111,13 +110,14 @@ export default function WalkIntoTheCity() {
         art={({ name }) => {
           const sheet = SHEETS[name]
           const drawn = signalsOn(name, signals)
+          const guess = rough && toStage(sheet, rough)
           const bounces = dotsPath(drawn.flatMap(({ points }) => points.slice(1, -1)))
           return (
             <>
               {/* A dot from the rough place alone has the same circle, which is drawn once, over the buildings. */}
               {oval.ok && heard > 0 && <Oval at={toStage(sheet, shown)} oval={oval} scale={sheet.scale} turn={toStageAngle(sheet, oval.angle)} />}
               {GROUND[name]}
-              {rough && <RoughPlace at={toStage(sheet, rough)} reach={ROUGH_REACH * sheet.scale} />}
+              {guess && <circle className="line-context" cx={fmt(guess.x)} cy={fmt(guess.y)} r={fmt(ROUGH_REACH * sheet.scale)} />}
               <path className="line-route" d={drawn.map(({ points }) => signalPath(...points)).join('')} />
               <path className="dots" d={bounces} />
               <path className="dots on-dark" style={vars({ '--dot': 'var(--dot-1)' })} d={bounces} />
@@ -169,7 +169,7 @@ export default function WalkIntoTheCity() {
               {map.dot && (map.dot.isSeen ? <Dot at={slid(map.dot.at)} live={touched} /> : <Arrowhead at={map.dot.at} from={map.phone} className="" />)}
               {map.balloons.map(({ n, at, to, side }) => (
                 <Fragment key={n}>
-                  {n === 1 && map.dot?.isSeen ? <Callout n={n} at={slid(at)} to={slid(to)} /> : <Callout n={n} at={at} to={to} />}
+                  <Callout n={n} {...(n === 1 && map.dot?.isSeen ? { at: slid(at), to: slid(to) } : { at, to })} />
                   {side && (
                     <Label at={at} dx={side * 15} anchor={side === 1 ? 'start' : 'end'}>
                       {detour}
@@ -184,6 +184,3 @@ export default function WalkIntoTheCity() {
     </Figure>
   )
 }
-
-/** The circle that holds the phone as often as an oval does, going by Wi-Fi and cell towers alone. */
-const RoughPlace = ({ at, reach }: { at: Point; reach: number }) => <circle className="line-context" cx={fmt(at.x)} cy={fmt(at.y)} r={fmt(reach)} />
