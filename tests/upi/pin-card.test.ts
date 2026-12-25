@@ -12,8 +12,8 @@ describe('what figure 4 says', () => {
       ['Locked. Only (3) has the key to this one.', 'Can’t read it'],
       ['Opens it, then locks it again for (4).', 'Can read it'],
       ['Opens it and checks it.', 'Can read it, and checks it'],
-      ['The PIN isn’t sent here.', 'Not sent here'],
-      ['The PIN isn’t sent here.', 'Not sent here'],
+      ['The PIN isn’t sent here.', 'Nothing to read'],
+      ['The PIN isn’t sent here.', 'Nothing to read'],
     ])
   })
 

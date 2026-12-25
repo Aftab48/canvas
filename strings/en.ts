@@ -642,7 +642,7 @@ export const upiPaymentFigure4 = {
     sealed: 'Can’t read it',
     opensAndRelocks: 'Can read it',
     opensAndChecks: 'Can read it, and checks it',
-    no: 'Not sent here',
+    no: 'Nothing to read',
   },
   caption: {
     start:
@@ -661,7 +661,7 @@ export const upiPaymentFigure4 = {
   },
   key: 'A locked PIN, with the number of whoever has the key',
   description: (party: string, card: string) =>
-    `Six parties to a payment, and the way the PIN goes from your finger into the phone, on to the switch and from there to your bank. On the line to the switch is a padlock marked 3, the number of the switch. An open padlock stands inside the switch, and on the line to your bank is one marked 4, your bank’s number. Under your bank it says that the PIN is checked there. A lens lies over number ${party}, with a card for what it can read. ${card}`,
+    `The six parties of figure 1, and the way the PIN goes from your finger into the phone, on to the switch and from there to your bank. On the line to the switch is a padlock marked 3, the number of the switch. An open padlock stands inside the switch, and on the line to your bank is one marked 4, your bank’s number. Under your bank it says that the PIN is checked there. A lens lies over number ${party}, and a card says what that party can read. ${card}`,
 }
 // upi-payment figure 4: end
 // upi-payment figure 5: begin

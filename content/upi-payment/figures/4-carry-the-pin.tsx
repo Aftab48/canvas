@@ -29,10 +29,9 @@ import {
 } from '@/lib/upi'
 import { upiPaymentFigure4 as words } from '@/strings/en'
 import { Lens } from './lens'
+import { LENS_MAP as MAP, partyTapped, routeUnder } from './lens-places'
 import { PartyMap, partyKey, PartyWords } from './party-map'
-import { lineOf, partyAt, partyPlaces, routeOf } from './places'
-
-const MAP = partyPlaces(8)
+import { lineOf } from './places'
 
 /** What this figure adds to the map: a padlock for each party with a key, a word under your bank, and the lens's card. */
 const PLACES = {
@@ -40,15 +39,15 @@ const PLACES = {
     locks: { switch: { x: 143.1, y: 124.1 }, yourBank: { x: 144.8, y: 222.6 } },
     checked: { x: 98, y: 318 },
     /** Under the map, so a line parts it from the word above. */
-    rule: 'M16 333H344',
-    card: { x: 16, title: 348, text: 407 },
-    boxes: { y: 362, width: 26, height: 30, gap: 4 },
+    rule: 'M16 334H344',
+    card: { x: 16, title: 352, text: 416 },
+    boxes: { y: 368, width: 26, height: 30, gap: 4 },
   },
   wide: {
     locks: { switch: { x: 342, y: 161.3 }, yourBank: { x: 342, y: 257.8 } },
-    checked: { x: 190, y: 384 },
+    checked: { x: 190, y: 387 },
     rule: '',
-    card: { x: 290, title: 302, text: 384 },
+    card: { x: 288, title: 302, text: 387 },
     boxes: { y: 321, width: 37, height: 40, gap: 6 },
   },
 }
@@ -84,7 +83,9 @@ function reduce(state: State, action: Action): State {
     case 'look':
       return action.actor === state.actor ? state : { ...state, actor: action.actor, fresh: false, last: 'look' }
     case 'type':
-      return { ...state, typed: action.text, last: 'type', ...(!pinProblem(action.text) && { pin: action.text, fresh: true }) }
+      if (pinProblem(action.text)) return { ...state, typed: action.text, last: 'type' }
+      // Typing the last digit back in changes nothing on the drawing.
+      return { ...state, typed: action.text, pin: action.text, fresh: state.fresh || action.text !== state.pin, last: 'type' }
   }
 }
 
@@ -92,6 +93,7 @@ export default function CarryThePin() {
   const [{ actor, typed, pin, fresh, last }, dispatch] = useReducer(reduce, START)
   const problem = pinProblem(typed)
   const says = pinCard(actor)
+  const balloon = <Balloon n={numberOf(actor)} />
   const holder = pinLockedAfter(actor)
   const card = {
     /** Null where the party can't read the PIN. */
@@ -104,6 +106,8 @@ export default function CarryThePin() {
   ]
     .filter(Boolean)
     .join(' ')
+  /** What the PIN still needs is news of its own, and the verdict behind it would seem to be about what was typed. */
+  const isUnfinished = problem !== null && last === 'type'
   const map = { now: NOW, fresh: fresh ? ('appShows' as const) : undefined, noStrips: true }
 
   return (
@@ -112,7 +116,7 @@ export default function CarryThePin() {
       title={words.title}
       caption={words.caption[pinCaption(actor, last !== null)]}
       captionRoom={[words.caption.start]}
-      say={problem && last === 'type' ? words.field.help[problem] : `${words.map.parties[actor]}. ${spoken}`}
+      say={isUnfinished ? words.field.help[problem] : `${words.map.parties[actor]}. ${spoken}`}
       description={words.description(words.map.lens.at(numberOf(actor), words.map.parties[actor]), spoken)}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
@@ -127,7 +131,14 @@ export default function CarryThePin() {
           onChange={(text) => dispatch({ type: 'type', text })}
         />
       }
-      readouts={<Readout value={words.verdict[says]} mark={<Balloon n={numberOf(actor)} />} room={words.verdict.opensAndChecks} />}
+      readouts={
+        <Readout
+          value={words.verdict[says]}
+          spoken={isUnfinished ? '' : undefined}
+          mark={balloon}
+          room={words.verdict.opensAndChecks}
+        />
+      }
       keyItems={[
         ...partyKey(words.map.parties).map((item) => ({ ...item, when: 'narrow' as const })),
         { mark: <KeyLock />, text: words.key },
@@ -135,9 +146,9 @@ export default function CarryThePin() {
     >
       <Stage
         wide={{ height: 408 }}
-        narrow={{ height: 424 }}
-        onTap={(point, { name }) => {
-          const tapped = partyAt(MAP[name], point)
+        narrow={{ height: 436 }}
+        onTap={(point, layout) => {
+          const tapped = partyTapped(MAP[layout.name], layout, point)
           if (tapped) dispatch({ type: 'look', actor: tapped })
         }}
         art={({ name }) => (
@@ -155,10 +166,10 @@ export default function CarryThePin() {
           const [before, after] = words.card[says]('\n').split('\n')
           return (
             <>
-              <PinRoute name={layout.name} />
+              <PinRoute name={layout.name} on={actor} />
               <PartyWords layout={layout} places={places} {...map} words={words.map} screen={words.dots(pin.length)} />
-              <Label at={{ x: at.x, y: at.title }} anchor="start">
-                <Balloon n={numberOf(actor)} /> {words.map.parties[actor]}
+              <Label at={{ x: at.x, y: at.title }} anchor="start" strong>
+                {balloon} {words.map.parties[actor]}
               </Label>
               {Array.from(card.digits ?? '', (digit, i) => (
                 <Label
@@ -177,7 +188,16 @@ export default function CarryThePin() {
                 {holder && after && <Balloon n={numberOf(holder)} />}
                 {after}
               </Label>
-              <Lens layout={layout} places={places} on={actor} onLook={(looked) => dispatch({ type: 'look', actor: looked })} words={words.map} />
+              {/* Without this the page's line height lifts the lens two pixels off its point. */}
+              <div style={{ display: 'contents', lineHeight: 0 }}>
+                <Lens
+                  layout={layout}
+                  places={places}
+                  on={actor}
+                  onLook={(looked) => dispatch({ type: 'look', actor: looked })}
+                  words={words.map}
+                />
+              </div>
             </>
           )
         }}
@@ -194,14 +214,14 @@ function boxesPath(name: Layout['name'], boxes: number) {
   ).join('')
 }
 
-/** The way the PIN goes, with a padlock on each message that carries it. It never changes, so React can skip it. */
-const PinRoute = memo(function PinRoute({ name }: { name: Layout['name'] }) {
+/** The way the PIN goes, with a padlock on each message that carries it. A drag between two parties skips it. */
+const PinRoute = memo(function PinRoute({ name, on }: { name: Layout['name']; on: Actor }) {
   const { locks, checked } = PLACES[name]
   const { scale } = MAP[name]
   return (
     <>
       {PIN_HOPS.map((hop) => (
-        <Route key={hop.from} points={routeOf(MAP[name], hop)} />
+        <Route key={hop.from} points={routeUnder(MAP[name], hop, on)} />
       ))}
       <Over>
         {HOLDERS.map((holder) => (

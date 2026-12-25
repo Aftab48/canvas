@@ -350,7 +350,8 @@ test.describe('figure 4, Carry the PIN', () => {
     await expect(help).toContainText(field.help.length)
     await expect(help.locator('.fault')).toHaveCount(0)
     await expect(screenOf(figure)).toHaveText(dots(4))
-    await expect(spokenBy(figure)).toContainText(field.help.length)
+    // Without the verdict, which would seem to be about what was typed.
+    await expect(spokenBy(figure)).toHaveText(field.help.length)
     // The lens has its say all the same, and finds the last whole PIN.
     await lensOf(figure).press('ArrowRight')
     await expect(spokenBy(figure)).toHaveText(
@@ -362,6 +363,11 @@ test.describe('figure 4, Carry the PIN', () => {
     await expect(help).toContainText(field.help.notDigits)
     await expect(help.locator('.fault')).toHaveCount(1)
     await expect(fieldOf(figure)).toHaveAttribute('aria-invalid', 'true')
+    // The digit that was there before changes nothing, so nothing goes yellow for it.
+    await page.keyboard.press('Backspace')
+    await page.keyboard.type('6')
+    await expect(help).toContainText(field.help.ready)
+    await expect(yellow(figure)).toHaveCount(1)
     await fieldOf(figure).fill('')
     await expect(help).toContainText(field.help.empty)
     await page.keyboard.type('1234567')
@@ -375,12 +381,25 @@ test.describe('figure 4, Carry the PIN', () => {
     const stage = figure.locator('.stage-layout:visible')
     const { width, height } = (await stage.boundingBox())!
     const isWide = width > 480
-    const theirBank = isWide ? { x: (690 / 880) * width, y: (316 / 408) * height } : { x: (262 / 360) * width, y: (276 / 424) * height }
+    const tap = (x: number, y: number) => stage.click({ position: { x: (x * width) / (isWide ? 880 : 360), y: (y * width) / (isWide ? 880 : 360) } })
     await stage.click({ position: { x: width / 2, y: height - 12 } })
     await expect(captionOf(figure)).toHaveText(caption.start)
-    await stage.click({ position: theirBank })
+    await (isWide ? tap(690, 316) : tap(262, 276))
     await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', '5, their bank')
     await expect(says(figure)).toHaveText(verdict.no)
+    // The foot of the phone, and then the number of the switch: a party is all that is drawn of it.
+    await (isWide ? tap(190, 222) : tap(98, 120))
+    await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', '2, your app and its bank')
+    await (isWide ? tap(440, 128) : tap(131, 168))
+    await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', '3, the switch')
+  })
+
+  test('draws the knob of the lens in the middle of its focus ring', async ({ page }) => {
+    const figure = await open(page, 4)
+    const [x, y] = await middleOf(figure.locator('.handle-place'))
+    const [discX, discY] = await middleOf(figure.locator('.handle-look circle.live'))
+    expect(Math.abs(discX - x)).toBeLessThan(0.5)
+    expect(Math.abs(discY - y)).toBeLessThan(0.5)
   })
 
   test('Reset puts the first PIN and the lens back and moves the focus to the lens', async ({ page }) => {
