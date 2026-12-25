@@ -102,17 +102,17 @@ export interface Delivery {
    */
   status: 'delivered' | 'expired' | 'waiting'
   atMs: number
-  /** From sending to `atMs`, in ms. */
+  /** From sending to `atMs`, in ms. The whole wait, even when `status` is 'waiting'. */
   waitMs: number
   /**
-   * What let it through, or null if nothing did in time.
+   * What lets it through at `atMs`, or null if it is dropped first. Also set while it is waiting.
    * - `awake`: the phone was not dozing when it was sent.
    * - `high-priority`: it was allowed to wake the phone.
    * - `maintenance-window`: a window was open, or opened.
    * - `phone-woke`: the phone left Doze first.
    */
   via: 'awake' | 'high-priority' | 'maintenance-window' | 'phone-woke' | null
-  /** The index in `windows` of the one that let it through, or null. */
+  /** The index in `windows` of the one that let it through. Null when none did, or not before `untilMs`. */
   window: number | null
   /** The priority Firebase acts on, after any downgrade. */
   treatedAs: 'normal' | 'high'
@@ -120,10 +120,10 @@ export interface Delivery {
   heldBy: 'push-network' | null
   /**
    * The phone just after delivery. `unstated` after a call that lights the screen: do not draw it as asleep or awake,
-   * because the pages do not settle that. Null when nothing was delivered.
+   * because the pages do not settle that. Null when nothing was delivered by `untilMs`.
    */
   phoneAfter: 'dozing' | 'awake' | 'unstated' | null
-  /** The windows to draw, up to `untilMs` or until the phone wakes. */
+  /** The windows to draw, cut short at `untilMs` or when the phone wakes. */
   windows: DozeWindow[]
 }
 
@@ -163,17 +163,18 @@ export function deliver(alert: Push, phone: SleepingPhone, timeline: Timeline): 
 
   const expired = atMs - sentMs > lifetimeMs
   if (expired) [atMs, via, window] = [sentMs + lifetimeMs, null, null]
+  const waiting = atMs > untilMs
   return {
     ok: true,
-    status: atMs > untilMs ? 'waiting' : expired ? 'expired' : 'delivered',
+    status: waiting ? 'waiting' : expired ? 'expired' : 'delivered',
     atMs,
     waitMs: atMs - sentMs,
     via,
-    window,
+    window: waiting ? null : window,
     treatedAs,
     heldBy: atMs > sentMs ? 'push-network' : null,
     phoneAfter:
-      via === null
+      waiting || via === null
         ? null
         : via === 'awake' || via === 'phone-woke'
           ? 'awake'
@@ -181,7 +182,8 @@ export function deliver(alert: Push, phone: SleepingPhone, timeline: Timeline): 
             ? 'unstated'
             : 'dozing',
     windows: all
-      .filter(({ startMs }) => startMs < untilMs)
-      .map((one) => ({ ...one, endMs: Math.min(one.endMs, wakesMs) })),
+      // One that opens exactly as the drawing ends is kept, because an alert can be delivered in it.
+      .filter(({ startMs }) => startMs <= untilMs)
+      .map((one) => ({ ...one, endMs: Math.min(one.endMs, wakesMs, untilMs) })),
   }
 }

@@ -85,6 +85,24 @@ describe('a normal alert to a dozing phone', () => {
     expect(send(ordinary(at(0, 10)), asleep, { untilMs: at(1) }).status).toBe('delivered')
   })
 
+  it('only names a window that is on the drawing', () => {
+    const until = (untilMs: number) => {
+      const { status, window, windows, phoneAfter } = send(ordinary(at(0, 10)), asleep, { untilMs })
+      return [status, window, windows.map(({ startMs, endMs }) => [startMs, endMs]), phoneAfter]
+    }
+    expect(until(at(1) - 1)).toEqual(['waiting', null, [], null])
+    expect(until(at(1))).toEqual(['delivered', 0, [[at(1), at(1)]], 'dozing'])
+    // The window is still open when the drawing ends, so its bar is cut short.
+    expect(until(at(1, 2))).toEqual(['delivered', 0, [[at(1), at(1, 2)]], 'dozing'])
+  })
+
+  it('says while waiting whether it will be delivered or dropped', () => {
+    const early = { untilMs: at(0, 20) }
+    expect(send(ordinary(at(0, 10)), asleep, early)).toMatchObject({ status: 'waiting', via: 'maintenance-window', atMs: at(1) })
+    const doomed = send({ priority: 'normal', sentMs: at(0, 10), lifetimeMs: 15 * MINUTE }, asleep, early)
+    expect(doomed).toMatchObject({ status: 'waiting', via: null, atMs: at(0, 25) })
+  })
+
   it('is dropped, never late, when its lifetime runs out', () => {
     const short = (lifetimeMs: number) => send({ priority: 'normal', sentMs: at(0, 10), lifetimeMs })
     expect(short(50 * MINUTE)).toMatchObject({ status: 'delivered', atMs: at(1) })
