@@ -14,8 +14,10 @@ import { SatelliteHandle } from './marks'
 import { MapMarks, MapScreen, rimAt } from './phone-map'
 import { CONFIDENCE, LETTERS, NOISE, signalPath, TONES } from './shared'
 
-/** As long as they get, for the room that the captions keep. */
+/** As long as they get, for the room that the captions and the readouts keep. */
 const LONGEST = { miss: length(100), reach: length(100), gap: 100, other: length(1999) }
+/** Which caption takes the most lines depends on the width of the phone and on its fonts. */
+const CAPTION_ROOM = Object.values(words.caption).map((caption) => caption(LONGEST))
 
 interface OnTheSkyProps {
   index: number
@@ -71,7 +73,7 @@ export default function DragTheSatellites() {
         gap: Math.round(360 - reading.fan),
         other: fix?.other ? length(distance(fix.fix, fix.other)) : '',
       })}
-      captionRoom={[words.caption.start(LONGEST), words.caption['two-places'](LONGEST)]}
+      captionRoom={CAPTION_ROOM}
       sayKey={seed}
       description={words.description(
         satellites.map((satellite) => oclock(PHONE, satellite)),
@@ -86,8 +88,8 @@ export default function DragTheSatellites() {
       readouts={
         <>
           <Readout value={words.verdict[reading.verdict]} tone={TONES[reading.verdict]} />
-          <Readout label={words.readouts.miss} value={printed.miss} spoken={spoken.miss} />
-          <Readout label={words.readouts.reach} value={printed.reach} spoken={spoken.reach} />
+          <Readout label={words.readouts.miss} value={printed.miss} spoken={spoken.miss} room={LONGEST.miss} />
+          <Readout label={words.readouts.reach} value={printed.reach} spoken={spoken.reach} room={LONGEST.reach} />
         </>
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
