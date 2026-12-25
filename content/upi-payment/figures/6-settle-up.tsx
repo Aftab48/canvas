@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useReducer, useRef } from 'react'
+import { useReducer, useRef } from 'react'
 import { Figure } from '@/kit/Figure'
 import { list, percent, plural, rupees } from '@/kit/format'
 import { snapTo } from '@/kit/geometry'
@@ -28,6 +28,8 @@ interface State {
   /** Minutes since the day began, from 0 to 1440 in steps of ten. */
   passed: number
   now: DayState
+  /** How many times a button has done its work, so that the same outcome is read out again. */
+  outcomes: number
 }
 
 type Action =
@@ -40,19 +42,19 @@ type Action =
   | { type: 'settle' }
   | { type: 'reset' }
 
-const START: State = { passed: DAY_LENGTH, now: 'sent' }
+const START: State = { passed: DAY_LENGTH, now: 'sent', outcomes: 0 }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'tick':
-      return action.passed === state.passed && state.now === 'sending' ? state : { passed: action.passed, now: 'sending' }
+      return action.passed === state.passed && state.now === 'sending' ? state : { ...state, passed: action.passed, now: 'sending' }
     case 'stop':
-      return { ...state, now: 'sent' }
+      return { ...state, now: 'sent', outcomes: state.outcomes + 1 }
     case 'move':
       // To take hold of the handle isn't to move it, and between two of its places nothing changes.
-      return action.passed === state.passed && state.now !== 'sending' ? state : { passed: action.passed, now: 'sent' }
+      return action.passed === state.passed && state.now !== 'sending' ? state : { ...state, passed: action.passed, now: 'sent' }
     case 'settle':
-      return { ...state, now: 'settled' }
+      return { ...state, now: 'settled', outcomes: state.outcomes + 1 }
     case 'reset':
       return START
   }
@@ -85,11 +87,11 @@ function captionOf({ passed, now }: State, sent: typeof WHOLE) {
   }
 }
 
-const CAPTION_ROOM = [CAPTIONS.day, captionOf({ passed: DAY_LENGTH, now: 'settled' }, WHOLE)]
+const CAPTION_ROOM = [CAPTIONS.day, captionOf({ ...START, now: 'settled' }, WHOLE)]
 
 export default function SettleUp() {
   const [state, dispatch] = useReducer(reduce, START)
-  const { passed, now } = state
+  const { passed, now, outcomes } = state
   const figure = useRef<HTMLElement>(null)
   const length = useRef(1)
   const clock = useClock(
@@ -97,7 +99,7 @@ export default function SettleUp() {
     (elapsed) => dispatch({ type: 'tick', passed: snapTo((elapsed / length.current) * DAY_LENGTH, DAY_STEP) }),
     () => dispatch({ type: 'stop' }),
   )
-  const sent = useMemo(() => sentBy(DAY, passed), [passed])
+  const sent = sentBy(DAY, passed)
   const isSettled = now === 'settled'
 
   const verdict = (isSpoken: boolean) =>
@@ -119,6 +121,7 @@ export default function SettleUp() {
       caption={captionOf(state, sent)}
       captionRoom={CAPTION_ROOM}
       say={isSettled ? `${verdict(true)}. ${spokenRows}.` : undefined}
+      sayKey={outcomes}
       hold={now === 'sending'}
       description={words.description(place, spokenRows, isSettled)}
       onReset={() => {

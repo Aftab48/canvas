@@ -407,6 +407,20 @@ test.describe('figure 6, Settle up', () => {
     await expect(captionOf(figure)).toHaveText(captionAtRest)
   })
 
+  test('reads out what a button came to, also when it came to the same as before', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 6)
+    await expect(spokenBy(figure)).toBeEmpty()
+    // The whole day has been sent already, so a second one ends where it began.
+    await button(figure, send).click()
+    await expect(spokenBy(figure)).toHaveText('106,433 rupees to sort out.')
+
+    await button(figure, settle).click()
+    await expect(spokenBy(figure)).toHaveText(/ settles it all\. .* Moves between banks 39,444 rupees\.$/)
+    await button(figure, settle).click()
+    await expect(spokenBy(figure)).toHaveText(/ settles it all\. .* Jackfruit Bank gets 31,251 rupees\.$/)
+  })
+
   test('Reset puts everything back, also while the day goes by, and moves the focus to the time of day', async ({ page }) => {
     const figure = await open(page, 6)
     const before = await drawn(figure)
