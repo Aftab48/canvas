@@ -108,3 +108,16 @@ export {
 export { DONOR_STUDY, allocate, countCrowd, groupShare, makeCrowd, type CrowdCount } from './shares'
 export { CLOCK, DONOR_COUNT, makeDonors } from './donors'
 export { matchCaption, whereabouts } from './words'
+
+// blood-donor figure 2: begin
+// blood-donor figure 2: end
+// blood-donor figure 3: begin
+// blood-donor figure 3: end
+// blood-donor figure 4: begin
+// blood-donor figure 4: end
+// blood-donor figure 5: begin
+// blood-donor figure 5: end
+// blood-donor figure 6: begin
+// blood-donor figure 6: end
+// blood-donor figure 7: begin
+// blood-donor figure 7: end

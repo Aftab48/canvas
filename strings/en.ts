@@ -549,6 +549,18 @@ export const bloodDonorFigure1 = {
         : `${people} ${people === 1 ? 'person' : 'people'} who can be asked for a patient who is ${group}, and the nearest is ${nearest} away`
     }.`,
 }
+// blood-donor figure 2: begin
+// blood-donor figure 2: end
+// blood-donor figure 3: begin
+// blood-donor figure 3: end
+// blood-donor figure 4: begin
+// blood-donor figure 4: end
+// blood-donor figure 5: begin
+// blood-donor figure 5: end
+// blood-donor figure 6: begin
+// blood-donor figure 6: end
+// blood-donor figure 7: begin
+// blood-donor figure 7: end
 // blood-donor: end
 
 // phone-ring: begin
