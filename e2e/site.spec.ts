@@ -131,7 +131,7 @@ test('an address that leads nowhere is kept out of search engines and names no a
 
 test('the feed lists the published essays, and every link in it works', async ({ page, request }) => {
   const response = await request.get('/feed.xml')
-  expect([response.status(), response.headers()['content-type']]).toEqual([200, 'application/xml; charset=utf-8'])
+  expect([response.status(), response.headers()['content-type']]).toEqual([200, 'application/xml'])
   const xml = await response.text()
   expect(await read(page, xml, 'rss[version="2.0"] > channel > title')).toEqual([site.name])
   const links = (await read(page, xml, 'item > link')).map(local)
@@ -143,7 +143,7 @@ test('the feed lists the published essays, and every link in it works', async ({
 
 test('the sitemap lists every page a reader may find and no other, and robots.txt names it', async ({ page, request }) => {
   const sitemap = await request.get('/sitemap.xml')
-  expect([sitemap.status(), sitemap.headers()['content-type']]).toEqual([200, 'application/xml; charset=utf-8'])
+  expect([sitemap.status(), sitemap.headers()['content-type']]).toEqual([200, 'application/xml'])
   const paths = (await read(page, await sitemap.text(), 'url > loc')).map(local)
   expect(paths).toEqual(PAGES)
   for (const path of paths) expect((await request.get(path)).status(), path).toBe(200)
