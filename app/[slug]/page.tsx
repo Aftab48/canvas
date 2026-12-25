@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { builtEssays, findEssay, nextPublished } from '@/content'
-import { EssayFigure } from '@/content/loaders'
+import { figures } from '@/content/loaders'
+import { figureSlot } from '@/kit/FigureSlot'
 import { site } from '@/strings/en'
 import { EssayPage } from '../_shell/EssayPage'
 import NotFound, { metadata as notFoundMetadata } from '../not-found'
 
 export const dynamicParams = false
+
+const EssayFigure = figureSlot(figures)
 
 // A static export refuses a dynamic route that generates no pages. While no essay is built, this one generates
 // /404, which is the not-found page anyway, so no new address appears. It has to render that page itself:

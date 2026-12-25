@@ -1,12 +1,26 @@
-/* Structure only. The visual design arrives after the design research. */
+/* Reset, focus, links, form controls and the header. Pages are in pages.css, figures in figure.css. */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+:where(h1, h2, h3, p, ol, ul, figure, fieldset) {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
+  font: var(--type-body);
+  overflow-wrap: break-word;
 }
 
 .visually-hidden {
@@ -18,9 +32,347 @@ body {
   white-space: nowrap;
 }
 
-/* The stage keeps its height whether or not its drawing has hydrated. */
-.stage {
+/* The selection is the reader's own doing, so it takes the same colour as anything else their hand has touched. */
+::selection {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+
+/* A yellow ring with an ink outline, clear of the thing that has it. The two spread shadows are flat rings:
+   the page colour for the gap, then ink, which the yellow outline covers up to its last 1.5 px. */
+:focus-visible,
+.figure-reset:focus-visible::before,
+.switch input:focus-visible::before,
+.choice input:focus-visible + span {
+  outline: var(--line-ring) solid var(--signal);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 calc(2px + var(--line-ring) + var(--line-object)) var(--ink);
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--line-detail);
+  text-decoration-color: var(--ink-soft);
+  text-underline-offset: var(--line-link);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+  text-decoration-thickness: calc(var(--line-detail) * 2);
+}
+
+/* Controls */
+button,
+select {
+  min-block-size: var(--touch);
+  padding: 0 var(--s2);
+  border: var(--line-detail) solid var(--ink-soft);
+  border-radius: var(--radius);
+  background-color: var(--paper);
+  color: inherit;
+  font: var(--type-control);
+  cursor: pointer;
+  transition:
+    background-color var(--t-quick) var(--ease),
+    border-color var(--t-quick) var(--ease);
+}
+
+button:hover,
+select:hover {
+  border-color: currentColor;
+}
+
+button:active {
+  border-color: var(--ink);
+  background-color: var(--signal);
+  color: var(--on-signal);
+}
+
+/* A drafting scale: a line, a tick at each step, and a round yellow thumb riding on it. Its ticks start and end where
+   the middle of the thumb does. --ticks is the number of intervals. */
+input[type='range'] {
+  --ticks: 10;
+  --run: calc(100% - var(--thumb) + var(--line-detail));
+  appearance: none;
   display: block;
   inline-size: 100%;
-  aspect-ratio: var(--stage-ratio);
+  block-size: var(--touch);
+  margin: 0;
+  background:
+    linear-gradient(var(--ink) 0 0) center / var(--run) var(--line-detail) no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        var(--ink) 0 var(--line-detail),
+        transparent var(--line-detail) calc((100% - var(--line-detail)) / var(--ticks))
+      )
+      center calc(50% + var(--tick) / 2) / var(--run) var(--tick) no-repeat;
+  cursor: pointer;
+}
+
+/* An engine drops a whole rule when it meets a pseudo-element it doesn't know, so each one gets its own. */
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  border: var(--line-object) solid var(--ink);
+  border-radius: 50%;
+  background: var(--signal);
+  cursor: grab;
+}
+
+input[type='range']::-moz-range-thumb {
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  border: var(--line-object) solid var(--ink);
+  border-radius: 50%;
+  background: var(--signal);
+  cursor: grab;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  background: none;
+}
+
+input[type='range']::-moz-range-track {
+  background: none;
+}
+
+input[type='range']:active::-webkit-slider-thumb {
+  cursor: grabbing;
+}
+
+input[type='range']:active::-moz-range-thumb {
+  cursor: grabbing;
+}
+
+/* The ring goes round the thumb. The outline stays, invisible, because high-contrast modes paint it. */
+input[type='range']:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 calc(2px + var(--line-ring)) var(--signal),
+    0 0 0 calc(2px + var(--line-ring) + var(--line-object)) var(--ink);
+}
+
+input[type='range']:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 calc(2px + var(--line-ring)) var(--signal),
+    0 0 0 calc(2px + var(--line-ring) + var(--line-object)) var(--ink);
+}
+
+.slider {
+  display: block;
+  font: var(--type-control);
+}
+
+/* One of two to five options: a row of radio buttons, with an ink bar under the chosen one. */
+.choice {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  min-inline-size: 0;
+  border: 0;
+  font: var(--type-control);
+}
+
+@media (width >= 700px) {
+  .choice {
+    justify-self: start;
+  }
+}
+
+.choice label {
+  position: relative;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: grid;
+  place-content: center;
+  min-block-size: var(--touch);
+  padding: 0 var(--s2);
+  border: var(--line-detail) solid var(--ink-soft);
+  color: var(--ink-soft);
+  text-align: center;
+  transition: background-color var(--t-quick) var(--ease);
+}
+
+.choice label + label span {
+  border-inline-start: 0;
+}
+
+.choice label:first-of-type span {
+  border-start-start-radius: var(--radius);
+  border-end-start-radius: var(--radius);
+}
+
+.choice label:last-of-type span {
+  border-start-end-radius: var(--radius);
+  border-end-end-radius: var(--radius);
+}
+
+.choice input:checked + span {
+  color: var(--ink);
+  background: linear-gradient(var(--ink) 0 0) bottom / 100% var(--line-ring) no-repeat;
+}
+
+.choice input:active + span {
+  background-color: var(--signal);
+  color: var(--on-signal);
+}
+
+.choice input:focus-visible + span {
+  position: relative;
+  z-index: 1;
+}
+
+/* Switched on, an ink bar runs from the end of the track to the thumb, so the state doesn't rest on position alone. */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  min-block-size: var(--touch);
+  font: var(--type-control);
+  cursor: pointer;
+}
+
+.switch input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  inline-size: calc(var(--thumb) * 2 + var(--s1));
+  block-size: calc(var(--thumb) + var(--s1));
+  margin: 0;
+  border: var(--line-detail) solid var(--ink-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.switch input:checked {
+  border-color: var(--ink);
+  background: linear-gradient(var(--ink) 0 0) left / 50% var(--line-ring) no-repeat;
+}
+
+.switch input::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto auto 3px;
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  border: var(--line-object) solid var(--ink);
+  border-radius: 50%;
+  background: var(--signal);
+  transition: translate var(--t-quick) var(--ease);
+}
+
+.switch input:checked::before {
+  translate: 100%;
+}
+
+.switch input:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+.switch input:focus-visible::before {
+  border-radius: 50%;
+}
+
+/* Header */
+.site-header,
+main {
+  inline-size: calc(100% - var(--edge) * 2);
+  margin-inline: auto;
+}
+
+@media (width >= 700px) {
+  .site-header,
+  main {
+    max-inline-size: var(--column);
+  }
+}
+
+@media (width >= 1100px) {
+  .site-header,
+  main {
+    max-inline-size: var(--page);
+  }
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-block-size: var(--s8);
+  border-block-end: var(--rule);
+  font: var(--type-control);
+}
+
+.site-header a {
+  display: grid;
+  align-content: center;
+  min-inline-size: var(--touch);
+  min-block-size: var(--touch);
+  text-decoration-line: none;
+}
+
+.site-header a:hover {
+  text-decoration-line: underline;
+}
+
+/* Everything after the name sits at the right, so the About link only has to be added after it. */
+.site-header .site-name {
+  margin-inline-end: auto;
+  font: var(--type-figure);
+}
+
+.theme-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  cursor: pointer;
+}
+
+.theme-switch select {
+  appearance: none;
+  /* A set width, so the header stays still when the web font arrives. */
+  inline-size: var(--theme-width);
+  padding-inline: 0;
+  border-color: transparent;
+}
+
+/* An open two-stroke arrowhead, like the ones on the drawings. */
+.theme-switch::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 3px;
+  inline-size: var(--arrow);
+  block-size: var(--arrow);
+  border: solid currentColor;
+  border-width: 0 var(--line-object) var(--line-object) 0;
+  rotate: 45deg;
+  translate: 0 -25%;
+  pointer-events: none;
+}
+
+.theme-switch-label {
+  color: var(--ink-soft);
 }

@@ -3,8 +3,8 @@
 // a constant, a lookup table or a function is followed as long as it is in the same file.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
+import { isMain } from './is-main.mjs'
 
 const ROOT = join(import.meta.dirname, '..')
 // Everything else at the top level is checked, so a folder added later cannot be missed.
@@ -274,7 +274,7 @@ function checkFile(path, tokens) {
   return checkTsx(source, path, tokens)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMain(import.meta)) {
   const files = readdirSync(ROOT, { withFileTypes: true })
     .filter(({ name }) => !SKIPPED.test(name))
     .flatMap((entry) =>

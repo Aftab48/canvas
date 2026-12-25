@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { EssayPage } from '@/app/_shell/EssayPage'
 import type { BuiltEssay } from '@/content'
-import { LabFigure } from '../loaders'
+import { figureSlot } from '@/kit/FigureSlot'
+import { labFigures } from '../loaders'
 import Body from './essay.mdx'
 
 export const metadata: Metadata = { title: 'Placeholder essay', robots: { index: false } }
@@ -24,6 +25,8 @@ const meta: BuiltEssay = {
 
 // A stand-in for the next published essay, so that the closing link can be styled.
 const next: BuiltEssay = { ...meta, status: 'published', slug: 'lab/placeholder', title: 'The same placeholder again' }
+
+const LabFigure = figureSlot(labFigures)
 
 export default function PlaceholderPage() {
   return <EssayPage meta={meta} Body={Body} Figure={LabFigure} next={next} />

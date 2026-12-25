@@ -1,0 +1,311 @@
+# Design
+
+Canvas looks like a service manual for things with no visible parts: ink line drawings with numbered callouts on drafting paper, which become a blueprint in the dark theme. One yellow follows the reader's hand, filling whatever can be grabbed and whatever the last action changed, and almost nothing else on the page has a colour at all.
+
+The references behind these decisions are in [design-research.md](design-research.md). "The spec" below means the owner's design guide for this site. Where this page and the spec disagree, the last section but one says why.
+
+## Principles
+
+1. **The drawing is the interface.** You drag the satellite, not a slider that stands in for it, wherever that's possible.
+2. **Yellow follows the hand.** It means "you can grab this" or "you just changed this", and it never decorates.
+3. **Line, not fill.** Objects are outlines. The only fills are the yellow and the hatching that marks a state.
+4. **Structure carries meaning.** A number is a callout or a real sequence. A rule separates two things. Nothing gets a box for the look of it.
+5. **A drawing never shrinks its words.** Strokes, labels and anything you touch keep their real size on every screen.
+6. **Quiet chrome.** The header, controls and captions step back so that the drawing and the prose carry the page.
+
+## Colour
+
+Two themes, named paper and blueprint. A script recomputed every ratio below on 25 December 2026 with the WCAG 2 formula, against the page colour of the same theme.
+
+| Token | Paper | Contrast | Blueprint | Contrast | Used for |
+| --- | --- | --- | --- | --- | --- |
+| `--paper` | `#F1F3EF` | | `#123A66` | | Page and stage |
+| `--ink` | `#16263A` | 13.70 | `#EAF0F5` | 10.03 | Text, object lines, rules |
+| `--ink-soft` | `#4A5969` | 6.43 | `#AFC0D2` | 6.20 | Captions, notes, context, past positions |
+| `--grid` | `#D5DBD7` | 1.26 | `#24508A` | 1.42 | The stage grid and nothing else. Never text |
+| `--signal` | `#FFD21F` | 1.30 | `#FFD21F` | 7.95 | Fill of a handle or a just-changed part, focus rings, selected text |
+| `--on-signal` | `#16263A` | 10.56 on yellow | `#16263A` | 10.56 on yellow | Text on yellow |
+| `--fault` | `#BF311B` | 5.12 | `#FF9580` | 5.41 | Failed, blocked. Always with hatching or a cross |
+| `--pass` | `#0B7564` | 5.02 | `#5FD6C1` | 6.51 | Succeeded. Always with a tick or a label |
+| `--kind-1` | `#2A62C9` | 5.10 | `#9CC2FF` | 6.35 | First of up to three kinds |
+| `--kind-2` | `#7043C4` | 5.72 | `#CDB6FF` | 6.44 | Second kind |
+| `--kind-3` | `#A8540A` | 4.78 | `#FFB876` | 6.79 | Third kind |
+
+On paper the yellow has almost no contrast with the page, which is why it always sits inside a 1.5 px ink outline. Links are ink with an underline; a blue link would be the most saturated thing on most pages.
+
+A figure that has to tell more than three kinds apart uses pattern or position for the rest. No essay has an accent colour of its own.
+
+The blueprint ground was the one colour left open until there were pages to look at. On a page with a drawing, the spec's `#12294A` and the lighter `#123A66` both worked. On the contents page, where nothing but type and rules sits on the colour, `#12294A` was the navy that any site turns when it goes dark, and `#123A66` still looked like a blueprint. In lightness it falls between the two real sheets the research sampled, from 1904 and 1925. The grid moved to `#24508A` with it.
+
+## Type
+
+Two families with separate jobs. Literata is for reading. Barlow is for everything drawn or operated, and its condensed widths fit labels into tight drawings.
+
+| Role | Token | Face | Size / line, px |
+| --- | --- | --- | --- |
+| Essay title | `--type-title` | Barlow Condensed 600 | 44/46, phone 34/36 |
+| Contents entry | `--type-entry` | Barlow Condensed 600 | 34/36, phone 28/32 |
+| Section heading | `--type-section` | Barlow Semi Condensed 600 | 26/30 |
+| Body | `--type-body` | Literata 400 | 19/30, phone 18/29 |
+| Margin note, sources | `--type-note` | Literata 400 | 15/22 |
+| Caption | `--type-caption` | Literata 400 italic | 16/24 |
+| Figure title, site name | `--type-figure` | Barlow Semi Condensed 600 | 17/22 |
+| Drawing label, key, balloon | `--type-label` | Barlow Semi Condensed 500 | 13/16 |
+| Readout | `--type-readout` | Barlow 600, tabular figures | 17/24 |
+| Control label, meta line | `--type-control` | Barlow 500 | 15/20 |
+
+Sizes are written in rem, so the pixel values hold for a browser at its normal text size and grow for a reader who has asked for larger text. The meta line under a title ("Updated 25 Dec 2026, 9 min") is in Barlow because it files the page; the serif is kept for words that explain something.
+
+The rupee sign in Barlow text comes from Roboto, since no width of Barlow has one. `scripts/make-fonts.py` built the font files, and their licences sit beside them in `styles/fonts/`.
+
+## Layout
+
+Everything hangs from one left edge: site name, titles, prose, figure rules, stage, controls, caption. A second edge starts 640 px in, where the margin column begins, and the same line serves margin notes, a figure's readouts and the right-hand part of a contents row.
+
+```
+1100 px and wider: an 880 px block, centred in the window
+
+|<------------- 620 ------------->|20|<--- 240 --->|
+
+ Canvas                               About  Theme
+ --------------------------------------------------
+ How a QR code survives damage
+ Updated 25 Dec 2026, 9 min
+
+ Prose                                margin note
+ ..............................       ............
+ ..............................       ............
+
+ ================================================== 1.5 px
+ Figure 1  Scratch the code                 [Reset]
+ [ stage, all 880, grid only                      ]
+ Check bytes                          Errors 2
+ |--|--|--O--|--|--|                  Recovered yes
+ One sentence in italic.
+ (1) Message bytes  (2) Check bytes
+ -------------------------------------------------- 0.5 px
+```
+
+```
+700 to 1099 px: one 620 px column     Under 700 px: 16 px side padding
+
+ Canvas         About  Theme           Canvas  About  Theme
+ ----------------------------          --------------------
+ Prose                                 Prose
+ ..............................        ....................
+     note, indented                       note, indented
+ ..............................        ....................
+ ==============================        ====================
+ Figure 1  Title        [Reset]        Figure 1  Title [Reset]
+ [ stage, 620                 ]       [ stage, edge to edge  ]
+ controls          readouts            controls
+ caption                               readouts
+ ------------------------------        caption
+                                       --------------------
+```
+
+Spacing runs on an 8 px unit. Paragraphs are 24 px apart, a figure or a new section gets 48. Text is left aligned and never justified. The stage has square corners, controls have 2 px, and nothing has a shadow or a colour wash. (The stylesheets do use `linear-gradient` and `box-shadow`, to paint flat hairlines and the hard edge of the focus ring.)
+
+A screen with fewer than 1.5 dots to the pixel can't draw a 1.5 px rule or a 0.5 px one; it rounds both to 1 px and drops the grid. On those screens the heavy rule is 2 px, and the light rule and the grid take a whole pixel at half strength, so the two rules still differ.
+
+The contents page has no headline. It's the header, then (from phase 2) a working figure, then one ruled row per essay. A row's right-hand column holds a small still of the essay's drawing; until the essay exists, the word "Coming" stands there instead and the title drops to `--ink-soft`.
+
+## Drawing language
+
+| Mark | How it's drawn |
+| --- | --- |
+| Object line | 1.5 px `--ink`, round joins |
+| Detail line | 1 px `--ink` |
+| Context | 1 px `--ink-soft`, solid. For whatever the figure isn't about |
+| Past or hidden | 1 px `--ink-soft`, dashed 4 on, 3 off |
+| Path or route | 1 px `--ink`, chain line 10 3 2 3 |
+| Stage grid | 0.5 px `--grid`, every 8 px |
+| Handle, or just changed | `--signal` fill under the 1.5 px ink outline. Handles are round |
+| Failed or blocked | Diagonal hatch in `--fault`, plus a cross |
+| Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour |
+| End of a leader | A 5 px dot when it points at an area. When it points at an object it stops at the edge |
+| Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short |
+| Arrow | An open two-stroke head in the weight of its line |
+| Objects | Flat front view, or isometric for a physical thing such as a phone. The same object keeps the same view everywhere |
+
+Three dash meanings is the limit. When prose or a caption refers to a part it says "hatched" or "dashed" or prints the balloon, and never "darker", because darker stops being true in the other theme.
+
+## Motion
+
+Things move only to show what a reader's action changed. Nothing enters, nothing loops while idle, and rows don't react to a mouse passing over them.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--t-quick` | 120 ms | A control or handle acknowledging input |
+| `--t-move` | 240 ms | A part settling into a new position after a step |
+| `--t-travel` | 600 ms | A token travelling one hop in a flow |
+| `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | All three |
+
+With reduced motion set all three durations are zero, and a travelling token becomes a drawn route from start to end.
+
+## Words in the interface
+
+A control says what it does in the reader's terms: "Scratch", "Send payment", "Reset". A readout names the thing measured and gives its unit, "Damage 12%". Percent and degree signs close up to the number; other units take a thin space and weight 400. A verdict is a plain sentence, "Still scans". Sentence case everywhere, no capitals for effect, no arrows on links or buttons, no exclamation marks.
+
+## Figure anatomy and the class contract
+
+The kit adopts these names in phase 1. The figure and its marks are in `styles/figure.css`, controls and the focus ring in `styles/base.css`, and the contents row in `styles/pages.css`. The placeholder figure in `app/lab/placeholder/figures/` is the working example.
+
+```html
+<figure class="figure" id="figure-3" aria-labelledby="figure-3-title">
+  <div class="figure-head">
+    <h3 class="figure-title" id="figure-3-title"><span class="figure-number">Figure 3</span> Corrupt a byte</h3>
+    <button class="figure-reset needs-js" type="button">Reset</button>
+  </div>
+  <div class="figure-stage">
+    <svg class="stage" viewBox="0 0 880 400" role="img" aria-label="...">...</svg>
+    <span class="stage-mark balloon" style="--x:424;--y:264">1</span>
+  </div>
+  <div class="figure-panel">
+    <div class="figure-controls needs-js">...</div>
+    <div class="figure-readouts"><p class="readout">Errors <output>2</output></p></div>
+  </div>
+  <figcaption class="figure-legend">
+    <p class="figure-caption">One sentence.</p>
+    <ol class="figure-key"><li><span class="balloon">1</span> Message bytes</li></ol>
+  </figcaption>
+</figure>
+```
+
+| Class | What it does |
+| --- | --- |
+| `.figure` | 1.5 px ink rule above, 0.5 px below. Spans the full block |
+| `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
+| `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
+| `.figure-stage` | The live area: the 8 px grid, square corners, no border. Edge to edge under 700 px. Takes its shape from `--stage-width` and `--stage-height`, which a layout sets in its own drawing units, and is never under 300 px tall on a phone |
+| `.stage` | The SVG. Its lines default to object lines, and no stroke scales with the drawing |
+| `.stage-mark` | Anything that must keep its real size: a balloon, a label, an arrowhead. Placed over the SVG at `--x` and `--y` in drawing units, centred on that point |
+| `.stage-label` | A 13 px label, backed with the page colour so that grid and lines break behind it |
+| `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
+| `.live` | The yellow fill, on a shape or a group |
+| `.solid` | An outline that hides what's drawn behind it: filled with the page colour |
+| `.leader`, `.leader-dot` | A callout's line, and its 5 px end dot (a line of almost no length with a round cap) |
+| `.dimension` | A dimension line from `--x1` to `--x2` at height `--y`, with its `.stage-label` inside. Add `.dimension-tight` when the gap is too short for the value |
+| `.balloon`, `.balloon-wide` | The numbered balloon, for the stage, the key and a sentence |
+| `.figure-panel`, `.figure-controls`, `.figure-readouts`, `.readout` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first. A unit goes in `<span class="unit">` inside the `output` |
+| `.figure-legend`, `.figure-caption`, `.figure-key` | The italic caption, then the callout key |
+| `.slider`, `.slider-name` | A label over a native range input. Set `--ticks` to the number of intervals; it starts at 10 |
+| `.choice` | A `fieldset` whose options are `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot |
+| `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">`. Switched on, an ink bar joins the end of the track to the thumb |
+| `.contents-still` | The small drawing in a contents row, in the right-hand column from 700 px and under the text below that |
+| `.needs-js` | Hidden when JavaScript is off. In a figure that is not live, also hidden while the shell's files fail to load or take longer than ten seconds |
+
+`button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time.
+
+Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. An SVG handle can't use the same CSS, so the kit draws its ring as two circles from the same tokens.
+
+## The stage on phones
+
+One drawing can't serve both ends. Shrink an 880-unit drawing to a 360 px screen and a 13 px label becomes 5 px, which is exactly where most of the references fail.
+
+So a stage has two layouts. The wide one is drawn in an 880-unit viewBox and used from 700 px; the narrow one is drawn in a 360-unit viewBox at least 300 units tall and used below that. The server renders both and CSS shows one. Three things ignore the scale inside either of them: strokes, text, and the 44 px touch area of anything draggable.
+
+Where the wide layout names its parts on the drawing, the narrow one keeps only the balloons, at full size, and the names move down into the key.
+
+The placeholder is a simpler case. It has one layout, centred in a stage 300 px tall on a phone, so its dot does shrink there. You can't drag that dot, only the slider that moves it, which is why it stays an outline until it has moved and turns yellow after that.
+
+## Review against the generic defaults
+
+The frontend-design skill lists five looks that generated pages fall into. An honest line on each, written from the screenshots:
+
+1. **Cream page, serif display, terracotta accent.** No. The paper is a cool grey-green, titles are a condensed sans, and the accent is yellow.
+2. **Near-black page with one neon accent.** The closest risk, and the first version of the blueprint theme failed it on any page without a drawing. The lighter ground fixed that, along with the grid. What's left of the resemblance is one yellow on a dark page, and that yellow appears only where a hand can go.
+3. **Broadsheet with hairline rules, square corners and dense columns.** The rules and square stages are here on purpose, and the contents page, five titles between rules, comes nearest to it. It has one column, a condensed sans and a lot of air, so it reads as a parts list and not as a front page. The working figure and the stills arrive in phase 2 and will pull it further away.
+4. **Rounded cards with soft shadows.** None.
+5. **Template chrome.** No capitals above headings, no middle dots, no monospace labels, no arrows. The meta line joins its two facts with a comma, and the source list lost its numbers because no sentence refers to a source by one.
+
+## Where this departs from the spec
+
+1. **Yellow means less.** The spec has it as "this is live" or "you just changed this". Here live means "you can grab this", so at rest a figure's only yellow is on its handles. A highlight that is always on stops telling the reader anything, as the Dribbble reference showed.
+2. **Two stage layouts, and three things that never scale.** The spec wants text never under 12 px and stages at least 300 px tall on phones. A single scaled drawing can't do both.
+3. **A balloon can sit in a sentence.** It ties a word to a part without spending a colour, and works for a reader who can't tell the colours apart.
+4. **Leaders end in a 5 px dot on an area and stop at the edge of an object; balloons are filled with the page colour and widen to 22 px for two digits.** Print practice. The dot settles what the number refers to.
+5. **Two more line types,** route and context. The spec has one dashed line for "past or hidden", and essays 2, 3 and 5 draw routes. Reduced motion needs a drawn path as well.
+6. **Dimension lines** are part of the drawing language, so a measurement can sit on the thing it measures.
+7. **A dragged handle may leave a dashed outline at its starting place** until Reset, which shows what Reset will undo. Each figure decides.
+8. **The theme switch is a native select** labelled "Theme". It has three states, the keyboard works for free, and it fits a 360 px header.
+9. **One borrowed glyph.** The spec allows two families. Barlow has no rupee sign and Literata's is a serif, so Barlow text takes that single character from Roboto.
+10. **The fonts are custom subsets,** 12 files and about 167 KiB, with Barlow's hinting removed. Only Literata 400 and Barlow Condensed 600 are preloaded, since they set the prose and the titles.
+11. **Each figure is its own React root** in the built site, because Next's client runtime is taken out of the pages. That's why no figure uses `useId` or reads a context from outside itself.
+12. **Contents titles have a type role of their own.** The spec's table has none. They use the essay title's face at its phone size, a step smaller on phones.
+13. **The blueprint ground is `#123A66`, not `#12294A`,** and its grid `#24508A`. The colour section says why. Every text and line colour was recomputed on it, and the lowest is `--fault` at 5.41 to 1, against the 4.7 the spec asks for.
+14. **Rules and grid change weight on low-resolution screens,** because 1.5 px and 0.5 px don't exist there.
+
+## Token reference
+
+All of these are in `styles/tokens.css`, and nothing outside that file may write a colour, a font, a type size, a duration or an easing. `npm run lint` checks.
+
+| Property | Paper | Blueprint | Use |
+| --- | --- | --- | --- |
+| `--paper` | `#F1F3EF` | `#123A66` | Page, stage and control background; the inside of a balloon |
+| `--ink` | `#16263A` | `#EAF0F5` | Text, object lines, rules, outlines |
+| `--ink-soft` | `#4A5969` | `#AFC0D2` | Notes, captions, meta line, context lines, past positions |
+| `--grid` | `#D5DBD7` | `#24508A` | Stage grid only |
+| `--signal` | `#FFD21F` | `#FFD21F` | Handles, just-changed parts, focus ring, selected text |
+| `--on-signal` | `#16263A` | `#16263A` | Text on yellow |
+| `--fault` | `#BF311B` | `#FF9580` | Failed or blocked, with hatching or a cross |
+| `--pass` | `#0B7564` | `#5FD6C1` | Succeeded, with a tick or a label |
+| `--kind-1` | `#2A62C9` | `#9CC2FF` | First kind in a figure |
+| `--kind-2` | `#7043C4` | `#CDB6FF` | Second kind |
+| `--kind-3` | `#A8540A` | `#FFB876` | Third kind |
+
+The rest are the same in both themes. Where the value on a phone differs, it follows the semicolon.
+
+| Property | Value | Use |
+| --- | --- | --- |
+| `--serif` | `'Literata', 'Literata Fallback', 'Literata Fallback Android', serif` | Reading |
+| `--sans` | `'Barlow', 'Barlow Rupee', 'Barlow Fallback', sans-serif` | Controls, readouts, meta line |
+| `--sans-semi` | `'Barlow Semi Condensed', 'Barlow Semi Condensed Rupee', 'Barlow Semi Condensed Fallback', sans-serif` | Section headings, figure titles, drawing labels |
+| `--sans-condensed` | `'Barlow Condensed', 'Barlow Condensed Fallback', sans-serif` | Essay and contents titles |
+| `--type-title` | `600 2.75rem / 2.875rem var(--sans-condensed)`; `600 2.125rem / 2.25rem var(--sans-condensed)` | Essay title |
+| `--type-entry` | `600 2.125rem / 2.25rem var(--sans-condensed)`; `600 1.75rem / 2rem var(--sans-condensed)` | Contents entry |
+| `--type-section` | `600 1.625rem / 1.875rem var(--sans-semi)` | Section heading, link to the next essay |
+| `--type-body` | `400 1.1875rem / 1.875rem var(--serif)`; `400 1.125rem / 1.8125rem var(--serif)` | Prose |
+| `--type-note` | `400 0.9375rem / 1.375rem var(--serif)` | Margin note, sources |
+| `--type-caption` | `italic 400 1rem / 1.5rem var(--serif)` | Figure caption |
+| `--type-figure` | `600 1.0625rem / 1.375rem var(--sans-semi)` | Figure title, site name |
+| `--type-label` | `500 0.8125rem / 1rem var(--sans-semi)` | Drawing label, balloon, key |
+| `--type-readout` | `600 1.0625rem / 1.5rem var(--sans)` | Readout value |
+| `--type-control` | `500 0.9375rem / 1.25rem var(--sans)` | Control label, meta line, header |
+| `--s1` | `8px` | 8 px step |
+| `--s2` | `16px` | 16 px step |
+| `--s3` | `24px` | 24 px, between paragraphs |
+| `--s4` | `32px` | 32 px step |
+| `--s6` | `48px` | 48 px, around figures and sections |
+| `--s8` | `64px` | 64 px, page top and bottom |
+| `--page` | `880px` | Full block and figures from 1100 px |
+| `--column` | `620px` | Prose column |
+| `--margin` | `240px` | Margin column and readouts |
+| `--gutter` | `20px` | Between the two columns |
+| `--edge` | `16px` | Side padding under 700 px |
+| `--touch` | `44px` | Smallest touch target |
+| `--theme-width` | `5.5rem` | Width of the theme select, so the header never moves |
+| `--radius` | `2px` | Corners of controls |
+| `--line-object` | `1.5px` | Object lines, the rule above a figure, outlines round yellow |
+| `--line-detail` | `1px` | Detail, context, past and route lines, control borders |
+| `--line-fine` | `0.5px` | Stage grid and light rules |
+| `--line-ring` | `3px` | Focus ring |
+| `--rule-heavy` | `var(--line-object) solid var(--ink)` | Rule above a figure; 2 px on a low-resolution screen |
+| `--rule` | `var(--line-fine) solid var(--ink)` | Light rules: below a figure, under the header, between contents rows; 1 px at half strength on a low-resolution screen |
+| `--grid-line` | `var(--grid) var(--line-fine), transparent 0` | One line of the stage grid, as gradient stops; softened on a low-resolution screen |
+| `--line-link` | `0.14em` | Distance from a link to its underline |
+| `--dash-past` | `4 3` | Past or hidden |
+| `--dash-route` | `10 3 2 3` | Path or route |
+| `--balloon` | `18px` | Balloon |
+| `--balloon-wide` | `22px` | Balloon with two digits |
+| `--leader-dot` | `5px` | End of a leader on an area |
+| `--arrow` | `6px` | One stroke of an arrowhead |
+| `--thumb` | `24px` | Slider and switch thumb |
+| `--tick` | `6px` | Tick on a slider |
+| `--stage-width` | `880` | Width of a layout's viewBox |
+| `--stage-height` | `400` | Height of a layout's viewBox |
+| `--stage-min` | `300px` | Least stage height on a phone |
+| `--t-quick` | `120ms` | Acknowledging input; 0 with reduced motion |
+| `--t-move` | `240ms` | Settling into place; 0 with reduced motion |
+| `--t-travel` | `600ms` | One hop in a flow; 0 with reduced motion |
+| `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | All motion |

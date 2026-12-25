@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:lab": "node scripts/lab.mjs dev",
-    "build": "next build",
+    "build": "next build && node scripts/islands.mjs",
     "build:lab": "node scripts/lab.mjs build",
     "lint": "eslint . && node scripts/lint-tokens.mjs",
     "typecheck": "next typegen && tsc --noEmit",
@@ -36,6 +36,7 @@
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "qr": "0.7.2",
+    "rolldown": "1.6.0",
     "typescript": "6.0.3",
     "uqr": "0.1.3",
     "vitest": "5.1.2"
