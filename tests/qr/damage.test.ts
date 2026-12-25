@@ -174,21 +174,40 @@ describe('the figures', () => {
   })
 
   it('blames the format strip when what is left of it names another level and mask', () => {
-    // 3-M with mask 2 reads 101111001111100. Turn 6 of its dark squares light and it is 1 bit away from H with mask 5.
+    // 3-M with mask 2 reads 101111001111100. Turn the right squares light and it is 1 bit away from H with mask 5, or
+    // 2 bits away from M with mask 5.
     const code = mustEncode(ADDRESS, { mask: 2 })
-    const [first, second] = gridOf(3).format
-    const misread = second.filter((_, bit) => !((formatBits('H', 5) >> bit) & 1))
-    const damaged = qr.applyDamage(code.modules, [...first, ...misread])
-    expect(qr.decode(damaged)).toMatchObject({ ok: false, reason: 'beyond-repair', level: 'H', mask: 5 })
-    // No byte is wrong, so "beyond repair" would contradict the count beside it.
-    expect(qr.compareDamage(code, damaged)).toMatchObject({ bytesChanged: 0, formatBitsChanged: [10, 6] })
-    expect(verdict(code, damaged)).toBe('format-unreadable')
-
-    // With the true format still in the other copy, too many wrong bytes are what stops it.
     const lost = code.places.flatMap((place, square) => (place && place.byte < 30 ? [square] : []))
-    const both = qr.applyDamage(code.modules, [...misread, ...lost])
-    expect(qr.compareDamage(code, both).worst.changed.length).toBeGreaterThan(13)
-    expect(verdict(code, both)).toBe('beyond-repair')
+    const { format } = gridOf(3)
+    for (const [level, mask] of [['H', 5], ['M', 5]] as const) {
+      for (const [misread, other] of [format, [...format].reverse()] as const) {
+        const misreading = misread!.filter((_, bit) => !((formatBits(level, mask) >> bit) & 1))
+        const damaged = qr.applyDamage(code.modules, [...other!, ...misreading])
+        expect(qr.decode(damaged)).toMatchObject({ ok: false, reason: 'beyond-repair', level, mask })
+        // No byte is wrong, so "beyond repair" would contradict the count beside it.
+        expect(qr.compareDamage(code, damaged).bytesChanged).toBe(0)
+        expect(verdict(code, damaged)).toBe('format-unreadable')
+
+        // With the true format still in the other copy, too many wrong bytes are what stops it, and that is the copy
+        // the decoder reports.
+        const both = qr.applyDamage(code.modules, [...misreading, ...lost])
+        expect(qr.compareDamage(code, both).worst.changed.length).toBeGreaterThan(13)
+        expect(qr.decode(both)).toMatchObject({ level: 'M', mask: 2, blocks: [{ ok: false, limit: 13 }] })
+        expect(verdict(code, both)).toBe('beyond-repair')
+      }
+    }
+  })
+
+  it('says a code scans when its level is misread as a weaker one and the text still comes out right', () => {
+    // Every block that is valid with 13 check bytes is valid with 7, so only the padding differs.
+    const code = mustEncode('format', { version: 1, level: 'Q', mask: 3 })
+    const weaker = mustEncode('format', { version: 1, level: 'L', mask: 3 })
+    const misread = code.modules.slice()
+    for (const square of gridOf(1).format.flat()) misread[square] = weaker.modules[square]!
+    const read = qr.decode(misread)
+    expect(read).toMatchObject({ ok: true, text: 'format', level: 'L' })
+    expect(read.messageBytes).toHaveLength(19)
+    expect(qr.scanVerdict(code, qr.canLocate(misread), read)).toBe('scans')
   })
 
   it('calls a code that reads as something else a wrong message', () => {

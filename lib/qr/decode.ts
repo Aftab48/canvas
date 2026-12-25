@@ -147,7 +147,7 @@ function toText(bytes: Uint8Array): string {
 }
 
 /** Reads the header and the text. Byte mode stretches only, one after another until the terminator. */
-function parse(message: readonly number[]): { ok: true; text: string } | { ok: false; reason: DecodeFailure } {
+export function parseMessage(message: readonly number[]): { ok: true; text: string } | { ok: false; reason: DecodeFailure } {
   const total = message.length * 8
   let at = 0
   const take = (count: number) => {
@@ -192,7 +192,7 @@ export function decode(modules: Modules, { interleave = true }: DecodeOptions = 
   for (const { level, mask } of candidates) {
     if (level === null || mask === null || (best?.level === level && best.mask === mask)) continue
     const attempt: DecodeDetails = { ...details, level, mask, ...readBlocks(modules, version, level, mask, interleave) }
-    if (attempt.messageBytes) return { ...parse(attempt.messageBytes), ...attempt }
+    if (attempt.messageBytes) return { ...parseMessage(attempt.messageBytes), ...attempt }
     best ??= attempt
   }
   return best ? { ok: false, reason: 'beyond-repair', ...best } : { ok: false, reason: 'format-unreadable', ...details }

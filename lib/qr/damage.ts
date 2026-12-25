@@ -1,5 +1,5 @@
 /** Scratches, logos, and what they do to a code. Damage always turns squares light, as on a scuffed sticker. */
-import type { DecodeResult, Located } from './decode'
+import { parseMessage, type DecodeResult, type Located } from './decode'
 import type { QrCode } from './encode'
 import { gridOf, type Modules } from './grid'
 
@@ -171,8 +171,8 @@ export function scanVerdict(
     const formatKnown = decoded.formatCopies.some(({ level, mask }) => level === code.level && mask === code.mask)
     return formatKnown ? 'beyond-repair' : 'format-unreadable'
   }
-  const original = code.blocks.flatMap((block) => block.message)
-  const same =
-    original.length === decoded.messageBytes.length && original.every((byte, i) => byte === decoded.messageBytes![i])
-  return same ? 'scans' : 'wrong-message'
+  // Texts, not bytes: a block that is valid with many check bytes is valid with fewer too, so a code misread as a
+  // weaker level can still give the right text, followed by other padding.
+  const original = parseMessage(code.blocks.flatMap((block) => block.message))
+  return decoded.ok && original.ok && decoded.text === original.text ? 'scans' : 'wrong-message'
 }
