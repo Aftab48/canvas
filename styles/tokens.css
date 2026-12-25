@@ -154,3 +154,13 @@
     --t-travel: 0s;
   }
 }
+
+/* A high-contrast mode sets the colours of text and boxes itself, and leaves lines in an SVG alone. With these the
+   drawings follow it too. The doubled selector is as strong as the blueprint rule for a dark system above. */
+@media (forced-colors: active) {
+  :root:root {
+    --paper: Canvas;
+    --ink: CanvasText;
+    --ink-soft: CanvasText;
+  }
+}
