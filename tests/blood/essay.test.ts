@@ -102,6 +102,7 @@ describe('figure 1, Move the hospital', () => {
     const end = { x: CITY.x + 8 * 10 + 4, y: CITY.y - 3 * 10 }
     expect(end).toEqual({ x: FAR_TOWN.x, y: FAR_TOWN.y })
     expect([matchAt('O-', end).counts.inRadius, matchAt('O+', end).counts.inRadius]).toEqual([1, 6])
+    expect([matchAt('O-', end).nearestKm, matchAt('O+', end).nearestKm]).toEqual([2.9, 1.7])
     // A drag that lands up to 2 km off reads the same for O negative, and is still "In the far town".
     for (let dx = -20; dx <= 20; dx++)
       for (let dy = -20; dy <= 20; dy++) {
@@ -109,6 +110,13 @@ describe('figure 1, Move the hospital', () => {
         expect(matchAt('O-', near).counts.inRadius).toBe(1)
         expect(blood.whereabouts(near)).toEqual({ place: 'town-3', km: null })
       }
+  })
+
+  it('finds nobody for O negative in the top left corner of the range, 52 km from the city', () => {
+    const { x, y } = blood.HOSPITAL_RANGE
+    const corner = { x: x[0], y: y[0] }
+    expect(matchAt('O-', corner)).toMatchObject({ counts: { eligible: 5, inRadius: 0 }, nearestKm: null })
+    expect(blood.whereabouts(corner)).toEqual({ place: 'city', km: 52 })
   })
 
   it('says where the pin is: in a place, or whole kilometres from the nearest one and never fewer than 6', () => {
