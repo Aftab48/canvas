@@ -30,13 +30,12 @@
   font-weight: 400;
 }
 
-/* 44 px to the finger, 32 px to the eye. The border of the larger box is in the page's colour and not transparent, because a
-   high-contrast mode paints what is transparent. */
+/* 44 px to the finger, 32 px to the eye. */
 .figure-reset {
   position: relative;
   z-index: 0;
   flex: none;
-  border-color: var(--paper);
+  border-color: transparent;
   background: none;
 }
 
@@ -51,8 +50,16 @@
 }
 
 .figure-reset:is(:hover, :active) {
-  border-color: var(--paper);
+  border-color: transparent;
   background: none;
+}
+
+/* A high-contrast mode paints what is transparent, and the button would have two outlines. */
+@media (forced-colors: active) {
+  .figure-reset,
+  .figure-reset:is(:hover, :active) {
+    border-color: var(--paper);
+  }
 }
 
 .figure-reset:hover::before {
