@@ -377,6 +377,34 @@ Import `test` and `expect` from `e2e/test.ts`, which fails a test on any console
 
 `e2e/kit.spec.ts` tests the kit's own promises, so a figure's test needn't repeat them.
 
+### How fast it answers a finger
+
+The budget is 50 ms from the input to the paint that shows it, on a mid-range Android phone. `npm run paint` measures that in Chromium, in a window of 360 px, with touch input and the CPU slowed four times. It reads the lab build in `out/`, so run `npm run build:lab` first, and it serves that by itself.
+
+```
+npm run paint -- qr-code 4                          figure 4 of an essay, on its first control
+npm run paint -- lab/kit 1 --on Pin                 another control, by the name a screen reader gives it
+npm run paint -- http://127.0.0.1:4431/qr-code 4 --against http://127.0.0.1:4432/qr-code
+```
+
+A handle or a slider is dragged back and forth. Of buttons, switches and radio buttons it taps every one of the same kind in turn, or only the one you name. `--inputs` says how many moves or taps (40), `--loads` how often the page is loaded afresh (3), and `--trace <file>` keeps the last recording, which Chrome's Performance panel opens.
+
+It prints the median, the 95th percentile and the worst of the whole time and of each part of it:
+
+| Line | What it is |
+| --- | --- |
+| `delay` | From the event's own timestamp until the page hears of it |
+| `script` | The handler: your reducer, `lib/`, and React drawing the figure and changing the page |
+| `style`, `layout` | The browser's work on what changed. Chromium often works out the style of things on a stage during layout and counts it there |
+| `paint`, `composite` | Recording what the page looks like and handing it on |
+| `other` | Hit tests, the browser's own handling of a gesture, and waiting for the next frame |
+| `answer` | All of that without the delay. Compare this one |
+| `raster` | Filling in the pixels, after the total and on other threads. The slower CPU doesn't apply to it |
+
+Leave `delay` out of any judgement of a figure. No figure causes it: an empty page with one handler shows the same 13 ms at the median and 24 at the 95th percentile when a test touches it, and 1 ms when the test uses a mouse. How long a real phone takes there, nobody has measured.
+
+Other programs swing every number, by a factor of two on a busy machine. So never compare a run with one from an hour ago. To see what a change did, keep the old `out/`, serve both builds and use `--against`, which takes the two pages in turn within the same minutes. The first input after a load has a line of its own, because the browser compiles the code then.
+
 ## Checklist
 
 A figure is finished when all of this is true.
