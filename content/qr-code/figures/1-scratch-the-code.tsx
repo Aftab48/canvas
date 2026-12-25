@@ -110,7 +110,8 @@ export default function ScratchTheCode() {
                 {words.width(size)}
               </Dimension>
               {layout.name === 'wide' && (
-                <Label at={{ x: 472, y: 124 }} anchor="start">
+                // Its left end is the edge of the balloons under it, which keep their 18 px when the drawing shrinks.
+                <Label at={{ x: 481, y: 124 }} dx={-9} anchor="start">
                   {words.strips}
                 </Label>
               )}
