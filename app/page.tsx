@@ -1,10 +1,10 @@
-import type { Metadata } from 'next'
 import { contentsRows } from '@/content'
 import { figures } from '@/content/loaders'
 import { figureSlot } from '@/kit/FigureSlot'
 import { site } from '@/strings/en'
+import { pageMetadata } from './_shell/metadata'
 
-export const metadata: Metadata = { alternates: { canonical: '/' } }
+export const metadata = pageMetadata({ path: '/', title: site.title, description: site.description })
 
 const Slot = figureSlot(figures)
 
