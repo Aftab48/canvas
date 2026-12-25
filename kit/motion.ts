@@ -22,11 +22,20 @@ export const useReducedMotion = () =>
     () => false,
   )
 
-/** Calls `change` whenever an element comes onto the screen or leaves it. Returns a way to stop. */
+/** Calls `change` whenever an element comes onto the screen or leaves it, also behind another tab. Returns a way to stop. */
 function watchScreen(element: Element, change: (isOn: boolean) => void) {
-  const observer = new IntersectionObserver((entries) => change(entries.at(-1)!.isIntersecting))
+  let isInWindow = true
+  const report = () => change(isInWindow && !document.hidden)
+  const observer = new IntersectionObserver((entries) => {
+    isInWindow = entries.at(-1)!.isIntersecting
+    report()
+  })
   observer.observe(element)
-  return () => observer.disconnect()
+  document.addEventListener('visibilitychange', report)
+  return () => {
+    observer.disconnect()
+    document.removeEventListener('visibilitychange', report)
+  }
 }
 
 /** Whether any part of an element is on the screen. True until known. */
