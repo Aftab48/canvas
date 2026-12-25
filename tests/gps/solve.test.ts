@@ -402,6 +402,28 @@ describe('finding the answer from anywhere', () => {
 
 describe('failures come back as a status', () => {
   const fine = [1000, 1000, 1000, 1000]
+  const statuses = (satellites: gps.Point[]) =>
+    new Set(
+      Array.from({ length: 1000 }, (_, seed) => {
+        const signals = gps.measure(satellites, origin, { clockError: 3e-7, sigma: 5, seed })
+        return gps.solve(satellites, signals.map((s) => s.range), { start: origin }).status
+      }),
+    )
+  const at = (degrees: number, far = 900) => {
+    const angle = (degrees * Math.PI) / 180
+    return { x: far * Math.cos(angle), y: far * Math.sin(angle) }
+  }
+
+  it('says singular when noise defeats a tight bunch, and never fails in a 30 degree fan', () => {
+    expect(statuses([85, 90, 95].map((d) => at(d)))).toEqual(new Set(['converged', 'singular']))
+    expect(statuses([75, 90, 105].map((d) => at(d)))).toEqual(new Set(['converged']))
+  })
+
+  it('may not settle with a satellite on the phone, and always does with it 50 m away', () => {
+    const others = [90, 210, 330].map((d) => at(d))
+    expect(statuses([origin, ...others])).toContain('not-converged')
+    expect(statuses([at(20, 50), ...others])).toEqual(new Set(['converged']))
+  })
 
   it('too few satellites', () => {
     expect(gps.solve([], []).status).toBe('too-few-satellites')
