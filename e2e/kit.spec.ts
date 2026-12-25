@@ -894,10 +894,28 @@ test.describe('two layouts', () => {
     expect(reset!.y + reset!.height).toBeCloseTo(stage!.y + stage!.height, 0)
     expect(caption!.x).toBeCloseTo(stage!.x, 0)
     expect(caption!.y).toBeGreaterThan(stage!.y + stage!.height)
+  })
+
+  test('a bare figure below that has its line straight under the drawing, then its readouts and Reset', async ({ page }) => {
+    const figure = await open(page, 7)
+    const box = async (selector: string) => (await figure.locator(selector).first().boundingBox())!
+    const parts = () => Promise.all(['.figure-stage', '.figure-caption', '.readout', '.figure-reset-plain'].map(box))
+    await page.setViewportSize({ width: 500, height: 800 })
+    const [stage, ...under] = await parts()
+    expect(under.map(({ x }) => Math.round(x))).toEqual([16, 16, 16])
+    let foot = stage!.y + stage!.height
+    for (const { y, height } of under) {
+      expect(y).toBeGreaterThanOrEqual(foot)
+      foot = y + height
+    }
+    // On a tablet the button stands at the other end of the readouts' row.
     await page.setViewportSize({ width: 800, height: 800 })
-    const under = await Promise.all(['.figure-stage', '.readout', '.figure-caption', '.figure-reset-plain'].map(box))
-    expect(under.map(({ x }) => Math.round(x))).toEqual(Array(4).fill(Math.round(under[0]!.x)))
-    expect(under.map(({ y }) => y)).toEqual(under.map(({ y }) => y).sort((a, b) => a - b))
+    const [drawing, caption, readout, reset] = await parts()
+    expect(caption!.y).toBeGreaterThan(drawing!.y + drawing!.height)
+    expect(readout!.y).toBeGreaterThan(caption!.y + caption!.height)
+    expect(readout!.x).toBeCloseTo(drawing!.x, 0)
+    expect(reset!.x + reset!.width).toBeCloseTo(drawing!.x + drawing!.width, 0)
+    expect(reset!.y + reset!.height / 2).toBeCloseTo(readout!.y + readout!.height / 2, 0)
   })
 
   test('the drawing follows a high-contrast mode, whatever theme the reader chose', async ({ page, browserName }) => {

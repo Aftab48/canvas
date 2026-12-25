@@ -13,6 +13,18 @@ h1 {
   padding-block-start: var(--s1);
 }
 
+/* The page opens on a working figure, and a rule parts it from the rows. */
+.contents > .figure-slot {
+  padding-block-end: var(--s3);
+  border-block-end: var(--rule);
+}
+
+/* The one line under it speaks for the page, so it is set like the promises in the rows. */
+.contents .figure-caption {
+  color: var(--ink);
+  font: var(--type-body);
+}
+
 .contents-list {
   list-style: none;
 }
@@ -80,6 +92,10 @@ h1 {
 }
 
 @media (width >= 1100px) {
+  .contents > .figure-slot {
+    padding-block-start: var(--s2);
+  }
+
   .contents-row {
     grid-template-columns: var(--column) var(--margin);
   }
