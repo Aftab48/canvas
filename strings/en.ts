@@ -160,20 +160,21 @@ export const qrCodeFigure6 = {
   readouts: { score: 'Score', points: 'points', runs: 'Runs', patches: 'Patches', lookalikes: 'Stripes', balance: 'Balance' },
   verdict: { same: 'Same message', different: 'Reads the wrong text' },
   caption: {
-    chosen: (mask: number, score: number) =>
-      `The same message can be drawn eight ways, and this encoder keeps mask ${mask}, because its score of ${score} is the lowest.`,
+    chosen: (mask: number) =>
+      `The same message can be drawn eight ways, and this encoder keeps mask ${mask} because it has the fewest points against it.`,
     other: (mask: number, score: number, gap: number, best: number) =>
-      `Mask ${mask} scores ${score}, which is ${gap} points worse than mask ${best}, though it still reads as the same address.`,
+      `Mask ${mask} has ${score} points against it, ${gap} more than mask ${best}, but the code still reads as the same address.`,
     runs: (marks: number, points: number) => `The ${marks} runs of five or more squares in one colour cost ${points} points between them.`,
     patches: (marks: number, points: number) => `The ${marks} two-by-two patches in one colour cost ${points} points between them.`,
     lookalikes: (marks: number, points: number) =>
       marks === 1
-        ? `The one stripe that looks like a slice through a corner marker, with four light squares beside it, costs ${points} points, real marker or not.`
-        : `The ${marks} stripes that look like a slice through a corner marker, with four light squares beside each, cost ${points} points, real markers or not.`,
-    noLookalikes: 'No stripe here looks like a slice through a corner marker with four light squares beside it, so this rule costs nothing.',
+        ? `The one stripe that looks like a slice through a corner marker, with four light squares at one end, costs ${points} points, real marker or not.`
+        : `The ${marks} stripes that look like a slice through a corner marker, each with four light squares at one end, cost ${points} points, real markers or not.`,
+    noLookalikes: 'No stripe here looks like a slice through a corner marker with four light squares at one end, so this rule costs nothing.',
   },
   description: (size: number, mask: number, score: number, isChosen: boolean) =>
-    `A QR code ${size} squares a side beside eight small tiles, one for each mask pattern, with their scores. Mask ${mask} is selected, and its score is ${score}${isChosen ? ', the lowest' : ''}. All eight carry the same message.`,
+    `A QR code ${size} squares a side, and beside it eight small tiles that show the mask patterns, each with its score. Mask ${mask} is selected, with a score of ${score}${isChosen ? ', the lowest' : ''}. Drawn with any of the eight, the code carries the same message.`,
+  note: 'The dark squares on a tile are the ones its mask flips between dark and light. No mask touches the markers.',
 }
 // qr-code: end
 

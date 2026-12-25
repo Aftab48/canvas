@@ -586,6 +586,23 @@ describe('figure 6, Pick a mask', () => {
     expect(tile.every((dark, square) => dark === Number((square % 12) % 3 === 0))).toBe(true)
   })
 
+  it('flips the squares that are dark on the tile, and never one of a marker', () => {
+    const plain = qr.applyMask(code.modules, code.mask, code.roles)
+    const isMarker = (square: number) => ['finder', 'separator', 'alignment'].includes(code.roles[square]!)
+    for (const { mask, modules } of eight) {
+      const tile = qr.applyMask(new Uint8Array(144), mask, Array<qr.Role>(144).fill('message'))
+      for (const [square, dark] of modules.entries()) {
+        const isFlipped = dark !== plain[square]
+        if (isMarker(square)) expect(isFlipped).toBe(false)
+        // The format strip changes with the mask too, because it names it. A mask flips only what holds a byte or is spare.
+        else if (['message', 'check', 'remainder'].includes(code.roles[square]!)) {
+          const [row, col] = rowAndCol(29)(square) as [number, number]
+          expect(isFlipped).toBe(tile[(row % 12) * 12 + (col % 12)] === 1)
+        }
+      }
+    }
+  })
+
   it('puts every other mask this many points behind mask 2', () => {
     const totals = eight.map(({ penalty }) => penalty.total)
     expect(totals.map((total) => total - totals[code.mask]!)).toEqual([170, 91, 0, 99, 122, 24, 157, 222])

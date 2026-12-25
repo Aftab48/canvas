@@ -51,7 +51,7 @@ function captionOf({ mask, rule, last }: State, marks: number) {
   const key = maskCaption(mask, CODE.mask, rule, marks, last === 'rule')
   switch (key) {
     case 'chosen':
-      return words.caption.chosen(mask, penalty.total)
+      return words.caption.chosen(mask)
     case 'other':
       return words.caption.other(mask, penalty.total, penalty.total - BEST.penalty.total, BEST.mask)
     case 'noLookalikes':
@@ -93,9 +93,10 @@ export default function PickAMask() {
       number={6}
       title={words.title}
       caption={captionOf(state, marks.length)}
-      captionRoom={[words.caption.lookalikes(5, 200), words.caption.chosen(2, 533)]}
+      captionRoom={[words.caption.lookalikes(5, 200), words.caption.chosen(BEST.mask)]}
       sayCaption
       description={words.description(CODE.size, mask, penalty.total, mask === BEST.mask)}
+      note={words.note}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
         <Choice

@@ -377,7 +377,7 @@ test.describe('figure 6, Pick a mask', () => {
     const figure = await open(page, 6)
     const code = figure.locator('.stage-layout:visible .stage .dark').first()
     await expectMask(figure, 2)
-    await expect(captionOf(figure)).toHaveText(caption.chosen(2, 533))
+    await expect(captionOf(figure)).toHaveText(caption.chosen(2))
     expect(await marksOn(figure)).toBe(0)
     // Nothing on the drawing can be dragged, so nothing on it is yellow before the reader has done something.
     await expect(figure.locator('.stage .live')).toHaveCount(0)
@@ -486,7 +486,7 @@ test.describe('figure 6, Pick a mask', () => {
       // The code, eight patterns and the bar under the chosen one.
       await expect(figure.locator('.stage-layout:visible .stage .dark')).toHaveCount(10)
       await expect(figure.locator('.stage-layout:visible .stage-label', { hasText: '533' })).toBeVisible()
-      await expect(captionOf(figure)).toHaveText(caption.chosen(2, 533))
+      await expect(captionOf(figure)).toHaveText(caption.chosen(2))
       await expect(figure.locator('.figure-readouts')).toBeVisible()
       for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
       // Each drawing has a group of its own. As one group of sixteen, the browser would clear one of the two.
