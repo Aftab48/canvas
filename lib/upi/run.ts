@@ -65,7 +65,7 @@ export type Money = 'yours' | 'unknown' | 'taken' | 'shops' | 'returned'
  */
 export type AppShows = 'ready' | 'lookingUp' | 'payeeName' | 'waiting' | 'paid' | 'failed' | 'pending' | 'returned'
 
-/** What the shop's side has been told. The speaker in the essay's opening speaks when this turns to `paid`. */
+/** What the shop's side has been told. No source says which party makes a counter speaker talk, so no figure may say it. */
 export type ShopShows = 'waiting' | 'paid' | 'failed' | 'pending'
 
 /** Everything true at one moment of a payment. */

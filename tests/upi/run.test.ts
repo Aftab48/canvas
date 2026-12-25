@@ -460,9 +460,9 @@ describe('faultAt', () => {
 describe('the invented replay timings', () => {
   const result = run(SAMPLE_PAYMENT)
 
-  it('gives the opening its two seconds between the PIN and the speaker', () => {
-    const speaker = after(result, 'shopNotice')
-    const elapsed = speaker.illustrativeStartMs + speaker.illustrativeMs - after(result, 'payRequest').illustrativeStartMs
+  it('gives the opening its two seconds between the PIN and the shop side hearing', () => {
+    const heard = after(result, 'shopNotice')
+    const elapsed = heard.illustrativeStartMs + heard.illustrativeMs - after(result, 'payRequest').illustrativeStartMs
     expect(elapsed).toBe(2000)
   })
 
