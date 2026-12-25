@@ -5,6 +5,7 @@ import type { Figures } from '@/kit/FigureSlot'
 import type { Touch } from './early'
 import { enhance } from './enhancers'
 
+const FIRST_WAIT = 1000
 const LONGEST_WAIT = 16_000
 
 /** Resolves once the slot is within one screen of the viewport. */
@@ -21,6 +22,18 @@ const nearViewport = (slot: Element) =>
     observer.observe(slot)
   })
 
+/** Asks for a file the way an import does, so that the import which follows does not ask again. */
+const preload = (file: string) =>
+  new Promise<unknown>((resolve, reject) => {
+    const link = document.createElement('link')
+    link.rel = 'modulepreload'
+    link.href = file
+    link.onload = resolve
+    link.onerror = () => reject(new Error(`${file} did not load`))
+    document.head.append(link)
+  })
+
+/** Asks for a file as plain data. Unlike a preload in Firefox or an import in Safari, this can fail and be repeated. */
 async function download(file: string) {
   const response = await fetch(file)
   if (!response.ok) throw new Error(`${file} answered ${response.status}`)
@@ -31,15 +44,16 @@ async function download(file: string) {
  * Fetches a figure's code once the reader is near it. If that fails, because a phone lost its signal halfway down an
  * essay, the drawing in the HTML stays as it is and the next try comes a little later.
  *
- * The files are fetched before they are imported. Safari remembers for good that a file shared by two figures failed
- * to import, but a failed fetch can be repeated, and the import then finds every file in the browser's cache.
- * scripts/islands.mjs lists the files in data-needs.
+ * Every file is known to be there before anything is imported, because Safari never asks again for a file that failed
+ * once while another module was importing it. scripts/islands.mjs lists the files in data-needs.
  */
 async function codeFor(slot: HTMLElement, load: Figures[string]) {
-  for (let wait = 1000; ; wait = Math.min(wait * 2, LONGEST_WAIT)) {
+  const canPreload = document.createElement('link').relList.supports('modulepreload')
+  for (let wait = FIRST_WAIT; ; wait = Math.min(wait * 2, LONGEST_WAIT)) {
     await nearViewport(slot)
     try {
-      await Promise.all(slot.dataset.needs!.split(' ').map(download))
+      const get = canPreload && wait === FIRST_WAIT ? preload : download
+      await Promise.all(slot.dataset.needs!.split(' ').map(get))
       return (await load()).default
     } catch (error) {
       console.error(error)

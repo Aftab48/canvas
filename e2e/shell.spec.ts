@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { contentsRows } from '@/content'
 import { site } from '@/strings/en'
 import { expect, test } from './test'
@@ -272,20 +272,24 @@ test.describe('when a figure goes wrong', () => {
     await expectWorking(page, 2)
   })
 
-  test('a figure whose files each fail once still comes alive', async ({ page }) => {
-    const failed: string[] = []
-    // The entry and React are the shell. The rest is the figure's own file and one it shares with the other figure.
-    await page.route(/\/_islands\/(?!entry|react)/, (route) => {
-      const url = route.request().url()
-      if (failed.includes(url)) return route.continue()
-      failed.push(url)
-      return route.abort()
+  for (const [how, fail] of [
+    ['are cut off', (route: Route) => route.abort()],
+    ['are refused', (route: Route) => route.fulfill({ status: 503 })],
+  ] as const)
+    test(`a figure whose files ${how} once still comes alive`, async ({ page }) => {
+      const failed: string[] = []
+      // The entry and React are the shell. The rest is the figure's own file and one it shares with the other figure.
+      await page.route(/\/_islands\/(?!entry|react)/, (route) => {
+        const url = route.request().url()
+        if (failed.includes(url)) return route.continue()
+        failed.push(url)
+        return fail(route)
+      })
+      await page.goto(ESSAY)
+      await expect.poll(() => failed.length).toBe(2)
+      await expect(figure(page, 1).stage).toBeVisible()
+      await expectWorking(page, 1)
     })
-    await page.goto(ESSAY)
-    await expect.poll(() => failed.length).toBe(2)
-    await expect(figure(page, 1).stage).toBeVisible()
-    await expectWorking(page, 1)
-  })
 
   /** The figure turns the slider's text into a number. This makes the next such number throw while the figure draws. */
   const breakNextMove = (page: Page) =>
