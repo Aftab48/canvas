@@ -35,15 +35,16 @@ export const Region = ({ sheet: { x, y, scale } }: { sheet: Sheet }) => (
 )
 
 /** What lies inside is cut off at the edge of the map, whose corners are marked. */
-export function Extent({ sheet, children }: { sheet: Sheet; children?: ReactNode }) {
-  const [width, height] = [MAP.widthKm * sheet.scale, MAP.heightKm * sheet.scale]
+export function Extent({ sheet: { x, y, scale }, children }: { sheet: Sheet; children?: ReactNode }) {
+  const [width, height] = [MAP.widthKm * scale, MAP.heightKm * scale]
+  const [left, top, right, foot] = [x + 0.5, y + 0.5, x + width - 0.5, y + height - 0.5]
   return (
-    <svg x={sheet.x} y={sheet.y} width={width} height={height}>
+    <svg x={x} y={y} width={width} height={height} viewBox={`${x} ${y} ${width} ${height}`}>
       <path
         className="line-detail"
-        d={`M.5 8V.5H8M${width - 8} .5H${width - 0.5}V8M${width - 0.5} ${height - 8}V${height - 0.5}H${width - 8}M8 ${height - 0.5}H.5V${height - 8}`}
+        d={`M${left} ${top + 8}v-8h8M${right - 8} ${top}h8v8M${right} ${foot - 8}v8h-8M${left + 8} ${foot}h-8v-8`}
       />
-      <g transform={`translate(${-sheet.x} ${-sheet.y})`}>{children}</g>
+      {children}
     </svg>
   )
 }
@@ -68,28 +69,45 @@ export const SIZES: Record<Layout['name'], { ring: number; disc: number }> = {
 
 const circle = ({ x, y }: Point, r: number) => `M${fmt(x - r)} ${fmt(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
 
-/** Everybody of one kind is one path, apart from the discs, which lie over each other like coins. */
+/**
+ * Sorts discs into layers in which none touches another, each above every earlier one that it overlaps. A layer can then be
+ * one path, and the discs still lie over each other like coins. One element for each of up to 154 made a drag too slow.
+ */
+export function layersOf(discs: readonly Point[], r: number) {
+  const layers: Point[][] = []
+  for (const disc of discs) {
+    const under = layers.findLastIndex((layer) => layer.some(({ x, y }) => Math.hypot(x - disc.x, y - disc.y) < 2 * r + 2))
+    ;(layers[under + 1] ??= []).push(disc)
+  }
+  return layers
+}
+
+/** A few paths, however many people there are. */
 export function People({ people, ring, disc }: { people: readonly Person[]; ring: number; disc: number }) {
   const all = (part: Part) => people.filter((one) => one.part === part).map(({ at }) => at)
-  const rings = (part: Part, r: number) =>
-    all(part)
-      .map((at) => circle(at, r))
-      .join('')
+  const outlines = (discs: readonly Point[], r: number) => discs.map((at) => circle(at, r)).join('')
   return (
     <>
       <path className="dots line-context" style={vars({ '--dot': 'var(--dot-1)' })} d={dotsPath(all('wrong'))} />
-      <path className="solid line-past" d={rings('out', ring)} />
-      <path className="solid line-detail" d={rings('waiting', ring)} />
-      <path className="solid" d={rings('asked', disc)} />
+      <path className="solid line-past" d={outlines(all('out'), ring)} />
+      <path className="solid line-detail" d={outlines(all('waiting'), ring)} />
+      <path className="solid" d={outlines(all('asked'), disc)} />
       <path className="dots" style={vars({ '--dot': 'var(--dot-3)' })} d={dotsPath(all('asked'))} />
-      {people.map(({ at, part }, i) => part === 'found' && <circle key={i} className="live" cx={fmt(at.x)} cy={fmt(at.y)} r={disc} />)}
+      {layersOf(all('found'), disc).map((layer, i) => (
+        <path key={i} className="live" d={outlines(layer, disc)} />
+      ))}
     </>
   )
 }
 
-/** The hospital, in CSS pixels, with its exact place at 0,0. Yellow only where a reader can drag it. */
+/**
+ * The hospital, in CSS pixels, with its exact place at 0,0. Yellow only where a reader can drag it. The stem and the dot
+ * have a thin edge in the page's colour, or they would be lost over yellow discs in the blueprint theme.
+ */
 export const Pin = ({ live }: { live?: boolean }) => (
   <>
+    <path className="casing" style={vars({ strokeWidth: 'var(--line-ring)' })} d="M0 0V-14" />
+    <path className="casing dots" d="M0 0h.01" />
     <path className="dots" style={vars({ '--dot': 'var(--dot-3)' })} d="M0 0h.01" />
     <path d="M0 0V-14" />
     <circle className={live ? 'live' : 'solid'} cy={-26} r={11.25} />

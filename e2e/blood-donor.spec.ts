@@ -20,8 +20,11 @@ const readout = (figure: Locator, label: string) => figure.locator('.readout').f
 const spokenBy = (figure: Locator) => figure.locator('[role=status]')
 const captionOf = (figure: Locator) => figure.locator('p.figure-caption')
 const pick = (figure: Locator, name: string) => figure.getByRole('radio', { name, exact: true }).check()
-/** The people drawn in yellow. */
-const found = (figure: Locator) => figure.locator('.stage-layout:visible svg.stage circle.live')
+/** How many people are drawn in yellow. Several share a path. */
+const found = (figure: Locator) =>
+  figure
+    .locator('.stage-layout:visible svg.stage path.live')
+    .evaluateAll((paths) => paths.reduce((sum, path) => sum + path.getAttribute('d')!.split('M').length - 1, 0))
 
 /** Takes the hospital by its head and moves it this many kilometres over the map, which figures 1, 6 and 7 draw at one scale. */
 async function dragHospital(page: Page, figure: Locator, east: number, south: number, { release = true } = {}) {
@@ -83,13 +86,13 @@ test.describe('figure 1, Move the hospital', () => {
     await expect(nearest(figure)).toHaveText('6.6\u00a0km')
     await expect(captionOf(figure)).toHaveText(caption['some-suit'](FROM_CITY, groups['O-'], KM))
     await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the city')
-    await expect(found(figure)).toHaveCount(3)
+    await expect.poll(() => found(figure)).toBe(3)
     const before = await drawn(figure)
 
     await dragHospital(page, figure, 84, -30, { release: false })
     await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
     await expect(verdictOf(figure)).toHaveText('1 person can be asked')
-    await expect(found(figure)).toHaveCount(1)
+    await expect.poll(() => found(figure)).toBe(1)
     await expect(captionOf(figure)).toHaveText(caption['some-suit']({ ...FROM_CITY, inRadius: 1 }, groups['O-'], KM))
     await expect(spokenBy(figure)).toBeEmpty()
     await page.mouse.up()
@@ -133,7 +136,7 @@ test.describe('figure 1, Move the hospital', () => {
     await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
     await expect(nearest(figure)).toHaveText(readouts.none)
     await expect(captionOf(figure)).toHaveText(caption.nobody({ ...FROM_CITY, inRadius: 0 }, groups['O-'], KM))
-    await expect(found(figure)).toHaveCount(0)
+    await expect.poll(() => found(figure)).toBe(0)
   })
 
   test('finds 142 people for AB positive, whom everybody suits', async ({ page }) => {
@@ -142,7 +145,7 @@ test.describe('figure 1, Move the hospital', () => {
     await expect(verdictOf(figure)).toHaveText('8 people can be asked')
     await pick(figure, picker.signs['+'].spoken)
     await expect(verdictOf(figure)).toHaveText('142 people can be asked')
-    await expect(found(figure)).toHaveCount(142)
+    await expect.poll(() => found(figure)).toBe(142)
     const counts = { donors: 300, compatible: 300, eligible: 191, inRadius: 142 }
     await expect(captionOf(figure)).toHaveText(caption['everybody-suits'](counts, groups['AB+'], KM))
     await expect(spokenBy(figure)).toContainText(`${say('In the city', 'AB positive')}. 142 people can be asked.`)
@@ -183,7 +186,7 @@ test.describe('without JavaScript', () => {
   test('figure 1 shows the search from the city, its words and no control that would do nothing', async ({ page }) => {
     await page.goto(ESSAY)
     const figure = page.locator('#figure-1')
-    await expect(found(figure)).toHaveCount(3)
+    await expect.poll(() => found(figure)).toBe(3)
     await expect(figure.locator('.stage-layout:visible .handle-look')).toBeVisible()
     await expect(verdictOf(figure)).toHaveText('3 people can be asked')
     await expect(captionOf(figure)).toHaveText(
