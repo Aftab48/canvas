@@ -183,7 +183,7 @@ test.describe('figure 1, Drag the satellites', () => {
   test('keeps its height in every state, and nothing scrolls sideways', async ({ page }) => {
     const figure = await open(page, 1)
     const handle = handleOf(figure, 'B')
-    for (const width of [360, 390, 412, 430, 760, 1280]) {
+    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
       await page.setViewportSize({ width, height: 800 })
       await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
       await reset(figure)
@@ -206,6 +206,11 @@ test.describe('figure 1, Drag the satellites', () => {
       for (let press = 0; press < 6; press++) await page.keyboard.press('Shift+ArrowLeft')
       await expect(verdictOf(figure)).toHaveText(verdict.loose)
       await look('loose')
+      await reset(figure)
+      // Two short values would fit on one line of the column beside a wide stage, where two long ones don't.
+      await send(figure, 'C', 800, 620)
+      for (const value of [miss, reach]) await expect(value(figure)).toHaveText(/^\d\u00a0m$/)
+      await look('one digit')
       await crowd(figure)
       await expect(verdictOf(figure)).toHaveText(verdict['no-fix'])
       await look('no fix')
