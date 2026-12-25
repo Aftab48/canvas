@@ -3,6 +3,9 @@
  * docs/DESIGN.md lists every class here and what it promises. The kit builds on these names.
  */
 .figure {
+  /* So that a browser keeps what it painted for every other figure on the page. Without this Chromium goes through all of
+     their marks again each time one of them changes. */
+  isolation: isolate;
   padding-block: var(--s1) var(--s3);
   border-block-start: var(--rule-heavy);
   border-block-end: var(--rule);
