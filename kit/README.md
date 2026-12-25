@@ -200,7 +200,7 @@ Speed: a drag redraws the figure at every step, so keep a drawing to tens of ele
 | children | The `<Stage>` |
 | `controls`, `readouts` | The two groups under the stage |
 | `captionRoom` | The one or two longest captions the figure can have. Their height is kept, so a new caption moves nothing. The lines above it have a `room` of their own, below |
-| `keyItems` | `{ mark, text, when?, gone? }[]`. `mark` is a number, a pair such as `[1, 4]` for a row of balloons, or a small drawing. `when: 'narrow'` hides a line from 700 px, and `gone` makes it invisible while its part is off the drawing |
+| `keyItems` | `{ mark, text, when?, gone?, room? }[]`. `mark` is a number, a pair such as `[1, 4]` for a row of balloons, or a small drawing. `when: 'narrow'` hides a line from 700 px, and `gone` makes it invisible while its part is off the drawing. Where a line's mark or words change with the state, give `room: { mark, text }`, the form that takes the most room, and the key keeps its height |
 | `keyWhen="narrow"` | Hides the whole key from 700 px, for a figure whose wide drawing names its parts |
 | `note` | One plain line under the key: what the figure rests on, or leaves out |
 | `resetLabel` | "Reset" if left out |

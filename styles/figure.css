@@ -621,6 +621,23 @@
   gap: 2px;
 }
 
+/* A line whose mark or words change with the state lies on top of its roomiest form, which nobody sees, so that the
+   key keeps its height. */
+.figure-key li.key-roomy {
+  display: grid;
+}
+
+.key-line {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: baseline;
+  gap: var(--s1);
+}
+
+.key-room {
+  visibility: hidden;
+}
+
 .key-gone {
   visibility: hidden;
 }
