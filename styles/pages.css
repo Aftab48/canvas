@@ -276,14 +276,29 @@ h2 {
 
 /* A line of 22 px with 11 px above and below is a 44 px target. */
 .sources li {
+  position: relative;
+  inline-size: fit-content;
   padding-block: calc((var(--touch) - 1lh) / 2);
 }
 
 .sources a {
-  /* Over the second line of the same source, which would cover part of the target. */
-  position: relative;
   padding-block: calc((var(--touch) - 1lh) / 2);
   color: var(--ink);
+}
+
+/* The whole entry takes the finger, because a title can be as short as "FAQ". It takes the focus ring too: round each
+   line of a long title, the rings would lie over the words. */
+.sources a::before {
+  content: '';
+  position: absolute;
+  /* Over the next entry's link, whose box comes half a pixel out of its line. */
+  z-index: 1;
+  inset: 0;
+}
+
+.sources a:focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
 }
 
 .essay-nav {
