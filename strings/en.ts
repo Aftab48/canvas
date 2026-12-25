@@ -609,6 +609,58 @@ export const upiPaymentFigure1 = {
 // upi-payment figure 3: begin
 // upi-payment figure 3: end
 // upi-payment figure 4: begin
+export const upiPaymentFigure4 = {
+  title: 'Carry the PIN',
+  map: partyMap,
+  field: {
+    label: 'A made-up PIN, four or six digits',
+    /** By what the PIN still needs before it can be sent. The warning stays under the field whatever is typed. */
+    help: {
+      ready: 'Make one up. Don’t type your real PIN here.',
+      empty: 'Type four or six digits. Don’t type your real PIN here.',
+      length: 'A PIN has four or six digits. Don’t type your real PIN here.',
+      notDigits: 'Digits only. Don’t type your real PIN here.',
+    },
+  },
+  /** On the phone, one for each digit. */
+  dots: (digits: number) => '•'.repeat(digits),
+  /** Under your bank. */
+  checked: 'Checked here',
+  /** What the lens finds, on the card. `holder` is the balloon of the party with the key, or its name when it is read out. */
+  card: {
+    typedIt: () => 'You typed it.',
+    sealed: (holder: string) => `Locked. Only ${holder} has the key to this one.`,
+    opensAndRelocks: (holder: string) => `Opens it, then locks it again for ${holder}.`,
+    opensAndChecks: () => 'Opens it and checks it.',
+    no: () => 'The PIN isn’t sent here.',
+  },
+  holders: { switch: 'the switch', yourBank: 'your bank' },
+  verdict: {
+    typedIt: 'You know it',
+    sealed: 'Can’t read it',
+    opensAndRelocks: 'Can read it',
+    opensAndChecks: 'Can read it, and checks it',
+    no: 'Not sent here',
+  },
+  caption: {
+    start:
+      'As NPCI’s published guidelines describe it, the PIN leaves your phone locked, the switch opens it and locks it again for your bank, and only your bank checks it.',
+    you: 'You type the PIN on NPCI’s own number pad, which sits inside your app, and the rules say the app must not be able to read it.',
+    app: 'Your app and its bank carry the PIN locked with the switch’s key, and they can’t open it.',
+    switch: 'The switch opens the PIN, locks it again with your bank’s key and passes it on, as NPCI’s published guidelines describe it.',
+    yourBank: 'Your bank opens the PIN, and only your bank decides whether it’s right.',
+    theirBank: 'Their bank only has to add the money, so the PIN isn’t sent to it.',
+    shopApp: 'The shop’s payment bank is asked which account to pay, and the PIN isn’t sent to it.',
+  },
+  /** The boxes on the card, for somebody who hears them: the digits a party can read, or how many it can't. */
+  boxes: {
+    read: (digits: string) => `The PIN is ${digits}.`,
+    locked: (count: string) => `${count} boxes stand empty.`,
+  },
+  key: 'A locked PIN, with the number of whoever has the key',
+  description: (party: string, card: string) =>
+    `Six parties to a payment, and the way the PIN goes from your finger into the phone, on to the switch and from there to your bank. On the line to the switch is a padlock marked 3, the number of the switch. An open padlock stands inside the switch, and on the line to your bank is one marked 4, your bank’s number. Under your bank it says that the PIN is checked there. A lens lies over number ${party}, with a card for what it can read. ${card}`,
+}
 // upi-payment figure 4: end
 // upi-payment figure 5: begin
 // upi-payment figure 5: end

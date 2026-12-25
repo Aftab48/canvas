@@ -236,6 +236,218 @@ test('its contents row leads there, and shows a still that nobody can grab', asy
 // upi-payment figure 3: begin
 // upi-payment figure 3: end
 // upi-payment figure 4: begin
+import { upiPaymentFigure4 } from '@/strings/en'
+
+test.describe('figure 4, Carry the PIN', () => {
+  const { title, map, field, dots, card, verdict, caption } = upiPaymentFigure4
+  const lensOf = (figure: Locator) => figure.getByRole('slider', { name: map.lens.name, exact: true })
+  /** The verdict without the balloon in front of it, which has the number of the party under the lens. */
+  const says = (figure: Locator) => verdictOf(figure).locator('output')
+  const fieldOf = (figure: Locator) => figure.getByRole('textbox', { name: field.label })
+  /** The digits in the boxes of the card, which are the only large words on this drawing. */
+  const digits = (figure: Locator) => figure.locator('.stage-layout:visible .label-large')
+  const boxesOf = (figure: Locator) => figure.locator('.stage-layout:visible svg.stage > path').last()
+  const lockedBoxes = (count: number) => new RegExp(`^(M[^M]+z){${count}}$`)
+  const screenOf = (figure: Locator) => labels(figure).filter({ hasText: '•' })
+  /** Everything yellow on the drawing. The knob of the lens is always among it. */
+  const yellow = (figure: Locator) => figure.locator('.stage-layout:visible .live')
+  /** The sentence on the card. A balloon in it leaves its number behind. */
+  const sentence = (figure: Locator, words: string) => labels(figure).filter({ hasText: words })
+  /** What each party finds under the lens, in the order of their numbers. */
+  const PARTIES = [
+    ['you', 'typedIt', '', '4926'],
+    ['app', 'sealed', '3', ''],
+    ['switch', 'opensAndRelocks', '4', '4926'],
+    ['yourBank', 'opensAndChecks', '', '4926'],
+    ['theirBank', 'no', '', ''],
+    ['shopApp', 'no', '', ''],
+  ] as const
+  const middleOf = (element: Locator) =>
+    element.evaluate((one) => {
+      const { x, y, width, height } = one.getBoundingClientRect()
+      return [x + width / 2, y + height / 2] as const
+    })
+
+  test('shows the PIN when the lens is dragged from your app to the switch, before it is let go', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 4)
+    const knob = figure.locator('.handle-place')
+    await figure.locator('.stage-layout:visible').evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await lensOf(figure).press('ArrowRight')
+    const there = await middleOf(knob)
+    await lensOf(figure).press('ArrowLeft')
+    const here = await middleOf(knob)
+    await expect(says(figure)).toHaveText(verdict.sealed)
+    await expect(digits(figure)).toHaveCount(0)
+
+    await page.mouse.move(...here)
+    await page.mouse.down()
+    // A little short of the switch, which is the nearest party all the same.
+    await page.mouse.move(there[0] - 6, there[1] - 8, { steps: 10 })
+    await expect(says(figure)).toHaveText(verdict.opensAndRelocks)
+    await expect(digits(figure)).toHaveText(['4', '9', '2', '6'])
+    await expect(captionOf(figure)).toHaveText(caption.switch)
+    await page.mouse.up()
+    await expect.poll(() => middleOf(knob)).toEqual(there)
+    await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', '3, the switch')
+  })
+
+  test('reads the PIN at three of the six parties, by the arrow keys', async ({ page }) => {
+    const figure = await open(page, 4)
+    const lens = lensOf(figure)
+    await expect(lens).toHaveAttribute('aria-valuetext', '2, your app and its bank')
+    await lens.focus()
+    await page.keyboard.press('Home')
+    for (const [i, [party, key, holder, pin]] of PARTIES.entries()) {
+      if (i) await page.keyboard.press(i % 2 ? 'ArrowRight' : 'ArrowDown')
+      await expect(lens).toHaveAttribute('aria-valuenow', String(i + 1))
+      await expect(verdictOf(figure)).toHaveText(`${i + 1}${verdict[key]}`)
+      await expect(sentence(figure, card[key](holder))).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption[party])
+      await expect(digits(figure)).toHaveText([...pin])
+    }
+    // It is read out only where the lens can read it.
+    await expect(spokenBy(figure)).toHaveText(`${map.parties.shopApp}. ${card.no()} ${verdict.no}.`)
+    await page.keyboard.press('Shift+ArrowLeft')
+    await expect(spokenBy(figure)).toHaveText(`${map.parties.you}. The PIN is 4 9 2 6. ${card.typedIt()} ${verdict.typedIt}.`)
+  })
+
+  test('carries another PIN to your bank, locked at your app and open there', async ({ page }) => {
+    const figure = await open(page, 4)
+    await expect(screenOf(figure)).toHaveText(dots(4))
+    await expect(boxesOf(figure)).toHaveClass(/line-past/)
+    await expect(boxesOf(figure)).toHaveAttribute('d', lockedBoxes(4))
+    await expect(yellow(figure)).toHaveCount(1)
+
+    await fieldOf(figure).fill('135790')
+    await expect(screenOf(figure)).toHaveText(dots(6))
+    await expect(boxesOf(figure)).toHaveAttribute('d', lockedBoxes(6))
+    await expect(digits(figure)).toHaveCount(0)
+    // The phone, which has the new PIN. The boxes are still locked.
+    await expect(yellow(figure)).toHaveCount(2)
+    await expect(spokenBy(figure)).toHaveText(
+      `${map.parties.app}. Six boxes stand empty. ${card.sealed('the switch')} ${verdict.sealed}.`,
+    )
+
+    await lensOf(figure).focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    await expect(digits(figure)).toHaveText([...'135790'])
+    await expect(says(figure)).toHaveText(verdict.opensAndChecks)
+    await expect(yellow(figure)).toHaveCount(1)
+    await fieldOf(figure).fill('2580')
+    await expect(digits(figure)).toHaveText([...'2580'])
+    await expect(yellow(figure)).toHaveCount(3)
+  })
+
+  test('keeps the last whole PIN while the next one is not ready, and says what it needs', async ({ page }) => {
+    const figure = await open(page, 4)
+    const help = figure.locator('.control-help')
+    await expect(help).toContainText(field.help.ready)
+    await fieldOf(figure).focus()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Backspace')
+    await expect(help).toContainText(field.help.length)
+    await expect(help.locator('.fault')).toHaveCount(0)
+    await expect(screenOf(figure)).toHaveText(dots(4))
+    await expect(spokenBy(figure)).toContainText(field.help.length)
+    // The lens has its say all the same, and finds the last whole PIN.
+    await lensOf(figure).press('ArrowRight')
+    await expect(spokenBy(figure)).toHaveText(
+      `${map.parties.switch}. The PIN is 4 9 2 6. ${card.opensAndRelocks('your bank')} ${verdict.opensAndRelocks}.`,
+    )
+    await fieldOf(figure).focus()
+    await page.keyboard.press('End')
+    await page.keyboard.type('a')
+    await expect(help).toContainText(field.help.notDigits)
+    await expect(help.locator('.fault')).toHaveCount(1)
+    await expect(fieldOf(figure)).toHaveAttribute('aria-invalid', 'true')
+    await fieldOf(figure).fill('')
+    await expect(help).toContainText(field.help.empty)
+    await page.keyboard.type('1234567')
+    await expect(fieldOf(figure)).toHaveValue('123456')
+    await expect(help).toContainText(field.help.ready)
+    await expect(screenOf(figure)).toHaveText(dots(6))
+  })
+
+  test('takes the lens to a party that is tapped, and nowhere for a tap on the card', async ({ page }) => {
+    const figure = await open(page, 4)
+    const stage = figure.locator('.stage-layout:visible')
+    const { width, height } = (await stage.boundingBox())!
+    const isWide = width > 480
+    const theirBank = isWide ? { x: (690 / 880) * width, y: (316 / 408) * height } : { x: (262 / 360) * width, y: (276 / 424) * height }
+    await stage.click({ position: { x: width / 2, y: height - 12 } })
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    await stage.click({ position: theirBank })
+    await expect(lensOf(figure)).toHaveAttribute('aria-valuetext', '5, their bank')
+    await expect(says(figure)).toHaveText(verdict.no)
+  })
+
+  test('Reset puts the first PIN and the lens back and moves the focus to the lens', async ({ page }) => {
+    const figure = await open(page, 4)
+    const before = await drawn(figure)
+    await fieldOf(figure).fill('135790')
+    await lensOf(figure).press('End')
+    await expect(says(figure)).toHaveText(verdict.no)
+    expect(await drawn(figure)).not.toBe(before)
+    await button(figure, kit.reset).click()
+    await expect(lensOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+    await expect(fieldOf(figure)).toHaveValue('4926')
+  })
+
+  test('moves nothing under the figure, whoever is under the lens and whatever is typed', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 4)
+    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await button(figure, kit.reset).click()
+      const heights = new Set<number>()
+      const measure = async () => heights.add(await figure.evaluate((element) => Math.round(element.getBoundingClientRect().height)))
+      await measure()
+      await lensOf(figure).press('Home')
+      for (const [party] of PARTIES) {
+        await expect(captionOf(figure)).toHaveText(caption[party])
+        await measure()
+        await lensOf(figure).press('ArrowRight')
+      }
+      for (const typed of ['', '49a', '49261', '135790']) {
+        await fieldOf(figure).fill(typed)
+        await measure()
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test('scrolls nothing sideways at 360 px', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    const figure = await open(page, 4)
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(await overflow()).toBeLessThanOrEqual(0)
+    // At the last party the knob stands nearest to the edge.
+    await lensOf(figure).press('End')
+    await expect(says(figure)).toHaveText(verdict.no)
+    expect(await overflow()).toBeLessThanOrEqual(0)
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the lens over your app and both padlocks, with the caption', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-4')
+      await expect(figure.getByRole('heading', { name: title })).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible svg.stage')).toHaveCount(1)
+      await expect(screenOf(figure)).toHaveText(dots(4))
+      await expect(boxesOf(figure)).toHaveClass(/line-past/)
+      await expect(sentence(figure, card.sealed('3'))).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.start)
+      await expect(says(figure)).toHaveText(verdict.sealed)
+      // Nothing to type into, and no lens that would not move.
+      for (const control of await figure.locator('button, input, .handle').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // upi-payment figure 4: end
 // upi-payment figure 5: begin
 // upi-payment figure 5: end
