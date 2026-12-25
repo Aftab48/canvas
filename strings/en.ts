@@ -145,6 +145,58 @@ export const qrCodeFigure1 = {
         : `Each of its ${lost.length} blocks has a strip of ${limit} boxes for the bytes it can repair, and they have lost ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)}.`
     } ${verdict}.`,
 }
+export const qrCodeFigure2 = {
+  title: 'Find the parts',
+  parts: {
+    corners: 'Corner markers',
+    timing: 'Timing lines',
+    alignment: 'Alignment marker',
+    format: 'Format strip',
+    message: 'Message',
+    check: 'Check bytes',
+    spare: 'Spare squares',
+  },
+  readouts: {
+    on: 'Squares switched on',
+    share: 'Share of the code',
+    of: (part: string, whole: string) => `${part} of ${whole}`,
+  },
+  caption: {
+    start: (squares: number, total: number) =>
+      `The message fills only ${squares} of the ${total} squares, and most of the rest is there so that a reader can find the code and repair it.`,
+    /** Each takes the number of squares in that part. */
+    on: {
+      corners: (squares: number) =>
+        `The three corner markers spend ${squares} squares on showing where the code is and which way up it sits.`,
+      timing: (squares: number) =>
+        `The two timing lines alternate dark and light over ${squares} squares, so a reader can tell where the rows and columns fall.`,
+      alignment: (squares: number) =>
+        `The alignment marker takes ${squares} squares to keep a reader in step when the picture is slightly distorted.`,
+      format: () => 'The format strip, printed twice, says which protection level this is and how the rest was drawn.',
+      message: (squares: number) => `The message takes ${squares} squares for this page’s address, a short header and some padding.`,
+      check: (squares: number) =>
+        `The check bytes take ${squares} squares, all worked out from the message so that a reader can repair damage.`,
+    },
+    off: (part: string, squares: number, total: number) =>
+      `With the ${part} off, ${squares} of the ${total} squares are still switched on.`,
+    all: 'That is every part, and the seven squares at the left edge are spares that belong to none of them.',
+    none: 'Only the seven spare squares are left, and they belong to no part.',
+  },
+  key: {
+    corners: 'Corner markers: where the code is, and which way up',
+    timing: 'Timing lines: where the rows and columns fall',
+    alignment: 'Alignment marker: keeps a reader in step if the picture is slightly distorted',
+    format: 'Format strip: the protection level, and how the rest was drawn',
+    message: 'Message: this page’s address, a short header and padding',
+    check: 'Check bytes: extra bytes for repairs, hatched when they are on',
+    spare: 'Seven spare squares, which belong to no part',
+  },
+  /** `on` and `off` are lists of parts, such as "corner markers, timing lines and message", or empty. */
+  description: (size: number, on: string, off: string) =>
+    `A QR code on a sticker, ${size} squares a side, taken apart into six parts. The corner markers fill three of its corners, the message lies on the right and the check bytes on the left. ${
+      on && `Switched on and printed: ${on}. `
+    }${off && `Switched off and left empty inside dashed outlines: ${off}. `}Seven spare squares sit at the left edge.`,
+}
 // qr-code: end
 
 // upi-payment: begin

@@ -4,9 +4,13 @@ import type { Layout } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
 import { Cross } from '@/kit/Mark'
 import { darkPath } from '@/kit/objects/Sticker'
+import { vars } from '@/kit/style'
 import type { BlockDamage, QrCode } from '@/lib/qr'
 import type { Findings } from './address'
 import { outlinePath } from './outline'
+
+/** For a path of dark squares that are printed there but not what the figure is about. */
+export const SOFT = vars({ fill: 'var(--ink-soft)' })
 
 /** Drawing units. `first` and `balloon` are counted from the left end of a strip. */
 const STRIPS = {
