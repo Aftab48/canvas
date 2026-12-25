@@ -46,7 +46,7 @@ function narrow(dy: number) {
       { at: at(213, 60), to: at(234, 60) },
     ] as { at: Point; to?: Point }[],
     shop: at(339, 88),
-    /** What the sender of the hop on show says. It stands at the top of the sheet, whatever `dy` is. */
+    /** What the sender of the hop on show says: at the top of the narrow sheet, whatever `dy` is, and under the switch when wide. */
     says: { x: 180, y: 14 },
     /** The lens of figures 3 and 4: its two rings, how far its knob stands to the right, and how near a tap counts. */
     lens: { inner: 30, outer: 33, knob: 45, tap: 44 },
@@ -82,7 +82,7 @@ const wide: ReturnType<typeof narrow> = {
   },
   names: [at(44, 66), at(190, 28), at(440, 128), at(190, 250), at(690, 250), at(690, 54)].map((place) => ({ at: place })),
   shop: at(822, 180),
-  says: at(440, 28),
+  says: at(440, 316),
   lens: { inner: 48, outer: 52.8, knob: 66, tap: 70 },
   lensOn: { you: at(53, 133), app: at(190, 120) },
 }

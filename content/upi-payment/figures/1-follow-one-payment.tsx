@@ -206,7 +206,7 @@ export default function FollowOnePayment() {
               )}
               <PartyWords layout={layout} places={places} {...map} words={words.map} />
               {hop && (
-                <Saying places={places} from={hop.from}>
+                <Saying at={places.says} from={hop.from}>
                   {words.map.says[sayingOf(hop)]}
                 </Saying>
               )}

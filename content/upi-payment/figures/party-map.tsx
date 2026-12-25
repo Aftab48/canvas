@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { Balloon } from '@/kit/Balloon'
 import { Callout } from '@/kit/Callout'
 import { fmt, rupees } from '@/kit/format'
@@ -42,13 +42,8 @@ export function PartyMap({ places, now, fresh, noStrips, used = [], dealingWith,
   return (
     <>
       <path className="line-context" d={LINES.filter((line) => !used.includes(line)).map((line) => pathOf(lines[line])).join('')} />
-      <Finger {...parties.you} scale={scale} />
-      <SmallBank {...places.smallBank} scale={scale} />
+      <Fixed places={places} />
       <Phone {...parties.app} width={56 * scale} way={way('appShows')} />
-      <Bank {...parties.yourBank} scale={scale} />
-      <Bank {...parties.theirBank} scale={scale} />
-      <Bank {...parties.shopApp} scale={scale} />
-      <AddressBook {...places.book} scale={scale} />
       <Speaker
         {...places.speaker}
         scale={scale}
@@ -78,6 +73,20 @@ export function PartyMap({ places, now, fresh, noStrips, used = [], dealingWith,
   )
 }
 
+/** The parts of the map that never change, so that React can skip them at every step and drag. */
+const Fixed = memo(function Fixed({ places: { scale, parties, smallBank, book } }: { places: Places }) {
+  return (
+    <>
+      <Finger {...parties.you} scale={scale} />
+      <SmallBank {...smallBank} scale={scale} />
+      <Bank {...parties.yourBank} scale={scale} />
+      <Bank {...parties.theirBank} scale={scale} />
+      <Bank {...parties.shopApp} scale={scale} />
+      <AddressBook {...book} scale={scale} />
+    </>
+  )
+})
+
 /** The switch, whose hand turns to the line it is using. */
 function Dial({ at, scale, towards, atOnce }: { at: Point; scale: number; towards?: Point | null; atOnce?: boolean }) {
   // From 0 to 360, so that the hand never crosses the right-hand side. An angle that isn't a number has no turn to make.
@@ -98,6 +107,30 @@ export const screensOf = (words: WordsProps['words']) => words.screen(SAMPLE_PAY
 /** In `marks`: the numbers and the names of the parties, and the words on the phone, the shop and the strips. */
 export function PartyWords({ layout, places, now, fresh, noStrips, words, screen = screensOf(words)[now.appShows] }: WordsProps) {
   const ink = (one: Shown) => (one === fresh ? 'on-signal' : '')
+  const grille = { x: places.speaker.x, y: places.speaker.y + 5 * places.scale }
+  return (
+    <>
+      <Names layout={layout} places={places} words={words} />
+      <Label at={places.screen} bare className={ink('appShows')}>
+        {screen}
+      </Label>
+      {now.shopShows === 'failed' && <Cross at={grille} />}
+      {now.shopShows === 'pending' && (
+        <Label at={grille} bare className={ink('shopShows')}>
+          {words.strip.unknown()}
+        </Label>
+      )}
+      {!noStrips &&
+        STRIPS.map((strip) => (
+          <Label key={strip} at={places[strip]} bare className={ink(strip)}>
+            {words.strip[changeOf(now[strip])](rupees(now[strip] ?? 0))}
+          </Label>
+        ))}
+    </>
+  )
+}
+
+const Names = memo(function Names({ layout, places, words }: Pick<WordsProps, 'layout' | 'places' | 'words'>) {
   return (
     <>
       {ACTORS.map((actor, i) => {
@@ -114,28 +147,13 @@ export function PartyWords({ layout, places, now, fresh, noStrips, words, screen
       <Label at={places.book} dx={1} bare>
         @
       </Label>
-      <Label at={places.screen} bare className={ink('appShows')}>
-        {screen}
-      </Label>
-      {now.shopShows === 'failed' && <Cross at={places.speaker} dy={5 * places.scale * layout.px} />}
-      {now.shopShows === 'pending' && (
-        <Label at={{ ...places.speaker, y: places.speaker.y + 5 * places.scale }} bare className={ink('shopShows')}>
-          {words.strip.unknown()}
-        </Label>
-      )}
-      {!noStrips &&
-        STRIPS.map((strip) => (
-          <Label key={strip} at={places[strip]} bare className={ink(strip)}>
-            {words.strip[changeOf(now[strip])](rupees(now[strip] ?? 0))}
-          </Label>
-        ))}
     </>
   )
-}
+})
 
 /** In `marks`: what the sender of a hop says, with the sender's number in front. */
-export const Saying = ({ places, from, children }: { places: Places; from: Actor; children: string }) => (
-  <Label at={places.says} large>
+export const Saying = ({ at, from, children }: { at: Point; from: Actor; children: string }) => (
+  <Label at={at} large>
     <Balloon n={ACTORS.indexOf(from) + 1} /> {children}
   </Label>
 )
