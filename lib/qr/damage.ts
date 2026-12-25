@@ -176,3 +176,36 @@ export function scanVerdict(
   const original = parseMessage(code.blocks.flatMap((block) => block.message))
   return decoded.ok && original.ok && decoded.text === original.text ? 'scans' : 'wrong-message'
 }
+
+/** Which caption figure 1 shows. A key of `qrCodeFigure1.caption` in strings/en.ts. */
+export type ScratchCaption = 'scans' | 'lastRepair' | 'beyond' | 'notFound' | 'format' | 'wrong' | 'level'
+
+/**
+ * The caption for the scratched code of figure 1.
+ * - `level`: the reader has just changed the level. It comes before the verdict, which its words give as well.
+ * - `lastRepair`: it scans, and at least one block has used every repair it can make.
+ * - The other keys follow the verdict alone.
+ *
+ * @param verdict from `scanVerdict`
+ * @param report from `compareDamage`, for the same damage
+ * @param afterLevelChange true from a change of level until the next scratch
+ */
+export function scratchCaption(
+  verdict: ScanVerdict,
+  { worst }: Pick<DamageReport, 'worst'>,
+  afterLevelChange: boolean,
+): ScratchCaption {
+  if (afterLevelChange) return 'level'
+  switch (verdict) {
+    case 'scans':
+      return worst.changed.length === worst.limit ? 'lastRepair' : 'scans'
+    case 'not-found':
+      return 'notFound'
+    case 'format-unreadable':
+      return 'format'
+    case 'beyond-repair':
+      return 'beyond'
+    case 'wrong-message':
+      return 'wrong'
+  }
+}

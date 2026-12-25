@@ -14,6 +14,8 @@ export interface KeyItem {
   when?: 'narrow'
   /** The part is not on the drawing at the moment. The line goes invisible and keeps its room. */
   gone?: boolean
+  /** The form of this line that takes the most room, where its mark or text changes with the state. Its height is kept. */
+  room?: Pick<KeyItem, 'mark' | 'text'>
 }
 
 export interface FigureProps extends Words {
@@ -145,18 +147,18 @@ export function Figure({
         </div>
         {keyItems && (
           <ol className={keyWhen === 'narrow' ? 'figure-key key-narrow' : 'figure-key'}>
-            {keyItems.map(({ mark, text, when, gone }, i) => (
-              <li key={i} className={gone ? 'key-gone' : when === 'narrow' ? 'key-narrow' : undefined}>
-                <span className="key-mark">
-                  {typeof mark === 'number' ? (
-                    <Balloon n={mark} />
-                  ) : isRange(mark) ? (
-                    range(mark).map((n) => <Balloon key={n} n={n} />)
-                  ) : (
-                    mark
-                  )}
-                </span>
-                <span>{text}</span>
+            {keyItems.map(({ mark, text, when, gone, room }, i) => (
+              <li key={i} className={[gone && 'key-gone', when === 'narrow' && 'key-narrow', room && 'key-roomy'].filter(Boolean).join(' ') || undefined}>
+                {room ? (
+                  <>
+                    <span className="key-line">{keyLine(mark, text)}</span>
+                    <span className="key-line key-room" aria-hidden="true">
+                      {keyLine(room.mark, room.text)}
+                    </span>
+                  </>
+                ) : (
+                  keyLine(mark, text)
+                )}
               </li>
             ))}
           </ol>
@@ -168,3 +170,13 @@ export function Figure({
     </figure>
   )
 }
+
+/** One line of the key: its mark, then its words. */
+const keyLine = (mark: KeyItem['mark'], text: ReactNode) => (
+  <>
+    <span className="key-mark">
+      {typeof mark === 'number' ? <Balloon n={mark} /> : isRange(mark) ? range(mark).map((n) => <Balloon key={n} n={n} />) : mark}
+    </span>
+    <span>{text}</span>
+  </>
+)

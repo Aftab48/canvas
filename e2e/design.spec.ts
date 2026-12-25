@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
 const ESSAY = '/lab/placeholder'
-const PAGES = ['/', ESSAY, '/404']
+const PAGES = ['/', '/about', ESSAY, '/404']
 const THEMES = ['paper', 'blueprint'] as const
 
 const css = readFileSync('styles/tokens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -72,12 +72,15 @@ test('reduced motion sets every duration to nothing', async ({ page }) => {
 })
 
 test.describe('type', () => {
-  test('the page preloads two fonts, and every face it uses arrives', async ({ page }) => {
+  test('a page preloads the two fonts of its text, an essay the italic of its captions too, and every face arrives', async ({ page }) => {
+    const preloaded = () =>
+      page
+        .locator('link[rel="preload"][as="font"]')
+        .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href.split('/').pop()!.split('.')[0]).sort())
+    await page.goto('/', { waitUntil: 'networkidle' })
+    expect(await preloaded()).toEqual(['barlow-condensed-600', 'literata-400'])
     await page.goto(ESSAY, { waitUntil: 'networkidle' })
-    const preloads = await page
-      .locator('link[rel="preload"][as="font"]')
-      .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href.split('/').pop()!.split('.')[0]))
-    expect(preloads.sort()).toEqual(['barlow-condensed-600', 'literata-400'])
+    expect(await preloaded()).toEqual(['barlow-condensed-600', 'literata-400', 'literata-400-italic'])
     const faces = await page.evaluate(() =>
       [...document.fonts]
         .filter(({ status, family }) => status === 'loaded' && !family.includes('Fallback'))
