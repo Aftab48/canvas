@@ -22,5 +22,6 @@ export const figures: Figures = {
   // blood-donor: end
 
   // phone-ring: begin
+  'phone-ring/1': () => import('./phone-ring/figures/1-flip-the-phones-state'),
   // phone-ring: end
 }

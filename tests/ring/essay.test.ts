@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { clock, duration } from '@/kit/format'
 import * as ring from '@/lib/ring'
+import { phoneRingFigure1 } from '@/strings/en'
 
 const MINUTE = 60_000
 
@@ -25,7 +26,10 @@ const PLACES = ring.HANDOVERS.map(({ id }) => id)
 
 describe('what every figure rests on', () => {
   it('is Android 17, read on 25 December 2026', () => {
-    expect(ring.MODEL).toMatchObject({ android: 17, checkedOn: '2026-12-25' })
+    const { android, checkedOn } = ring.MODEL
+    expect([android, checkedOn]).toEqual([17, '2026-12-25'])
+    const day = new Date(checkedOn).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+    expect(phoneRingFigure1.note(android)).toContain(`Android 17, from its documentation and published code as they stood on ${day}`)
   })
 
   it("has Pager's own limits, as they are printed", () => {
