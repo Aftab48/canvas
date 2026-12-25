@@ -203,3 +203,14 @@ test.describe('without JavaScript', () => {
     for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
   })
 })
+
+// phone-ring figure 2: begin
+// phone-ring figure 2: end
+// phone-ring figure 3: begin
+// phone-ring figure 3: end
+// phone-ring figure 4: begin
+// phone-ring figure 4: end
+// phone-ring figure 5: begin
+// phone-ring figure 5: end
+// phone-ring figure 6: begin
+// phone-ring figure 6: end

@@ -528,4 +528,14 @@ export const phoneRingFigure1 = {
   note: (android: number) =>
     `A model of Android ${android}, from its documentation and published code as they stood on ${androidReadOn}. It hasn’t been checked against a real phone.`,
 }
+// phone-ring figure 2: begin
+// phone-ring figure 2: end
+// phone-ring figure 3: begin
+// phone-ring figure 3: end
+// phone-ring figure 4: begin
+// phone-ring figure 4: end
+// phone-ring figure 5: begin
+// phone-ring figure 5: end
+// phone-ring figure 6: begin
+// phone-ring figure 6: end
 // phone-ring: end

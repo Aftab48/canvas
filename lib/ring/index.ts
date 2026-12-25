@@ -44,3 +44,14 @@ export * from './present'
 export * from './run'
 export * from './sources'
 export * from './words'
+
+// phone-ring figure 2: begin
+// phone-ring figure 2: end
+// phone-ring figure 3: begin
+// phone-ring figure 3: end
+// phone-ring figure 4: begin
+// phone-ring figure 4: end
+// phone-ring figure 5: begin
+// phone-ring figure 5: end
+// phone-ring figure 6: begin
+// phone-ring figure 6: end
