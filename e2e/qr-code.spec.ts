@@ -351,9 +351,8 @@ test.describe('figure 4, Corrupt a byte', () => {
   /** Counted from 1, as its name does. */
   const byte = (figure: Locator, n: number) => figure.getByRole('button', { name: new RegExp(`^Byte ${n} of `) })
   const names = (figure: Locator) => figure.locator('.stage-spot button').evaluateAll((buttons) => buttons.map((button) => button.ariaLabel))
-  /** What stands in the strip under or beside the arrow, spaces left out. */
-  const after = (figure: Locator) =>
-    figure.locator('.stage-layout:visible .label-large').evaluateAll((labels) => labels.slice(-7).map((label) => label.textContent).join(''))
+  /** The characters of the repaired message, which come first, and of the message as it arrived. Spaces are drawn. */
+  const characters = (figure: Locator) => figure.locator('.stage-layout:visible .label-large')
   /** The yellow parts of the drawing. A path with nothing in it is not one. */
   const yellow = (figure: Locator) => figure.locator('.stage-layout .live[d^="M"]')
   const signs = (figure: Locator, tone: 'pass' | 'fault') => figure.locator(`.stage-layout .mark.${tone}`)
@@ -366,7 +365,7 @@ test.describe('figure 4, Corrupt a byte', () => {
     await expect(wrongBytes(figure)).toHaveText('2 of 12')
     await expect(canRepair(figure)).toHaveText('2')
     await expect(captionOf(figure)).toHaveText(caption.exact('Two bytes are wrong', 4, false))
-    expect(await after(figure)).toBe('Seat14B')
+    await expect(characters(figure)).toHaveText([...'Seat14B', ...'SeatI4W'])
     await expect(signs(figure, 'fault')).toHaveCount(2)
     await expect(signs(figure, 'pass')).toHaveCount(2)
     await expect(yellow(figure)).toHaveCount(0)
@@ -392,7 +391,7 @@ test.describe('figure 4, Corrupt a byte', () => {
     await expect(canRepair(figure)).toHaveText('3')
     await expect(verdictOf(figure)).toHaveText(verdict.repaired)
     await expect(captionOf(figure)).toHaveText(caption.exact('Three bytes are wrong', 6, false))
-    expect(await after(figure)).toBe('Seat14B')
+    await expect(characters(figure)).toHaveText([...'Seat14B', ...'SIatI4W'])
     await expect(signs(figure, 'pass')).toHaveCount(3)
 
     await figure.getByRole('button', { name: 'Reset' }).click()
@@ -521,7 +520,7 @@ test.describe('figure 4, Corrupt a byte', () => {
       const figure = page.locator('#figure-4')
       const drawing = figure.locator('.stage-layout:visible')
       for (const words of [rows.received, rows.checks, rows.after]) await expect(drawing.getByText(words, { exact: true })).toBeVisible()
-      await expect(drawing.locator('.label-large')).toHaveText([...'SeatI4W', ...'Seat14B'])
+      await expect(characters(figure)).toHaveText([...'Seat14B', ...'SeatI4W'])
       await expect(drawing.getByText('184', { exact: true })).toHaveCount(2)
       await expect(verdictOf(figure)).toHaveText(verdict.repaired)
       await expect(captionOf(figure)).toHaveText(caption.exact('Two bytes are wrong', 4, false))
