@@ -219,6 +219,7 @@ h2 {
 }
 
 .essay-next a {
+  padding-block: var(--s1);
   color: var(--ink);
   font-weight: 600;
 }
