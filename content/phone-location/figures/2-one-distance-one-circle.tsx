@@ -5,41 +5,28 @@ import { Callout } from '@/kit/Callout'
 import { Dimension } from '@/kit/Dimension'
 import { Figure } from '@/kit/Figure'
 import { fmt, length, thousands } from '@/kit/format'
-import { along, type Layout, type Point } from '@/kit/geometry'
+import { dimensionShape, type Layout } from '@/kit/geometry'
 import { Readout } from '@/kit/Readout'
 import { Stage } from '@/kit/Stage'
 import { vars } from '@/kit/style'
-import { alongRay, distance, oneSignal } from '@/lib/gps'
+import { oneSignal } from '@/lib/gps'
 import { phoneLocationFigure2 as words } from '@/strings/en'
-import { balloons, isOnName, pointedAt, ROWS, type Scene } from './circle-places'
+import { balloons, between, isShown, pointedAt, ROWS, type Scene } from './circle-places'
 import { draggedTo, FULL, moveOn, PHONE, reduce, SHEETS, START } from './circle-state'
 import { SatelliteHandle } from './marks'
 import { MapPhone } from './shapes'
 import { LETTERS, NAMES, toStage } from './shared'
 
-/**
- * How far the line between a satellite and the phone stays from the middle of each, in drawing units: half a hub, and half
- * a phone. Both keep their size in pixels, so this is right for most windows and a pixel or two out in the others.
- */
-const EDGES: Record<Layout['name'], { hub: number; phone: Point }> = {
-  narrow: { hub: 10, phone: { x: 5.5, y: 11 } },
-  wide: { hub: 14, phone: { x: 8, y: 16 } },
-}
-
-/** What a number of metres and two arrowheads need in a line between them, in CSS pixels, whichever way it runs. */
-const FITS = 66
-
 /** Wider than any of the numbers, for the room that they keep. */
 const LONGEST = { time: thousands(8888), distance: length(1888) }
 
 /** In `marks`: how far the phone is, on a line between the two. When they are too close for that, only the readout has it. */
-function Between({ satellite, phone, layout, children }: Scene & { layout: Layout; children: string }) {
-  const { hub, phone: half } = EDGES[layout.name]
-  const from = along([satellite, phone], hub / distance(satellite, phone))
-  const back = alongRay({ x: satellite.x - phone.x, y: satellite.y - phone.y }, half, half)
-  const to = { x: phone.x + back.x, y: phone.y + back.y }
+function Between({ layout, children, ...scene }: Scene & { layout: Layout; children: string }) {
+  const [from, to] = between(scene, layout.name)
+  // Where the value doesn't fit, the kit turns the arrows round, and here they would lie on the satellite and the phone.
+  const isInside = dimensionShape(from, to, children, layout).lines[0]![0] === from
   return (
-    distance(from, to) * layout.px > FITS && (
+    isInside && (
       <Dimension from={from} to={to}>
         {children}
       </Dimension>
@@ -51,8 +38,7 @@ function Between({ satellite, phone, layout, children }: Scene & { layout: Layou
 function Numbers({ layout, ...scene }: Scene & { layout: Layout }) {
   if (layout.name === 'narrow')
     return balloons(scene).map((beside, i) => beside && <Callout key={i} n={i + 1} at={beside.balloon} to={beside.to} />)
-  const target = pointedAt(scene.others)
-  return [scene.phone, target && { x: target.x + 8, y: target.y }].map((to, i) => (
+  return [scene.phone, pointedAt(scene)].map((to, i) => (
     <Callout key={i} n={i + 1} at={{ x: NAMES.x, y: ROWS[i]! }} to={to} name={words.key[i]} wrap={NAMES.wrap} />
   ))
 }
@@ -105,7 +91,7 @@ export default function OneDistanceOneCircle() {
               <Between layout={layout} {...scene}>
                 {printed.distance}
               </Between>
-              {scene.others.map((other, i) => (layout.name === 'narrow' || !isOnName(other)) && <MapPhone key={i} at={other} way="past" />)}
+              {scene.others.map((other, i) => (layout.name === 'narrow' || isShown(other, scene.phone)) && <MapPhone key={i} at={other} way="past" />)}
               <MapPhone at={scene.phone} />
               <SatelliteHandle
                 letter={LETTERS[0]}
