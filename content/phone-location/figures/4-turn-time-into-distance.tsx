@@ -52,8 +52,10 @@ const POINTERS = {
 
 function beside(degrees: number, by: Point) {
   return (radius: number) => {
-    const to = pointAt(SHEETS.narrow, radius, degrees)
-    return { at: { x: to.x + by.x, y: to.y + by.y }, to }
+    const { x, y } = pointAt(SHEETS.narrow, radius, degrees)
+    // To hundredths, because the server and a browser can disagree about the last digit of a sine, and so about a bend in the leader.
+    const to = { x: fmt(x), y: fmt(y) }
+    return { at: { x: fmt(to.x + by.x), y: fmt(to.y + by.y) }, to }
   }
 }
 
@@ -107,7 +109,7 @@ function fixedParts(name: Layout['name']) {
 
 const FIXED = { narrow: fixedParts('narrow'), wide: fixedParts('wide') }
 
-/** The longest form of the longest caption, for the room that the captions keep. */
+/** The longest form of the longest caption, for the room that the captions and the distance keep. The other captions are shorter at any width. */
 const LONGEST = { error: plural(888, words.unit.one, words.unit.many), distance: length(888), pitches: 2.5 }
 
 export default function TurnTimeIntoDistance() {
@@ -141,7 +143,7 @@ export default function TurnTimeIntoDistance() {
       readouts={
         <>
           <Readout value={words.verdict[reading.verdict](reading.count)} tone={error ? undefined : 'pass'} room={words.verdict.pitches(2.5)} />
-          <Readout label={words.readout} value={inWords.distance} spoken={spoken} />
+          <Readout label={words.readout} value={inWords.distance} spoken={spoken} room={LONGEST.distance} />
         </>
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}

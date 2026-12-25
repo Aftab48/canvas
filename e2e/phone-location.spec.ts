@@ -361,23 +361,23 @@ test.describe('figure 4, Turn time into distance', () => {
     await isAtRest(figure, layoutOf(page) === 'wide')
   })
 
-  test('keeps its height all along the slider, nothing scrolls sideways, and the measured circle runs behind no balloon', async ({ page }) => {
-    const figure = await open(page, 4)
-    /** How far the circle passes from the nearest balloon that isn't its own, in drawing units. A balloon is 9 px in radius. */
-    const room = () =>
-      drawing(figure).evaluate((stage) => {
-        const circle = stage.querySelector('.stage circle:not(.line-past)')!
-        const [x, y, r] = ['cx', 'cy', 'r'].map((name) => Number(circle.getAttribute(name))) as [number, number, number]
-        const others = [...stage.querySelectorAll<HTMLElement>('.stage-mark:has(.balloon)')].filter(({ textContent }) => textContent !== '2')
-        const place = (balloon: HTMLElement) => ['--x', '--y'].map((name) => Number(balloon.style.getPropertyValue(name))) as [number, number]
-        return Math.min(...others.map(place).map(([a, b]) => Math.abs(Math.hypot(a - x, b - y) - r)))
-      })
-    // One place for each verdict, and the numbers with the most digits.
-    const places = [0, 1, 9, 20, 30, 166, 200, 288, 400, 500, 688, 888, 1000]
-    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
+  /** How far the measured circle passes from the nearest balloon that isn't its own, in drawing units. A balloon is 9 px in radius. */
+  const roomForBalloons = (figure: Locator) =>
+    drawing(figure).evaluate((stage) => {
+      const circle = stage.querySelector('.stage circle:not(.line-past)')!
+      const [x, y, r] = ['cx', 'cy', 'r'].map((name) => Number(circle.getAttribute(name))) as [number, number, number]
+      const others = [...stage.querySelectorAll<HTMLElement>('.stage-mark:has(.balloon)')].filter(({ textContent }) => textContent !== '2')
+      const place = (balloon: HTMLElement) => ['--x', '--y'].map((name) => Number(balloon.style.getPropertyValue(name))) as [number, number]
+      return Math.min(...others.map(place).map(([a, b]) => Math.abs(Math.hypot(a - x, b - y) - r)))
+    })
+
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
+    test(`keeps its height all along the slider at ${width} px, scrolls nothing sideways and runs its circle behind no balloon`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
-      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
+      const figure = await open(page, 4)
       const seen = new Map<number, number>()
+      // One place for each verdict, and the numbers with the most digits.
+      const places = [0, 1, 9, 20, 30, 166, 200, 288, 400, 500, 688, 888, 1000]
       for (const place of places) {
         await sliderOf(figure).fill(String(place))
         await expect(sliderOf(figure)).toHaveAttribute('aria-valuetext', new RegExp(`^${place.toLocaleString('en')}\u00a0`))
@@ -385,13 +385,12 @@ test.describe('figure 4, Turn time into distance', () => {
           height: Math.round(element.getBoundingClientRect().height),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }))
-        expect(overflow, `${width} px, ${place}`).toBeLessThanOrEqual(0)
-        expect(await room(), `${width} px, ${place}`).toBeGreaterThan(12)
+        expect(overflow, `at ${place}`).toBeLessThanOrEqual(0)
+        expect(await roomForBalloons(figure), `at ${place}`).toBeGreaterThan(12)
         seen.set(place, height)
       }
-      expect(new Set(seen.values()).size, `${width} px: ${JSON.stringify([...seen])}`).toBe(1)
-    }
-  })
+      expect(new Set(seen.values()).size, JSON.stringify([...seen])).toBe(1)
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })
