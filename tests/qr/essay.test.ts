@@ -585,6 +585,38 @@ describe('figure 6, Pick a mask', () => {
     const tile = qr.applyMask(new Uint8Array(144), 2, Array<qr.Role>(144).fill('message'))
     expect(tile.every((dark, square) => dark === Number((square % 12) % 3 === 0))).toBe(true)
   })
+
+  it('puts every other mask this many points behind mask 2', () => {
+    const totals = eight.map(({ penalty }) => penalty.total)
+    expect(totals.map((total) => total - totals[code.mask]!)).toEqual([170, 91, 0, 99, 122, 24, 157, 222])
+  })
+
+  it('counts a stripe whether it lies on a real corner marker or not', () => {
+    const real = qr.MASKS.map((mask) => {
+      const onMarker = ({ squares }: qr.PenaltyMark) => squares.filter((square) => code.roles[square] === 'finder').length === 7
+      return marks(mask, 'lookalikes').filter(onMarker).length
+    })
+    // Of 3, 1, 1, 2, 3, 0, 3 and 5, so no caption may say that a real marker is among them, nor that one isn't.
+    expect(real).toEqual([2, 1, 1, 2, 0, 0, 2, 4])
+  })
+
+  it('has the verdict "same" for all eight drawings, and "different" for any other text or a drawing that cannot be read', () => {
+    expect(eight.map(({ modules }) => qr.maskVerdict(modules, ADDRESS))).toEqual(Array(8).fill('same'))
+    expect(qr.maskVerdict(mustEncode('https://example.com', { level: 'M' }).modules, ADDRESS)).toBe('different')
+    expect(qr.maskVerdict(new Uint8Array(841), ADDRESS)).toBe('different')
+  })
+
+  it('has a caption about the mask until the reader marks a rule, and about the rule until the next mask', () => {
+    const captions = (rule: qr.MarkedRule, afterMarking: boolean) =>
+      qr.MASKS.map((mask) => qr.maskCaption(mask, code.mask, rule, rule === 'none' ? 0 : marks(mask, rule).length, afterMarking))
+    const aboutMasks = ['other', 'other', 'chosen', 'other', 'other', 'other', 'other', 'other']
+    for (const rule of ['none', 'runs', 'patches', 'lookalikes'] as const) expect(captions(rule, false)).toEqual(aboutMasks)
+    expect(captions('none', true)).toEqual(aboutMasks)
+    expect(captions('runs', true)).toEqual(Array(8).fill('runs'))
+    expect(captions('patches', true)).toEqual(Array(8).fill('patches'))
+    // Mask 5 is the one without a stripe.
+    expect(captions('lookalikes', true)).toEqual(qr.MASKS.map((mask) => (mask === 5 ? 'noLookalikes' : 'lookalikes')))
+  })
 })
 
 describe('figure 7, Cover it with a logo', () => {

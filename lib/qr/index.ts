@@ -110,6 +110,7 @@ export {
   type ScanVerdict,
   type ScratchCaption,
 } from './damage'
+export { maskCaption, maskVerdict, type MarkedRule, type MaskCaption, type MaskVerdict } from './pick-a-mask'
 
 /** The six layers figure 2 switches on and off, and `spare` for the seven squares left over. */
 export type Layer = 'corners' | 'timing' | 'alignment' | 'format' | 'message' | 'check' | 'spare'
