@@ -178,7 +178,8 @@ function parse(message: readonly number[]): { ok: true; text: string } | { ok: f
  * It starts with the format copy that needs fewer repairs. When the two copies name different formats and that one
  * leads nowhere, it tries the other. So, false repairs aside, a code with every block within its limit and one format
  * copy within 3 wrong bits is read. The standard's own order is simpler: the copy round the top left marker, then the
- * other if that fails (clause 11 j). This departs from it so that a misread copy cannot win over a sound one. Fast enough for every pointer move: see the timings in index.ts.
+ * other if that fails (clause 11 j). This departs from it so that a misread copy cannot win over a sound one. Fast
+ * enough for every pointer move: see the timings in index.ts.
  */
 export function decode(modules: Modules, { interleave = true }: DecodeOptions = {}): DecodeResult {
   const version = versionOf(modules)
