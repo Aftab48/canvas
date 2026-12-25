@@ -334,16 +334,14 @@ describe('figure 3, Spell it in squares', () => {
     if (!stream.ok) throw new Error(`${text} is too long`)
     return stream
   }
+  const STEPS = [1, 2, 3, 4, 5] as const
   /** Squares laid at steps 1 to 5. */
-  const laid = (text: string) => {
-    const { parts } = mustSpell(text)
-    const upTo = (kinds: qr.BitPartKind[]) =>
-      parts.filter((part) => kinds.includes(part.kind)).reduce((sum, part) => sum + part.length, 0)
-    const header = upTo(['mode', 'length'])
-    const letters = upTo(['mode', 'length', 'character'])
-    const message = upTo(['mode', 'length', 'character', 'terminator', 'padding'])
-    return [header + (text ? 8 : 0), letters, message, message + upTo(['check']), 208]
-  }
+  const laid = (text: string) =>
+    STEPS.map((step) =>
+      mustSpell(text)
+        .parts.filter((part) => qr.stepOf(part) <= step)
+        .reduce((sum, part) => sum + part.length, 0),
+    )
   const padding = (text: string) => mustSpell(text).parts.filter((part) => part.kind === 'padding').length
   const readsBack = (text: string) => {
     const read = qr.decode(mustEncode(text, { version: 1, level: 'L' }).modules)
@@ -368,6 +366,8 @@ describe('figure 3, Spell it in squares', () => {
     ])
     const header = parts.slice(0, 2).flatMap((part) => part.squares)
     expect(header).toHaveLength(12)
+    expect(parts.slice(0, 2).map(({ kind, length }) => [kind, length])).toEqual([['mode', 4], ['length', 8]])
+    expect(parts.find((part) => part.kind === 'terminator')).toMatchObject({ length: 4, value: 0 })
     expect(header.map(rowAndCol(21)).every(([row, col]) => row! >= 15 && col! >= 19)).toBe(true)
     for (const text of ['a', 'Hi', ' ', 'abcdefghijklmnopq']) {
       expect(mustSpell(text).parts.find((part) => part.kind === 'character')!.squares).toEqual(first.squares)
@@ -395,6 +395,7 @@ describe('figure 3, Spell it in squares', () => {
   it('has the counts of the end-to-end test: "Hi" is 2 of 17 characters and 28 of 208 squares', () => {
     expect(laid('Hi')).toEqual([20, 28, 152, 208, 208])
     expect(mustSpell('Hi').characterCount).toBe(2)
+    expect(laid(`${START}!`)).toEqual([20, 116, 152, 208, 208])
   })
 
   it('copes with no text, one character and seventeen', () => {
@@ -416,6 +417,57 @@ describe('figure 3, Spell it in squares', () => {
     expect([mask, flipped.length, flipped.filter((square) => modules[square]).length]).toEqual([1, 104, 60])
     expect(qr.placementPath(1).slice(12, 20).map((square) => modules[square]).join('')).toBe('10001111')
     expect(flipped.every((square) => roles[square] === 'message' || roles[square] === 'check')).toBe(true)
+  })
+
+  it('flips some of the squares and never all of them, whatever the mask', () => {
+    // Not a square of every character, though: some masks leave a few characters as they were laid.
+    const { roles } = mustEncode('', { version: 1, level: 'L' })
+    const flips = qr.MASKS.map((mask) => qr.applyMask(new Uint8Array(441), mask, roles).filter(Boolean).length)
+    expect([Math.min(...flips), Math.max(...flips)]).toEqual([68, 132])
+  })
+
+  it('works the check bytes out from everything before them: another message byte, other check bytes', () => {
+    const { bits } = mustSpell(START)
+    const message = Array.from({ length: 19 }, (_, i) => parseInt(bits.subarray(i * 8, i * 8 + 8).join(''), 2))
+    const checks = (bytes: number[]) => [...qr.rsEncode(Uint8Array.from(bytes), 7).subarray(19)].join()
+    for (const i of message.keys()) expect(checks(message.with(i, message[i]! ^ 1))).not.toBe(checks(message))
+  })
+
+  it('keeps the path where balloon 2 points, at the foot of its sixth column, until the path is gone at step 4', () => {
+    const foot = 20 * 21 + 10
+    for (const text of ['', 'a', START, 'abcdefghijklmnopq']) {
+      const isLeft = STEPS.map((step, i) => qr.placementPath(1).slice(laid(text)[i]).includes(foot))
+      expect(isLeft).toEqual([true, true, true, false, false])
+    }
+  })
+
+  it('marks what the last action laid', () => {
+    const fresh = (before: qr.Spelling | null, now: qr.Spelling) =>
+      qr.freshParts(mustSpell(now.text).parts, before, now).map(({ kind, character }) => character ?? kind)
+    expect(fresh(null, { text: START, step: 1 })).toEqual([])
+    // A letter typed at the end is the only new one, and one in the middle moves those behind it.
+    expect(fresh({ text: START, step: 1 }, { text: `${START}!`, step: 2 })).toEqual(['!'])
+    expect(fresh({ text: 'Asha', step: 2 }, { text: 'Aisha', step: 2 })).toEqual(['i', 's', 'h', 'a'])
+    expect(fresh({ text: START, step: 1 }, { text: 'Hi', step: 2 })).toEqual(['H', 'i'])
+    // Taking letters away lays nothing.
+    expect(fresh({ text: 'Hi', step: 2 }, { text: 'H', step: 2 })).toEqual([])
+    expect(fresh({ text: 'Hi', step: 1 }, { text: 'Hi', step: 2 })).toEqual(['i'])
+    expect(fresh({ text: 'Hi', step: 2 }, { text: 'Hi', step: 3 })).toEqual(['terminator', ...Array<string>(15).fill('padding')])
+    expect(fresh({ text: 'Hi', step: 3 }, { text: 'Hi', step: 4 })).toEqual(Array<string>(7).fill('check'))
+    expect(fresh({ text: 'Hi', step: 4 }, { text: 'Hi', step: 5 })).toEqual([])
+    expect(fresh({ text: 'Hi', step: 5 }, { text: 'Hi', step: 4 })).toEqual([])
+    // Play begins again at step 1.
+    expect(fresh({ text: 'Hi', step: 5 }, { text: 'Hi', step: 1 })).toEqual([])
+  })
+
+  it('has a caption for each step, and for a text with no character, one, or no room to spare', () => {
+    const captions = (text: string) => STEPS.map((step) => qr.spellingCaption(step, mustSpell(text)))
+    expect(captions(START)).toEqual(['first', 'letters', 'padding', 'check', 'mask'])
+    expect(captions('')).toEqual(['empty', 'none', 'padding', 'check', 'mask'])
+    expect(captions('a')).toEqual(['first', 'one', 'padding', 'check', 'mask'])
+    expect(captions('abcdefghijklmnop')).toEqual(['first', 'letters', 'padding', 'check', 'mask'])
+    expect(captions('abcdefghijklmnopq')).toEqual(['first', 'letters', 'full', 'check', 'mask'])
+    expect(padding('abcdefghijklmnop')).toBe(1)
   })
 
   it('says how many bytes other characters take', () => {

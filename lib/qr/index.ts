@@ -33,6 +33,8 @@
  *      text   = plainText(input).text                   what the field keeps: plain characters, one byte each, up to 17
  *      stream = toBits(text)                            version 1, level L; ok: false carries the part that fits
  *      stream.parts[step] has the kind, the value, the character and the squares; stream.bits the bits
+ *      stepOf(part) says at which of the five steps a part is laid; freshParts what the last action laid;
+ *      spellingCaption(step, stream) the caption, a key
  *      placementPath(1) is the line the bits follow; encode(text, { version: 1, level: 'L' }) is the finished code,
  *      and applyMask(code.modules, code.mask, code.roles) the same grid before masking, which equals the stream.
  * 4. Corrupt a byte. State: the positions corrupted and the number of check bytes.
@@ -87,6 +89,14 @@ export {
   type BitStream,
   type PlainText,
 } from './bits'
+export {
+  freshParts,
+  spellingCaption,
+  stepOf,
+  type Spelling,
+  type SpellingCaption,
+  type SpellingStep,
+} from './spelling'
 export {
   canLocate,
   decode,
