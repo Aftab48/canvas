@@ -73,8 +73,11 @@ describe('penalty', () => {
     expect(lines(11, '00010111010').lookalikes).toBe(0)
     // The same down a column.
     expect(lines(11, ...[...'00001011101'].map((bit) => bit + '0'.repeat(10))).lookalikes).toBe(40)
-    const marks = qr.penaltyMarks(toModules(['10111010000', ...Array<string>(10).fill('0'.repeat(11))]))
-    expect(marks.find((mark) => mark.rule === 'lookalikes')!.squares).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    // The light squares that made it count are marked with it: after, before, or on both sides.
+    for (const row of ['10111010000', '00001011101', '000010111010000']) {
+      const marks = qr.penaltyMarks(toModules([row, ...Array<string>(row.length - 1).fill('0'.repeat(row.length))]))
+      expect(marks.find((mark) => mark.rule === 'lookalikes')!.squares).toEqual(Array.from(row, (_, i) => i))
+    }
   })
 
   it('rule 4: all light costs 100, half dark nothing, two thirds dark 30', () => {

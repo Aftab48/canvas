@@ -89,7 +89,10 @@ describe('rsDecode', () => {
       const positions = somePositions(random, block.length, random.int(limit + 1, block.length))
       const received = qr.corruptBytes(block, positions, round)
       const result = qr.rsDecode(received, checkCount)
-      expect(['beyond-repair', 'wrong-message', 'unnoticed']).toContain(qr.repairOutcome(block, received, result))
+      expect(result.bytes).not.toEqual(block)
+      expect(qr.repairOutcome(block, received, result)).toBe(
+        !result.ok ? 'beyond-repair' : result.changed.length ? 'wrong-message' : 'unnoticed',
+      )
       if (!result.ok) expect(result).toMatchObject({ bytes: received, changed: [] })
       if (result.changed.length) expect(result.changed.length).toBeLessThanOrEqual(limit)
     }
