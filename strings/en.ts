@@ -607,6 +607,46 @@ export const upiPaymentFigure1 = {
 // upi-payment figure 2: begin
 // upi-payment figure 2: end
 // upi-payment figure 3: begin
+export const upiPaymentFigure3 = {
+  title: 'Look up the address',
+  map: partyMap,
+  /** The card under the lens: what its party can read about the shop. */
+  card: {
+    fields: { shopAddress: 'Address', shopName: 'Name', shopAccount: 'Account' },
+    says: {
+      reads: (text: string) => text,
+      unconfirmed: () => 'Not documented',
+      no: () => 'Not shown in full',
+    },
+  },
+  verdict: {
+    you: 'You see a name',
+    app: 'Doesn’t need the account number',
+    switch: 'Has been told the account number',
+    yourBank: 'Not documented',
+    theirBank: 'Holds the account',
+    shopApp: 'Turns the address into an account',
+  },
+  caption: (amount: string) => ({
+    start:
+      'The address is a nickname: your app can pay with it alone, and the shop’s payment bank turns it into an account number.',
+    you: 'You see the address and a name, and an app may show you at most the last four digits of the account number.',
+    app: 'Your app can pay with the address alone, and no public document says whether it’s ever told the account number.',
+    switch: 'The switch asked which account the address means, and the shop’s payment bank told it.',
+    yourBank: `Your bank is asked to take out ${amount}, and no public document says what it’s told about the shop.`,
+    theirBank:
+      'The switch gives their bank the account number; that it knows the shop’s name is inferred, since it holds the account.',
+    shopApp: 'This bank gave the shop its address and keeps the book that says which account the address means.',
+  }),
+  /** The card for a screen reader, after every move and in the description. The sign in an address is spoken as a word. */
+  aloud: (party: string, rows: string[][]) =>
+    `${party}. ${rows.map(([field, value]) => `${field}, ${value!.replace('@', ' at ')}.`).join(' ')}`,
+  /** `arrow` is the names of the two parties it runs between, if there is one. */
+  description: (card: string, arrow?: string[]) =>
+    `The six parties of figure 1, with a round lens over one of them and a card that lists what this party can read about the shop. Under the lens: ${card}${
+      arrow ? ` An arrow shows how it was told: ${arrow.map((party) => party[0]!.toLowerCase() + party.slice(1)).join(' to ')}.` : ''
+    }`,
+}
 // upi-payment figure 3: end
 // upi-payment figure 4: begin
 // upi-payment figure 4: end
