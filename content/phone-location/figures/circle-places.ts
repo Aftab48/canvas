@@ -111,7 +111,8 @@ export function pointedAt({ satellite, phone, others }: Scene) {
 
 /**
  * How far the line between the satellite and the phone stays from the middle of each: half of it, and enough for the
- * arrowhead to lie clear. They keep their size in pixels, so on most screens the gap is a little wider.
+ * arrowhead to lie clear. `hub` is for the round hub, which reaches further than the panels where the line comes in steeply.
+ * They keep their size in pixels, so on most screens the gap is a little wider.
  */
 const CLEAR: Record<Layout['name'], { satellite: Point; hub: number; phone: Point }> = {
   narrow: { satellite: { x: 26, y: 14 }, hub: 14, phone: { x: 8, y: 14 } },
