@@ -120,13 +120,15 @@ The contents page has no headline. It's the header, then (from phase 2) a workin
 | Past or hidden | 1 px `--ink-soft`, dashed 4 on, 3 off |
 | Path or route | 1 px `--ink`, chain line 10 3 2 3 |
 | Stage grid | 0.5 px `--grid`, every 8 px |
-| Handle, or just changed | `--signal` fill under the 1.5 px ink outline. Handles are round |
-| Failed or blocked | Diagonal hatch in `--fault`, plus a cross |
+| Handle, or just changed | `--signal` fill under the 1.5 px ink outline. Handles are round, apart from essay 1's scratch and logo |
+| Failed or blocked | Diagonal hatch in `--fault`, 1 px lines 6 px apart, plus a cross. 4 px apart in a shape under 16 px across |
+| Second material | Hatch in `--ink-soft`, 4 px apart, leaning the other way. Never with a cross |
 | Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour |
 | End of a leader | A 5 px dot when it points at an area. When it points at an object it stops at the edge |
 | Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short |
+| Reach line | A dimension line from a point that carries a mark already, so it has no arrowhead there |
 | Arrow | An open two-stroke head in the weight of its line |
-| Objects | Flat front view, or isometric for a physical thing such as a phone. The same object keeps the same view everywhere |
+| Objects | Flat front view, or a plan seen from above on a map. Nothing is isometric. The same object keeps the same view everywhere |
 
 Three dash meanings is the limit. When prose or a caption refers to a part it says "hatched" or "dashed" or prints the balloon, and never "darker", because darker stops being true in the other theme.
 
@@ -141,7 +143,7 @@ Things move only to show what a reader's action changed. Nothing enters, nothing
 | `--t-travel` | 600 ms | A token travelling one hop in a flow |
 | `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | All three |
 
-With reduced motion set all three durations are zero, and a travelling token becomes a drawn route from start to end.
+With reduced motion set all three durations are zero, and a travelling token becomes a drawn route from start to end. Play in a Stepper keeps its 1.5 s a step, since that is time to read and nothing moves in it.
 
 ## Words in the interface
 
@@ -149,7 +151,7 @@ A control says what it does in the reader's terms: "Scratch", "Send payment", "R
 
 ## Figure anatomy and the class contract
 
-The kit adopts these names in phase 1. The figure and its marks are in `styles/figure.css`, controls and the focus ring in `styles/base.css`, and the contents row in `styles/pages.css`. The placeholder figure in `app/lab/placeholder/figures/` is the working example.
+The kit writes all of this markup, so a figure uses components and, for its own shapes, the line and fill classes. How to build one is in [kit/README.md](../kit/README.md). The figure and its marks are styled in `styles/figure.css`, controls and the focus ring in `styles/base.css`, terms, sources and the contents row in `styles/pages.css`. `/lab/kit` in a lab build shows every part in use.
 
 ```html
 <figure class="figure" id="figure-3" aria-labelledby="figure-3-title">
@@ -157,53 +159,91 @@ The kit adopts these names in phase 1. The figure and its marks are in `styles/f
     <h3 class="figure-title" id="figure-3-title"><span class="figure-number">Figure 3</span> Corrupt a byte</h3>
     <button class="figure-reset needs-js" type="button">Reset</button>
   </div>
+  <div hidden id="figure-3-description">The figure at rest, in words.</div>
   <div class="figure-stage">
-    <svg class="stage" viewBox="0 0 880 400" role="img" aria-label="...">...</svg>
-    <span class="stage-mark balloon" style="--x:424;--y:264">1</span>
+    <div class="stage-layout stage-wide" style="--stage-width:880;--stage-height:400">
+      <svg class="stage" viewBox="0 0 880 400" role="img" aria-labelledby="figure-3-description">...</svg>
+      <span class="stage-mark" style="--x:424;--y:264" aria-hidden="true"><span class="balloon">1</span></span>
+      <div class="handle-place" style="--x:300;--y:200">
+        <span class="handle-look" aria-hidden="true">...</span>
+        <div class="handle needs-js" role="slider" tabindex="0" aria-label="Coin" aria-valuetext="Column 28, row 18"></div>
+      </div>
+    </div>
+    <div class="stage-layout stage-narrow" style="--stage-width:360;--stage-height:300">...</div>
   </div>
   <div class="figure-panel">
     <div class="figure-controls needs-js">...</div>
-    <div class="figure-readouts"><p class="readout">Errors <output>2</output></p></div>
+    <div class="figure-readouts">
+      <p class="readout verdict"><output aria-live="off">Still scans</output></p>
+      <p class="readout">Errors <output aria-live="off">2</output></p>
+    </div>
   </div>
   <figcaption class="figure-legend">
-    <p class="figure-caption">One sentence.</p>
-    <ol class="figure-key"><li><span class="balloon">1</span> Message bytes</li></ol>
+    <div class="caption-place"><p class="figure-caption">One sentence.</p></div>
+    <ol class="figure-key"><li><span class="key-mark"><span class="balloon">1</span></span> <span>Message bytes</span></li></ol>
+    <p class="figure-note">What the figure leaves out.</p>
   </figcaption>
+  <div class="visually-hidden" role="status" aria-live="polite"></div>
 </figure>
 ```
 
+The frame, and what is under the stage:
+
 | Class | What it does |
 | --- | --- |
-| `.figure` | 1.5 px ink rule above, 0.5 px below. Spans the full block |
+| `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay |
 | `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
-| `.figure-stage` | The live area: the 8 px grid, square corners, no border. Edge to edge under 700 px. Takes its shape from `--stage-width` and `--stage-height`, which a layout sets in its own drawing units, and is never under 300 px tall on a phone |
-| `.stage` | The SVG. Its lines default to object lines, and no stroke scales with the drawing |
-| `.stage-mark` | Anything that must keep its real size: a balloon, a label, an arrowhead. Placed over the SVG at `--x` and `--y` in drawing units, centred on that point |
-| `.stage-label` | A 13 px label, backed with the page colour so that grid and lines break behind it |
+| `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
+| `.control-columns`, `.switches`, `.control-pair` | Two columns of controls from 1100 px, a stack of switches with no gaps, two choices side by side |
+| `.readout`, `.verdict` | A name and its value, both of which may wrap. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
+| `.caption-place`, `.caption-room` | The caption lies on top of the longest one it can become, which is invisible, so the page below keeps still |
+| `.figure-legend`, `.figure-caption`, `.figure-key`, `.figure-note` | The italic caption, the callout key, and one plain line about what the figure rests on |
+| `.key-narrow`, `.key-gone` | A key, or one line of it, that shows only under 700 px, and a line that is invisible but keeps its room |
+
+The stage and the marks on it:
+
+| Class | What it does |
+| --- | --- |
+| `.figure-stage` | The live area: the 8 px grid, square corners, no border. Edge to edge under 700 px |
+| `.stage-layout`, with `.stage-wide` or `.stage-narrow` | One of the two drawings. It takes its shape from `--stage-width` and `--stage-height`, in its own drawing units, clips what leaves it, and is never under 300 px tall on a phone. The narrow one stops growing at 480 px and stands in the middle |
+| `.stage`, `.stage-over` | The SVG, and more SVG over the marks. Lines default to object lines, and no stroke scales with the drawing |
+| `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text |
+| `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels |
+| `.stage-label`, with `.label-soft`, `.label-strong`, `.label-bare`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Bare has no backing |
+| `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button |
+| `.handle-place`, `.handle-look`, `.handle`, `.handle-catch` | A handle: where it stands, its picture, the transparent box over that which takes the finger and the focus, and the area from which a press or a sideways rub brings it to the finger. Only `.handle` keeps a finger from scrolling the page |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
-| `.live` | The yellow fill, on a shape or a group |
-| `.solid` | An outline that hides what's drawn behind it: filled with the page colour |
-| `.leader`, `.leader-dot` | A callout's line, and its 5 px end dot (a line of almost no length with a round cap) |
-| `.dimension` | A dimension line from `--x1` to `--x2` at height `--y`, with its `.stage-label` inside. Add `.dimension-tight` when the gap is too short for the value |
+| `.solid`, `.live`, `.dark` | Filled with the page colour to hide what is behind, the yellow fill, and the solid ink of a print |
+| `.pass`, `.fault`, `.hatch` | The verdict colours on a line, and the lines of a hatch pattern |
+| `.on-signal` | Lines and words on yellow, which take `--on-signal` in both themes |
+| `.print` | Keeps the paper theme's colours, for a printed thing and whatever is drawn on it |
+| `.casing` | A wider line in the plate's colour under a line that crosses printed squares |
+| `.leader`, `.leader-dot`, `.dots` | A callout's line, its 5 px end dot, and many dots as one path, 5 px across or the size in `--dot` |
 | `.balloon`, `.balloon-wide` | The numbered balloon, for the stage, the key and a sentence |
-| `.figure-panel`, `.figure-controls`, `.figure-readouts`, `.readout` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first. A unit goes in `<span class="unit">` inside the `output` |
-| `.figure-legend`, `.figure-caption`, `.figure-key` | The italic caption, then the callout key |
-| `.slider`, `.slider-name` | A label over a native range input. Set `--ticks` to the number of intervals; it starts at 10 |
-| `.choice` | A `fieldset` whose options are `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot |
+
+Controls and words:
+
+| Class | What it does |
+| --- | --- |
+| `.slider`, `.slider-head`, `.slider-value`, `.slider-snap` | A label and its value over a native range input. `--ticks` on the scale is the number of intervals, 10 if left out. A snap point is a longer tick |
+| `.choice`, `.choice-row`, `.choice-tight` | A `fieldset` with a legend and a row of `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot. Four or five options give up their padding and may take two lines |
 | `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">`. Switched on, an ink bar joins the end of the track to the thumb |
+| `.stepper`, `.stepper-count` | Back, Next and Play, then "Step 3 of 7" |
+| `.field`, `.control-help` | A line of text to type, 16 px so that an iPhone doesn't zoom in, and the line under it, which keeps its height when it is empty |
+| `.term`, `.term-word`, `.term-definition` | A defined word, dotted underneath, and its definition: in the margin from 1100 px, in the line below that |
 | `.contents-still` | The small drawing in a contents row, in the right-hand column from 700 px and under the text below that |
 | `.needs-js` | Hidden when JavaScript is off. In a figure that is not live, also hidden while the shell's files fail to load or take longer than ten seconds |
 
-`button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time.
+`button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time. One that is switched off has a dashed outline and soft ink, and an option that can't be chosen is struck through.
 
-Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. An SVG handle can't use the same CSS, so the kit draws its ring as two circles from the same tokens.
+Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area.
 
 ## The stage on phones
 
 One drawing can't serve both ends. Shrink an 880-unit drawing to a 360 px screen and a 13 px label becomes 5 px, which is exactly where most of the references fail.
 
-So a stage has two layouts. The wide one is drawn in an 880-unit viewBox and used from 700 px; the narrow one is drawn in a 360-unit viewBox at least 300 units tall and used below that. The server renders both and CSS shows one. Three things ignore the scale inside either of them: strokes, text, and the 44 px touch area of anything draggable.
+So a stage has two layouts. The wide one is drawn in an 880-unit viewBox and used from 700 px; the narrow one is drawn in a 360-unit viewBox at least 300 units tall and used below that, up to 480 px across. The server renders both and CSS shows one. Three things ignore the scale inside either of them: strokes, text, and the 44 px touch area of anything draggable.
 
 Where the wide layout names its parts on the drawing, the narrow one keeps only the balloons, at full size, and the names move down into the key.
 
@@ -235,6 +275,21 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 12. **Contents titles have a type role of their own.** The spec's table has none. They use the essay title's face at its phone size, a step smaller on phones.
 13. **The blueprint ground is `#123A66`, not `#12294A`,** and its grid `#24508A`. The colour section says why. Every text and line colour was recomputed on it, and the lowest is `--fault` at 5.41 to 1, against the 4.7 the spec asks for.
 14. **Rules and grid change weight on low-resolution screens,** because 1.5 px and 0.5 px don't exist there.
+15. **Nothing is isometric.** The spec allows it for physical things. Every scene in these essays is flat, and one phone turned to an angle would be the odd one out, so an object is a front view, or a plan on a map.
+16. **In essay 4 the people a request has found are yellow at rest.** The spec asks for yellow matched donors, and a reader with JavaScript off has to be able to find them. They are smaller than any handle and carry no sign, so they don't look like something to drag.
+17. **Hatching has three more uses.** A fault hatch with two slanted strokes in place of the cross means that nobody answered (essay 2, where silence and a refusal have different consequences). A hatch in soft ink, leaning the other way, is a second material, as in a section drawing (essay 1's check bytes). A hatch in ink with a cross is a blood cell under attack, because a red hatch on a blood cell would say that red means blood.
+18. **A printed code keeps the paper theme's colours in blueprint.** Codes need a light margin, "dark square" has to stay true in both themes, and somebody may point a second phone at the screen.
+19. **A dashed box may say "Not documented",** for what no public document tells. A cross or a "no" there would be a guess.
+20. **The reach line,** beside the dimension line. It starts at a point that has a mark of its own, and an arrowhead there would lie on top of it.
+21. **Two handles aren't round,** the scratch and the logo in essay 1, since there the damage is the thing you drag. Each has a circle inside it that keeps the sign.
+22. **One plain line may stand under the key,** saying what a figure rests on or leaves out. It is neither the caption, which says what just happened, nor a name of a part.
+23. **The key hides from 700 px when the names stand on the drawing,** because it would only repeat them.
+24. **Narrow drawings stop growing at 480 px.** Up to 699 px the tallest would otherwise reach 870 px, more than most screens.
+25. **One live region for each figure.** The spec has every readout announce itself. It still does as far as a reader can tell: any change is read out politely, once they have been still for half a second. It goes through one region so that a drag doesn't flood a screen reader and the verdict comes before the numbers.
+26. **The space before a unit is a no-break space.** The spec asks for a thin space, and no width of Barlow has that character. Barlow's own space is a fifth of an em, which is as wide as a thin space, so the page looks the way the spec wants it.
+27. **Dashed also means "not here for now":** a donor who is ruled out, a part switched off, a door nobody reached, a button that can't be pressed. It's the spec's "hidden", stretched a little.
+28. **Essay 3's button says "Measure again"** where the spec wrote "New noise". The spec's own rule is that a control says what it does in the reader's terms, and nobody has met noise yet at that point.
+29. **In essay 4, donors whose group can't be used are small soft dots,** and only a donor of the right group who is ruled out or too far keeps the spec's dashed outline. Dashing them all would put 294 dashed rings on a phone.
 
 ## Token reference
 
@@ -272,6 +327,7 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--type-label` | `500 0.8125rem / 1rem var(--sans-semi)` | Drawing label, balloon, key |
 | `--type-readout` | `600 1.0625rem / 1.5rem var(--sans)` | Readout value |
 | `--type-control` | `500 0.9375rem / 1.25rem var(--sans)` | Control label, meta line, header |
+| `--type-field` | `500 1rem / 1.5rem var(--sans)` | What a reader types |
 | `--s1` | `8px` | 8 px step |
 | `--s2` | `16px` | 16 px step |
 | `--s3` | `24px` | 24 px, between paragraphs |
@@ -285,6 +341,8 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--edge` | `16px` | Side padding under 700 px |
 | `--touch` | `44px` | Smallest touch target |
 | `--theme-width` | `5.5rem` | Width of the theme select, so the header never moves |
+| `--control-least` | `230px` | Least width of a column of controls |
+| `--option` | `6.5rem` | Most that one of four or five options takes |
 | `--radius` | `2px` | Corners of controls |
 | `--line-object` | `1.5px` | Object lines, the rule above a figure, outlines round yellow |
 | `--line-detail` | `1px` | Detail, context, past and route lines, control borders |
@@ -299,13 +357,16 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--balloon` | `18px` | Balloon |
 | `--balloon-wide` | `22px` | Balloon with two digits |
 | `--leader-dot` | `5px` | End of a leader on an area |
+| `--dot-1`, `--dot-2`, `--dot-3` | `2.5px`, `3px`, `4px` | Smaller dots, for crowds and readings |
 | `--arrow` | `6px` | One stroke of an arrowhead |
 | `--thumb` | `24px` | Slider and switch thumb |
 | `--tick` | `6px` | Tick on a slider |
 | `--stage-width` | `880` | Width of a layout's viewBox |
 | `--stage-height` | `400` | Height of a layout's viewBox |
 | `--stage-min` | `300px` | Least stage height on a phone |
+| `--stage-max` | `480px` | Most width of the narrow drawing |
 | `--t-quick` | `120ms` | Acknowledging input; 0 with reduced motion |
 | `--t-move` | `240ms` | Settling into place; 0 with reduced motion |
 | `--t-travel` | `600ms` | One hop in a flow; 0 with reduced motion |
 | `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | All motion |
+| `--play-step` | `1500ms` | How long Play stays on a step. Reduced motion leaves it alone |
