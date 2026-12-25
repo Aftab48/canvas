@@ -388,6 +388,13 @@
   cursor: pointer;
 }
 
+/* The focus ring straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of
+   the stage, which would cut the ring off, over pictures that are a little smaller than they are. */
+.stage-spot > .ring-close:focus-visible {
+  outline-offset: 0;
+  box-shadow: 0 0 0 calc(var(--line-ring) + var(--line-object)) var(--ink);
+}
+
 /* A handle: its look, and over it the transparent box that takes the finger and the focus. */
 .handle-place {
   inline-size: 0;

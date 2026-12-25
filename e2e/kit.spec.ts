@@ -492,6 +492,21 @@ test.describe('the controls', () => {
     await expect(glass).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   })
 
+  test('the ring of a button laid over the drawing can lie closer, for one at the side of the stage', async ({ page }) => {
+    const figure = await open(page, 10)
+    const glass = figure.getByRole('button', { name: 'Fill glass C' })
+    const ring = () =>
+      glass.evaluate((button) => {
+        const { outlineStyle, outlineWidth, outlineOffset, boxShadow } = getComputedStyle(button)
+        return { outlineStyle, outlineWidth, outlineOffset, ink: Math.max(...[...boxShadow.matchAll(/([\d.]+)px/g)].map(([, px]) => Number(px))) }
+      })
+    await glass.focus()
+    await page.keyboard.press('Shift')
+    expect(await ring()).toEqual({ outlineStyle: 'solid', outlineWidth: '3px', outlineOffset: '2px', ink: 6.5 })
+    await glass.evaluate((button) => button.classList.add('ring-close'))
+    expect(await ring()).toEqual({ outlineStyle: 'solid', outlineWidth: '3px', outlineOffset: '0px', ink: 4.5 })
+  })
+
   test('a verdict keeps the room of its longest words, and a unit of several words has one weight', async ({ page }) => {
     const figure = await open(page, 10)
     const verdict = figure.locator('.verdict')

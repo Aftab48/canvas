@@ -517,13 +517,7 @@ describe('figure 4, Corrupt a byte', () => {
   const MESSAGE = 'Seat 14B'
   const SEED = 5
   const START = [5, 7]
-  const run = (checks: number, positions: readonly number[]) => {
-    const block = qr.rsEncode(qr.toBytes(MESSAGE), checks)
-    const wrong = positions.filter((position) => position < block.length)
-    const received = qr.corruptBytes(block, wrong, SEED)
-    const result = qr.rsDecode(received, checks)
-    return { block, wrong, received, result, outcome: qr.repairOutcome(block, received, result) }
-  }
+  const run = (checks: number, positions: readonly number[]) => qr.sendCorrupted(MESSAGE, checks, positions, SEED)
   const text = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(0, 8))
   /** Every way to corrupt a block of this many bytes. */
   const choices = (length: number) =>
@@ -536,6 +530,25 @@ describe('figure 4, Corrupt a byte', () => {
     expect(START.map((i) => [start.block[i], start.received[i]])).toEqual([[49, 73], [66, 87]])
     expect(start.result).toMatchObject({ ok: true, changed: START, limit: 2 })
     expect([start.wrong.length, start.block.length, start.outcome]).toEqual([2, 12, 'repaired'])
+  })
+
+  it('prints these check bytes at every place of the slider, and these once they are corrupted', () => {
+    const every = Array.from({ length: 16 }, (_, i) => i)
+    const rows = Array.from({ length: 9 }, (_, checks) => {
+      const { block, received } = run(checks, every)
+      return [[...block.subarray(8)], [...received.subarray(8)]]
+    })
+    expect(rows).toEqual([
+      [[], []],
+      [[68], [33]],
+      [[226, 166], [135, 7]],
+      [[175, 113, 154], [202, 208, 130]],
+      [[184, 20, 80, 184], [221, 181, 72, 154]],
+      [[95, 240, 95, 203, 127], [58, 81, 71, 233, 153]],
+      [[157, 102, 170, 56, 17, 60], [248, 199, 178, 26, 247, 118]],
+      [[103, 20, 80, 253, 39, 173, 16], [2, 181, 72, 223, 193, 231, 64]],
+      [[174, 115, 253, 24, 92, 237, 35, 238], [203, 210, 229, 58, 186, 167, 115, 226]],
+    ])
   })
 
   it('has this verdict and this many repairs at every place of the slider', () => {
@@ -604,6 +617,105 @@ describe('figure 4, Corrupt a byte', () => {
     for (const checks of [2, 3, 4, 5, 6, 7, 8]) {
       expect(choices(8 + checks).filter((wrong) => run(checks, wrong).outcome === 'unnoticed')).toEqual([])
     }
+  })
+
+  it('repairs one wrong byte for every two check bytes, wherever they are, and an odd check byte adds nothing', () => {
+    for (let checks = 1; checks <= 8; checks++) {
+      const repairs = Math.floor(checks / 2)
+      expect(run(checks, []).result.limit).toBe(repairs)
+      const few = choices(8 + checks).filter((wrong) => wrong.length > 0 && wrong.length <= repairs)
+      expect(few.map((wrong) => run(checks, wrong).outcome).every((outcome) => outcome === 'repaired')).toBe(true)
+    }
+    // And no block is ever put right with more wrong bytes than that.
+    for (const checks of [0, 1, 2, 3, 4, 5])
+      for (const wrong of choices(8 + checks))
+        if (run(checks, wrong).outcome === 'repaired') expect(wrong.length).toBeLessThanOrEqual(checks / 2)
+  })
+
+  it('keeps bytes that a shorter block has no room for out of the count', () => {
+    expect([4, 2, 1, 0].map((checks) => run(checks, [5, 7, 9]).wrong.length)).toEqual([3, 3, 2, 2])
+  })
+
+  describe('has the caption', () => {
+    const captionOf = (checks: number, positions: readonly number[]) => {
+      const { outcome, wrong } = run(checks, positions)
+      return qr.corruptCaption(outcome, wrong.length, checks)
+    }
+
+    it('that belongs to each place of the slider, with the two wrong bytes it starts with', () => {
+      expect(Array.from({ length: 9 }, (_, checks) => captionOf(checks, START))).toEqual([
+        'unnoticed', 'oneCheck', 'beyond', 'beyond', 'exact', 'odd', 'spare', 'spare', 'spare',
+      ])
+    })
+
+    it('exact, odd or spare after a repair, by how many check bytes it took', () => {
+      const all = (length: number) => Array.from({ length }, (_, i) => i)
+      const rows = [2, 3, 4, 5, 6, 7, 8].map((checks) => all(Math.floor(checks / 2)).map((i) => captionOf(checks, all(i + 1))))
+      expect(rows).toEqual([
+        ['exact'],
+        ['odd'],
+        ['spare', 'exact'],
+        ['spare', 'odd'],
+        ['spare', 'spare', 'exact'],
+        ['spare', 'spare', 'odd'],
+        ['spare', 'spare', 'spare', 'exact'],
+      ])
+    })
+
+    it('intact when nothing is wrong, whatever the slider says', () => {
+      for (let checks = 0; checks <= 8; checks++) expect(captionOf(checks, [])).toBe('intact')
+    })
+
+    it('beyond after a third tap, wrong after the "e" and the first "t" with 2 check bytes', () => {
+      expect(captionOf(4, [...START, 1])).toBe('beyond')
+      expect(captionOf(2, [1, 3])).toBe('wrong')
+    })
+
+    it('cancelled for the one combination that a single check byte misses, and for no other state', () => {
+      expect(captionOf(1, [1, 2, 4, 5, 6, 8])).toBe('cancelled')
+      for (const checks of [0, 1, 2, 3, 4])
+        expect(choices(8 + checks).filter((wrong) => captionOf(checks, wrong) === 'cancelled')).toHaveLength(checks === 1 ? 1 : 0)
+    })
+
+    it('beyond only with two wrong bytes or more, and oneCheck only with one check byte', () => {
+      for (const checks of [0, 1, 2, 3, 4, 5])
+        for (const wrong of choices(8 + checks)) {
+          const caption = captionOf(checks, wrong)
+          if (caption === 'beyond') expect(wrong.length).toBeGreaterThan(1)
+          if (caption === 'oneCheck') expect(checks).toBe(1)
+          if (caption === 'unnoticed') expect(checks).toBe(0)
+        }
+    })
+  })
+
+  it('says what became of each byte', () => {
+    const fates = (checks: number, positions: readonly number[]) => {
+      const { block, result } = run(checks, positions)
+      return qr.byteFates(block, result)
+    }
+    const only = (length: number, fate: qr.ByteFate, positions: readonly number[]) =>
+      Array.from({ length }, (_, i) => (positions.includes(i) ? fate : 'sound'))
+    expect(fates(4, [])).toEqual(only(12, 'sound', []))
+    expect(fates(4, START)).toEqual(only(12, 'repaired', START))
+    expect(fates(4, [...START, 1])).toEqual(only(12, 'wrong', [...START, 1]))
+    expect(fates(0, START)).toEqual(only(8, 'wrong', START))
+    // The repair leaves both wrong bytes alone and spoils the space between the words.
+    expect(fates(2, [1, 3])).toEqual(only(10, 'wrong', [1, 3, 4]))
+  })
+
+  it('never calls a message wrong whose eight letters came out right', () => {
+    for (const checks of [0, 1, 2, 3, 4])
+      for (const positions of choices(8 + checks)) {
+        const { block, result, outcome } = run(checks, positions)
+        const spoilt = qr.byteFates(block, result).slice(0, 8).includes('wrong')
+        if (outcome === 'intact' || outcome === 'repaired') expect(spoilt).toBe(false)
+        if (outcome === 'wrong-message') expect(spoilt).toBe(true)
+      }
+  })
+
+  it('prints the characters from the space to the tilde, and nothing for any other byte', () => {
+    expect([32, 33, 73, 126].map(qr.characterOf)).toEqual([' ', '!', 'I', '~'])
+    expect([0, 15, 31, 127, 134, 176, 205, 255].map(qr.characterOf)).toEqual(Array(8).fill(null))
   })
 })
 
