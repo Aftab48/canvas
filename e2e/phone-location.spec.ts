@@ -217,7 +217,7 @@ test.describe('figure 1, Drag the satellites', () => {
 test('the page has its title, its promise and its figure under the title', async ({ page }) => {
   await page.goto(ESSAY)
   await expect(page).toHaveTitle(site.pageTitle(meta.title))
-  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', meta.promise)
+  await expect(page.locator('meta[name=description]')).toHaveAttribute('content', site.promise(meta.promise))
   const title = page.getByRole('heading', { level: 1 })
   await expect(title).toHaveText(meta.title)
   const figure = page.locator('#figure-1')
