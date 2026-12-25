@@ -95,7 +95,7 @@ export function rewriteHtml(html, { head, needs }) {
         throw new Error(
           `scripts/islands.mjs does not know this script: ${tag.slice(0, 200)}\n` +
             'If Next or React was upgraded, look at isNextScript in that file and save tests/samples again. ' +
-            'If a page asked for this script, it has no place on this site. $RC or $RS means a Suspense boundary.',
+            'If a page asked for this script, it has no place on this site. A name such as $RC or $RT means a Suspense boundary in a page.',
         )
       return tag
     })
