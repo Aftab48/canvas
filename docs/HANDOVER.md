@@ -1,6 +1,6 @@
 # Handover
 
-Last updated 25 December 2026, after phase 0.
+Last updated 25 December 2026, after phase 1.
 
 ## What is live
 
@@ -8,19 +8,21 @@ Last updated 25 December 2026, after phase 0.
 - The repository is public at https://github.com/Aftab48/canvas.
 - The Vercel project `canvas`, in the team "Aftab Alam's projects", is connected to the repository and deploys `main` on every push. Only the `canvas` subdomain was added; no other domain, project or DNS record was touched.
 - CI runs on every push: lint, typecheck, unit tests, the live build, end-to-end tests in five browser set-ups, and the JavaScript budgets.
+- The figure kit and the QR library are on `main`. No page uses them yet, so the live site looks the same as after phase 0.
 
 ## What is not live
 
-All five essays and the about page. Phase 1 (the figure kit) is being built on `phase-1-kit-qr`. The five libraries are finished and reviewed on their own branches, and every figure has a reviewed plan.
+All five essays and the about page. Essay 1 is being built on `phase-2-essay-1`. The other four libraries are finished and reviewed on their own branches, every figure has a reviewed plan, and the kit was checked against all 33 plans before it was merged.
 
 ## What failed
 
-Nothing is blocked. Four things did not work as expected and were dealt with:
+Nothing is blocked. Five things did not work as expected and were dealt with:
 
 1. **Next.js alone cannot meet the 90 kB budget.** A page built by Next.js 16 loads 137 kB of gzipped JavaScript before any figure, almost all of it the framework's own client code. Next.js still writes the static pages, but a step after the build (`scripts/islands.mjs`) removes its scripts, and each figure wakes up as its own React root when it comes within a screen of the reader. The shell is now 70.3 kB.
 2. **Safari's engine left short pages blank until the scripts arrived.** With twelve fonts declared and a script still loading, WebKit drew nothing on the contents page. The shell now starts from a small inline script, and a test holds the scripts back and checks that the page is drawn.
 3. **The first CI run timed out** installing browser packages on GitHub's Ubuntu 26.04 image. CI now runs in Playwright's own container image.
 4. **Chromium on Linux gave tabular figures unequal widths**, because it rounded each digit separately. One line of CSS fixes it.
+5. **The kit's first build passed its own tests and still had faults that only showed in use.** A second agent used it by hand in three browser engines and found five that would have reached readers: a swipe that scrolled the page also moved a slider, tapping Reset made the page jump, a second finger on the screen stopped every drag, a defined word was too small to tap, and a vertical handle told a screen reader its value backwards. A third agent read the kit against all 33 figure plans and found eleven things the plans needed that it could not do. All are fixed, each with a test.
 
 ## What the owner must do next
 
@@ -30,7 +32,7 @@ Nothing is needed yet. These will stay on the list when the build ends:
 2. Read the prose and edit it into your own voice. Every essay is an agent draft.
 3. A medical review of essay 4. Until you confirm one, it stays off the contents page and out of search engines.
 4. Add the link to Canvas from the portfolio.
-5. Check the site on a real iPhone and a real Android phone. The build tests in emulated browsers only, and its Safari is Playwright's WebKit build.
+5. Check the site on a real iPhone and a real Android phone, once with VoiceOver or TalkBack on. The build tests in emulated browsers only, its Safari is Playwright's WebKit build, and no screen reader or phone keyboard was tried. One thing to judge there: Reset moves the focus to a figure's first control, as the spec asks, and where that control is a text field a phone will open its keyboard.
 6. For essay 5, press Pager's test call with the phone locked, in use, on Do Not Disturb and in Battery Saver, and compare what happens with figure 1. Nothing about Android was tried on a phone.
 
 ## Where the build departs from the spec
@@ -46,8 +48,8 @@ The design departures, each with its reason, are in [DESIGN.md](DESIGN.md). The 
 | Phase | State |
 | --- | --- |
 | 0. Foundations | Done and merged. Live |
-| 1. Kit and QR library | QR library done and reviewed. Kit being built on `phase-1-kit-qr` |
-| 2. Essay 1 and launch | Planned. Not started |
+| 1. Kit and QR library | Done and merged |
+| 2. Essay 1 and launch | Being built on `phase-2-essay-1` |
 | 3. Essay 2 | Library done on `phase-3-upi`. Figures planned |
 | 4. Essay 3 | Library done on `phase-4-gps`. Figures planned |
 | 5. Essay 4 | Library done on `phase-5-blood`. Figures planned |
