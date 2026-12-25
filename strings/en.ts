@@ -518,6 +518,32 @@ export const phoneLocationFigure1 = {
 // phone-location figure 2: begin
 // phone-location figure 2: end
 // phone-location figure 3: begin
+export const phoneLocationFigure3 = {
+  title: 'Three circles, one point',
+  satellite,
+  phone: 'Phone',
+  fromPhone: (distance: string) => `${distance} from the phone`,
+  fromSatellites: ([a, b, c]: readonly string[]) => `${a} from A, ${b} from B, ${c} from C`,
+  miss: 'Circle C misses by',
+  verdict: { 'one-place': 'One place fits', 'two-places': 'Two places fit', touch: 'The circles only touch' },
+  caption: {
+    'one-place': (miss: string) => `Circles A and B cross in two places, but circle C misses the second one by ${miss}, which leaves one.`,
+    close: () => 'The phone is in line with A and B, or nearly, so their two crossings lie close together and circle C has little to settle.',
+    'two-places': () => 'With the satellites in a line, circle C runs through both crossings, so the phone could be in either place.',
+    touch: () =>
+      'The phone and all three satellites are in one line, so the circles only graze each other and a small error would move the phone a long way.',
+  },
+  key: ['The phone', 'Where circles A and B also\u00a0cross'],
+  description: {
+    'one-place': (away: string, miss: string) =>
+      `Three satellites, each in the middle of a circle that runs through the phone. The circles round A and B cross a second time, ${away} from the phone, but the circle round C misses that place by ${miss}. Only one place fits all three.`,
+    close: () =>
+      'Three satellites, each in the middle of a circle that runs through the phone. The circles round A and B cross a second time within 20 metres of it, because the phone is in line with those two, or nearly.',
+    'two-places': (away: string) =>
+      `Three satellites in a line, each in the middle of a circle that runs through the phone. All three circles cross a second time, ${away} from the phone, so two places fit.`,
+    touch: () => 'Three satellites and the phone, all in one line. The circles round the satellites touch at the phone, and no two of them cross.',
+  },
+}
 // phone-location figure 3: end
 // phone-location figure 4: begin
 // phone-location figure 4: end
