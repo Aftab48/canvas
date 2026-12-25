@@ -107,7 +107,7 @@ export default function ReadTheMarks() {
                 </Label>
               ))}
               <Arrowhead at={{ x: 124, y: 140 }} from={{ x: 24, y: 140 }} />
-              <Cross at={isWide ? { x: 324, y: 48 } : { x: 48, y: 204 }} size={24} />
+              <Cross at={isWide ? { x: 324, y: 48 } : { x: 48, y: 204 }} size={24} casing />
               <Tick at={signs} />
               <Tick at={{ x: signs.x + 28, y: signs.y }} size={12} />
               <Tick at={{ x: signs.x + 60, y: signs.y }} size={24} />
@@ -133,8 +133,8 @@ export default function ReadTheMarks() {
               <Callout n={2} at={{ x: box.x + 60, y: box.y + 84 }} to={{ x: box.x + 32, y: box.y + 32 }} area />
               <Callout
                 n={3}
-                at={isWide ? { x: 700, y: 30 } : { x: 338, y: 330 }}
-                to={isWide ? { x: 656, y: 60 } : { x: 330, y: 232 }}
+                at={isWide ? { x: 700, y: 40 } : { x: 338, y: 330 }}
+                to={isWide ? { x: 656, y: 70 } : { x: 330, y: 232 }}
                 name="Named in the wide drawing only"
                 wrap={120}
               />
@@ -146,7 +146,7 @@ export default function ReadTheMarks() {
               <Label at={isWide ? { x: 160, y: 382 } : { x: 140, y: 500 }} soft>
                 Context
               </Label>
-              <Label at={isWide ? { x: 240, y: 382 } : { x: 220, y: 500 }} soft>
+              <Label at={isWide ? { x: 240, y: 382 } : { x: 220, y: 508 }} soft>
                 {'Never\nreached'}
               </Label>
               <Label at={isWide ? { x: 320, y: 290 } : { x: 300, y: 440 }} className="on-signal" strong>

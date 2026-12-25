@@ -151,7 +151,7 @@ export default function MoveThePin() {
               />
               <Callout n={1} to={pin} offset={[-24, -24]} gap={12} />
               {layout.name === 'wide' ? (
-                <Callout n={2} at={{ x: 650, y: 200 }} to={{ x: tile.x + 1.5 * square, y: tile.y }} name="The tile, which keeps to whole squares" wrap={208} />
+                <Callout n={2} at={{ x: 650, y: 200 }} to={{ x: tile.x + 1.5 * square, y: tile.y }} name="The tile, which keeps to whole squares" wrap={200} />
               ) : (
                 <Callout n={2} to={{ x: tile.x + 1.5 * square, y: tile.y - 1.5 * square }} offset={[18, -18]} />
               )}

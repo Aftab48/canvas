@@ -42,7 +42,7 @@ export const Mark = ({ width, height, units, turn, className = '', children, ...
 export interface SignProps extends Place {
   /** 10 on or beside an object, 12 alone on a line or in a margin, 24 across a whole area. */
   size?: number
-  /** Draws a wider line in the plate's colour underneath, for a sign over printed squares. */
+  /** Draws a wider line in the page's colour underneath, for a sign over printed squares or on hatching. */
   casing?: boolean
   className?: string
 }
