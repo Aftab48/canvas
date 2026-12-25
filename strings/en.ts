@@ -93,6 +93,8 @@ export const shareAlt: Record<string, string> = {
   // qr-code
   'qr-code': 'A QR code on a sticker, with a zigzag scratched through the middle by a yellow coin',
   // upi-payment
+  'upi-payment':
+    'A phone, three banks and a shop’s speaker round a switch, with a yellow envelope on its way there from your bank, which has taken out ₹180',
   // phone-location
   // blood-donor
   // phone-ring
