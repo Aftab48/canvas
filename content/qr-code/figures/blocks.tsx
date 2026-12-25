@@ -1,6 +1,6 @@
 import { Fragment, memo } from 'react'
 import { Callout } from '@/kit/Callout'
-import type { Layout } from '@/kit/geometry'
+import type { Layout, Point } from '@/kit/geometry'
 import { figureId } from '@/kit/ids'
 import { Cross, Mark } from '@/kit/Mark'
 import { darkPath } from '@/kit/objects/Sticker'
@@ -106,26 +106,35 @@ export const SwatchedBoxes = (props: StripsProps & { before: readonly number[] |
   </g>
 )
 
+/** One dark square of a block, on a chip of the plate, because these colours are the print's own. */
+const Swatch = ({ block, at, width = 12 }: { block: number; at?: Point; width?: number }) => {
+  const { kind, notch } = BLOCKS[block]!
+  return (
+    <Mark at={at} width={width} height={12} className="print">
+      <g stroke="none">
+        <path className="solid" d="M-6 -6h12v12h-12z" />
+        <g transform="scale(10)">
+          <path className={`dark ${kind}`} d="M-.5 -.5h1v1h-1z" />
+          <g className="solid">{notch}</g>
+        </g>
+      </g>
+    </Mark>
+  )
+}
+
+/** For the key: the swatches of all the blocks, each as wide as a balloon, so that it stands under its number. */
+export const Swatches = () => BLOCKS.map((_, block) => <Swatch key={block} block={block} width={18} />)
+
 /** In `marks`: the number and the swatch of each block, and a cross behind one that has lost too much. */
 export function SwatchedMarks({ layout, top, blocks }: StripsProps) {
   const { x, down, balloon, swatch, end } = STRIPS[layout.name]
   return blocks.map(({ changed, limit }, i) => {
     const left = x[i % x.length]!
     const y = top + Math.floor(i / x.length) * down
-    const { kind, notch } = BLOCKS[i]!
     return (
       <Fragment key={i}>
         <Callout n={i + 1} at={{ x: left + balloon, y }} />
-        {/* On a chip of the plate, because these colours are the print's own. */}
-        <Mark at={{ x: left + swatch, y }} width={12} height={12} className="print">
-          <g stroke="none">
-            <path className="solid" d="M-6 -6h12v12h-12z" />
-            <g transform="scale(10)">
-              <path className={`dark ${kind}`} d="M-.5 -.5h1v1h-1z" />
-              <g className="solid">{notch}</g>
-            </g>
-          </g>
-        </Mark>
+        <Swatch block={i} at={{ x: left + swatch, y }} />
         {changed.length > limit && <Cross at={{ x: left + end, y }} dx={8} />}
       </Fragment>
     )

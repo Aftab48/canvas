@@ -343,7 +343,7 @@ test.describe('without JavaScript', () => {
 import { qrCodeFigure5 } from '@/strings/en'
 
 test.describe('figure 5, Spread the damage', () => {
-  const { verdict, readouts, caption, scratch, shuffle, key, note } = qrCodeFigure5
+  const { verdict, readouts, caption, scratch, shuffle, key, swatches, note } = qrCodeFigure5
   const scratchOf = (figure: Locator) => figure.getByRole('slider', { name: scratch.name, exact: true })
   const shuffleOf = (figure: Locator) => figure.getByRole('switch', { name: shuffle, exact: true })
   const repairs = (figure: Locator) => readout(figure, readouts.repairs)
@@ -452,6 +452,13 @@ test.describe('figure 5, Spread the damage', () => {
     }
   })
 
+  test('has its switch level with the verdict when the two stand side by side', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    const figure = await open(page, 5)
+    const top = async (part: Locator) => (await part.boundingBox())!.y
+    expect(Math.abs((await top(figure.locator('.switch'))) - (await top(verdictOf(figure))))).toBeLessThanOrEqual(1)
+  })
+
   test('Reset puts everything back and moves the focus to the scratch', async ({ page }) => {
     const figure = await open(page, 5)
     const before = await drawn(figure)
@@ -476,7 +483,9 @@ test.describe('figure 5, Spread the damage', () => {
       await expect(layout.locator('.handle-look')).toBeVisible()
       await expect(captionOf(figure)).toHaveText(caption.on(18, 5, 11))
       await expect(verdictOf(figure)).toHaveText(verdict.scans)
-      await expect(figure.locator('.figure-key')).toContainText(key(4))
+      await expect(figure.locator('.figure-key li')).toHaveText([key(4), swatches(4)].map((line) => new RegExp(`${line}$`)))
+      // The same four squares as in front of the strips.
+      await expect(figure.locator('.figure-key .print')).toHaveCount(4)
       await expect(figure.locator('.figure-note')).toHaveText(note)
       for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
     })

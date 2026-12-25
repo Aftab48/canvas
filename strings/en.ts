@@ -172,6 +172,7 @@ export const qrCodeFigure5 = {
       `With the shuffle off, it scans only because the scratch falls across two blocks, and the worst of them has used ${worst} of its ${limit} repairs.`,
   },
   key: stripKey,
+  swatches: (blocks: number) => `The dark squares of blocks 1 to ${blocks}`,
   note: 'With the shuffle off this is no longer a real QR code, and only this page’s reader knows how to read it.',
   description: (shuffled: boolean, limit: number, lost: readonly number[], verdict: string) =>
     `A QR code printed on a sticker, with one upright scratch on it. Its ${lost.length} blocks are told apart by colour, and three of them also by a notch in each dark square. ${

@@ -15,7 +15,7 @@ import { Switch } from '@/kit/Switch'
 import { scratchSquares, spreadCaption, versionInfo } from '@/lib/qr'
 import { qrCodeFigure5 as words } from '@/strings/en'
 import { codeAt, examine, type Findings } from './address'
-import { BandLeaders, BANDS, BlockSquares, Notches, SwatchedBoxes, SwatchedMarks } from './blocks'
+import { BandLeaders, BANDS, BlockSquares, Notches, SwatchedBoxes, SwatchedMarks, Swatches } from './blocks'
 import { outlinePath } from './outline'
 
 /** `strips` is the middle of the first repair strip. */
@@ -90,7 +90,12 @@ export default function SpreadTheDamage() {
       sayCaption
       description={words.description(shuffled, worst.limit, lostBytes(findings), words.verdict[verdict])}
       onReset={() => dispatch({ type: 'reset' })}
-      controls={<Switch label={words.shuffle} on={shuffled} onChange={(on) => dispatch({ type: 'shuffle', on })} />}
+      controls={
+        // Alone among the controls it would stretch to the height of the readouts, and stand beside the middle one.
+        <div>
+          <Switch label={words.shuffle} on={shuffled} onChange={(on) => dispatch({ type: 'shuffle', on })} />
+        </div>
+      }
       readouts={
         <>
           <Readout value={words.verdict[verdict]} tone={verdict === 'scans' ? 'pass' : 'fault'} />
@@ -105,7 +110,10 @@ export default function SpreadTheDamage() {
           />
         </>
       }
-      keyItems={[{ mark: [1, blocks.length], text: words.key(blocks.length) }]}
+      keyItems={[
+        { mark: [1, blocks.length], text: words.key(blocks.length) },
+        { mark: <Swatches />, text: words.swatches(blocks.length) },
+      ]}
       note={words.note}
     >
       <Stage
