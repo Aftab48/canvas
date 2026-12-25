@@ -16,6 +16,9 @@ const isPublished = (essay: EssayMeta): essay is BuiltEssay => essay.status === 
 export const builtEssays = (list = essays): BuiltEssay[] =>
   list.filter((essay): essay is BuiltEssay => essay.status !== 'coming')
 
+/** Essays a reader may find: on the contents page, in the feed and in the sitemap. */
+export const publishedEssays = (list = essays): BuiltEssay[] => list.filter(isPublished)
+
 /** One row per essay for the contents page. An unlisted essay looks the same as one still to come. */
 export type ContentsRow =
   | { slug: string; title: string; coming: true }

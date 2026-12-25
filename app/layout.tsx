@@ -7,6 +7,7 @@ import '@/styles/fonts.css'
 import '@/styles/base.css'
 import '@/styles/pages.css'
 import '@/styles/figure.css'
+import { ORIGIN } from './_shell/metadata'
 import { themeScript } from './_shell/theme'
 import { ThemeSwitch } from './_shell/ThemeSwitch'
 
@@ -17,8 +18,8 @@ const firstFonts = [
 ]
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://canvas.aftabalam.tech'),
-  title: site.name,
+  metadataBase: new URL(ORIGIN),
+  title: site.title,
   description: site.description,
 }
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <a className="site-name" href="/">
             {site.name}
           </a>
+          <a href="/about">{site.about}</a>
           <ThemeSwitch labels={site.theme} />
         </header>
         {children}

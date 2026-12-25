@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './test'
 
 const ESSAY = '/lab/placeholder'
-const PAGES = ['/', ESSAY, '/404']
+const PAGES = ['/', '/about', ESSAY, '/404']
 const THEMES = ['paper', 'blueprint'] as const
 
 const css = readFileSync('styles/tokens.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

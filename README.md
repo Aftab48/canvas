@@ -39,6 +39,8 @@ That serves the site at http://localhost:3000. `npm run dev:lab` does the same a
 
 The first end-to-end run needs the browsers: `npx playwright install chromium firefox webkit`. To test on another port, set `CANVAS_PORT`.
 
+`npm run share` draws the picture each essay shows when its link is pasted into a chat, into `public/share/`. Run it again, and commit the result, when an essay's title or the resting state of its first figure changes. Nothing else notices a picture that is out of date.
+
 ## How it is built
 
 Every page is static HTML, written by Next.js at build time. Nothing runs on a server afterwards.

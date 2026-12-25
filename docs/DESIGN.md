@@ -53,6 +53,7 @@ Two families with separate jobs. Literata is for reading. Barlow is for everythi
 | Drawing label, key, balloon | `--type-label` | Barlow Semi Condensed 500 | 13/16 |
 | Readout | `--type-readout` | Barlow 600, tabular figures | 17/24 |
 | Control label, meta line | `--type-control` | Barlow 500 | 15/20 |
+| Title on a share image | `--type-share` | Barlow Condensed 600 | 48/48 |
 
 Sizes are written in rem, so the pixel values hold for a browser at its normal text size and grow for a reader who has asked for larger text. The meta line under a title ("Updated 25 Dec 2026, 9 min") is in Barlow because it files the page; the serif is kept for words that explain something.
 
@@ -254,6 +255,12 @@ Where the wide layout names its parts on the drawing, the narrow one keeps only 
 
 The placeholder is a simpler case. It has one layout, centred in a stage 300 px tall on a phone, so its dot does shrink there. You can't drag that dot, only the slider that moves it, which is why it stays an outline until it has moved and turns yellow after that.
 
+## Share images
+
+The picture a link shows in a chat is a card of 600 by 315 px, photographed at two dots to the pixel, which gives the 1200 by 630 that chat apps ask for. Laid out at 1200 px, the 1.5 px lines and the grid would shrink to nothing once an app scales the picture down.
+
+It holds the signature figure at rest on the stage grid, in the paper theme, with the essay's title at the top left in `--type-share` and the site's name at the bottom left in `--type-figure`. The figure's own parts draw it, in `content/<slug>/share.tsx`, so the picture can't show something the figure doesn't. `npm run share` takes the photographs.
+
 ## Review against the generic defaults
 
 The frontend-design skill lists five looks that generated pages fall into. An honest line on each, written from the screenshots:
@@ -335,6 +342,7 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--type-readout` | `600 1.0625rem / 1.5rem var(--sans)` | Readout value |
 | `--type-control` | `500 0.9375rem / 1.25rem var(--sans)` | Control label, meta line, header |
 | `--type-field` | `500 1rem / 1.5rem var(--sans)` | What a reader types |
+| `--type-share` | `600 3rem / 3rem var(--sans-condensed)` | Title on a share image |
 | `--s1` | `8px` | 8 px step |
 | `--s2` | `16px` | 16 px step |
 | `--s3` | `24px` | 24 px, between paragraphs |

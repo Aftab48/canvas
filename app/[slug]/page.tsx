@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation'
 import { builtEssays, findEssay, nextPublished } from '@/content'
 import { figures } from '@/content/loaders'
 import { figureSlot } from '@/kit/FigureSlot'
-import { site } from '@/strings/en'
 import { EssayPage } from '../_shell/EssayPage'
+import { essayMetadata } from '../_shell/metadata'
 import NotFound, { metadata as notFoundMetadata } from '../not-found'
 
 export const dynamicParams = false
@@ -30,13 +30,7 @@ function essayFor(slug: string) {
 export async function generateMetadata({ params }: PageProps<'/[slug]'>): Promise<Metadata> {
   const { slug } = await params
   if (slug === EMPTY) return { ...notFoundMetadata, robots: { index: false } }
-  const meta = essayFor(slug)
-  return {
-    title: site.pageTitle(meta.title),
-    description: meta.promise,
-    alternates: { canonical: `/${meta.slug}` },
-    ...(meta.status === 'unlisted' && { robots: { index: false } }),
-  }
+  return essayMetadata(essayFor(slug))
 }
 
 export default async function Page({ params }: PageProps<'/[slug]'>) {
