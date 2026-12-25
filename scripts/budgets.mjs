@@ -1,6 +1,6 @@
-// Measures the JavaScript each page asks for in a real browser, against the built site in out/.
-//   Shell:  everything a page loads while no figure has been reached.
-//   Figure: what its own page loads on top of that once the figure is on screen, its share of lib/ included.
+// Measures the JavaScript of each page in a real browser, against the built site in out/.
+//   Shell:  every script a page loads while no figure has been reached, plus the scripts written into its HTML.
+//   Figure: what its own page loads on top of that by the time the figure is live, its share of lib/ included.
 // Sizes are gzip at zlib's default level, 6, and 1 kB is 1000 bytes.
 import { chromium } from '@playwright/test'
 import { existsSync, readdirSync } from 'node:fs'
@@ -27,7 +27,7 @@ const server = await serve(0)
 const origin = `http://127.0.0.1:${server.address().port}`
 const browser = await chromium.launch()
 
-/** Loads a page and returns the gzip size of every script it asked for, by file name. */
+/** Loads a page and returns the gzip size of every script it asked for, by file name, and of its inline ones. */
 async function scripts(path, { figures }) {
   const context = await browser.newContext()
   const page = await context.newPage()
@@ -42,14 +42,19 @@ async function scripts(path, { figures }) {
     })
   const found = []
   page.on('response', (response) => {
-    if (response.request().resourceType() === 'script') found.push(response)
+    // By what came back, because a figure's files are fetched as data before they are imported as code.
+    if (/javascript/.test(response.headers()['content-type'] ?? '')) found.push(response)
   })
   const response = await page.goto(origin + path, { waitUntil: 'networkidle' })
   if (response?.status() !== 200) throw new Error(`${path} answered ${response?.status()}`)
-  const sizes = new Map()
+  if (figures) await page.locator('[data-figure][data-live]').waitFor()
+  const inline = await page.evaluate(() =>
+    [...document.scripts].filter((script) => !script.src && script.type !== 'application/ld+json').map((script) => script.text),
+  )
+  const sizes = new Map([['written into the page', gzipSync(inline.join('')).length]])
   for (const script of found) sizes.set(script.url().split('/').pop(), gzipSync(await script.body()).length)
   await context.close()
-  if (sizes.size === 0) throw new Error(`${path} loaded no JavaScript, so there is nothing to measure`)
+  if (sizes.size < 2) throw new Error(`${path} loaded no JavaScript, so there is nothing to measure`)
   return sizes
 }
 
@@ -82,7 +87,7 @@ for (const kind of ['shell', 'figure'])
   for (const { what, path, bytes, budget } of rows.filter((row) => row.what === kind))
     console.log(`${what.padEnd(6)}  ${path.padEnd(width)}  ${kB(bytes)} of ${kB(budget)}  ${bytes > budget ? 'OVER' : 'ok'}`)
 
-console.log(`\nFiles in the largest shell, ${largest.path}:`)
+console.log(`\nWhat the largest shell is made of, ${largest.path}:`)
 for (const [name, bytes] of [...largest.sizes].sort((a, b) => b[1] - a[1])) console.log(`${kB(bytes)}  ${name}`)
 
 const over = rows.filter(({ bytes, budget }) => bytes > budget).length
