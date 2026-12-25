@@ -79,16 +79,29 @@ export default function SetEveryControl() {
             onChange={(value) => change({ start: value })}
             format={clock}
           />
-          <Choice
-            label="Heat"
-            value={heat}
-            onChange={(value) => change({ heat: value })}
-            options={[
-              { value: 'low', text: 'Low' },
-              { value: 'medium', text: 'Medium' },
-              { value: 'high', text: 'High' },
-            ]}
-          />
+          <div className="control-pair">
+            <Choice
+              label="Heat"
+              value={heat}
+              onChange={(value) => change({ heat: value })}
+              options={[
+                { value: 'low', text: 'Low' },
+                { value: 'medium', text: 'Medium' },
+                { value: 'high', text: 'High' },
+              ]}
+            />
+            <Choice
+              label={lid === null ? 'Lid' : `Lid ${lid}`}
+              name="lid"
+              value={lid}
+              onChange={(value) => change({ lid: value })}
+              help={lid === 'off' ? 'Without a lid some of the heat goes up with the steam.' : ''}
+              options={[
+                { value: 'on', text: '+', label: 'Lid on' },
+                { value: 'off', text: '−', label: 'Lid off' },
+              ]}
+            />
+          </div>
           <Choice
             label="Cups"
             value={cups}
@@ -99,17 +112,6 @@ export default function SetEveryControl() {
               { value: '3', text: 'Three', disabled: true },
               { value: '4', text: 'A full pot' },
               { value: '5', text: 'Five' },
-            ]}
-          />
-          <Choice
-            label={lid === null ? 'The lid, not decided' : `The lid is ${lid}`}
-            name="lid"
-            value={lid}
-            onChange={(value) => change({ lid: value })}
-            help={lid === 'off' ? 'Without a lid some of the heat goes up with the steam.' : ''}
-            options={[
-              { value: 'on', text: '+', label: 'Lid on' },
-              { value: 'off', text: '−', label: 'Lid off' },
             ]}
           />
           <TextField

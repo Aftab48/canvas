@@ -150,6 +150,30 @@ test('a handle on a line keeps to its axis and knows Home and End', async ({ pag
   expect(end.x).toBeGreaterThan(Number(await time.getAttribute('aria-valuemin')) + 40)
 })
 
+test('a handle can hang beside its point, with a touch area and a key of its own', async ({ page }) => {
+  const figure = await open(page, 7)
+  const mark = handle(page, 'Mark')
+  const { x: left, width } = (await figure.locator('.stage-layout').boundingBox())!
+  const place = await placeOf(mark)
+  const point = left + (place.x / (isWide(page) ? 620 : 360)) * width
+  const box = (await mark.boundingBox())!
+  expect([Math.round(box.width), Math.round(box.height)]).toEqual([60, 44])
+  expect(box.x + box.width / 2).toBeCloseTo(point + 30, 0)
+  // The ring goes round the disc, which is 36 px from the point, and not round the touch area.
+  const ring = await mark.evaluate((element) => {
+    const { inlineSize, insetInlineStart } = getComputedStyle(element, '::before')
+    return { size: inlineSize, middle: parseFloat(insetInlineStart) }
+  })
+  expect(ring).toEqual({ size: '24px', middle: 36 })
+  await drag(page, await middleOf(mark), { x: 20, y: 30 })
+  await expect.poll(async () => (await placeOf(mark)).x).toBe(place.x)
+  expect((await placeOf(mark)).y).toBeGreaterThan(place.y + 20)
+  await mark.press('m')
+  await expect(mark).toHaveAttribute('aria-valuetext', '50%')
+  await mark.press('ArrowUp')
+  await expect(mark).toHaveAttribute('aria-valuetext', '51%')
+})
+
 test.describe('a handle with stops', () => {
   test('goes through them with the keys', async ({ page }) => {
     await open(page, 2)
@@ -325,8 +349,15 @@ test.describe('the controls', () => {
     const before = await height()
     await page.locator('.choice-row label').filter({ has: off }).click()
     await expect(off).toBeChecked()
-    await expect(page.getByRole('group', { name: 'The lid is off' })).toHaveAccessibleDescription(/goes up with the steam/)
+    await expect(page.getByRole('group', { name: 'Lid off' })).toHaveAccessibleDescription(/goes up with the steam/)
     if (isWide(page)) expect(await height()).toBeGreaterThanOrEqual(before)
+  })
+
+  test('two choices can share a row', async ({ page }) => {
+    const figure = await open(page, 5)
+    const [heat, lid] = await Promise.all((await figure.locator('.control-pair .choice').all()).map((choice) => choice.boundingBox()))
+    expect(lid!.y).toBeCloseTo(heat!.y, 0)
+    expect(lid!.x).toBeGreaterThanOrEqual(heat!.x + heat!.width + 15)
   })
 
   test('Space turns a switch', async ({ page }) => {

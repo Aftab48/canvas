@@ -4,24 +4,32 @@ import { useReducer } from 'react'
 import { Figure } from '@/kit/Figure'
 import { fmt, percent } from '@/kit/format'
 import { Handle } from '@/kit/Handle'
+import { Mark } from '@/kit/Mark'
 import { Readout } from '@/kit/Readout'
 import { Stage } from '@/kit/Stage'
 
-/** A figure outside an essay: no number, no title line, its own words on Reset, and a wide drawing of 620 units. */
+/**
+ * A figure outside an essay: no number, no title line, its own words on Reset, and a wide drawing of 620 units. Its second
+ * handle hangs beside the point it marks, and has a key of its own.
+ */
 
-const START = 0.5
+const START = { height: 0.5, mark: 0.8 }
 
 export default function ABareFigure() {
-  const [share, move] = useReducer((_: number, next: number) => next, START)
+  const [{ height: share, mark }, set] = useReducer(
+    (old: typeof START, next: Partial<typeof START>) => ({ ...old, ...next }),
+    START,
+  )
+  const isHot = share > mark
   return (
     <Figure
       bare
       number={7}
       id="bare"
       title="A thermometer you can pull up and down"
-      caption={share > 0.8 ? 'That is too hot for a room.' : 'Pull the mercury up.'}
-      description="A thermometer lying at half its height."
-      onReset={() => move(START)}
+      caption={isHot ? 'The mercury has passed the mark.' : 'Pull the mercury up to the mark.'}
+      description="A thermometer standing at half its height, with a mark beside it at 80 per cent."
+      onReset={() => set(START)}
       resetLabel="Let it cool"
       readouts={<Readout label="Height" value={percent(share)} />}
     >
@@ -36,13 +44,31 @@ export default function ABareFigure() {
           </>
         )}
         marks={({ width }) => (
-          <Handle
-            name="Mercury"
-            value={percent(share)}
-            at={{ x: width / 2, y: fmt(230 - share * 180) }}
-            move={{ kind: 'line', axis: 'y', step: 1.8, from: 230, to: 50 }}
-            onMove={({ y }) => move((230 - y) / 180)}
-          />
+          <>
+            <Handle
+              name="Mercury"
+              value={percent(share)}
+              at={{ x: width / 2, y: fmt(230 - share * 180) }}
+              move={{ kind: 'line', axis: 'y', step: 1.8, from: 230, to: 50 }}
+              onMove={({ y }) => set({ height: (230 - y) / 180 })}
+            />
+            <Handle
+              name="Mark"
+              value={percent(mark)}
+              at={{ x: width / 2 + 14, y: fmt(230 - mark * 180) }}
+              move={{ kind: 'line', axis: 'y', step: 1.8, from: 230, to: 50 }}
+              look={{ width: 24, height: 24, dx: 36 }}
+              touch={{ width: 60, height: 44, dx: 30 }}
+              // M brings the mark to the mercury.
+              onKey={(event) => (event.key === 'm' ? { x: width / 2 + 14, y: fmt(230 - share * 180) } : undefined)}
+              onMove={({ y }) => set({ mark: (230 - y) / 180 })}
+            >
+              <Mark width={96} height={24}>
+                <path className="line-detail" d="M0 0H24" />
+                <circle className="live" cx={36} r={11.25} />
+              </Mark>
+            </Handle>
+          </>
         )}
       />
     </Figure>

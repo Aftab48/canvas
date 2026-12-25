@@ -251,7 +251,7 @@ Put the control that gives the first result first. The verdict is the first read
 
 A plain button is `<button type="button">`. The stylesheet does the rest, `disabled` included. The kit has no select.
 
-Three classes arrange them. `control-columns` gives two columns where there is room (from 1100 px) and one elsewhere. `switches` stacks switches without gaps, in the same columns. `control-pair` sets two choices side by side, two thirds and one third wide.
+Three classes arrange them. `control-columns` gives two columns where there is room (from 1100 px) and one elsewhere. `switches` stacks switches without gaps, in the same columns. `control-pair` sets two choices side by side, two thirds and one third wide; keep both labels short enough for one line, or the rows no longer stand level.
 
 ## Marks on the drawing
 
