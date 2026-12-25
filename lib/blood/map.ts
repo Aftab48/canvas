@@ -22,6 +22,12 @@ export const MAP: { widthKm: number; heightKm: number; places: readonly Place[] 
   ],
 }
 
+/**
+ * Where a reader can put the hospital in figures 1 and 7, in km from and to. The head of the pin stands above its place, so
+ * these limits keep all of what a finger holds on the drawing of the smallest phone.
+ */
+export const HOSPITAL_RANGE = { x: [7, 133], y: [18, 98] } as const
+
 const EARTH_RADIUS_KM = 6371
 const KM_PER_DEGREE = (EARTH_RADIUS_KM * Math.PI) / 180
 

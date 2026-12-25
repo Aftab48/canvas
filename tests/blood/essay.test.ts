@@ -31,11 +31,11 @@ const nearestPlace = (point: Point) =>
 /** Everyone who suits the patient's group and passes the six rules, wherever they live. */
 const askable = (group: BloodGroup) => matchAt(group, CITY, 1000).matched.map(({ donor }) => donor)
 
-/** Where the pin of figures 1 and 7 can stand, in km. It moves in steps of 0.1 km. */
-const PIN = { minX: 7, maxX: 133, minY: 18, maxY: 98 }
+/** Everywhere the pin of figures 1 and 7 can stand. It moves in steps of 0.1 km. */
 function* pinPlaces(stepsPerKm: number): Generator<Point> {
-  for (let i = PIN.minX * stepsPerKm; i <= PIN.maxX * stepsPerKm; i++)
-    for (let j = PIN.minY * stepsPerKm; j <= PIN.maxY * stepsPerKm; j++) yield { x: i / stepsPerKm, y: j / stepsPerKm }
+  const { x, y } = blood.HOSPITAL_RANGE
+  for (let i = x[0] * stepsPerKm; i <= x[1] * stepsPerKm; i++)
+    for (let j = y[0] * stepsPerKm; j <= y[1] * stepsPerKm; j++) yield { x: i / stepsPerKm, y: j / stepsPerKm }
 }
 
 describe('the map that figures 1, 6 and 7 share', () => {
@@ -47,8 +47,8 @@ describe('the map that figures 1, 6 and 7 share', () => {
 
   it('has 121 donors within 10 km of the city, 6 above the pin and none below it', () => {
     expect(DONORS.filter((donor) => blood.distanceKm(CITY, donor) <= 10)).toHaveLength(121)
-    expect(DONORS.filter((donor) => donor.y < PIN.minY)).toHaveLength(6)
-    expect(DONORS.filter((donor) => donor.y > PIN.maxY)).toHaveLength(0)
+    expect(DONORS.filter((donor) => donor.y < blood.HOSPITAL_RANGE.y[0])).toHaveLength(6)
+    expect(DONORS.filter((donor) => donor.y > blood.HOSPITAL_RANGE.y[1])).toHaveLength(0)
   })
 })
 
@@ -102,10 +102,37 @@ describe('figure 1, Move the hospital', () => {
     const end = { x: CITY.x + 8 * 10 + 4, y: CITY.y - 3 * 10 }
     expect(end).toEqual({ x: FAR_TOWN.x, y: FAR_TOWN.y })
     expect([matchAt('O-', end).counts.inRadius, matchAt('O+', end).counts.inRadius]).toEqual([1, 6])
-    // A drag that lands up to 2 km off reads the same for O negative, and is still "In the far town" (within 6 km).
+    // A drag that lands up to 2 km off reads the same for O negative, and is still "In the far town".
     for (let dx = -20; dx <= 20; dx++)
-      for (let dy = -20; dy <= 20; dy++)
-        expect(matchAt('O-', { x: end.x + dx / 10, y: end.y + dy / 10 }).counts.inRadius).toBe(1)
+      for (let dy = -20; dy <= 20; dy++) {
+        const near = { x: end.x + dx / 10, y: end.y + dy / 10 }
+        expect(matchAt('O-', near).counts.inRadius).toBe(1)
+        expect(blood.whereabouts(near)).toEqual({ place: 'town-3', km: null })
+      }
+  })
+
+  it('says where the pin is: in a place, or whole kilometres from the nearest one and never fewer than 6', () => {
+    expect(blood.MAP.places.map(blood.whereabouts)).toEqual(blood.MAP.places.map(({ id }) => ({ place: id, km: null })))
+    // The city reaches 14 km from its middle and a town 6, both ends included.
+    expect([14, 15].map((east) => blood.whereabouts({ x: CITY.x + east, y: CITY.y }).km)).toEqual([null, 15])
+    expect([6, 7].map((south) => blood.whereabouts({ x: FAR_TOWN.x, y: FAR_TOWN.y + south }).km)).toEqual([null, 7])
+    expect(blood.whereabouts({ x: MIDDLE_TOWN.x, y: MIDDLE_TOWN.y + 12 })).toEqual({ place: 'town-2', km: 12 })
+    for (const place of pinPlaces(1)) expect(blood.whereabouts(place).km ?? 6).toBeGreaterThanOrEqual(6)
+  })
+
+  it('picks a caption that is true in every state that shows it', () => {
+    for (const group of BLOOD_GROUPS)
+      for (const place of pinPlaces(0.2)) {
+        const { counts, nearestKm, outcomes } = matchAt(group, place)
+        const caption = blood.matchCaption(counts)
+        expect(caption === 'nobody').toBe(nearestKm === null)
+        // "All 5 people who have the right group and pass the rules live more than 35 km from this spot."
+        if (caption === 'nobody') expect(outcomes.filter((one) => one.stage === 'too-far')).toHaveLength(counts.eligible)
+        // "All 300 invented donors have a group that suits AB positive."
+        else expect(caption).toBe(group === 'AB+' ? 'everybody-suits' : 'some-suit')
+        // More than one person passes in every state, so only the last count of a caption can be 1.
+        expect(counts.eligible).toBeGreaterThan(1)
+      }
   })
 
   it('finds from 0 to 4 people for O negative at every place the pin can stand, never 5, and 0 at 15% of them', () => {

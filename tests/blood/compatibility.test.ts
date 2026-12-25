@@ -27,6 +27,13 @@ const PLASMA = `
 const pairs = BLOOD_GROUPS.flatMap((donor) => BLOOD_GROUPS.map((patient) => [donor, patient] as const))
 const cells = (table: string) => table.trim().split(/\s+/).map((cell, i) => [...pairs[i]!, cell === '1'] as const)
 
+it('splits every group into the letter and the sign that a reader picks', () => {
+  for (const group of BLOOD_GROUPS) expect(blood.splitGroup(group).join('')).toBe(group)
+  expect(blood.splitGroup('AB-')).toEqual(['AB', '-'])
+  const picked = blood.LETTERS.flatMap((letter) => blood.SIGNS.map((sign) => `${letter}${sign}`))
+  expect(picked.sort()).toEqual([...BLOOD_GROUPS].sort())
+})
+
 describe('compatible', () => {
   it.each(cells(RED_CELLS))('red cells from %s to %s: %s', (donor, patient, expected) => {
     expect(blood.compatible(donor, patient, 'red-cells')).toBe(expected)

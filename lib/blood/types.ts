@@ -1,13 +1,22 @@
 // Shared types for lib/blood. The shapes are Canvas's own; the names of the values follow production.
 
+/** The two halves of a group, in the order a reader picks them in. */
+export const LETTERS = ['A', 'B', 'AB', 'O'] as const
+export const SIGNS = ['+', '-'] as const
+export type Letter = (typeof LETTERS)[number]
+export type Sign = (typeof SIGNS)[number]
+
 /** The eight common groups. An ASCII hyphen stands for the minus sign: swap it for a real one only when displaying. */
-export type BloodGroup = 'O-' | 'O+' | 'A-' | 'A+' | 'B-' | 'B+' | 'AB-' | 'AB+'
+export type BloodGroup = `${Letter}${Sign}`
 
 /** The order every table, grid and list in this library uses. */
 export const BLOOD_GROUPS: readonly BloodGroup[] = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+']
 
 /** Whether a string is one of the eight groups, for input that did not come from BLOOD_GROUPS. */
 export const isBloodGroup = (value: string): value is BloodGroup => (BLOOD_GROUPS as readonly string[]).includes(value)
+
+/** 'AB-' is ['AB', '-']. */
+export const splitGroup = (group: BloodGroup) => [group.slice(0, -1), group.slice(-1)] as [Letter, Sign]
 
 /** What is being given. Production matches red cells only; plasma is figures 2 and 4. */
 export type Component = 'red-cells' | 'plasma'

@@ -44,6 +44,8 @@
  *   circles searched, who said yes and when, the first yes or nobody, and `funnel` with the people left after each
  *   stage. Its `sayYes` counts replies that arrive after the run has ended, so do not caption it as "so far".
  *
+ * Which caption, verdict or label a state gets is decided in words.ts, by functions that return a key into strings/en.ts.
+ *
  * Bad input is never thrown. `match`, `escalate` and `simulate` return their usual shape, empty, with `problem` set.
  * Speed for 300 donors, median on the build machine: `match` 0.3 ms, `applyRules` 0.5 ms, `escalate` and `simulate`
  * 1.7 ms, `makeDonors` 0.5 ms, the rest far less. All are fast enough to run on every pointer move.
@@ -73,7 +75,7 @@ export {
   type ScoredDonor,
   type Scores,
 } from './scoring'
-export { MAP, calculateDistance, distanceKm, type Place } from './map'
+export { HOSPITAL_RANGE, MAP, calculateDistance, distanceKm, type Place } from './map'
 export {
   FORM_RADIUS_KM,
   RADIUS_BY_URGENCY,
@@ -105,3 +107,4 @@ export {
 } from './simulate'
 export { DONOR_STUDY, allocate, countCrowd, groupShare, makeCrowd, type CrowdCount } from './shares'
 export { CLOCK, DONOR_COUNT, makeDonors } from './donors'
+export { matchCaption, whereabouts } from './words'
