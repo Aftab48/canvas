@@ -58,6 +58,8 @@ e2e/        end-to-end tests
 docs/       design research, design decisions, facts and sources, handover
 ```
 
+Figures are assembled from the kit, so that all of them reset, answer the keyboard and shrink to a phone in the same way. [kit/README.md](kit/README.md) says how to build one, around a complete example.
+
 The design is recorded in [docs/DESIGN.md](docs/DESIGN.md) and the references behind it in [docs/design-research.md](docs/design-research.md). Every fact the essays rely on, with the source that settled it, is in [docs/FACTS.md](docs/FACTS.md). [docs/HANDOVER.md](docs/HANDOVER.md) says what is live and what is left to do.
 
 ## What it is built with
