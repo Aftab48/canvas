@@ -12,6 +12,8 @@ export interface Words {
   sayKey?: string | number
   /** Read the caption too when its sentence is a new one. The same sentence with another number in it is not. */
   sayCaption?: boolean
+  /** Keeps quiet while it is true, for a replay that a clock runs. Then reads out what is different from before. */
+  hold?: boolean
   caption: string
 }
 
@@ -35,8 +37,8 @@ export function useAnnouncer(words: Words) {
     if (heard.current) timer.current = setTimeout(speak, STILL)
 
     function speak() {
-      // Letting go starts the wait again.
-      if (hand.down) return
+      // Letting go starts the wait again, and so does the end of a hold.
+      if (hand.down || latest.current.hold) return
       const before = heard.current!
       const now = latest.current
       heard.current = { words: now, parts: new Map([...parts.current].map(([key, part]) => [key, part.words])) }
@@ -83,7 +85,7 @@ export function useAnnouncer(words: Words) {
   useEffect(() => {
     heard.current ??= { words: latest.current, parts: new Map([...parts.current].map(([key, part]) => [key, part.words])) }
     wait()
-  }, [wait, words.say, words.sayKey, words.caption])
+  }, [wait, words.say, words.sayKey, words.caption, words.hold])
   useEffect(() => {
     const letGo = () => wait()
     addEventListener('pointerup', letGo)

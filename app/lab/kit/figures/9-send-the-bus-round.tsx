@@ -60,24 +60,23 @@ export default function SendTheBusRound() {
       caption={state === 'back' ? 'The bus has been past every corner once.' : 'The bus stands at its stop until you send it.'}
       captionRoom={['The bus stands at its stop until you send it.']}
       description="A bus at its stop in the upper left corner of a square round."
+      hold={state === 'moving'}
       onReset={() => {
         clock.stop()
         bus.current?.(0)
         go('waiting')
       }}
       controls={
-        <div>
-          <button
-            type="button"
-            onClick={() => {
-              go('moving')
-              length.current = HOPS * tokenMs('--t-travel') || 1
-              clock.start(length.current)
-            }}
-          >
-            Send the bus
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            go('moving')
+            length.current = HOPS * tokenMs('--t-travel') || 1
+            clock.start(length.current)
+          }}
+        >
+          Send the bus
+        </button>
       }
       readouts={<Readout value={verdicts[state]} tone={state === 'back' ? 'pass' : undefined} />}
     >
