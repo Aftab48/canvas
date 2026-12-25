@@ -1,0 +1,194 @@
+import type { Locator, Page } from '@playwright/test'
+import { meta } from '@/content/blood-donor/meta'
+import { bloodDonorFigure1, site } from '@/strings/en'
+import { expect, test } from './test'
+
+const ESSAY = '/blood-donor'
+
+/** Opens the essay, scrolls to a figure and waits until React runs it. */
+async function open(page: Page, n: number) {
+  await page.goto(ESSAY)
+  const figure = page.locator(`#figure-${n}`)
+  await figure.scrollIntoViewIfNeeded()
+  await expect(page.locator(`[data-figure="blood-donor/${n}"]`)).toHaveAttribute('data-live', 'true')
+  return figure
+}
+
+const handleOf = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
+const verdictOf = (figure: Locator) => figure.locator('.verdict')
+const readout = (figure: Locator, label: string) => figure.locator('.readout').filter({ hasText: label }).locator('output')
+const spokenBy = (figure: Locator) => figure.locator('[role=status]')
+const captionOf = (figure: Locator) => figure.locator('p.figure-caption')
+const pick = (figure: Locator, name: string) => figure.getByRole('radio', { name, exact: true }).check()
+/** The people drawn in yellow. */
+const found = (figure: Locator) => figure.locator('.stage-layout:visible svg.stage circle.live')
+
+/** Takes the hospital by its head and moves it this many kilometres over the map, which figures 1, 6 and 7 draw at one scale. */
+async function dragHospital(page: Page, figure: Locator, east: number, south: number, { release = true } = {}) {
+  const pin = handleOf(figure, bloodDonorFigure1.hospital.name)
+  // The mouse only reaches what is on the screen.
+  await figure.locator('.figure-stage').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const stage = (await figure.locator('.stage-layout:visible').boundingBox())!
+  const head = (await pin.boundingBox())!
+  const km = page.viewportSize()!.width < 700 ? (stage.width * 2.5) / 360 : (stage.width * 4.4) / 880
+  const [x, y] = [head.x + head.width / 2, head.y + head.height / 2]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + east * km, y + south * km, { steps: 12 })
+  if (release) await page.mouse.up()
+}
+
+/** The figure as it is drawn, one element to a line, without what it has read out. */
+const drawn = (figure: Locator) =>
+  figure.evaluate((element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelector('[role=status]')!.textContent = ''
+    // The order of the attributes and the spaces in a style depend on whether React wrote the element or changed it.
+    const line = ({ tagName, attributes }: Element) =>
+      [tagName, ...[...attributes].map(({ name, value }) => `${name}=${name === 'style' ? value.replace(/\s|;$/g, '') : value}`).sort()].join(' ')
+    return [copy.textContent, ...[...copy.querySelectorAll('*')].map(line)].join('\n')
+  })
+
+test.describe('the page', () => {
+  test('is a draft that search engines skip', async ({ page }) => {
+    await page.goto(ESSAY)
+    await expect(page).toHaveTitle(site.pageTitle(meta.title))
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(meta.title)
+    await expect(page.locator('.essay-header')).toContainText(site.draft)
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+    // The figure comes first, before any explanation.
+    await expect(page.locator('.essay-body > *').first()).toHaveAttribute('data-figure', 'blood-donor/1')
+  })
+
+  test('is "Coming" on the contents page, with no link and no drawing', async ({ page }) => {
+    await page.goto('/')
+    const row = page.locator('.contents-row').filter({ hasText: meta.title })
+    await expect(row.locator('.contents-status')).toHaveText(site.coming)
+    await expect(row.locator('a, svg, .contents-promise')).toHaveCount(0)
+    await expect(page.locator(`a[href*="blood-donor"]`)).toHaveCount(0)
+  })
+})
+
+test.describe('figure 1, Move the hospital', () => {
+  const { hospital, verdict, readouts, caption, groups, say, picker } = bloodDonorFigure1
+  const nearest = (figure: Locator) => readout(figure, readouts.nearest)
+  const pinOf = (figure: Locator) => handleOf(figure, hospital.name)
+  /** What tests/blood/essay.test.ts pins for O negative from the city. */
+  const FROM_CITY = { donors: 300, compatible: 6, eligible: 5, inRadius: 3 }
+  const KM = '35\u00a0km'
+
+  test('finds 3 people from the city, 1 from the far town before the pin is let go, and 3 again after Reset', async ({ page }) => {
+    const figure = await open(page, 1)
+    await expect(verdictOf(figure)).toHaveText('3 people can be asked')
+    await expect(nearest(figure)).toHaveText('6.6\u00a0km')
+    await expect(captionOf(figure)).toHaveText(caption['some-suit'](FROM_CITY, groups['O-'], KM))
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the city')
+    await expect(found(figure)).toHaveCount(3)
+    const before = await drawn(figure)
+
+    await dragHospital(page, figure, 84, -30, { release: false })
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
+    await expect(verdictOf(figure)).toHaveText('1 person can be asked')
+    await expect(found(figure)).toHaveCount(1)
+    await expect(captionOf(figure)).toHaveText(caption['some-suit']({ ...FROM_CITY, inRadius: 1 }, groups['O-'], KM))
+    await expect(spokenBy(figure)).toBeEmpty()
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toContainText('In the far town, O negative. 1 person can be asked. Nearest ')
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(verdictOf(figure)).toHaveText('3 people can be asked')
+    await expect(pinOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('makes the same trip with the arrow keys, where another sign finds 6', async ({ page }) => {
+    const figure = await open(page, 1)
+    await pinOf(figure).focus()
+    for (const [key, times] of [['Shift+ArrowRight', 8], ['ArrowRight', 4], ['Shift+ArrowUp', 3]] as const)
+      for (let i = 0; i < times; i++) await page.keyboard.press(key)
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
+    await expect(verdictOf(figure)).toHaveText('1 person can be asked')
+    await expect(nearest(figure)).toHaveText('2.9\u00a0km')
+    await expect(spokenBy(figure)).toHaveText(`${say('In the far town', 'O negative')}. 1 person can be asked. Nearest 2.9 kilometres.`)
+
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('6 people can be asked')
+    await expect(nearest(figure)).toHaveText('1.7\u00a0km')
+    const counts = { donors: 300, compatible: 111, eligible: 64, inRadius: 6 }
+    await expect(captionOf(figure)).toHaveText(caption['some-suit'](counts, groups['O+'], KM))
+
+    await pinOf(figure).focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft')
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', '7 kilometres from the far town')
+  })
+
+  test('stops at the edge of its range, where nobody can be asked for O negative', async ({ page }) => {
+    const figure = await open(page, 1)
+    await pinOf(figure).focus()
+    for (let i = 0; i < 5; i++) for (const key of ['Shift+ArrowLeft', 'Shift+ArrowUp']) await page.keyboard.press(key)
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', '52 kilometres from the city')
+    await expect(verdictOf(figure)).toHaveText(verdict(0))
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(nearest(figure)).toHaveText(readouts.none)
+    await expect(captionOf(figure)).toHaveText(caption.nobody({ ...FROM_CITY, inRadius: 0 }, groups['O-'], KM))
+    await expect(found(figure)).toHaveCount(0)
+  })
+
+  test('finds 142 people for AB positive, whom everybody suits', async ({ page }) => {
+    const figure = await open(page, 1)
+    await pick(figure, 'AB')
+    await expect(verdictOf(figure)).toHaveText('8 people can be asked')
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('142 people can be asked')
+    await expect(found(figure)).toHaveCount(142)
+    const counts = { donors: 300, compatible: 300, eligible: 191, inRadius: 142 }
+    await expect(captionOf(figure)).toHaveText(caption['everybody-suits'](counts, groups['AB+'], KM))
+    await expect(spokenBy(figure)).toContainText(`${say('In the city', 'AB positive')}. 142 people can be asked.`)
+  })
+
+  test('keeps its height on a phone, and nothing on the page scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 1)
+    for (const width of [360, 412, 430]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-narrow')).toBeVisible()
+      const seen = new Set<string>()
+      const measure = async () => {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${Math.max(0, overflow)} over`)
+      }
+      await measure()
+      for (const letter of ['A', 'B', 'AB', 'O'])
+        for (const sign of [picker.signs['+'].spoken, picker.signs['-'].spoken]) {
+          await pick(figure, letter)
+          await pick(figure, sign)
+          await measure()
+        }
+      // Nobody in the circle, and the radius on its other side.
+      await dragHospital(page, figure, -35, -38)
+      await expect(verdictOf(figure)).toHaveText(verdict(0))
+      await measure()
+      await dragHospital(page, figure, 126, 80)
+      await measure()
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      expect([...seen], `${width} px`).toEqual([expect.stringMatching(/^\d+ high, 0 over$/)])
+    }
+  })
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('figure 1 shows the search from the city, its words and no control that would do nothing', async ({ page }) => {
+    await page.goto(ESSAY)
+    const figure = page.locator('#figure-1')
+    await expect(found(figure)).toHaveCount(3)
+    await expect(figure.locator('.stage-layout:visible .handle-look')).toBeVisible()
+    await expect(verdictOf(figure)).toHaveText('3 people can be asked')
+    await expect(captionOf(figure)).toHaveText(
+      'Of 300 invented donors, 6 have a group that suits O negative, 5 of those pass the matching rules, and 3 of the 5 live within 35\u00a0km of the hospital.',
+    )
+    for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+  })
+})
