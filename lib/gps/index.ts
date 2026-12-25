@@ -63,4 +63,5 @@ export * from './judge'
 // phone-location figure 6: begin
 // phone-location figure 6: end
 // phone-location figure 7: begin
+export * from './city-fix'
 // phone-location figure 7: end
