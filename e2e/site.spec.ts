@@ -112,6 +112,7 @@ test('every page says what it is, once, and its picture is a PNG of 1200 by 630'
       }),
     })
     expect(graph['og:title'], path).toBeTruthy()
+    expect(graph['og:title'], `${path}: a chat prints the site's name on its own line`).not.toMatch(new RegExp(`^${site.name}\\b|\\| ${site.name}$`))
     expect(local(graph['og:url']!), path).toBe(path)
 
     const picture = await request.get(local(graph['og:image']!))

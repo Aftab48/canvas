@@ -5,18 +5,19 @@ const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 
 export const site = {
   name: 'Canvas',
+  /** What a chat prints for the contents page, where the site's name stands beside it. Also on the site's share image. */
   subject: 'How everyday systems work',
-  /** For a search result, a chat or a browser's tab. The page itself has no headline. */
+  /** The same page in a search result or a browser's tab. The page itself has no headline. */
   title: 'Canvas: how everyday systems work',
   description:
-    'Essays on how everyday systems work, starting with the QR code. The figures run the real mechanism, so you can drag things about and see what breaks.',
+    'Essays with drawings you can take hold of, starting with the QR code. Scratch one until it stops scanning, and see which part gave way.',
   pageTitle: (title: string) => `${title} | Canvas`,
   /** An essay's promise as the sentence that a search result, a chat and the feed print. */
   promise: (promise: string) => `${promise}.`,
   about: 'About',
   aboutPage: {
     title: 'About Canvas',
-    description: 'Who is behind these essays, how their figures work, and where to find the code.',
+    description: 'Who made Canvas, how its figures work, and where to find the code.',
   },
   theme: { label: 'Theme', system: 'System', paper: 'Paper', blueprint: 'Blueprint' },
   coming: 'Coming',

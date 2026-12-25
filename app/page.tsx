@@ -4,7 +4,7 @@ import { figureSlot } from '@/kit/FigureSlot'
 import { site } from '@/strings/en'
 import { pageMetadata } from './_shell/metadata'
 
-export const metadata = pageMetadata({ path: '/', title: site.title, description: site.description })
+export const metadata = pageMetadata({ path: '/', title: site.subject, tab: site.title, description: site.description })
 
 const Slot = figureSlot(figures)
 
