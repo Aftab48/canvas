@@ -56,6 +56,7 @@ export * from './net'
 // upi-payment figure 3: begin
 // upi-payment figure 3: end
 // upi-payment figure 4: begin
+export * from './pin-card'
 // upi-payment figure 4: end
 // upi-payment figure 5: begin
 // upi-payment figure 5: end
