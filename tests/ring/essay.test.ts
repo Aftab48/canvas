@@ -21,8 +21,6 @@ const spoken = (ms: number) => plain(duration(ms, { spoken: true }))
 const range = (from: number, to: number, step: number) =>
   Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
 
-/** The break of figures 2 and 6, by the handover it is dropped on. */
-const CUTS = { send: 'send-failed', deliver: 'phone-offline', start: 'start-refused', show: 'not-noticed', join: 'cannot-join' } as const
 const PLACES = ring.HANDOVERS.map(({ id }) => id)
 
 describe('what every figure rests on', () => {
@@ -74,6 +72,15 @@ describe('figure 1, Flip the phone’s state', () => {
     expect(STATES.map((state) => land(state)[0])).not.toContain('unknown')
   })
 
+  it('gives each state its verdict, and says “should” where no page promises the ring', () => {
+    expect(STATES.map((state) => ring.landed(ring.present(state, 'call')))).toEqual([
+      { landing: 'full-screen', rings: true, basis: 'documented', verdict: 'full-screen' },
+      { landing: 'banner', rings: true, basis: 'documented', verdict: 'banner' },
+      { landing: 'silent', rings: false, basis: 'platform-source', verdict: 'silent' },
+      { landing: 'full-screen', rings: true, basis: 'inferred', verdict: 'inferred' },
+    ])
+  })
+
   it('tells the exceptions its captions name', () => {
     expect(land('dnd', { dndAllowsApp: true })).toEqual(land('locked'))
     expect(ring.present('saver', 'call', { batteryExempt: false })).toMatchObject({ result: 'unknown', variesByMaker: true })
@@ -92,7 +99,7 @@ describe('figure 1, Flip the phone’s state', () => {
 describe('figure 2, Follow the ring', () => {
   /** What the figure shows with the break on one handover, at the last step it can reach. */
   const broken = (id: ring.HandoverId) => {
-    const { attempts, ending } = must(ring.run({ first: { fault: CUTS[id] } }))
+    const { attempts, ending } = must(ring.run({ first: { fault: ring.CUTS[id] } }))
     const [first, second] = attempts
     const step = ring.STOPS.indexOf(first!.reached) + 1
     return { first: first!, second, ending, step, then: second ? time(second.startMs - first!.endMs) : 'message' }
@@ -468,7 +475,7 @@ describe('figure 6, Miss the call', () => {
     const state = { ...START, ...over }
     const decision = must(ring.decide(...ring.fromControls({ ...DAY, ...state.rules })))
     const shown = ring.present(state.phone, 'call', { downgraded: state.lowered })
-    const fault = [state.cut && CUTS[state.cut], must(ring.budget(ring.EXAMPLE_STEPS, state.order)).fault]
+    const fault = [state.cut && ring.CUTS[state.cut], must(ring.budget(ring.EXAMPLE_STEPS, state.order)).fault]
     const run = must(
       ring.run({ decision, phone: shown, first: { fault, response: state.first }, second: { fault, response: state.second } }),
     )

@@ -77,11 +77,7 @@ export interface Fault {
   afterMs: number
 }
 
-/**
- * Every way the relay can break, in relay order: of two breaks, the one listed first is the one that counts. For
- * figure 2, the natural one to use for each handover is `send-failed`, `phone-offline`, `start-refused`,
- * `not-noticed` and `cannot-join`.
- */
+/** Every way the relay can break, in relay order: of two breaks, the one listed first is the one that counts. */
 export const FAULTS = {
   /** No phone is registered with the server. */
   'no-phone': { at: 'prepare', recorded: 'no phone', noticedBy: 'server', afterMs: 0 },
@@ -106,6 +102,15 @@ export const FAULTS = {
 } as const satisfies Record<string, Fault>
 export type FaultId = keyof typeof FAULTS
 const FAULT_IDS = Object.keys(FAULTS) as FaultId[]
+
+/** What goes wrong when the reader drops the break of figures 2 and 6 on a handover. */
+export const CUTS = {
+  send: 'send-failed',
+  deliver: 'phone-offline',
+  start: 'start-refused',
+  show: 'not-noticed',
+  join: 'cannot-join',
+} as const satisfies Record<HandoverId, FaultId>
 
 /** One way the owner, or the line, can end a call that rang. */
 export interface Response {

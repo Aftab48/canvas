@@ -6,15 +6,15 @@
  * What each figure asks for:
  *
  * 1. Flip the phone's state. Default: `present('locked', 'call')`, a full-screen ring. The reader picks locked, in-use,
- *    dnd or saver and triggers a call. Draw `result`, `sound` and `bannerMs`; the verdict comes from `decidedBy`,
- *    and `variesByMaker` and `basis` say how sure it is. `rules[].citations` hold the pages. Battery Saver assumes the
- *    app is exempt from battery limits, as Pager asks to be: the figure must say so. There `decidedBy` is the locked
- *    phone's own row, so key those words on `state`, or on `rules[0].id`, which is 'saver-exempt/call'. With
- *    `batteryExempt: false` the result is 'unknown', which means "depends on the phone maker".
+ *    dnd or saver and triggers a call. `landed(present(state, 'call'))` says how the call lands and which verdict it
+ *    gets, and `variesByMaker` and `basis` say how sure it is. `rules[].citations` hold the pages. Battery Saver
+ *    assumes the app is exempt from battery limits, as Pager asks to be: the figure must say so. There `decidedBy` is
+ *    the locked phone's own row, so key those words on `state`, or on `rules[0].id`, which is 'saver-exempt/call'.
+ *    With `batteryExempt: false` the result is 'unknown', which means "depends on the phone maker".
  *
  * 2. Follow the ring. Default: `run({})`, where all five handovers are done. A stepper walks
- *    `attempts[0].handovers`. To let the reader cut one, pass `first: { fault }` using the `FAULTS` entry for that
- *    handover; `droppedAt`, `reached`, `recorded` and `ending` give the verdict. `TIMES` has the limits to label.
+ *    `attempts[0].handovers`. To let the reader cut one, pass `first: { fault: CUTS[handover] }`; `droppedAt`,
+ *    `reached`, `recorded` and `ending` give the verdict. `TIMES` has the limits to label.
  *
  * 3. Should it ring at all? State is a `Controls`; the figure calls `decide(...fromControls(state))`. Highlight
  *    `rule`, show `outcome` unchanged, and draw the list from `checks`. `minutesOf` and `isQuiet` place quiet hours.
@@ -43,3 +43,4 @@ export * from './deliver'
 export * from './present'
 export * from './run'
 export * from './sources'
+export * from './words'
