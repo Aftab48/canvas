@@ -79,24 +79,28 @@ export function Figure({
   const root = useRef<HTMLElement>(null)
   useImperativeHandle(ref, () => root.current!)
   const [resets, setResets] = useState(0)
+  const byPointer = useRef(false)
   const { region, tell } = useAnnouncer({ ...words, caption })
   const parts = useMemo(() => ({ number, root, resets, tell }), [number, resets, tell])
 
   // After the default state is back on the page, because until then the first control may be disabled or unchecked.
+  // A reader who tapped Reset is looking at the drawing, so the page stays where it is. With a key it goes to the control.
   useLayoutEffect(() => {
-    if (resets) firstControl(root.current!)?.focus()
+    if (resets) firstControl(root.current!)?.focus({ preventScroll: byPointer.current })
   }, [resets])
 
   const reset = (
     <button
       type="button"
       className={bare ? 'figure-reset-plain needs-js' : 'figure-reset needs-js'}
-      onClick={() =>
+      onClick={(event) => {
+        // A key counts no clicks.
+        byPointer.current = event.detail > 0
         atOnce(() => {
           onReset()
           setResets((count) => count + 1)
         })
-      }
+      }}
     >
       {resetLabel}
     </button>
