@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { GROUND, moveOn, PHONE, reduce, SHEETS, START, type State } from '@/content/phone-location/figures/circles-state'
+import { GROUND, moveOn, PHONE, reduce, SHEETS, START, type Slots, type State } from '@/content/phone-location/figures/circles-state'
 import { toStage, toWorld } from '@/content/phone-location/figures/shared'
 import { constrain, keyTarget } from '@/kit/geometry'
 import * as gps from '@/lib/gps'
 import { createRandom } from '@/lib/random'
 
 const spot = (x: number, y: number): gps.Point => ({ x, y })
+/** Where the labels stand, which has no say in where anything else does. */
+const slots: Slots = { rows: 0, values: [], balloons: [], letters: [] }
 const move = (state: State, index: number, x: number, y: number, byKey = false) =>
-  reduce(state, { type: 'move', index, to: spot(x, y), byKey })
+  reduce(state, { type: 'move', index, to: spot(x, y), byKey, slots })
 const near = (at: gps.Point, x: number, y: number) => {
   expect(at.x).toBeCloseTo(x, 6)
   expect(at.y).toBeCloseTo(y, 6)
@@ -34,7 +36,7 @@ describe('the state of figure 3', () => {
 
   it('moves one thing, puts it in front, and is the same state when nothing has moved', () => {
     const moved = move(START, 1, 300, -200)
-    expect(moved).toEqual({ places: [A, spot(300, -200), START.places[2], START.places[3]], front: 1 })
+    expect(moved).toEqual({ places: [A, spot(300, -200), START.places[2], START.places[3]], front: 1, slots })
     expect(move(moved, 1, 300, -200)).toBe(moved)
   })
 
@@ -71,6 +73,17 @@ describe('the state of figure 3', () => {
     expect(offLine(state.places[2], A, B)).toBeLessThan(GROUND.catches)
   })
 
+  it('keeps a satellite on the line when it is dragged along it up against its neighbour', () => {
+    const length = gps.distance(A, B)
+    const way = spot((B.x - A.x) / length, (B.y - A.y) / length)
+    // 15 m to the side of the line, and from 95 m of the one to 95 m of the other.
+    for (let along = 95; along <= length - 95; along += 5) {
+      const { places } = move(START, 2, A.x + way.x * along - way.y * 15, A.y + way.y * along + way.x * 15)
+      expect(offLine(places[2], A, B)).toBeLessThan(1e-9)
+      for (const end of [A, B]) expect(gps.distance(places[2], end)).toBeGreaterThan(125 - 1e-5)
+    }
+  })
+
   it('never lets two things come closer than 125 m or leave the ground, whatever a hand does', () => {
     const random = createRandom(8)
     let state = START
@@ -90,7 +103,7 @@ describe.each(['narrow', 'wide'] as const)('the keys on the %s drawing', (name) 
   const keys = name === 'wide' ? { right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' } : { right: 'ArrowUp', up: 'ArrowLeft', down: 'ArrowRight' }
   const press = (state: State, index: number, key: string, far = false) => {
     const to = toWorld(sheet, keyTarget(moveOn(sheet), toStage(sheet, state.places[index]!), key, far)!)
-    return reduce(state, { type: 'move', index, to, byKey: true })
+    return reduce(state, { type: 'move', index, to, byKey: true, slots })
   }
 
   it('take C onto the line in six presses with Shift, and off it again with one', () => {

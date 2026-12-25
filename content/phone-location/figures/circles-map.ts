@@ -1,13 +1,22 @@
 import { clamp, isOnStage, leaderPoints, type Layout } from '@/kit/geometry'
 import { distance, type CrossingsReading, type Point } from '@/lib/gps'
-import { SHEETS, type State } from './circles-state'
+import { SHEETS, type Slots, type State } from './circles-state'
 import { NAMES, toStage } from './shared'
 
 // Where everything stands on the two drawings of figure 3. Symbols, letters and values keep their size in CSS pixels, so
 // they are laid out for the smallest window, where they are most in each other's way.
 
-/** The heights that the two names of the wide drawing may have. They stand at the first unless something is in the way of their leaders. */
-const ROWS = { crossing: [28, 76, 124], phone: [300, 250, 200, 350, 400] }
+const HEIGHTS = [28, 76, 124, 200, 250, 300, 350, 400]
+/**
+ * The heights of the two names of the wide drawing, the phone's first. They stand at the first pair unless something is in
+ * the way of their leaders, and then move as little as they can. A name of two lines needs 50 units.
+ */
+const ROWS = HEIGHTS.flatMap((phone) => HEIGHTS.map((crossing) => [phone, crossing] as const))
+  .filter(([phone, crossing]) => Math.abs(phone - crossing) >= 50)
+  .sort((a, b) => movedBy(a) - movedBy(b))
+function movedBy([phone, crossing]: readonly [number, number]) {
+  return Math.abs(phone - 300) + Math.abs(crossing - 28)
+}
 /** The column of the names begins here, so the wide drawing marks no place beyond it. */
 const COLUMN = 632
 const edgeOn = ({ name, width }: Layout) => (name === 'wide' ? COLUMN : width)
@@ -57,6 +66,16 @@ function offLine(at: Point, { from, to }: Line) {
   return distance(at, { x: from.x + share * x, y: from.y + share * y })
 }
 
+/** On which side of a line a place is. */
+const side = ({ from, to }: Line, { x, y }: Point) => Math.sign((to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x))
+const isCrossed = (a: Line, b: Line) => side(a, b.from) * side(a, b.to) < 0 && side(b, a.from) * side(b, a.to) < 0
+
+/** A leader from the column of names, in one or two pieces. */
+function leaderFrom(y: number, to: Point | null): Line[] {
+  const bends = to ? leaderPoints({ x: NAMES.x, y }, to) : []
+  return bends.slice(1).map((to, i) => ({ from: bends[i]!, to }))
+}
+
 type Offsets = readonly (readonly [x: number, y: number])[]
 /** Where a balloon may stand beside the phone. The first is the gap that the circles and the lines leave at rest. */
 const BY_PHONE: Offsets = [[-32, 32], [40, 0], [32, 32], [32, -32], [-32, -32], [0, 40], [0, -40], [-40, 0]]
@@ -81,9 +100,17 @@ const LETTER: Size = { width: 26, height: 16 }
 /** The kit reckons with 6 px for a character. */
 const valueSize = (text: string): Size => ({ width: text.length * 6 + 4, height: 16 })
 
-/** Puts the values, the letters and the balloons clear of the symbols and of each other, and of the lines where that can be. */
+/** How far from a line a label looks for a place, and how near a line may come to one that stands there already, in pixels. */
+const CLEAR = { value: [14, 0], balloon: [12, 9], letter: [10, 4] } as const
+
+/**
+ * Puts the values, the letters and the balloons clear of the symbols and of each other, and of the lines where that can be.
+ * A label stays in the place that it had before the last move for as long as that place will do. If each step of a drag
+ * looked for the best places again, labels would flicker from one side of the drawing to the other.
+ */
 export function arrange(layout: Layout, state: State, reading: CrossingsReading, values: readonly string[]) {
   const { ranges } = reading
+  const { slots } = state
   const { satellites, phone, crossing, spans } = placesOn(layout, state, reading)
   const { scale } = SHEETS[layout.name]
   const right = edgeOn(layout)
@@ -93,44 +120,57 @@ export function arrange(layout: Layout, state: State, reading: CrossingsReading,
   taken.push({ ...phone, width: 34, height: 34 })
   if (crossing) taken.push({ ...crossing, width: 14, height: 26 })
 
-  const leaders: Line[] = []
-  /** In the wide drawing: the place of a name whose leader passes the other symbols by, or else its first row. */
-  function nameOf(rows: readonly number[], target: Point | null, others: readonly (Point | null)[]) {
-    const leaderFrom = (y: number) => {
-      const bends = target ? leaderPoints({ x: NAMES.x, y }, target) : []
-      return bends.slice(1).map((to, i) => ({ from: bends[i]!, to }))
+  /** The two names of the wide drawing, at the heights where their leaders run over the least that isn't theirs. */
+  function namesOf() {
+    const overs = (leader: Line[], others: readonly (Point | null)[]) =>
+      others.filter((at) => at && leader.some((line) => offLine(at, line) < 20 * unit)).length
+    let best = { clashes: Infinity, slot: 0, leaders: [] as Line[] }
+    for (const slot of [slots?.rows ?? 0, ...ROWS.keys()]) {
+      const rows = ROWS[slot]!
+      const [one, two] = [leaderFrom(rows[0], phone), leaderFrom(rows[1], crossing)]
+      // From below it, the leader and the stroke across the dashed phone would read as one line.
+      const isAlongStroke = crossing !== null && rows[1] > crossing.y + 8
+      const clashes =
+        overs(one, [...satellites, crossing]) +
+        overs(two, [...satellites, phone]) +
+        Number(one.some((a) => two.some((b) => isCrossed(a, b)))) +
+        Number(isAlongStroke)
+      if (clashes < best.clashes) best = { clashes, slot, leaders: [...one, ...two] }
+      if (!clashes) break
     }
-    const y = rows.find((y) => leaderFrom(y).every((line) => others.every((at) => !at || offLine(at, line) > 20 * unit))) ?? rows[0]!
-    leaders.push(...leaderFrom(y))
-    return { x: NAMES.x, y }
+    return best
   }
-  const names = layout.name === 'wide' && {
-    phone: nameOf(ROWS.phone, phone, [...satellites, crossing]),
-    // From below it, the leader and the stroke across the dashed phone would read as one line.
-    crossing: nameOf(ROWS.crossing.filter((y, i) => !i || !crossing || y <= crossing.y), crossing, [...satellites, phone]),
-  }
+  const names = layout.name === 'wide' ? namesOf() : null
+  const leaders = names?.leaders ?? []
 
-  /** The first of these places that is free, and better one that stays `clear` px off every line but its own. */
-  function put(places: readonly Point[], size: Size, clear: number, own?: number) {
+  /**
+   * Which of these places a label gets, or -1 if none is free: where it was, or else the nearest to that, and on a drawing
+   * that nobody has touched the first. A place off every line but its own comes before one on a line.
+   */
+  function put(places: readonly (Point | null)[], size: Size, [clear, keep]: readonly [number, number], before = -1, own?: number) {
     const [x, y] = [(size.width / 2) * unit, (size.height / 2) * unit]
-    const free = places.filter(
-      (at) =>
-        at.x > x &&
-        at.x < right - x &&
-        at.y > y &&
-        at.y < layout.height - y &&
-        taken.every(
-          (other) => Math.abs(at.x - other.x) > x + (other.width / 2 + 2) * unit || Math.abs(at.y - other.y) > y + (other.height / 2 + 2) * unit,
-        ),
-    )
-    const isClear = (at: Point) =>
+    const isFree = (at: Point) =>
+      at.x > x &&
+      at.x < right - x &&
+      at.y > y &&
+      at.y < layout.height - y &&
+      taken.every(
+        (other) => Math.abs(at.x - other.x) > x + (other.width / 2 + 2) * unit || Math.abs(at.y - other.y) > y + (other.height / 2 + 2) * unit,
+      )
+    const isOff = (at: Point, by: number) =>
       satellites.every(
         (satellite, i) =>
-          i === own || Math.min(offLine(at, spans[i]!), Math.abs(distance(at, satellite) - ranges[i]! * scale)) > clear * unit,
-      ) && leaders.every((leader) => offLine(at, leader) > clear * unit)
-    const at = free.find(isClear) ?? free[0]
+          i === own || Math.min(offLine(at, spans[i]!), Math.abs(distance(at, satellite) - ranges[i]! * scale)) > by * unit,
+      ) && leaders.every((leader) => offLine(at, leader) > Math.max(by, 8) * unit)
+
+    const last = places[before]
+    const free = [...places.keys()].filter((slot) => places[slot] && isFree(places[slot]))
+    if (last) free.sort((a, b) => distance(places[a]!, last) - distance(places[b]!, last))
+    const isGood = (slot: number) => isOff(places[slot]!, slot === before ? keep : clear)
+    const slot = free.find(isGood) ?? free[0] ?? -1
+    const at = places[slot] ?? undefined
     if (at) taken.push({ ...at, ...size })
-    return at
+    return { slot, at }
   }
   const beside = ({ x, y }: Point, offsets: Offsets) => offsets.map(([dx, dy]) => ({ x: x + dx * unit, y: y + dy * unit }))
 
@@ -139,8 +179,8 @@ export function arrange(layout: Layout, state: State, reading: CrossingsReading,
     const size = valueSize(values[i]!)
     const [x, y] = [to.x - from.x, to.y - from.y]
     const least = (Math.min(size.width / Math.abs(x), size.height / Math.abs(y)) / 2) * unit + (ARROW * unit) / Math.hypot(x, y)
-    const on = ALONG.filter((share) => share >= least && share <= 1 - least).map((share) => ({ x: from.x + x * share, y: from.y + y * share }))
-    return put([...on, ...beside(satellites[i]!, BY_SATELLITE)], size, 14, i)
+    const on = ALONG.map((share) => (share >= least && share <= 1 - least ? { x: from.x + x * share, y: from.y + y * share } : null))
+    return put([...on, ...beside(satellites[i]!, BY_SATELLITE)], size, CLEAR.value, slots?.values[i], i)
   }
 
   function letterOf(satellite: Point, i: number) {
@@ -149,15 +189,30 @@ export function arrange(layout: Layout, state: State, reading: CrossingsReading,
       const way = start + (degrees * Math.PI) / 180
       return { x: satellite.x + ranges[i]! * scale * Math.cos(way), y: satellite.y + ranges[i]! * scale * Math.sin(way) }
     })
-    return put(ring, LETTER, 10, i)
+    return put(ring, LETTER, CLEAR.letter, slots?.letters[i], i)
   }
 
-  const valuesAt = spans.map(valueOf)
-  const balloons = names || {
-    phone: put(beside(phone, BY_PHONE), BALLOON, 12),
-    crossing: crossing ? put(beside(crossing, BY_CROSSING), BALLOON, 12) : undefined,
+  const placed = spans.map(valueOf)
+  function balloonsOf() {
+    if (names) return ROWS[names.slot]!.map((y) => ({ slot: -1, at: { x: NAMES.x, y } }))
+    const first = put(beside(phone, BY_PHONE), BALLOON, CLEAR.balloon, slots?.balloons[0])
+    // 10 units between the two, or they read as a pair.
+    const apart = (at: Point) => (first.at && distance(at, first.at) < 28 ? null : at)
+    return [first, put(crossing ? beside(crossing, BY_CROSSING).map(apart) : [], BALLOON, CLEAR.balloon, slots?.balloons[1])]
   }
-  return { satellites, phone, crossing, spans, values: valuesAt, balloons, letters: satellites.map(letterOf) }
+  const balloons = balloonsOf()
+  const letters = satellites.map(letterOf)
+  const slotsOf = (labels: { slot: number }[]) => labels.map(({ slot }) => slot)
+  return {
+    satellites,
+    phone,
+    crossing,
+    spans,
+    values: placed.map(({ at }) => at),
+    balloons: { phone: balloons[0]!.at, crossing: balloons[1]!.at },
+    letters: letters.map(({ at }) => at),
+    slots: { rows: names?.slot ?? 0, values: slotsOf(placed), balloons: slotsOf(balloons), letters: slotsOf(letters) } satisfies Slots,
+  }
 }
 
 /** Where a leader from a balloon meets the outline of the dashed phone. */

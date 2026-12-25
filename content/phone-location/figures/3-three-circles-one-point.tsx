@@ -14,13 +14,18 @@ import { vars } from '@/kit/style'
 import { crossingsCaption, distance, judgeCrossings, type Point } from '@/lib/gps'
 import { phoneLocationFigure3 as words } from '@/strings/en'
 import { arrange, edgeOf, endless, placesOn } from './circles-map'
-import { moveOn, PHONE, reduce, SHEETS, START } from './circles-state'
+import { moveOn, PHONE, reduce, SHEETS, START, type Slots } from './circles-state'
 import { SatelliteHandle } from './marks'
 import { MapPhone, PhoneDisc } from './shapes'
 import { LETTERS, NAMES, toStage, toWorld } from './shared'
 
 /** The sign in front of a verdict. Circles that only touch are neither a success nor a failure. */
 const TONES = { 'one-place': 'pass', 'two-places': 'fault', touch: undefined } as const
+
+/** As long as it gets, for the room that the readout and the captions keep. */
+const LONGEST = length(1888)
+/** Which caption takes the most lines depends on the width of the phone and on its fonts. */
+const CAPTION_ROOM = Object.values(words.caption).map((caption) => caption(LONGEST))
 
 export default function ThreeCirclesOnePoint() {
   const [state, dispatch] = useReducer(reduce, START)
@@ -34,7 +39,7 @@ export default function ThreeCirclesOnePoint() {
   const [missed, missedSpoken] = [false, true].map((spoken) => length(miss, { fine: true, spoken })) as [string, string]
 
   /** What every handle here has: its place on this drawing, and the way back into the state. */
-  const gripOn = (sheet: (typeof SHEETS)['wide'], index: number) => {
+  const gripOn = (sheet: (typeof SHEETS)['wide'], index: number, slots: Slots) => {
     const at = toStage(sheet, places[index]!)
     return {
       at,
@@ -42,7 +47,7 @@ export default function ThreeCirclesOnePoint() {
       order: index === front ? 1 : 0,
       onMove: (target: Point, { by }: { by: 'pointer' | 'key' }) => {
         // A press moves nothing yet.
-        if (distance(target, at) > 0) dispatch({ type: 'move', index, to: toWorld(sheet, target), byKey: by === 'key' })
+        if (distance(target, at) > 0) dispatch({ type: 'move', index, to: toWorld(sheet, target), byKey: by === 'key', slots })
       },
     }
   }
@@ -52,13 +57,13 @@ export default function ThreeCirclesOnePoint() {
       number={3}
       title={words.title}
       caption={words.caption[caption](missed)}
-      captionRoom={[words.caption.touch(), words.caption.close()]}
+      captionRoom={CAPTION_ROOM}
       description={words.description[caption](length(away, { spoken: true }), missedSpoken)}
       onReset={() => dispatch({ type: 'reset' })}
       readouts={
         <>
           <Readout value={words.verdict[verdict]} tone={TONES[verdict]} />
-          <Readout label={words.miss} value={missed} spoken={missedSpoken} />
+          <Readout label={words.miss} value={missed} spoken={missedSpoken} room={LONGEST} />
         </>
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
@@ -85,7 +90,7 @@ export default function ThreeCirclesOnePoint() {
         }}
         marks={(layout) => {
           const sheet = SHEETS[layout.name]
-          const { balloons, crossing, ...at } = arrange(layout, state, reading, values)
+          const { balloons, crossing, slots, ...at } = arrange(layout, state, reading, values)
           return (
             <>
               {balloons.phone && <Callout n={1} at={balloons.phone} to={at.phone} name={words.key[0]} wrap={NAMES.wrap} />}
@@ -108,9 +113,9 @@ export default function ThreeCirclesOnePoint() {
                 </Fragment>
               ))}
               {spoken.map((distance, i) => (
-                <SatelliteHandle key={i} letter={LETTERS[i]!} name={words.satellite(LETTERS[i]!)} value={words.fromPhone(distance)} {...gripOn(sheet, i)} />
+                <SatelliteHandle key={i} letter={LETTERS[i]!} name={words.satellite(LETTERS[i]!)} value={words.fromPhone(distance)} {...gripOn(sheet, i, slots)} />
               ))}
-              <Handle name={words.phone} value={words.fromSatellites(spoken)} look={{ width: 34, height: 34 }} {...gripOn(sheet, PHONE)}>
+              <Handle name={words.phone} value={words.fromSatellites(spoken)} look={{ width: 34, height: 34 }} {...gripOn(sheet, PHONE, slots)}>
                 <PhoneDisc />
               </Handle>
             </>
