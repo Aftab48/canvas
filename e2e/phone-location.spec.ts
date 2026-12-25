@@ -304,7 +304,7 @@ test.describe('figure 2, One distance, one circle', () => {
     await expect(spokenBy(figure)).toBeEmpty()
 
     await page.mouse.up()
-    await expect(spokenBy(figure)).toHaveText(/^Somewhere on this circle\. Signal took 1,\d{3} billionths of\sa\ssecond\. Distance \d{3} metres\.$/)
+    await expect(spokenBy(figure)).toHaveText(/^Somewhere on this circle\. Signal took 1,\d{3}\sbillionths of\sa\ssecond\. Distance \d{3} metres\.$/)
     await reset(figure)
     await says(figure, '1,500', '450')
     await expect(handleOf(figure)).toBeFocused()
