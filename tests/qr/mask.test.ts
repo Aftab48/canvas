@@ -44,16 +44,13 @@ describe('penalty', () => {
     qr.penalty(toModules([...rows, ...Array<string>(size - rows.length).fill('0'.repeat(size))]))
 
   it('rule 1: a run of 4 is free, 5 costs 3, 6 costs 4', () => {
-    const run = (length: number) => {
-      // Stripes two wide keep every other row and column free of long runs.
-      const size = 8
-      const rows = Array.from({ length: size }, (_, row) => (row % 4 < 2 ? '10011001' : '01100110'))
-      rows[0] = '1'.repeat(length) + '01100110'.slice(length % 2 ? 0 : 3).slice(0, size - length)
-      return qr.penaltyMarks(toModules(rows)).filter((mark) => mark.rule === 'runs' && mark.squares[0] === 0)
-    }
-    expect(run(4)).toEqual([])
-    expect(run(5)).toEqual([{ rule: 'runs', points: 3, squares: [0, 1, 2, 3, 4] }])
-    expect(run(6)).toEqual([{ rule: 'runs', points: 4, squares: [0, 1, 2, 3, 4, 5] }])
+    // The rows below are stripes two wide, so that only the first row can start a run at square 0.
+    const stripes = Array.from({ length: 7 }, (_, row) => (row % 4 < 2 ? '01100110' : '10011001'))
+    const run = (first: string) =>
+      qr.penaltyMarks(toModules([first, ...stripes])).filter((mark) => mark.rule === 'runs' && mark.squares[0] === 0)
+    expect(run('11110110')).toEqual([])
+    expect(run('11111011')).toEqual([{ rule: 'runs', points: 3, squares: [0, 1, 2, 3, 4] }])
+    expect(run('11111101')).toEqual([{ rule: 'runs', points: 4, squares: [0, 1, 2, 3, 4, 5] }])
   })
 
   it('rule 1 counts rows and columns of either colour', () => {
