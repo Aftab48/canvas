@@ -180,7 +180,7 @@ What each layout has to survive:
 
 - The wide drawing is shown at 880 px only from a window of 1100 px. From 700 to 1099 px it is 620 px wide, where a unit is 0.70 px and a 13 px label takes 1.4 times as many units. Check it there.
 - The narrow drawing grows to 480 px and then stands in the middle of its paper.
-- The middle of a handle's touch area stays 22 px inside the stage: 22 units when narrow, 31 when wide. The development server warns in the console when it can go further. Two handles in neighbouring rows are at least 52 units apart when narrow and 64 when wide.
+- The middle of a handle's touch area stays 22 px inside the stage: 22 units when narrow, 31 when wide. A handle that looks larger than 31 px keeps its focus ring inside too, and the kit works out from its `look` how much room that takes. A `free` handle without `bounds` keeps to all of this by itself. For one with bounds or stops of its own, the development server warns in the console when it can go too far, and gives the numbers that fit. Two handles in neighbouring rows are at least 52 units apart when narrow and 64 when wide.
 - Strokes, labels, balloons, marks and touch areas keep their pixel size at every scale. Everything else grows with the drawing.
 
 Paint order is the order you write things in, first at the bottom, and all of `marks` is above all of `art`. For lines that have to go over a mark, put SVG in `<Over>` inside `marks`.
@@ -245,7 +245,7 @@ Each figure has one live region. Once the reader has been still for half a secon
 
 The three ways to move:
 
-- `{ kind: 'free', step, bounds: { x: [from, to], y: [from, to] }, snap? }`. An arrow key moves it by `step`, and ten steps with Shift. With `snap` it keeps to multiples of the step, counted from the bounds.
+- `{ kind: 'free', step, bounds?: { x?: [from, to], y?: [from, to] }, snap? }`. An arrow key moves it by `step`, and ten steps with Shift. Leave `bounds` out, or one of the two, and it goes as far as the stage shows all of it. With `snap` it keeps to multiples of the step, counted from the bounds, so give those then.
 - `{ kind: 'line', axis: 'x' | 'y', step, from, to, snap? }`. Along one axis. Home goes to `from` and End to `to`.
 - `{ kind: 'stops', stops, up? }`. Between set places, in the order given. It follows the finger, reports the nearest place on every move, and settles when it is let go. Right and Down go on, Left and Up go back. Home and End go to the first and the last stop, and so does an arrow with Shift. `up: 'next'` turns Up and Down round, for a handle that climbs the page as it goes on.
 
@@ -418,7 +418,7 @@ A figure is finished when all of this is true.
 - [ ] Every failure has its cross or its hatching, and every colour a second sign.
 - [ ] Tab goes through the handles and controls in the order they matter, and arrows do everything a drag does. The page keeps 52 px between the edge of the window and whatever has the focus, so the figure needs no scroll margin of its own.
 - [ ] A drag changes the drawing and the readouts while the finger moves.
-- [ ] Handles stay 22 px inside the stage, and the development console is quiet.
+- [ ] Handles and their focus rings stay inside the stage, and the development console is quiet.
 - [ ] `captionRoom` holds the longest caption, and every verdict, help line or error that can wrap has its `room`, so the page doesn't jump.
 - [ ] The words come from `strings/en.ts`, a value that is spoken has its units written out, and the description fits the default state.
 - [ ] It has one end-to-end test of its main gesture and verdict, and it is within 40 kB.
