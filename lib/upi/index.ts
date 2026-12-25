@@ -52,6 +52,7 @@ export * from './link'
 export * from './net'
 
 // upi-payment figure 2: begin
+export * from './shop-code'
 // upi-payment figure 2: end
 // upi-payment figure 3: begin
 // upi-payment figure 3: end

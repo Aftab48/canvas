@@ -157,13 +157,13 @@ describe('figure 1, Follow one payment', () => {
 })
 
 describe("figure 2, Read the shop's code", () => {
-  const LIMITS = { am: 9, pn: 24, pa: 40 }
+  const LIMITS = upi.CODE_LIMITS
   const mustLink = (fields: Partial<upi.LinkFields> = {}) => {
     const result = upi.toLink({ ...upi.SAMPLE_LINK, ...fields })
     if (!result.ok) throw new Error(JSON.stringify(result.problems))
     return result
   }
-  const encode = (link: string) => qr.encode(link, { level: 'L', minVersion: 3 })
+  const encode = (link: string) => qr.encode(link, upi.SHOP_CODE)
   /** Characters in the link, and squares a side or null when it does not fit. */
   const measure = (fields: Partial<upi.LinkFields> = {}) => {
     const { link } = mustLink(fields)
@@ -262,9 +262,14 @@ describe("figure 2, Read the shop's code", () => {
 
   it('can print the amount of the link through rupees() without losing a paisa, for every amount up to ₹999.99', () => {
     for (let paise = 1; paise < 100_000; paise++) {
-      if (rupees(Number(upi.toRupees(paise)) * 100) !== rupees(paise)) throw new Error(String(paise))
+      if (rupees(Number(upi.toRupees(paise).replace('.', ''))) !== rupees(paise)) throw new Error(String(paise))
     }
-    expect(rupees(Number('180.00') * 100)).toBe('₹180')
+    // And for the longest that the field takes.
+    const printed = ['180', '180.5', '0.29', '999999.99', '9'.repeat(LIMITS.am)].map((am) => {
+      const amount = mustLink({ am }).parts.find(({ key }) => key === 'am')!
+      return rupees(Number(amount.value.replace('.', '')))
+    })
+    expect(printed).toEqual(['₹180', '₹180.50', '₹0.29', '₹9,99,999.99', '₹99,99,99,999'])
   })
 })
 
