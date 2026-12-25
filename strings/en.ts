@@ -613,6 +613,73 @@ export const upiPaymentFigure1 = {
 // upi-payment figure 5: begin
 // upi-payment figure 5: end
 // upi-payment figure 6: begin
+export const upiPaymentFigure6 = {
+  title: 'Settle up',
+  banks: {
+    monsoon: 'Monsoon Bank',
+    lantern: 'Lantern Bank',
+    peepal: 'Peepal Bank',
+    jackfruit: 'Jackfruit Bank',
+  },
+  settle: 'Settle',
+  send: 'Send a day of payments',
+  /** Over the two sides of the axis. */
+  sent: 'Sent',
+  received: 'Received',
+  payments: ['payment', 'payments'],
+  time: {
+    name: 'Time of day',
+    at: {
+      start: () => 'Start of the day, nothing sent',
+      during: (time: string, payments: string) => `${time}, ${payments} sent`,
+      end: (_: string, payments: string) => `End of the day, ${payments} sent`,
+    },
+  },
+  /** What a bank does once its two sides are set against each other. */
+  due: {
+    pays: (amount: string) => `pays ${amount}`,
+    gets: (amount: string) => `gets ${amount}`,
+    even: () => 'owes nothing',
+  },
+  verdict: {
+    empty: () => 'Nothing sent yet',
+    owed: (sent: string) => `${sent} to sort out`,
+    settled: (_: string, moved: string) => `${moved} settles it all`,
+  },
+  readouts: {
+    payments: 'Payments',
+    sent: 'Sent in all',
+    moved: 'Moves between banks',
+    notYet: 'not settled',
+  },
+  /** One of the banks that pay, for the captions after settling. */
+  from: (amount: string, bank: string) => `${amount} from ${bank}`,
+  caption: {
+    day: (sent: string, payments: string, cancelled: string) =>
+      `On this invented day the customers of four banks sent each other ${sent} in ${payments}, and ${cancelled} of what the banks owe each other cancels out.`,
+    empty: (opens: string) => `Nothing has gone out yet, because the day starts at ${opens}, when the first of its ten settlement rounds opens.`,
+    sending: 'Each payment leaves one bank owing another: a bar on the left grows by its amount, and so does one on the right.',
+    soFar: (time: string, payments: string) => `By ${time}, ${payments} have gone out, and each one leaves one bank owing another.`,
+    settled: (amounts: string, payers: number, payments: string) =>
+      `${amounts} ${payers === 1 ? 'covers' : 'cover'} all ${payments}, and the money moves between the banks’ accounts at the central bank.`,
+    settledSoFar: (amounts: string, payers: number, payments: string) =>
+      `${amounts} ${payers === 1 ? 'covers' : 'cover'} all ${payments} so far.`,
+  },
+  key: [
+    'A line for each payment, taller for more money; payments in the same minute share one',
+    'The close of one of the day’s ten settlement rounds, as of September 2026',
+  ],
+  note: 'Real banks settle round by round, ten times a day. This figure settles everything sent so far in one go, and leaves out fees and corrections.',
+  /** For a screen reader, with the amounts written out. */
+  row: {
+    sent: (bank: string, sent: string, received: string) => `${bank} sent ${sent} and received ${received}`,
+    settled: (bank: string, due: string) => `${bank} ${due}`,
+  },
+  description: (place: string, rows: string, isSettled: boolean) =>
+    `A day of payments between four invented banks stands on a scale from 21:00 one evening to 21:00 the next, with a line for each payment and a handle for the time. ${place}. Under it each bank has a bar to the left for what its customers sent and a bar to the right for what they received. ${rows}. ${
+      isSettled ? 'Each pair of bars has shrunk to the difference between the two.' : 'Nothing has been settled yet.'
+    }`,
+}
 // upi-payment figure 6: end
 // upi-payment: end
 

@@ -29,6 +29,7 @@ export const figures: Figures = {
   // upi-payment figure 5: begin
   // upi-payment figure 5: end
   // upi-payment figure 6: begin
+  'upi-payment/6': () => import('./upi-payment/figures/6-settle-up'),
   // upi-payment figure 6: end
   // upi-payment: end
 
