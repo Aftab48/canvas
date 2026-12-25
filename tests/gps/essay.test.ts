@@ -4,15 +4,11 @@
  * the words that quote it are wrong too.
  */
 import { describe, expect, it } from 'vitest'
-import { createRandom } from '@/lib/random'
+import { draggedTo, moveOn, PHONE, satelliteAt, SKIES, START as AT_REST } from '@/content/phone-location/figures/drag-state'
+import { CITY_SIGMA, CONFIDENCE, HELP_SEED, HELP_SPREAD, NOISE } from '@/content/phone-location/figures/shared'
+import { keyTarget } from '@/kit/geometry'
 import * as gps from '@/lib/gps'
-
-// The settings of the model, which the figures keep in one file.
-const NOISE = 5
-const CONFIDENCE = 0.95
-const CITY_SIGMA = 20
-const HELP_SPREAD = 20
-const HELP_SEED = 4
+import { createRandom } from '@/lib/random'
 
 const spot = (x: number, y: number): gps.Point => ({ x, y })
 const origin = spot(0, 0)
@@ -38,46 +34,54 @@ function drawn(covariance: gps.Covariance | null): gps.Ellipse {
   return ellipse
 }
 const rangesOf = (signals: readonly gps.Signal[]) => signals.map((signal) => signal.range)
-/** The fix from exact ranges, which decides the oval of figures 1 and 6. */
-const exactFix = (sats: readonly gps.Point[], phone: gps.Point) =>
-  gps.solve(sats, rangesOf(gps.measure(sats, phone)), { start: phone, sigma: NOISE })
+/** The oval of figures 1 and 6. */
+function ovalFor(sats: readonly gps.Point[], phone: gps.Point): gps.Ellipse {
+  const oval = gps.layoutOval(sats, phone, { sigma: NOISE, confidence: CONFIDENCE })
+  if (!oval.ok) throw new Error(oval.status)
+  return oval
+}
 const axes = (oval: gps.Ellipse) => [tenth(oval.semiMajor), tenth(oval.semiMinor)]
 
 describe('figure 1, Drag the satellites', () => {
-  const START = [spot(-610, -500), spot(600, -650), spot(220, 825), spot(-310, 770)]
-  /** The boxes a satellite moves between, and the scale of the map, in units of each drawing. */
-  const NARROW = { inner: spot(92, 144), outer: spot(154, 198), scale: 0.2 }
-  const WIDE = { inner: spot(104, 147), outer: spot(270, 188), scale: 0.24 }
-  const place = ({ inner, outer, scale }: typeof NARROW, x: number, y: number) => {
-    const at = gps.alongRay(spot(x, y), inner, outer)
-    return spot(at.x / scale, at.y / scale)
-  }
+  const START = AT_REST.satellites
+  const { narrow: NARROW, wide: WIDE } = SKIES
+  /** A satellite dragged this far from the phone, in units of a drawing. */
+  const place = (sky: typeof NARROW, x: number, y: number) => draggedTo(sky, spot(sky.x + x, sky.y + y))!
   /** The default layout with some satellites dragged, given in narrow units from the phone. */
   const dragged = (moved: Record<number, [number, number]>) =>
     START.map((sat, i) => (moved[i] ? place(NARROW, ...moved[i]) : sat))
 
-  function figure(sats: readonly gps.Point[], seed = 1) {
-    const oval = gps.uncertainty(exactFix(sats, origin).covariance, CONFIDENCE)
-    const timings = rangesOf(gps.measure(sats, origin, { sigma: NOISE, seed }))
-    const reading = gps.solve(sats, timings, { start: origin, sigma: NOISE })
-    const fan = gps.fan(sats, origin)
-    const useful = fan >= 30 && oval.ok && oval.radius <= 300 && reading.ok
-    const other = useful ? gps.otherFix(sats, timings, reading, { sigma: NOISE }) : null
-    return { fan, oval, reading, useful, other, miss: reading.ok ? gps.distance(reading.estimate, origin) : null }
+  const judge = (sats: readonly gps.Point[], seed = 1) => gps.judgeLayout(sats, PHONE, { sigma: NOISE, confidence: CONFIDENCE, seed })
+  function useful(sats: readonly gps.Point[], seed = 1) {
+    const reading = judge(sats, seed)
+    if (reading.verdict === 'no-fix') throw new Error('expected a useful fix')
+    return reading
   }
   const show = (sats: readonly gps.Point[], seed = 1) => {
-    const { fan, oval, miss, useful, other } = figure(sats, seed)
-    if (!oval.ok || !useful || other) return useful ? 'two places' : 'no useful fix'
-    return [round(fan), ...axes(oval), round(oval.angle), tenth(miss!), oval.grade]
+    const { fan, oval, miss, verdict } = useful(sats, seed)
+    return [round(fan), ...axes(oval), round(oval.angle), tenth(miss), verdict]
   }
 
   it('starts with 238 degrees covered, the dot 4 m off and an oval reaching 11 m: a tight fix', () => {
     expect(show(START)).toEqual([238, 11, 7.5, 3, 4.1, 'tight'])
-    const { reading, oval, miss } = figure(START)
-    expect([tenth(reading.estimate!.x), tenth(reading.estimate!.y)]).toEqual([2.3, -3.4])
-    expect([round(miss!), oval.ok && round(oval.radius)]).toEqual([4, 11])
-    // Two above the phone and two below, with y down.
-    expect(START.map((sat) => Math.sign(sat.y))).toEqual([-1, -1, 1, 1])
+    const { fix, oval, miss } = useful(START)
+    expect([tenth(fix.x), tenth(fix.y)]).toEqual([2.3, -3.4])
+    expect([round(miss), round(oval.radius)]).toEqual([4, 11])
+  })
+
+  it('has the satellites at 10, 1, 6 and 7 on a clock face at rest, on both drawings, and these distances away', () => {
+    expect(START.map((sat) => gps.oclock(PHONE, sat))).toEqual([10, 1, 6, 7])
+    const spoken = [NARROW, WIDE].map((sky) =>
+      START.map((sat) => {
+        const at = satelliteAt(sky, sat)
+        return [gps.oclock(sky, at), round(gps.distance(at, sky) / sky.scale)]
+      }),
+    )
+    // The wide drawing has less room below, so it pulls C in.
+    expect(spoken).toEqual([
+      [[10, 789], [1, 885], [6, 854], [7, 830]],
+      [[10, 789], [1, 885], [6, 811], [7, 830]],
+    ])
   })
 
   it('has the dot 2, 6 and 3 m off after "Measure again", with the oval as it was', () => {
@@ -99,22 +103,57 @@ describe('figure 1, Drag the satellites', () => {
     expect(gps.distance(place(NARROW, -120, -60), place(WIDE, 166 - 310, 148 - 220))).toBeLessThan(1e-9)
     for (const x of [-1, 0, 1]) {
       for (const y of [-1, 0, 1]) {
-        const { oval, other } = figure(dragged({ 1: [-120 + x, -60 + y] }))
-        expect([other, oval.ok && oval.grade, oval.ok && round(oval.radius)]).toEqual([null, 'loose', 30])
+        const { oval, verdict } = useful(dragged({ 1: [-120 + x, -60 + y] }))
+        expect([verdict, round(oval.radius)]).toEqual(['loose', 30])
       }
     }
   })
 
+  it('turns loose under the keys too: Shift and Left, six times on B', () => {
+    const pressed = [NARROW, WIDE].map((sky) => {
+      let sats = START
+      const seen = Array.from({ length: 6 }, () => {
+        const to = keyTarget(moveOn(sky), satelliteAt(sky, sats[1]!), 'ArrowLeft', true)!
+        sats = sats.map((sat, i) => (i === 1 ? draggedTo(sky, to)! : sat))
+        return useful(sats).verdict
+      })
+      const { miss, oval, fan } = useful(sats)
+      return [seen.lastIndexOf('tight') + 1, round(miss), round(oval.radius), round(360 - fan), gps.oclock(PHONE, sats[1]!), round(gps.distance(sats[1]!, PHONE))]
+    })
+    // Presses that leave it tight. Then, after the sixth, the two readouts, the empty part of the circle and where B is.
+    expect(pressed).toEqual([
+      [4, 10, 28, 203, 11, 910],
+      [4, 11, 30, 208, 11, 885],
+    ])
+  })
+
+  it('has a caption for each thing the end-to-end tests do', () => {
+    const caption = (sats: readonly gps.Point[], last: 'none' | 'drag' | 'measure', seed = 1) => gps.layoutCaption(judge(sats, seed), last)
+    expect(caption(START, 'none')).toBe('start')
+    expect(caption(START, 'measure', 2)).toBe('again')
+    expect(caption(START, 'drag')).toBe('tight')
+    const across = dragged({ 1: [-120, -60] })
+    expect([caption(across, 'drag'), round(360 - judge(across).fan)]).toEqual(['loose', 216])
+    expect(caption(dragged({ 0: [-122, 60], 1: [-122, 110] }), 'drag')).toBe('poor-one-side')
+    // All four in 19 degrees on the left, whatever was done last.
+    const crowd = dragged({ 0: [-120, 0], 1: [-120, 14], 2: [-120, 28], 3: [-120, 42] })
+    expect([judge(crowd).verdict, caption(crowd, 'drag'), caption(crowd, 'measure')]).toEqual(['no-fix', 'no-fix', 'no-fix'])
+    expect(crowd.map((sat) => gps.oclock(PHONE, sat))).toEqual([9, 9, 9, 8])
+    // Four in a line above the phone have a mirror image of it on their other side.
+    const line = dragged({ 0: [-140, -170], 1: [-50, -170], 2: [50, -170], 3: [140, -170] })
+    const { verdict, fix, other } = useful(line)
+    expect([verdict, caption(line, 'drag'), round(gps.distance(fix, other!) / 100)]).toEqual(['two-places', 'two-places', 17])
+  })
+
   it('feels the loss of either upper corner, because C and D stand close together below', () => {
-    const without = START.map((_, i) => axes(drawn(exactFix(START.filter((_, k) => k !== i), origin).covariance))[0])
+    const without = START.map((_, i) => axes(ovalFor(START.filter((_, k) => k !== i), PHONE))[0])
     expect(without).toEqual([29.3, 31.3, 12.8, 12.1])
   })
 
   it('has the satellites here on the two drawings', () => {
-    const stage = ({ inner, outer, scale }: typeof NARROW, x: number, y: number) =>
-      START.map((sat) => gps.alongRay(spot(sat.x * scale, sat.y * scale), inner, outer)).map((at) => [round(x + at.x), round(y + at.y)])
-    expect(stage(NARROW, 180, 220)).toEqual([[58, 120], [300, 90], [224, 385], [118, 374]])
-    expect(stage(WIDE, 310, 220)).toEqual([[164, 100], [454, 64], [360, 408], [236, 405]])
+    const stage = (sky: typeof NARROW) => START.map((sat) => satelliteAt(sky, sat)).map(({ x, y }) => [round(x), round(y)])
+    expect(stage(NARROW)).toEqual([[58, 120], [300, 90], [224, 385], [118, 374]])
+    expect(stage(WIDE)).toEqual([[164, 100], [454, 64], [360, 408], [236, 405]])
   })
 
   it('keeps every satellite at least 430 m from the phone', () => {
@@ -123,16 +162,16 @@ describe('figure 1, Drag the satellites', () => {
 
   it('does not change the oval when a satellite moves nearer or farther in the same direction', () => {
     const random = createRandom(1)
-    const { oval } = figure(START)
+    const { oval } = useful(START)
     for (let i = 0; i < 500; i++) {
-      const moved = figure(START.map((sat) => {
+      const moved = useful(START.map((sat) => {
         const by = random.float(0.5, 4)
         return spot(sat.x * by, sat.y * by)
       })).oval
-      expect(moved.ok && oval.ok && gps.distance(spot(moved.semiMajor, moved.semiMinor), spot(oval.semiMajor, oval.semiMinor))).toBeLessThan(1e-6)
+      expect(gps.distance(spot(moved.semiMajor, moved.semiMinor), spot(oval.semiMajor, oval.semiMinor))).toBeLessThan(1e-6)
     }
     // The dot hardly moves either: still 4 m off with every distance doubled.
-    expect(round(figure(START.map((sat) => spot(2 * sat.x, 2 * sat.y))).miss!)).toBe(4)
+    expect(round(useful(START.map((sat) => spot(2 * sat.x, 2 * sat.y))).miss)).toBe(4)
   })
 
   /** Four satellites in these directions, in degrees. */
@@ -162,25 +201,29 @@ describe('figure 1, Drag the satellites', () => {
   it('has captions that hold over 20,000 random layouts, with the two for a poor fix parted at 90 degrees', () => {
     const random = createRandom(7)
     const rows = Array.from({ length: 20_000 }, (_, i) => {
-      const sats = START.map(() => place(NARROW, random.float(-154, 154), random.float(-198, 198)))
-      return { sats, ...figure(sats, 1 + (i % 50)) }
+      // Dropped on the phone's middle, a satellite stays where it was.
+      const sats = START.map((sat) => place(NARROW, random.float(-154, 154), random.float(-198, 198)) ?? sat)
+      const reading = judge(sats, 1 + (i % 50))
+      return { sats, reading, caption: gps.layoutCaption(reading, 'drag') }
     })
-    const shown = rows.flatMap(({ sats, fan, oval, useful, other }) => (useful && !other && oval.ok ? [{ sats, fan, oval }] : []))
-    const graded = (grade: gps.Ellipse['grade']) => shown.filter(({ oval }) => oval.grade === grade)
+    const captioned = (...keys: (typeof rows)[number]['caption'][]) =>
+      rows.flatMap(({ sats, reading, caption }) =>
+        keys.includes(caption) && reading.verdict !== 'no-fix' ? [{ sats, caption, fan: reading.fan, oval: reading.oval }] : [],
+      )
 
     // A loose fix always leaves at least 150 degrees with no satellite in them, against 122 at the start.
-    expect(graded('loose').length).toBeGreaterThan(3000)
-    expect(max(...graded('loose').map(({ fan }) => fan))).toBeLessThan(210)
+    expect(captioned('loose').length).toBeGreaterThan(3000)
+    expect(max(...captioned('loose').map(({ fan }) => fan))).toBeLessThan(210)
 
-    const poor = graded('poor')
-    for (const { sats, fan, oval } of poor) {
+    const poor = captioned('poor-one-side', 'poor-two-groups')
+    for (const { sats, caption, oval } of poor) {
       const { toMiddle, toSatellites, group } = shape(sats, oval)
       // The oval is at least four times longer than wide, along the middle of the fan.
       expect(oval.semiMajor / oval.semiMinor).toBeGreaterThan(4)
       expect(toMiddle).toBeLessThan(6)
       // Under 90 degrees that is towards the satellites: "knows its direction far better than its distance".
-      if (fan < 90) expect(max(...toSatellites)).toBeLessThan(50)
-      // From 90 on there are two groups, not always opposite, and the oval lies across the line from one to the other.
+      if (caption === 'poor-one-side') expect(max(...toSatellites)).toBeLessThan(50)
+      // Otherwise there are two groups, not always opposite, and the oval lies across the line from one to the other.
       else expect(group).toBeLessThan(30)
     }
     // Parted at 180 instead, about 4 poor fixes in 10 would get the wrong caption.
@@ -189,22 +232,22 @@ describe('figure 1, Drag the satellites', () => {
     expect(misplaced).toBeLessThan(0.45)
 
     // About one layout in a hundred has a second place that the noise cannot rule out.
-    const two = rows.filter(({ other }) => other).length / rows.length
+    const two = captioned('two-places').length / rows.length
     expect(two).toBeGreaterThan(0.005)
     expect(two).toBeLessThan(0.015)
   })
 
   it('leaves a phone between two groups, 170 degrees apart, unsure across the line that joins them', () => {
     const sats = around(0, 10, 160, 170)
-    const { fan, oval } = figure(sats)
-    expect([round(fan), oval.ok && oval.grade]).toEqual([170, 'poor'])
+    const { fan, oval, verdict } = useful(sats)
+    expect([round(fan), verdict]).toEqual([170, 'poor'])
     // The satellites are to the right and the left, and the oval stands upright.
-    expect(oval.ok && round(abs(oval.angle))).toBe(85)
+    expect(round(abs(oval.angle))).toBe(85)
   })
 
   it('can call a fix tight with every satellite on one side, so "on enough sides" is not always true', () => {
-    const { fan, oval } = figure(around(0, 45, 65, 130))
-    expect([round(fan), oval.ok && oval.grade, oval.ok && round(oval.radius)]).toEqual([130, 'tight', 22])
+    const { fan, oval, verdict } = useful(around(0, 45, 65, 130))
+    expect([round(fan), verdict, round(oval.radius)]).toEqual([130, 'tight', 22])
   })
 })
 
@@ -462,7 +505,7 @@ describe('figure 6, Bunch them up', () => {
   const onRing = (degrees: number) => spot(1000 * Math.cos((degrees * Math.PI) / 180), 1000 * Math.sin((degrees * Math.PI) / 180))
   const SEEDS = Array.from({ length: 20 }, (_, i) => 78 + i)
 
-  const ovalOf = (angles: readonly number[]) => drawn(exactFix(angles.map(onRing), origin).covariance)
+  const ovalOf = (angles: readonly number[]) => ovalFor(angles.map(onRing), origin)
   function cloud(angles: readonly number[]) {
     const sats = angles.map(onRing)
     const oval = ovalOf(angles)
