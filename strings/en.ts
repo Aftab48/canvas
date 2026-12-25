@@ -604,6 +604,16 @@ export const upiPaymentFigure1 = {
   description: (phone: string, yours: string, shops: string) =>
     `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”. Your account: ${yours}. The shop’s account: ${shops}.`,
 }
+// upi-payment figure 2: begin
+// upi-payment figure 2: end
+// upi-payment figure 3: begin
+// upi-payment figure 3: end
+// upi-payment figure 4: begin
+// upi-payment figure 4: end
+// upi-payment figure 5: begin
+// upi-payment figure 5: end
+// upi-payment figure 6: begin
+// upi-payment figure 6: end
 // upi-payment: end
 
 // phone-location: begin

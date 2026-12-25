@@ -50,3 +50,14 @@ export * from './run'
 export * from './telling'
 export * from './link'
 export * from './net'
+
+// upi-payment figure 2: begin
+// upi-payment figure 2: end
+// upi-payment figure 3: begin
+// upi-payment figure 3: end
+// upi-payment figure 4: begin
+// upi-payment figure 4: end
+// upi-payment figure 5: begin
+// upi-payment figure 5: end
+// upi-payment figure 6: begin
+// upi-payment figure 6: end
