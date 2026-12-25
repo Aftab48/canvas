@@ -150,6 +150,8 @@ test.describe('figures as islands', () => {
     await page.goto(ESSAY)
     await page.evaluate(async () => {
       await document.fonts.ready
+      // The frame that swaps the web fonts in comes after they are ready, and it is not what this test measures.
+      for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
       const state = window as unknown as { shift: number; stages: Element[] }
       state.shift = 0
       state.stages = [...document.querySelectorAll('svg.stage')]
