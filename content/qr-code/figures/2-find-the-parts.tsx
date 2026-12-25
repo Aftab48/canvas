@@ -80,7 +80,7 @@ function captionOf({ on, last }: State, squares: number) {
     case 'on':
       return words.caption.on[last!](SQUARES[last!].size)
     case 'off':
-      return words.caption.off(words.parts[last!].toLowerCase(), squares, TOTAL)
+      return words.caption.off(words.parts[last!].toLowerCase(), SQUARES[last!].size)
     default:
       return words.caption[key]
   }

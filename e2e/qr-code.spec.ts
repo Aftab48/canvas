@@ -232,7 +232,7 @@ test.describe('figure 2, Find the parts', () => {
     const figure = await open(page, 2)
     await switchOf(figure, 'corners').click()
     await switchOf(figure, 'message').click()
-    await expect(captionOf(figure)).toHaveText(caption.off('message', 192, 841))
+    await expect(captionOf(figure)).toHaveText(caption.off('message', 352))
     await expect(figure.locator('.stage .live')).toHaveCount(0)
     await switchOf(figure, 'corners').click()
     await expect(squares(figure)).toHaveText('0 of 841')

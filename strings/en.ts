@@ -177,8 +177,7 @@ export const qrCodeFigure2 = {
       check: (squares: number) =>
         `The check bytes take ${squares} squares, all worked out from the message so that a reader can repair damage.`,
     },
-    off: (part: string, squares: number, total: number) =>
-      `With the ${part} off, ${squares} of the ${total} squares are still switched on.`,
+    off: (part: string, squares: number) => `Switching off the ${part} empties ${squares} squares.`,
     all: 'That is every part, and the seven squares at the left edge are spares that belong to none of them.',
     none: 'Only the seven spare squares are left, and they belong to no part.',
   },
@@ -186,16 +185,16 @@ export const qrCodeFigure2 = {
     corners: 'Corner markers: where the code is, and which way up',
     timing: 'Timing lines: where the rows and columns fall',
     alignment: 'Alignment marker: keeps a reader in step if the picture is slightly distorted',
-    format: 'Format strip: the protection level, and how the rest was drawn',
+    format: 'Format strip: protection level, and how the rest was drawn',
     message: 'Message: this page’s address, a short header and padding',
-    check: 'Check bytes: extra bytes for repairs, hatched when they are on',
+    check: 'Check bytes, hatched when on: extra bytes for repairs',
     spare: 'Seven spare squares, which belong to no part',
   },
   /** `on` and `off` are lists of parts, such as "corner markers, timing lines and message", or empty. */
   description: (size: number, on: string, off: string) =>
     `A QR code on a sticker, ${size} squares a side, taken apart into six parts. The corner markers fill three of its corners, the message lies on the right and the check bytes on the left. ${
       on && `Switched on and printed: ${on}. `
-    }${off && `Switched off and left empty inside dashed outlines: ${off}. `}Seven spare squares sit at the left edge.`,
+    }${off && `Switched off and left empty: ${off}. `}Seven spare squares sit at the left edge.`,
 }
 /** A character in a sentence: a letter or a digit as it is, a sign in quotes, and a space by name. */
 const named = (character: string, space: string) =>
