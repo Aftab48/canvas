@@ -53,17 +53,20 @@ async function codeFor(slot: HTMLElement, load: Figures[string]) {
  * wrote, because that is the state React is about to start from.
  */
 function takeTouches(slot: HTMLElement): Touch[] {
+  const isBox = ({ type }: Touch['control']) => type === 'radio' || type === 'checkbox'
+  // All are read before any is put back, because setting one radio changes the others.
+  const changed = [...slot.querySelectorAll<HTMLInputElement>('input, textarea')]
+    .filter((control) =>
+      isBox(control) ? control.checked !== control.defaultChecked : control.value !== control.defaultValue,
+    )
+    .map((control) => ({ control, value: control.value, checked: control.checked }))
+  for (const { control } of changed)
+    if (isBox(control)) control.checked = control.defaultChecked
+    else control.value = control.defaultValue
+
   const touches = window.figureTouches.filter(({ control }) => slot.contains(control))
   // A browser may also fill inputs in by itself, after a reload or on Back. No event says so.
-  const restored: Touch[] = []
-  for (const control of slot.querySelectorAll<HTMLInputElement>('input, textarea')) {
-    const { value, checked, defaultValue, defaultChecked } = control
-    const box = control.type === 'radio' || control.type === 'checkbox'
-    if (box ? checked === defaultChecked : value === defaultValue) continue
-    if (!touches.some((touch) => touch.control === control)) restored.push({ control, value, checked })
-    if (box) control.checked = defaultChecked
-    else control.value = defaultValue
-  }
+  const restored = changed.filter(({ control }) => !touches.some((touch) => touch.control === control))
   return [...restored, ...touches]
 }
 
