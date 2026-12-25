@@ -179,10 +179,10 @@ export const qrCodeFigure4 = {
     odd: (wrong: string, checks: number, isOne: boolean) =>
       `${wrong}, and ${checks} check bytes put ${isOne ? 'it' : 'them'} right, but ${checks - 1} would have done, because each repair takes two.`,
     spare: (wrong: string, checks: number, limit: number) => `${wrong}, and ${checks} check bytes could have repaired ${limit}.`,
-    oneCheck: 'One check byte is enough to notice that something is wrong, but not to put it right, because each repair takes two.',
+    oneCheck: 'One check byte has noticed that something is wrong, but can’t put it right, because each repair takes two.',
     beyond: (wrong: string, checks: number, limit: number) => `${wrong}, and ${checks} check bytes can repair only ${limit}.`,
     wrong: 'The repair went through without complaint, but it landed on a different message.',
-    unnoticed: 'With no check bytes there is nothing to hold the message against, so the wrong bytes go straight through.',
+    unnoticed: 'With no check bytes nothing can tell that the message is wrong, so it goes straight through.',
     cancelled: 'The wrong bytes happen to cancel out, so the check byte saw nothing.',
   },
   /** `arrived` and `after` have a number in place of each byte that stands for no printable character. */
