@@ -23,6 +23,19 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['{app,kit,content,islands}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Identifier[name="useId"]',
+          message:
+            'Next draws the page as one React tree, but in the browser each figure is its own, so useId gives another id there and React reports a mismatch. Build ids from the figure number and a local name.',
+        },
+      ],
+    },
+  },
   globalIgnores([
     '.local/**',
     '.worktrees/**',
