@@ -176,8 +176,8 @@ function parse(message: readonly number[]): { ok: true; text: string } | { ok: f
  * repaired into a different valid block. `scanVerdict` compares with the original.
  *
  * It starts with the format copy that needs fewer repairs. When the two copies name different formats and that one
- * leads nowhere, it tries the other. So a code with every block within its limit and one format copy within 3 wrong
- * bits is always read. Fast enough for every pointer move: see the timings in index.ts.
+ * leads nowhere, it tries the other. So, false repairs aside, a code with every block within its limit and one format
+ * copy within 3 wrong bits is read. Fast enough for every pointer move: see the timings in index.ts.
  */
 export function decode(modules: Modules, { interleave = true }: DecodeOptions = {}): DecodeResult {
   const version = versionOf(modules)
