@@ -10,7 +10,7 @@ import { Mark } from '@/kit/Mark'
 import { Readout } from '@/kit/Readout'
 import { Route } from '@/kit/Route'
 import { Over, Stage } from '@/kit/Stage'
-import { landed as landedAs, LANDINGS, MODEL, present } from '@/lib/ring'
+import * as ring from '@/lib/ring'
 import { phoneRingFigure1 as words } from '@/strings/en'
 import { BEHIND, callAt, CallDisc, CallPhone, Handset, StateMark } from './call'
 
@@ -44,19 +44,22 @@ function reduce(state: State, action: Action): State {
 }
 
 /**
- * The phone and the three small ones, one to each of LANDINGS, are placed by their middles. `names` is where the leaders
- * to the state and to the call begin, and `route` goes from the call that stands at the left to the edge of the phone.
+ * The phone and the three small ones, one to each of the library's LANDINGS, are placed by their middles, and a small
+ * one's `name` and `pointer` are counted from its middle. `names` is where the leaders to the state and to the call
+ * begin, and `route` goes from the call that stands at the left to the edge of the phone.
  */
 const PLACES = {
   narrow: {
     phone: { x: 138, y: 168, width: 136 },
-    small: { width: 36, at: [{ x: 304, y: 64 }, { x: 304, y: 168 }, { x: 304, y: 272 }] },
+    small: { width: 36, at: [{ x: 304, y: 64 }, { x: 304, y: 168 }, { x: 304, y: 272 }], name: 48 },
+    pointer: [{ x: -56, y: 0 }, { x: -38, y: 0 }],
     names: 24,
     route: { y: 292, from: 24, to: 68 },
   },
   wide: {
     phone: { x: 378, y: 200, width: 164 },
-    small: { width: 80, at: [{ x: 580, y: 208 }, { x: 698, y: 208 }, { x: 816, y: 208 }] },
+    small: { width: 80, at: [{ x: 580, y: 208 }, { x: 698, y: 208 }, { x: 816, y: 208 }], name: 104 },
+    pointer: [{ x: 0, y: -116 }, { x: 0, y: -92 }],
     names: 224,
     route: { y: 324, from: 72, to: 293 },
   },
@@ -65,7 +68,7 @@ const PLACES = {
 export default function FlipThePhonesState() {
   const [{ phone, landed, touched, calls }, dispatch] = useReducer(reduce, START)
   // The essay test proves that every state of this figure lands the call.
-  const { landing, rings, basis, verdict } = landedAs(present(phone, 'call'))!
+  const { landing, rings, basis, verdict } = ring.landed(ring.present(phone, 'call'))!
   const way = landed && touched ? 'live' : 'subject'
   const isScreenLive = way === 'live' && landing === 'full-screen'
 
@@ -103,7 +106,7 @@ export default function FlipThePhonesState() {
       }
       keyItems={words.key.map((text, i) => ({ mark: i + 1, text }))}
       keyWhen="narrow"
-      note={words.note(MODEL.android)}
+      note={words.note(ring.MODEL.android)}
     >
       <Stage
         wide={{ height: 400 }}
@@ -124,7 +127,7 @@ export default function FlipThePhonesState() {
                   <StateMark state={phone} x={-0.13 * big.width} y={-0.82 * big.width} scale={big.width / 136} isOnLive={isScreenLive} />
                 )}
               </CallPhone>
-              {LANDINGS.map((one, i) => (
+              {ring.LANDINGS.map((one, i) => (
                 <CallPhone
                   key={one}
                   {...small.at[i]!}
@@ -139,7 +142,7 @@ export default function FlipThePhonesState() {
           )
         }}
         marks={({ name }) => {
-          const { phone: big, small, names, route } = PLACES[name]
+          const { phone: big, small, pointer, names, route } = PLACES[name]
           const isWide = name === 'wide'
           const left = big.x - big.width / 2
           const top = big.y - big.width
@@ -147,7 +150,7 @@ export default function FlipThePhonesState() {
           const isArea = landing === 'full-screen'
           const state = { y: fmt(top + 0.18 * big.width), to: fmt(left + 0.1375 * big.width) }
           const call = { y: fmt(top + callAt(landing) * big.width), to: fmt(left + (isArea ? 0.176 : 0.1) * big.width) }
-          const current = small.at[LANDINGS.indexOf(landing)]!
+          const current = small.at[ring.LANDINGS.indexOf(landing)]!
           const hop = [
             { x: route.from, y: route.y },
             { x: route.to, y: route.y },
@@ -178,6 +181,7 @@ export default function FlipThePhonesState() {
                   {landed && <Callout n={2} at={{ x: names, y: call.y }} to={{ x: call.to, y: call.y }} area={isArea} />}
                 </>
               )}
+              {/* The part of both leaders that lies on the yellow screen, where the blueprint's pale ink can't be seen. */}
               {isScreenLive && (
                 <Over className="on-signal">
                   <path className="leader" d={`M${screen} ${state.y}H${state.to}M${screen} ${call.y}H${call.to}`} />
@@ -196,22 +200,9 @@ export default function FlipThePhonesState() {
                 <circle className="solid" r={11.25} />
                 <Handset scale={0.8} />
               </Mark>
-              <Route
-                line="object"
-                points={
-                  isWide
-                    ? [
-                        { x: current.x, y: 92 },
-                        { x: current.x, y: 116 },
-                      ]
-                    : [
-                        { x: 248, y: current.y },
-                        { x: 266, y: current.y },
-                      ]
-                }
-              />
-              {LANDINGS.map((one, i) => (
-                <Label key={one} at={{ x: small.at[i]!.x, y: isWide ? 312 : small.at[i]!.y + 48 }} soft={one !== landing}>
+              <Route line="object" points={pointer.map(({ x, y }) => ({ x: current.x + x, y: current.y + y }))} />
+              {ring.LANDINGS.map((one, i) => (
+                <Label key={one} at={{ x: small.at[i]!.x, y: small.at[i]!.y + small.name }} soft={one !== landing}>
                   {words.landings[one]}
                 </Label>
               ))}

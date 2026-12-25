@@ -20,9 +20,12 @@ export const Handset = ({ x, y, scale = 1, isLifted }: { x?: number; y?: number;
 
 /** A call that travels on a <Route>, or the handle that is one: a handset on the yellow disc, 24 px across on every screen. */
 export const CallDisc = () => (
-  <Disc>
-    <Handset scale={0.8} />
-  </Disc>
+  // In a line of text, which a <Route> puts it in, the disc would stand 2 px above the route.
+  <span style={{ display: 'grid' }}>
+    <Disc>
+      <Handset scale={0.8} />
+    </Disc>
+  </span>
 )
 
 /** How far down the phone the middle of each part of a call stands, in widths of the phone from its top edge. */
