@@ -111,6 +111,27 @@ button:is(:disabled, [aria-disabled='true']) {
   font: var(--type-label);
 }
 
+/* A line of words lies on the longest it can become, which nobody sees, so whatever is under it keeps still. The room is
+   an attribute and not an element, so that only the words that count are in the page. */
+[data-room] {
+  display: grid;
+}
+
+[data-room] > *,
+[data-room]::after {
+  grid-area: 1 / 1;
+}
+
+[data-room]::after {
+  content: attr(data-room);
+  visibility: hidden;
+}
+
+/* The cross in front of an error, and the space after it. */
+.field [data-room]::after {
+  padding-inline-end: 1em;
+}
+
 /* A line of text to type */
 .field {
   font: var(--type-control);

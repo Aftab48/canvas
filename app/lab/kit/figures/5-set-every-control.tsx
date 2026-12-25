@@ -35,6 +35,9 @@ const START: State = { minutes: 4, start: 540, heat: 'medium', cups: '2', lid: n
 
 const NEEDED = { low: 9, medium: 5, high: 3 }
 
+/** The longest line that can stand under the field, so its room is kept. */
+const NO_NAME = 'The cup needs a name, or somebody else will pick it up and drink from it'
+
 export default function SetEveryControl() {
   const [state, change] = useReducer(
     (old: State, next: Partial<State> | 'reset') => (next === 'reset' ? START : { ...old, fresh: false, ...next }),
@@ -46,7 +49,7 @@ export default function SetEveryControl() {
   const level = full ? 60 : 24
   /** The kettle narrows by 16 units from its foot to its lid, 100 above it. */
   const slope = fmt((level * 16) / 100)
-  const error = label.trim() === '' ? 'The cup needs a name' : undefined
+  const error = label.trim() === '' ? NO_NAME : undefined
 
   return (
     <Figure
@@ -95,7 +98,8 @@ export default function SetEveryControl() {
               name="lid"
               value={lid}
               onChange={(value) => change({ lid: value })}
-              help={lid === 'off' ? 'Without a lid some of the heat goes up with the steam.' : ''}
+              help={lid === 'off' ? 'Heat goes up with the steam' : ''}
+              room="Heat goes up with the steam"
               options={[
                 { value: 'on', text: '+', label: 'Lid on' },
                 { value: 'off', text: '−', label: 'Lid off' },
@@ -120,16 +124,17 @@ export default function SetEveryControl() {
             maxLength={12}
             hint="Up to 12 letters"
             error={error}
-            onChange={(text) => change({ label: text })}
+            room={NO_NAME}
+            onChange={(text) => change({ label: text.replace(/[^a-z ]/gi, '') })}
           />
           <div className="switches">
             <Switch label={<><Balloon n={1} /> Whistle on the spout</>} on={whistle} onChange={(on) => change({ whistle: on, fresh: on })} />
             <Switch label="Filled to the top" on={full} onChange={(on) => change({ full: on })} />
           </div>
-          <div>
+          <div className="buttons">
             <button type="button" onClick={() => change({ pressed: pressed + 1 })}>
               Lift the kettle
-            </button>{' '}
+            </button>
             <button type="button" disabled>
               Pour
             </button>

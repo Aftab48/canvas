@@ -44,7 +44,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, unit, ticks
       <div className="slider-head">
         <label htmlFor={id}>{label}</label>
         <span className="slider-value" aria-hidden="true">
-          <Value text={printed} />
+          <Value text={format(value)} unit={unit} />
         </span>
       </div>
       <div className="slider-scale" style={vars({ '--ticks': ticks ?? (steps <= 20 ? steps : 10) })}>

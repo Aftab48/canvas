@@ -20,17 +20,20 @@ export interface ChoiceProps<T extends string> {
   onChange: (value: T) => void
   /** A line under the row. It keeps its height when it is empty. */
   help?: string
+  /** The longest help there can be, if that takes more than one line. Its room is kept. */
+  room?: string
   /** For the group's name. Give one if the label changes, or if two choices of a figure have the same one. */
   name?: string
 }
 
 /** One of two to five options: radio buttons in a row. */
-export function Choice<T extends string>({ label, options, value, onChange, help, name = slug(label) }: ChoiceProps<T>) {
+export function Choice<T extends string>({ label, options, value, onChange, help, room, name = slug(label) }: ChoiceProps<T>) {
   const { number } = useFigure()
   const group = figureId(number, name)
   const isTight = options.length > 3
+  const hasLine = help !== undefined || room !== undefined
   return (
-    <fieldset className="choice" aria-describedby={help === undefined ? undefined : `${group}-help`}>
+    <fieldset className="choice" aria-describedby={hasLine ? `${group}-help` : undefined}>
       <legend>{label}</legend>
       <div className={isTight ? 'choice-row choice-tight' : 'choice-row'} style={isTight ? vars({ '--options': options.length }) : undefined}>
         {options.map((option) => (
@@ -48,9 +51,9 @@ export function Choice<T extends string>({ label, options, value, onChange, help
           </label>
         ))}
       </div>
-      {help !== undefined && (
-        <p className="control-help" id={`${group}-help`}>
-          {help}
+      {hasLine && (
+        <p className="control-help" id={`${group}-help`} data-room={room}>
+          <span>{help}</span>
         </p>
       )}
     </fieldset>
