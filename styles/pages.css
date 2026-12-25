@@ -128,6 +128,11 @@ h1 {
   margin-block-start: var(--s3);
 }
 
+/* Where a browser can, it keeps a paragraph from ending on one short word. */
+.essay-body p {
+  text-wrap: pretty;
+}
+
 .essay-body > * + h2,
 .essay-body > * + .figure-slot,
 .essay-body > .figure-slot + * {
