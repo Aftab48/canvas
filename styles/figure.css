@@ -151,6 +151,16 @@
   vertical-align: -0.1em;
 }
 
+/* A letter in a symbol, centred on its point. */
+.mark text {
+  fill: currentColor;
+  stroke: none;
+  font: var(--type-label);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
 .mark-units {
   inline-size: calc(var(--width) / var(--stage-width) * 100cqi);
 }
@@ -186,6 +196,17 @@
 .line-route {
   stroke-width: var(--line-detail);
   stroke-dasharray: var(--dash-route);
+}
+
+/* A yellow line that reads over dark squares and light ones, because it lies on the same path drawn first as its edge. */
+.line-live-edge {
+  stroke: var(--ink);
+  stroke-width: calc((var(--line-detail) + var(--line-object)) * 2);
+}
+
+.line-live {
+  stroke: var(--signal);
+  stroke-width: calc(var(--line-detail) * 2);
 }
 
 /* The same path drawn first, wider and in the plate's colour, under a line that crosses printed squares. */
@@ -239,10 +260,29 @@
   fill: var(--signal);
 }
 
+/* The first, second and third of up to three kinds, each with a second sign of its own. */
+.kind-1 {
+  fill: var(--kind-1);
+}
+
+.kind-2 {
+  fill: var(--kind-2);
+}
+
+.kind-3 {
+  fill: var(--kind-3);
+}
+
 /* Lines and words on yellow. The pale ink of the blueprint theme cannot be seen there. */
 .on-signal {
   color: var(--on-signal);
   stroke: var(--on-signal);
+}
+
+/* Lines and words on a dark square, or on one of the three kinds. */
+.on-dark {
+  color: var(--paper);
+  stroke: var(--paper);
 }
 
 /* Everything that stands over the drawing at a point given in drawing units. The drawing is centred in the stage, so
@@ -275,6 +315,10 @@
   white-space: pre;
 }
 
+.label-large {
+  font: var(--type-figure);
+}
+
 .label-soft {
   color: var(--ink-soft);
 }
@@ -284,8 +328,14 @@
 }
 
 .label-bare,
-.stage-label.on-signal {
+.stage-label:is(.on-signal, .on-dark) {
   background: none;
+}
+
+.label-live {
+  outline: var(--line-object) solid var(--ink);
+  background: var(--signal);
+  color: var(--on-signal);
 }
 
 .label-wrap {
@@ -325,7 +375,8 @@
   translate: -50% -50%;
 }
 
-.stage-spot > * {
+/* As strong as the rules for a button that is pressed or switched off, which would paint over the drawing. */
+.stage-spot > :is(button, input) {
   appearance: none;
   display: block;
   inline-size: 100%;
@@ -422,6 +473,18 @@
   gap: var(--s2);
 }
 
+/* A button is as wide as its words. */
+:is(.figure-controls, .control-columns, .control-halves) > button {
+  place-self: start;
+}
+
+/* Two or more of them in a row. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
 /* Two columns where there is room for them, which is from 1100 px. */
 .control-columns,
 .switches {
@@ -432,6 +495,13 @@
 
 .switches {
   row-gap: 0;
+}
+
+/* Two columns at every width, for short names. */
+.control-halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
 }
 
 /* Two choices that belong together, such as a blood group's letter and its sign. */
@@ -469,6 +539,11 @@
   text-rendering: geometricPrecision;
 }
 
+/* In the line with its name, so that the readouts beside it keep still too. */
+.readout output[data-room] {
+  display: inline-grid;
+}
+
 /* The verdict has a row to itself, and a mark in front that hangs beside its first line. */
 .verdict {
   display: flex;
@@ -480,6 +555,11 @@
 .verdict output {
   margin: 0;
   text-wrap: balance;
+}
+
+/* A verdict without a mark keeps the room of one: 12 px and the gap after it. */
+.verdict > output:first-child::after {
+  padding-inline-end: calc(12px + var(--s1));
 }
 
 .readout output + .mark {
@@ -560,4 +640,41 @@
 
 .figure-reset-plain {
   margin-block-start: var(--s2);
+}
+
+.figure-bare .figure-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.figure-bare .figure-readouts {
+  grid-column: 1;
+}
+
+/* On a wide page its stage takes the prose column, with the readouts at the top of the margin beside it and Reset at the
+   foot. The stage spans both rows, so a long panel pushes the button down and never lies under it. */
+@media (width >= 1100px) {
+  .figure-bare {
+    display: grid;
+    grid-template-columns: var(--column) var(--margin);
+    grid-template-rows: auto 1fr auto;
+    column-gap: var(--gutter);
+  }
+
+  .figure-bare > .figure-stage {
+    grid-area: 1 / 1 / 3;
+    margin: 0;
+  }
+
+  .figure-bare > .figure-panel {
+    grid-area: 1 / 2;
+  }
+
+  .figure-bare > .figure-reset-plain {
+    grid-area: 2 / 2;
+    place-self: end start;
+  }
+
+  .figure-bare > .figure-legend {
+    grid-area: 3 / 1;
+  }
 }

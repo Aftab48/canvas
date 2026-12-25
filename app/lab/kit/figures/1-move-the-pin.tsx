@@ -68,11 +68,9 @@ export default function MoveThePin() {
       description="A pin and a square tile on a sheet of 19 by 12 squares, about 10 squares apart, with a dimension line between them."
       onReset={() => dispatch({ type: 'reset' })}
       controls={
-        <div>
-          <button type="button" onClick={() => dispatch({ type: 'swap' })}>
-            Swap them
-          </button>
-        </div>
+        <button type="button" onClick={() => dispatch({ type: 'swap' })}>
+          Swap them
+        </button>
       }
       readouts={
         <>
