@@ -57,10 +57,10 @@ describe('tables', () => {
   })
 
   it('gives every role a layer for figure 2', () => {
-    const { roles } = mustEncode(ADDRESS)
-    expect(new Set(roles.map((role) => qr.LAYER_OF[role]))).toEqual(
-      new Set(['corners', 'timing', 'alignment', 'format', 'message', 'check', 'spare']),
-    )
+    const layers: Partial<Record<qr.Layer, number>> = {}
+    for (const role of mustEncode(ADDRESS).roles) layers[qr.LAYER_OF[role]] = (layers[qr.LAYER_OF[role]] ?? 0) + 1
+    // The separators count with the corner markers, 147 + 45, and the dark square with the format strips, 30 + 1.
+    expect(layers).toEqual({ corners: 192, timing: 26, alignment: 25, format: 31, message: 352, check: 208, spare: 7 })
   })
 })
 
@@ -206,6 +206,8 @@ describe('encode', () => {
       const read = qr.decode(code.modules)
       expect(read.ok).toBe(true)
       expect(qr.scanVerdict(code, qr.canLocate(code.modules), read)).toBe('scans')
+      // Half a surrogate pair cannot be stored. Everything else comes back as it went in.
+      if (read.ok) expect(read.text).toBe(text === '\ud83d' ? '\ufffd' : text)
     }
   })
 
@@ -262,6 +264,7 @@ describe('toBits', () => {
     expect(
       stream.parts.filter((part) => part.kind === 'character').map((part) => [part.character, part.characterIndex, part.value]),
     ).toEqual([['a', 0, 0x61], ['₹', 1, 0xe2], ['₹', 1, 0x82], ['₹', 1, 0xb9]])
+    expect(qr.toBits('😀')).toMatchObject({ byteCount: 4, characterCount: 1 })
   })
 
   it('takes 17 bytes at version 1 level L and no padding is left, but not 18', () => {

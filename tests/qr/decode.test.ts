@@ -119,6 +119,11 @@ describe('decode', () => {
     expectText(read(0), '')
     // Two byte mode stretches, "a" then "b", are one text.
     expectText(read(0x40, 0x16, 0x14, 0x01, 0x62, 0x00), 'ab')
+    // Two stretches that fill the code to its last bit, with no room for a terminator: 1 + 15 letters, then 16 + 0.
+    expectText(read(0x40, 0x16, 0x14, 0x0f, ...Array<number>(15).fill(0x62)), 'a' + 'b'.repeat(15))
+    expectText(read(0x41, 0x06, ...Array<number>(15).fill(0x16), 0x14, 0x00), 'a'.repeat(16))
+    // 17 letters leave 4 bits. Anything but a terminator there is a mode, and here its length is missing.
+    expect(read(0x41, 0x16, ...Array<number>(16).fill(0x16), 0x14)).toMatchObject({ ok: false, reason: 'bad-length' })
   })
 
   it('falls back to ISO 8859-1 for bytes that are not valid UTF-8', () => {
@@ -141,17 +146,27 @@ describe('format information', () => {
     for (const [kept, lost] of [[0, 1], [1, 0]] as const) {
       const wiped = qr.applyDamage(code.modules, format[lost])
       let patterns = 0
+      let unreadable = 0
       for (let bits = 0; bits < 1 << 15; bits++) {
         const wrong = format[kept].filter((_, bit) => (bits >> bit) & 1)
-        if (wrong.length > 3) continue
-        patterns++
+        if (wrong.length > 4) continue
         const read = qr.decode(flip(wiped, wrong))
+        if (wrong.length === 4) {
+          // One too many: the copy is given up, or taken for another format it is nearer to, and never put right.
+          const copy = read.formatCopies[kept]!
+          expect(copy.level === null).toBe(copy.wrongBits > 3)
+          expect(copy).not.toMatchObject({ level: 'Q', mask: 3 })
+          if (copy.level === null) unreadable++
+          continue
+        }
+        patterns++
         expect(read.formatCopies[kept]).toEqual({ wrongBits: wrong.length, level: 'Q', mask: 3 })
         expect(read.formatCopies[lost]!.level).toBeNull()
         expectText(read, 'format')
       }
       // 1 + 15 + 105 + 455 ways to get at most 3 of 15 bits wrong.
       expect(patterns).toBe(576)
+      expect(unreadable).toBeGreaterThan(0)
     }
   })
 
