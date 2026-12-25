@@ -27,6 +27,9 @@ export interface TextFieldProps {
  *
  * Most phone keyboards compose, which means that they hold on to the word being typed and go wrong if somebody changes
  * the field under them. So the field shows the raw text until the word is done, whatever the figure makes of it.
+ *
+ * The caret stays where the reader is typing when the figure drops or changes a character, such as the curly
+ * apostrophe a phone puts in by itself.
  */
 export function TextField({ label, value, onChange, hint, error, room, maxLength, inputMode, name = slug(label) }: TextFieldProps) {
   const { number, resets } = useFigure()
@@ -50,9 +53,22 @@ export function TextField({ label, value, onChange, hint, error, room, maxLength
         aria-invalid={error ? true : undefined}
         aria-describedby={hasLine ? `${id}-hint` : undefined}
         onChange={(event) => {
-          const text = event.target.value
-          setDraft((event.nativeEvent as InputEvent).isComposing ? { text, resets } : null)
+          const field = event.target
+          const text = field.value
+          const composing = (event.nativeEvent as InputEvent).isComposing
+          setDraft(composing ? { text, resets } : null)
           onChange(text)
+          if (composing) return
+          // When the figure hands back a cleaned text, a browser puts the caret at the end, and the next letter of
+          // somebody typing in the middle would land there. The caret goes back to its place: what stood to its
+          // right still does. By this microtask React has put the cleaned text into the field.
+          const right = text.slice(field.selectionStart ?? text.length)
+          queueMicrotask(() => {
+            if (field.value === text || document.activeElement !== field) return
+            const kept = field.value.endsWith(right) ? field.value.length - right.length : text.length - right.length
+            const caret = Math.min(kept, field.value.length)
+            field.setSelectionRange(caret, caret)
+          })
         }}
         // Every letter of the word has been through onChange already.
         onCompositionEnd={() => setDraft(null)}

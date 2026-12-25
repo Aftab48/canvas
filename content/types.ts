@@ -27,6 +27,8 @@ export interface BuiltEssay extends EssayBase {
   /** The number of the figure used as the essay's still and share image. */
   signatureFigure: number
   sources: Source[]
+  /** One plain line under the source list, such as a trademark notice. */
+  sourcesNote?: string
 }
 
 export type EssayMeta = ComingEssay | BuiltEssay

@@ -611,7 +611,7 @@ test.describe('theme switch', () => {
   })
 })
 
-for (const path of ['/', ESSAY]) {
+for (const path of ['/', '/about', ESSAY]) {
   test(`${path} does not scroll sideways at 360 px`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(path)
