@@ -1,0 +1,244 @@
+/* The contents page, the essay page and the not-found page. */
+main {
+  padding-block: var(--s6) var(--s8);
+}
+
+h1 {
+  font: var(--type-title);
+  text-wrap: balance;
+}
+
+/* Contents: one ruled row per essay. The right-hand column is for a small still of the essay's drawing. */
+.contents {
+  padding-block-start: var(--s1);
+}
+
+.contents-list {
+  list-style: none;
+}
+
+.contents-row {
+  padding-block: var(--s3);
+}
+
+.contents-row + .contents-row {
+  border-block-start: var(--rule);
+}
+
+.contents-title {
+  font: var(--type-entry);
+  text-wrap: balance;
+}
+
+.contents-title a {
+  display: inline-block;
+  padding-block: var(--s1);
+  margin-block: calc(var(--s1) * -1);
+}
+
+.contents-row:has(.contents-status) {
+  color: var(--ink-soft);
+}
+
+.contents-promise {
+  margin-block-start: var(--s1);
+}
+
+.contents-time,
+.contents-status {
+  margin-block-start: var(--s1);
+  color: var(--ink-soft);
+  font: var(--type-control);
+}
+
+.contents-still {
+  display: block;
+  margin-block-start: var(--s2);
+}
+
+@media (width >= 700px) {
+  .contents-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--gutter);
+  }
+
+  .contents-row > * {
+    grid-column: 1;
+  }
+
+  .contents-row > .contents-status {
+    grid-area: 1 / 2;
+    margin: 0;
+    align-self: center;
+  }
+
+  .contents-row > .contents-still {
+    grid-area: 1 / 2 / span 3;
+    margin: 0;
+  }
+}
+
+@media (width >= 1100px) {
+  .contents-row {
+    grid-template-columns: var(--column) var(--margin);
+  }
+}
+
+/* Essay */
+.essay-byline,
+.essay-draft {
+  margin-block-start: var(--s2);
+  color: var(--ink-soft);
+  font: var(--type-control);
+}
+
+.essay-draft {
+  margin-block-start: var(--s1);
+  color: var(--ink);
+}
+
+.essay-body {
+  margin-block-start: var(--s4);
+}
+
+/* Space goes above a thing and never below it, because margins don't collapse in the grid that wide screens use. */
+.essay-body > * {
+  min-inline-size: 0;
+  margin-block: 0;
+}
+
+.essay-body > * + * {
+  margin-block-start: var(--s3);
+}
+
+.essay-body > * + h2,
+.essay-body > * + .figure-slot,
+.essay-body > .figure-slot + * {
+  margin-block-start: var(--s6);
+}
+
+.essay-body > h2 + * {
+  margin-block-start: var(--s2);
+}
+
+h2 {
+  font: var(--type-section);
+  text-wrap: balance;
+}
+
+.essay-body :is(ul, ol):not([class]) {
+  padding-inline-start: var(--s3);
+}
+
+.essay-body :is(ul, ol):not([class]) li + li {
+  margin-block-start: var(--s1);
+}
+
+.essay-body li::marker {
+  color: var(--ink-soft);
+}
+
+.note {
+  padding-inline-start: var(--s3);
+  color: var(--ink-soft);
+  font: var(--type-note);
+}
+
+.note p + p {
+  margin-block-start: var(--s1);
+}
+
+.term {
+  font-style: normal;
+}
+
+.term-definition {
+  color: var(--ink-soft);
+}
+
+@media (width >= 1100px) {
+  .essay-body {
+    display: grid;
+    grid-template-columns: var(--column) var(--margin);
+    column-gap: var(--gutter);
+  }
+
+  .essay-body > * {
+    grid-column: 1;
+  }
+
+  .essay-body > .figure-slot {
+    grid-column: 1 / -1;
+  }
+
+  /* A note stands beside the paragraph written before it. The rows it spans let a long note run on past a short
+     paragraph without opening a gap in the text. */
+  .essay-body > .note {
+    grid-column: 2;
+    grid-row-end: span 3;
+    padding: 0;
+  }
+
+  .sources,
+  .essay-nav {
+    max-inline-size: var(--column);
+  }
+}
+
+.sources {
+  margin-block-start: var(--s8);
+}
+
+/* No numbers: nothing in the text refers to a source by one. */
+.sources ol {
+  margin-block-start: var(--s1);
+  list-style: none;
+  color: var(--ink-soft);
+  font: var(--type-note);
+}
+
+/* A line of 22 px with 11 px above and below is a 44 px target. */
+.sources li {
+  padding-block: calc((var(--touch) - 1lh) / 2);
+}
+
+.sources a {
+  padding-block: calc((var(--touch) - 1lh) / 2);
+  color: var(--ink);
+}
+
+.essay-nav {
+  margin-block-start: var(--s6);
+}
+
+.essay-next {
+  color: var(--ink-soft);
+  font: var(--type-section);
+  font-weight: 400;
+}
+
+.essay-next a {
+  padding-block: var(--s1);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.essay-nav p + p,
+.not-found p + p {
+  margin-block-start: var(--s1);
+}
+
+.essay-nav p:last-child a,
+.not-found p:last-child a {
+  display: inline-grid;
+  align-content: center;
+  min-block-size: var(--touch);
+  font: var(--type-control);
+}
+
+/* Not found */
+.not-found h1 + p {
+  max-inline-size: var(--column);
+  margin-block-start: var(--s2);
+}
