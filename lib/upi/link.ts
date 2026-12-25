@@ -21,7 +21,7 @@ export interface LinkFields {
 
 /**
  * Most characters allowed in each field, for `maxLength` on an input. For all but `mc` they are the limits of the
- * payment messages that these values end up in; the link format itself states none.
+ * payment messages that these values end up in; the link format states none for them.
  */
 export const LINK_LIMITS = { pa: 255, pn: 99, mc: 4, tr: 35, tn: 50 } as const
 
