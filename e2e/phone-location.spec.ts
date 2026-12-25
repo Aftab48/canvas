@@ -433,13 +433,11 @@ test.describe('figure 5, Fix the phone’s clock', () => {
     await isAtRest(figure)
   })
 
-  test('keeps its height in every state, and nothing scrolls sideways', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const figure = await open(page, 5)
-    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
+    test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.setViewportSize({ width, height: 800 })
-      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
-      await reset(figure)
+      const figure = await open(page, 5)
       const seen = new Map<string, number>()
       const look = async (name: string) => {
         const { height, overflow } = await figure.evaluate((element) => ({
@@ -447,10 +445,11 @@ test.describe('figure 5, Fix the phone’s clock', () => {
           height: Math.round(element.getBoundingClientRect().height),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }))
-        expect(overflow, `${width} px, ${name}`).toBeLessThanOrEqual(0)
+        expect(overflow, name).toBeLessThanOrEqual(0)
         seen.set(name, height)
       }
       await look('start')
+      await sliderOf(figure).focus()
       await page.keyboard.press('ArrowRight')
       await expect(captionOf(figure)).toHaveText(caption['too-big']({ off: '20', miss: metres(144) }))
       await look('too big')
@@ -465,9 +464,11 @@ test.describe('figure 5, Fix the phone’s clock', () => {
       await page.keyboard.press('ArrowRight')
       await expect(captionOf(figure)).toHaveText(caption.meet({ off: '500', miss: '' }))
       await look('meet')
-      expect(new Set(seen.values()).size, `${width} px: ${JSON.stringify([...seen])}`).toBe(1)
-    }
-  })
+      await page.keyboard.press('ArrowRight')
+      await expect(readout(figure, each)).toHaveText(miss['too-small'](metres(6)))
+      await look('6 m too small')
+      expect(new Set(seen.values()).size, JSON.stringify([...seen])).toBe(1)
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })

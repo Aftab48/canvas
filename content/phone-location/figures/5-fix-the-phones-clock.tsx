@@ -11,10 +11,21 @@ import { Stage } from '@/kit/Stage'
 import { clockCaption, distance, readClock } from '@/lib/gps'
 import { phoneLocationFigure5 as words } from '@/strings/en'
 import { Circles, ClockMarks } from './clock-map'
-import { guessOf, LAST, PUZZLE, reduce, START } from './clock-state'
+import { guessOf, LAST, PUZZLE, reduce, START, STEPS } from './clock-state'
 
 /** What an arrow key takes off, in billionths of a second. */
 const STEP = 20
+
+/** What the phone takes off, as it is printed. */
+const printed = (correction: number) => thousands(Math.round(correction))
+
+function captionOf(correction: number, step: number | null) {
+  const clock = readClock(PUZZLE, correction)
+  return words.caption[clockCaption(clock, correction, step, LAST)]({ off: printed(correction), miss: length(Math.abs(clock.miss)) })
+}
+
+/** Every long one. Which of them takes the most lines depends on the width of the phone and on its fonts. */
+const CAPTION_ROOM = [captionOf(500, null), captionOf(1000, null), ...STEPS.map(({ correction }, step) => captionOf(correction, step))]
 
 export default function FixThePhonesClock() {
   const [state, dispatch] = useReducer(reduce, START)
@@ -37,17 +48,16 @@ export default function FixThePhonesClock() {
     () => dispatch({ type: 'stop' }),
   )
 
-  const off = thousands(Math.round(correction))
+  const off = printed(correction)
   const [miss, spokenMiss] = [false, true].map((spoken) => length(Math.abs(clock.miss), { spoken })) as [string, string]
-  const caption = words.caption[clockCaption(clock, correction, step, LAST)]({ off, miss })
 
   return (
     <Figure
       ref={figure}
       number={5}
       title={words.title}
-      caption={caption}
-      captionRoom={[words.caption.meet({ off: '500', miss: '' }), words.caption['too-small']({ off: '1,000', miss: length(150) })]}
+      caption={captionOf(correction, step)}
+      captionRoom={CAPTION_ROOM}
       say={step === LAST ? words.solved(off) : undefined}
       sayKey={solves}
       hold={running}
@@ -95,7 +105,11 @@ export default function FixThePhonesClock() {
           />
         </>
       }
-      keyItems={words.key.map((text, i) => ({ mark: i + 1, text, gone: i === 2 && !guess }))}
+      keyItems={[
+        { mark: 1, text: words.key[0] },
+        // The drawing has either the miss or the dot.
+        { mark: guess ? 3 : 2, text: words.key[guess ? 2 : 1], room: { mark: 3, text: words.key[2] } },
+      ]}
       keyWhen="narrow"
     >
       <Stage

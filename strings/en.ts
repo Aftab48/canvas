@@ -545,7 +545,7 @@ export const phoneLocationFigure5 = {
     start: ({ miss }: ClockInWords) => `The phone’s clock is fast, so all three circles run past the phone by the same ${miss}.`,
     'too-big': ({ off, miss }: ClockInWords) => `Taking ${off} billionths of a second off every timing leaves each circle ${miss} too big.`,
     meet: ({ off }: ClockInWords) =>
-      `Two circles would cross even with the clock wrong, but all three meet only at ${off} billionths of a second, so that was its error.`,
+      `Two circles cross at many settings, but all three meet only at ${off} billionths of a second, the clock’s error.`,
     'too-small': ({ off, miss }: ClockInWords) =>
       `Taking off ${off} billionths of a second is too much, and every circle now stops ${miss} short of the phone.`,
     guess: () => 'The phone starts from a guess of its own, with its clock uncorrected.',
@@ -557,7 +557,7 @@ export const phoneLocationFigure5 = {
   },
   /** Read out when the phone has finished, ahead of the readout. */
   solved: (off: string) => `The circles meet. The clock was ${off} billionths of a second fast`,
-  key: ['The phone', 'The miss, the same for all three circles', 'The dot: the phone’s guess at where it is'],
+  key: ['The phone', 'How far each circle misses', 'The dot: the phone’s guess at where it is'],
   /** `guess` is how far the dot stands from the phone, when there is one. */
   description: (state: 'too-big' | 'meet' | 'too-small', miss: string, guess: string | null) =>
     `Three satellites, A, B and C, in a wide triangle with the phone inside it. ${
