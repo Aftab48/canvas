@@ -31,8 +31,9 @@
  *      placementPath(1) is the line the bits follow; encode(text, { version: 1, level: 'L' }) is the finished code,
  *      and applyMask(code.modules, code.mask, code.roles) the same grid before masking, which equals the stream.
  * 4. Corrupt a byte. State: the positions corrupted and the number of check bytes.
- *      block    = rsEncode(message, checkCount)         message bytes, then check bytes
- *      received = corruptBytes(block, positions)
+ *      block    = rsEncode(toBytes(words), checkCount)  message bytes, then check bytes
+ *      received = corruptBytes(block, positions)        ignores positions past the end, so when the block gets
+ *                                                       shorter, drop those before counting the errors
  *      result   = rsDecode(received, checkCount)        repaired bytes, which positions changed, the limit
  *      verdict  = repairOutcome(block, received, result)
  * 5. Spread the damage. State: where the scratch is, and interleaving on or off.
@@ -63,6 +64,7 @@ export { placementPath, type Modules, type Place } from './grid'
 export { applyMask, penalty, penaltyMarks, type Penalty, type PenaltyMark } from './mask'
 export {
   encode,
+  toBytes,
   compareMasks,
   type Block,
   type EncodeOptions,
