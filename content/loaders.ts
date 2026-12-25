@@ -13,6 +13,7 @@ export const figures: Figures = {
   // qr-code: end
 
   // upi-payment: begin
+  'upi-payment/1': () => import('./upi-payment/figures/1-follow-one-payment'),
   // upi-payment: end
 
   // phone-location: begin
