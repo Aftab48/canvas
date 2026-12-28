@@ -1,19 +1,19 @@
 # Handover
 
-Last updated 28 December 2026, after phase 3.
+Last updated 28 December 2026, after phase 4.
 
 ## What is live
 
-- https://canvas.aftabalam.tech serves the site over HTTPS: the contents page, which opens on a QR code you can scratch; essay 1, "How a QR code survives damage", at `/qr-code` with its seven figures; essay 2, "How a UPI payment travels", at `/upi-payment` with its six; the about page; the RSS feed at `/feed.xml`; the sitemap and `robots.txt`. Essays 3 to 5 stand on the contents page as "Coming", with no link.
+- https://canvas.aftabalam.tech serves the site over HTTPS: the contents page, which opens on a QR code you can scratch; essay 1, "How a QR code survives damage", at `/qr-code` with its seven figures; essay 2, "How a UPI payment travels", at `/upi-payment` with its six; essay 3, "How your phone finds you", at `/phone-location` with its seven; the about page; the RSS feed at `/feed.xml`; the sitemap and `robots.txt`. Essays 4 and 5 stand on the contents page as "Coming", with no link.
 - The repository is public at https://github.com/Aftab48/canvas.
 - The Vercel project `canvas`, in the team "Aftab Alam's projects", is connected to the repository and deploys `main` on every push. Only the `canvas` subdomain was added; no other domain, project or DNS record was touched.
 - CI runs on every push: lint, typecheck, unit tests, the live build, end-to-end tests in five browser set-ups, and the JavaScript budgets. The browser tests are shared out over four runners.
 
 ## What is not live
 
-Essays 3 to 5. Essays 3 and 4 are put together, with all their figures and words, on `phase-4-integration` and `phase-5-integration`, and pass the whole test suite there; what they still need is the last reviews and the fact check. Essay 5 has its first figure, and the others are being built.
+Essays 4 and 5. Essay 4 is put together, with all its figures and words, on `phase-5-integration`, and passes the whole test suite there; it still needs its last reviews and the fact check. Essay 5 is being built, one figure on each branch.
 
-The animation you asked for on 25 December ("proper animations to all") is live for essays 1 and 2 and the pages. Three designs were tried, and this is the one in which every drawing is printed: `docs/DESIGN.md`, "Motion", says what moves and what never does. The other essays get it as they are published.
+The animation you asked for on 25 December ("proper animations to all") is live for essays 1 to 3 and the pages. Three designs were tried, and this is the one in which every drawing is printed: `docs/DESIGN.md`, "Motion", says what moves and what never does. The other essays get it as they are published.
 
 ## What failed
 
@@ -35,10 +35,12 @@ What did not work as expected:
 
 ## What the owner must do next
 
-These are yours. The first two can start now that essays 1 and 2 are live.
+These are yours. The first two can start now that essays 1 to 3 are live.
 
-1. Reader tests: five people outside the project for essay 1, reading on a phone, and three for each later essay. Essay 2 is ready for them too.
+1. Reader tests: five people outside the project for essay 1, reading on a phone, and three for each later essay. Essays 2 and 3 are ready for them too.
 2. Read the prose and edit it into your own voice. Essay 1 and the about page are agent drafts that you have not edited. In essay 1 the editor marked these for you: the opening shop sticker is a scene and not a sourced fact, so your own memory of one would be better; "the code is dead" and "this page's reader is stuck" are its two most informal phrases; mowing a lawn and dealing cards are the writer's comparisons; "to find the pattern least likely to turn up by accident" paraphrases Denso Wave, which says the ratio least used in printed matter; and "Denso Wave asks for care" could be made stronger or weaker.
+   In essay 3 the editor marked these for you. A written reply to the Lok Sabha of July 2026 says that NavIC was down to three working satellites, one short of a position. ISRO's own pages don't say so, and the essay follows ISRO; if you are happy to rest on the reply, it is the stronger story, and `FACTS.md`, V2c, has the source. The 17 metres for towns rest on one slide of 2015, and you may want to say that newer phones could do better. "The third gives the game away" and "the length of a large car" are the writer's.
+
 3. A medical review of essay 4. Until you confirm one, it stays off the contents page and out of search engines.
 4. Add the link to Canvas from the portfolio.
 5. Check the site on a real iPhone and a real Android phone, once with VoiceOver or TalkBack on. The build tests in emulated browsers only, its Safari is Playwright's WebKit build, and no screen reader or phone keyboard was tried. Three things to judge there: whether a drag keeps up with your finger (see "What failed"); typing in figure 3 of essay 1 with your phone's own keyboard; and Reset, which moves the focus to a figure's first control, as the spec asks, so that in figure 3 a phone will open its keyboard.
@@ -65,10 +67,10 @@ The design departures, each with its reason, are in [DESIGN.md](DESIGN.md). The 
 | 1. Kit and QR library | Done and merged |
 | 2. Essay 1 and launch | Done and merged. Live, with touch response not proven (see "What failed") |
 | 3. Essay 2 | Done and merged. Live |
-| 4. Essay 3 | On `phase-4-integration`: seven figures and the words, all tests green. The review of figure 7 and the fact check are open |
+| 4. Essay 3 | Done and merged. Live |
 | 5. Essay 4 | On `phase-5-integration`: seven figures and the words, unlisted, all tests green. The reviews of figures 2 to 7 and the fact check are open |
 | 6. Essay 5 | On `phase-6-ring`: figure 1 built and reviewed. The other five figures and the words are being built |
-| 7. Finish | The animations are live for essays 1 and 2 and the pages. The rest is not started |
+| 7. Finish | The animations are live for essays 1 to 3 and the pages. The rest is not started |
 
 ## Resuming in a new session
 
