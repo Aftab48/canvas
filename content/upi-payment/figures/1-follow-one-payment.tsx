@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducer, useRef } from 'react'
+import { useLayoutEffect, useReducer, useRef } from 'react'
 import { Figure } from '@/kit/Figure'
 import { rupees } from '@/kit/format'
 import { Mark } from '@/kit/Mark'
@@ -46,9 +46,12 @@ interface State {
   /** False while that step's hop is on its way. Until then the map shows the state from before it. */
   arrived: boolean
   replay: 'no' | 'running' | 'over'
+  /** Goes up when a payment is sent while Play is on. It is the Stepper's key, because only a new Stepper stops Play. */
+  halts: number
 }
 
 type Action =
+  | { type: 'send'; isPlaying: boolean }
   | { type: 'step'; to: number }
   /** The replay has got this far. */
   | { type: 'tick'; at: number }
@@ -58,21 +61,23 @@ type Action =
   | { type: 'arrive' }
   | { type: 'reset' }
 
-const START: State = { at: -1, arrived: true, replay: 'no' }
+const START: State = { at: -1, arrived: true, replay: 'no', halts: 0 }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'reset':
       return START
+    case 'send':
+      return { at: 0, arrived: false, replay: 'running', halts: state.halts + Number(action.isPlaying) }
     case 'tick':
-      return { at: action.at, arrived: false, replay: 'running' }
+      return { ...state, at: action.at, arrived: false, replay: 'running' }
     case 'over':
-      return { at: LAST, arrived: true, replay: 'over' }
+      return { ...state, at: LAST, arrived: true, replay: 'over' }
     case 'arrive':
       return { ...state, arrived: true, replay: 'no' }
     case 'step':
       // Nothing travels on the way back, nor on a step that isn't a message.
-      return { at: action.to, arrived: action.to < state.at || !PAYMENT.steps[action.to]?.message, replay: 'no' }
+      return { ...state, at: action.to, arrived: action.to < state.at || !PAYMENT.steps[action.to]?.message, replay: 'no' }
   }
 }
 
@@ -82,10 +87,11 @@ const SHORT = 0.6
 const spoken = (paise: number | null) => words.map.change[changeOf(paise)](rupees(Math.abs(paise ?? 0), true))
 
 export default function FollowOnePayment() {
-  const [{ at, arrived, replay }, dispatch] = useReducer(reduce, START)
+  const [{ at, arrived, replay, halts }, dispatch] = useReducer(reduce, START)
   const isReduced = useReducedMotion()
   const figure = useRef<HTMLElement>(null)
   const envelope = useRef<(progress: number) => void>(null)
+  const isPlaying = useRef(false)
   const clock = useClock(
     figure,
     (elapsed) => {
@@ -97,6 +103,10 @@ export default function FollowOnePayment() {
     (how) => dispatch({ type: how === 'over' ? 'over' : 'arrive' }),
   )
   const isReplaying = replay === 'running'
+  // The driver has left the envelope at the end of the line before, and React doesn't know it.
+  useLayoutEffect(() => {
+    if (isReplaying) envelope.current?.(0)
+  }, [isReplaying, at])
 
   const hop = PAYMENT.steps[at]
   const seen = arrived ? at : at - 1
@@ -118,6 +128,7 @@ export default function FollowOnePayment() {
       hold={!arrived}
       description={words.description(
         SCREENS[now.appShows].replace('\n', ' '),
+        now.shopShows === 'paid',
         spoken(now.yourChangePaise),
         spoken(now.shopChangePaise),
       )}
@@ -130,13 +141,15 @@ export default function FollowOnePayment() {
           <button
             type="button"
             onClick={() => {
-              dispatch({ type: 'tick', at: 0 })
+              dispatch({ type: 'send', isPlaying: isPlaying.current })
+              isPlaying.current = false
               clock.start(PAYMENT.illustrativeTotalMs)
             }}
           >
             {words.send}
           </button>
           <Stepper
+            key={halts}
             count={PAYMENT.steps.length}
             step={at + 1}
             before={words.steps(PAYMENT.steps.length)}
@@ -144,8 +157,9 @@ export default function FollowOnePayment() {
               clock.stop()
               dispatch({ type: 'step', to: step - 1 })
             }}
-            onPlay={(isPlaying) => {
-              if (!isPlaying || !isReplaying) return
+            onPlay={(isOn) => {
+              isPlaying.current = isOn
+              if (!isOn || !isReplaying) return
               clock.stop()
               dispatch({ type: 'arrive' })
             }}
@@ -169,6 +183,7 @@ export default function FollowOnePayment() {
       }
       keyWhen="narrow"
       keyItems={partyKey(words.map.parties)}
+      note={words.map.stripNote}
     >
       <Stage
         wide={{ height: 408 }}
@@ -187,10 +202,16 @@ export default function FollowOnePayment() {
           const width = 24 * places.scale
           return (
             <>
+              {/* What comes and goes stands last. A browser works out again everything that follows a new part. */}
+              <PartyWords layout={layout} places={places} {...map} words={words.map} />
+              {hop && (
+                <Saying at={places.says} from={hop.from}>
+                  {words.map.says[sayingOf(hop)]}
+                </Saying>
+              )}
               {isTraced && LINES.map((one) => <Route key={one} points={places.lines[one]} heads="both" />)}
               {hop && !isTraced && (
                 <Route
-                  key={at}
                   points={routeOf(places, hop)}
                   run={arrived || isReplaying ? null : at}
                   driver={envelope}
@@ -203,12 +224,6 @@ export default function FollowOnePayment() {
                     </Mark>
                   )}
                 </Route>
-              )}
-              <PartyWords layout={layout} places={places} {...map} words={words.map} />
-              {hop && (
-                <Saying at={places.says} from={hop.from}>
-                  {words.map.says[sayingOf(hop)]}
-                </Saying>
               )}
             </>
           )

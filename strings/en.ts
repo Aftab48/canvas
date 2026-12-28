@@ -495,6 +495,8 @@ const partyMap = {
     added: (amount: string) => `+${amount}`,
     unknown: () => '?',
   },
+  /** The note of a figure that has those strips, because ₹0 under a bank looks like an empty account. */
+  stripNote: 'The amounts under the banks show how your account and the shop’s have changed, not what’s in them.',
   /** The same for a description, with the amount written out and no sign. */
   change: {
     none: () => 'no change',
@@ -562,10 +564,11 @@ export const upiPaymentFigure1 = {
   readouts: {
     messages: 'Messages',
     of: (part: number, whole: number) => `${part} of ${whole}`,
-    name: 'Real name',
+    /** The official name of the message on show. Not "Real name", which reads as the shop's while the shop's name is looked up. */
+    name: 'Officially',
     names: {
-      notYet: () => 'none yet',
-      noMessage: () => 'none, not a message',
+      notYet: () => 'nothing yet',
+      noMessage: () => 'not a message',
       plain: (message: string) => message,
       typed: (message: string, type: string) => `${message}, type ${type}`,
     },
@@ -602,9 +605,9 @@ export const upiPaymentFigure1 = {
     shopAck: 'The shop’s payment bank says it heard.',
     paidScreen: 'Your phone says paid, although the two banks haven’t settled up with each other yet, which is figure 6.',
   }),
-  /** The phone, and the two accounts, as they stand at the step on show. */
-  description: (phone: string, yours: string, shops: string) =>
-    `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”. Your account: ${yours}. The shop’s account: ${shops}.`,
+  /** The phone, the speaker and the two accounts, as they stand at the step on show. */
+  description: (phone: string, isSounding: boolean, yours: string, shops: string) =>
+    `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”, and the speaker ${isSounding ? 'is sounding' : 'is quiet'}. Your account: ${yours}. The shop’s account: ${shops}.`,
 }
 // upi-payment figure 2: begin
 /** What is wrong with a link, for the verdict and under its field, where two of them say more. A verdict fits on one line of a phone. */
