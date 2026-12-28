@@ -66,7 +66,8 @@ export function Coin({ layout, plate, state: { level, coin }, dispatch, words }:
       }}
     >
       <Mark width={28} height={28}>
-        <circle className="live" r={13.25} />
+        <circle className="live" stroke="none" r={13.25} />
+        <circle r={13.25} />
         <circle className="line-detail" r={9.75} />
       </Mark>
     </Handle>

@@ -293,7 +293,7 @@ test.describe('figure 2, Read the shop’s code', () => {
     const code = encode(text, SHOP_CODE)
     if (!code.ok) throw new Error(`${text} should fit`)
     expect(code.size).toBe(squares)
-    await expect(figure.locator('.stage-layout:visible .stage .dark')).toHaveAttribute('d', darkPath(code.modules, code.size))
+    await expect(figure.locator('.stage-layout:visible .stage:not(.stage-old) .dark')).toHaveAttribute('d', darkPath(code.modules, code.size))
     await expect(labels(figure).filter({ hasText: `${squares} squares` })).toBeVisible()
     expect((await written(figure).allTextContents()).join('')).toBe(text)
     await expect(link(figure)).toHaveText(`${text.length}\u00a0${readouts.characters}`)
@@ -658,7 +658,7 @@ test.describe('figure 4, Carry the PIN', () => {
   const fieldOf = (figure: Locator) => figure.getByRole('textbox', { name: field.label })
   /** The digits in the boxes of the card, which are the only large words on this drawing. */
   const digits = (figure: Locator) => figure.locator('.stage-layout:visible .label-large')
-  const boxesOf = (figure: Locator) => figure.locator('.stage-layout:visible svg.stage > path').last()
+  const boxesOf = (figure: Locator) => figure.locator('.stage-layout:visible svg.stage:not(.stage-old) > .key-plate > path').last()
   const lockedBoxes = (count: number) => new RegExp(`^(M[^M]+z){${count}}$`)
   const screenOf = (figure: Locator) => labels(figure).filter({ hasText: '•' })
   /** Everything yellow on the drawing. The knob of the lens is always among it. */

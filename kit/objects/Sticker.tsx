@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { fmt } from '../format'
 import type { Rect } from '../geometry'
+import { vars } from '../style'
 
 /** The light margin that a code needs on every side, in squares. */
 const MARGIN = 4
@@ -37,8 +38,14 @@ export function Sticker({ x, y, side, size, plate = { x, y, width: side, height:
   return (
     <g className="print">
       <rect className="solid" x={fmt(plate.x)} y={fmt(plate.y)} width={fmt(plate.width)} height={fmt(plate.height)} />
-      <g transform={`translate(${fmt(x + MARGIN * square)} ${fmt(y + MARGIN * square)}) scale(${Math.round(square * 1e4) / 1e4})`}>
-        {children}
+      {/* The paper is printed first and the ink over it. The clip belongs to the stage, so it stands outside the scale. */}
+      <g className="ink-plate">
+        <g
+          transform={`translate(${fmt(x + MARGIN * square)} ${fmt(y + MARGIN * square)}) scale(${Math.round(square * 1e4) / 1e4})`}
+          style={vars({ '--unit': fmt(square) })}
+        >
+          {children}
+        </g>
       </g>
     </g>
   )

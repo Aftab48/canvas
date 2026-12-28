@@ -132,9 +132,20 @@
 }
 
 .stage-over,
+.stage-sheet,
+.stage-old,
 .stage-mark,
 .plate {
   pointer-events: none;
+}
+
+/* A part of the drawing on a sheet of its own. Lines on its edge run over it by half their width. */
+.stage-sheet {
+  inset: calc(50% + (var(--y) - var(--stage-height) / 2) / var(--stage-width) * 100cqi) auto auto
+    calc(var(--x) / var(--stage-width) * 100cqi);
+  inline-size: calc(var(--width) / var(--stage-width) * 100cqi);
+  block-size: calc(var(--height) / var(--stage-width) * 100cqi);
+  overflow: visible;
 }
 
 /* A mark that lies under everything in `art`, and still over the paper and its grid. */
@@ -426,12 +437,6 @@
 .handle-place {
   inline-size: 0;
   block-size: 0;
-}
-
-.handle-place[data-stops]:not([data-held]) {
-  transition:
-    inset-inline-start var(--t-move) var(--ease),
-    inset-block-start var(--t-move) var(--ease);
 }
 
 .handle-look {

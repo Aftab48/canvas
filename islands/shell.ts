@@ -1,4 +1,5 @@
 import './early'
+import './turn'
 import { ensure, persist, staying } from './files'
 
 // scripts/islands.mjs writes this inline into <head>, with the names of the shell's files in data-needs, the entry

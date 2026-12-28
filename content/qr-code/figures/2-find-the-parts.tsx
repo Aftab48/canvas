@@ -61,6 +61,8 @@ const isLeft = (column: number) => column < size / 2
 
 /** What never changes on the sticker: the outline of each part, the spare squares, and the way clear for the leaders. */
 const OUTLINES = Object.fromEntries(PARTS.map((part) => [part, outlinePath(SQUARES[part], size)])) as Record<Part, string>
+/** Each part is a plate of its own, and the switch prints it. */
+const PRINTED = Object.fromEntries(PARTS.map((part) => [part, darkPath(modules, size, (square) => LAYERS[square] === part)])) as Record<Part, string>
 const spares = (
   <>
     <path className="line-context" d={bordersPath(LAYERS.map((layer, square) => (layer === 'spare' ? String(square) : null)), size)} />
@@ -144,13 +146,14 @@ export default function FindTheParts() {
               <path className="line-past" d={bordersPath(LAYERS.map((layer, square) => (isOn(square) ? null : layer)), size)} />
               {spares}
               {PARTS.map((part) => on.has(part) && <path key={part} className="line-detail" d={OUTLINES[part]} />)}
-              {fresh && <path className="live" d={OUTLINES[fresh]} />}
+              {fresh && <path key={fresh} className="live" stroke="none" d={OUTLINES[fresh]} />}
+              {fresh && <path d={OUTLINES[fresh]} />}
               {on.has('check') && (
                 <Hatch name="check" kind="plain" scale={plate.side / (size + 8)}>
                   <path d={OUTLINES.check} />
                 </Hatch>
               )}
-              <path className="dark" d={darkPath(modules, size, isOn)} />
+              {PARTS.map((part) => on.has(part) && <path key={part} className="dark registers" d={PRINTED[part]} />)}
               {casing}
             </Sticker>
           )
