@@ -34,6 +34,7 @@ export const figures: Figures = {
   // phone-ring figure 3: begin
   // phone-ring figure 3: end
   // phone-ring figure 4: begin
+  'phone-ring/4': () => import('./phone-ring/figures/4-wake-a-sleeping-phone'),
   // phone-ring figure 4: end
   // phone-ring figure 5: begin
   // phone-ring figure 5: end
