@@ -24,6 +24,7 @@ export const figures: Figures = {
   // phone-location: begin
   'phone-location/1': () => import('./phone-location/figures/1-drag-the-satellites'),
   // phone-location figure 2: begin
+  'phone-location/2': () => import('./phone-location/figures/2-one-distance-one-circle'),
   // phone-location figure 2: end
   // phone-location figure 3: begin
   // phone-location figure 3: end

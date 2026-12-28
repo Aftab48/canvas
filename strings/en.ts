@@ -516,6 +516,18 @@ export const phoneLocationFigure1 = {
     }`,
 }
 // phone-location figure 2: begin
+export const phoneLocationFigure2 = {
+  title: 'One distance, one circle',
+  satellite: satellite('A'),
+  at: (distance: string) => `${distance} from the phone`,
+  verdict: 'Somewhere on this circle',
+  readouts: { time: 'Signal took', unit: 'billionths of\u00a0a\u00a0second', distance: 'Distance' },
+  caption: ({ time, distance }: { time: string; distance: string }) =>
+    `The signal took ${time} billionths of a second, so the phone is ${distance} from the satellite, and so is every other point on the circle.`,
+  key: ['The phone', 'Places that fit just as well'],
+  description: (distance: string) =>
+    `A satellite with a circle round it. The phone stands on the circle, ${distance} from the satellite. Dashed phones stand at other places on the same circle, at the same distance, and the timing of one signal can’t tell them apart from the real one.`,
+}
 // phone-location figure 2: end
 // phone-location figure 3: begin
 // phone-location figure 3: end

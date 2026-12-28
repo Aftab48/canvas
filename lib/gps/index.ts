@@ -53,6 +53,7 @@ export * from './place'
 export * from './judge'
 
 // phone-location figure 2: begin
+export * from './one-signal'
 // phone-location figure 2: end
 // phone-location figure 3: begin
 // phone-location figure 3: end
