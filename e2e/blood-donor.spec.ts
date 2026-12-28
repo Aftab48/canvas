@@ -248,6 +248,17 @@ test.describe('figure 3, Mix two bloods', () => {
   const antibodies = (figure: Locator, marker: 'A' | 'B') =>
     stage(figure).locator(`svg.stage path[d^="${{ A: 'M-9 -4L', B: 'M-8 -2V' }[marker]}"]`)
   const plate = (figure: Locator) => stage(figure).locator('.label-live')
+  /** The hatching learns the size of the stage a moment after the figure wakes up, and only then has its final pitch. */
+  const hatched = (figure: Locator) =>
+    expect
+      .poll(() =>
+        stage(figure).evaluate((layout) => {
+          const { a, b } = layout.querySelector<SVGSVGElement>('svg.stage')!.getScreenCTM()!
+          const scale = Math.round(10_000 / Math.hypot(a, b)) / 10_000
+          return layout.querySelector('pattern')!.getAttribute('patternTransform')!.startsWith(`scale(${scale})`)
+        }),
+      )
+      .toBe(true)
   const later = (figure: Locator) => figure.locator('.figure-key li').filter({ hasText: key.later })
 
   test('attacks A cells in O plasma, lets O cells be, warns about D for a negative patient, and Reset starts over', async ({ page }) => {
@@ -261,6 +272,7 @@ test.describe('figure 3, Mix two bloods', () => {
       'The donor is A positive, and their red cells carry A and D markers. The patient is O positive: their own cells carry D, and their plasma holds antibodies shaped to fit A and B. In the mixture below, the antibodies to A have locked on to the donor’s cells, which are hatched and crossed.',
     )
     await expect(plate(figure)).toHaveCount(0)
+    await hatched(figure)
     const before = await drawn(figure)
 
     await letter(figure, 'donor', 'O').check()
@@ -310,6 +322,7 @@ test.describe('figure 3, Mix two bloods', () => {
   test('locks an antibody on to each marker that one fits, and lets the others float', async ({ page }) => {
     const figure = await open(page, 3)
     const cells = page.viewportSize()!.width < 700 ? 2 : 3
+    await hatched(figure)
     const atRest = await stage(figure).locator('svg.stage').innerHTML()
     /** One of each kind stands in the patient's plasma. The rest are in the mixture. */
     const expectMixed = async (a: number, b: number) => {
