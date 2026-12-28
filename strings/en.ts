@@ -93,6 +93,8 @@ export const shareAlt: Record<string, string> = {
   // qr-code
   'qr-code': 'A QR code on a sticker, with a zigzag scratched through the middle by a yellow coin',
   // upi-payment
+  'upi-payment':
+    'A phone, three banks and a shop’s speaker round a switch, with a yellow envelope on its way there from your bank, which has taken out ₹180',
   // phone-location
   // blood-donor
   // phone-ring
@@ -463,6 +465,456 @@ export const qrCodeFigure7 = {
 // qr-code: end
 
 // upi-payment: begin
+/** What stands on the party map of figures 1, 3, 4 and 5. Each figure's export holds it as `map`. */
+const partyMap = {
+  /** Balloons 1 to 6, which keep their numbers all through the essay. */
+  parties: {
+    you: 'You',
+    app: 'Your app and its bank',
+    switch: 'The switch',
+    yourBank: 'Your bank',
+    theirBank: 'Their bank',
+    shopApp: 'The shop’s payment bank',
+  },
+  shop: { narrow: 'Shop', wide: 'The shop' },
+  /** On the phone, which has room for two short lines. */
+  screen: (shop: string, amount: string) => ({
+    ready: 'Scan',
+    lookingUp: 'Looking\nup',
+    payeeName: shop.replace(' ', '\n'),
+    waiting: 'Paying',
+    paid: `Paid\n${amount}`,
+    failed: 'Failed',
+    pending: 'Pending',
+    returned: 'Money\nback',
+  }),
+  /** On the strip under each bank. An amount taken out brings its own minus sign. */
+  strip: {
+    none: (amount: string) => amount,
+    taken: (amount: string) => amount,
+    added: (amount: string) => `+${amount}`,
+    unknown: () => '?',
+  },
+  /** The note of a figure that has those strips, because ₹0 under a bank looks like an empty account. */
+  stripNote: 'The amounts under the banks show how your account and the shop’s have changed, not what’s in them.',
+  /** The same for a description, with the amount written out and no sign. */
+  change: {
+    none: () => 'no change',
+    taken: (amount: string) => `${amount} less`,
+    added: (amount: string) => `${amount} more`,
+    unknown: () => 'nobody can say yet',
+  },
+  /** The lens of figures 3 and 4, which stands on one party: "2, your app and its bank". */
+  lens: {
+    name: 'Lens',
+    at: (number: number, party: string) => `${number}, ${party[0]!.toLowerCase()}${party.slice(1)}`,
+  },
+  /** What the sender of each hop says. Only a message is in quotes: a scan, a PIN and a screen aren't said to anybody. */
+  says: {
+    scan: 'You scan the code',
+    nameAsk: '“Who is this?”',
+    nameAskShop: '“Who is this?”',
+    nameReply: '“Here is the name”',
+    nameReplyApp: '“Here is the name”',
+    pin: 'You type the PIN',
+    payRequest: '“Please pay”',
+    accountAsk: '“Which account is this?”',
+    accountReply: '“This account”',
+    debitRequest: '“Take the money out”',
+    debitReply: '“Done, it’s out”',
+    creditRequest: '“Put the money in”',
+    creditReply: '“Done, it’s in”',
+    payResult: '“It’s paid”',
+    shopNotice: '“It’s paid”',
+    shopAck: '“Noted”',
+    paidScreen: 'Paid',
+    debitCheck: '“Did you take it?”',
+    debitCheckReply: '“We’ll look”',
+    creditCheck: '“Did you add it?”',
+    creditCheckReply: '“We’ll look”',
+    creditUndo: '“Then undo it”',
+    creditUndoReply: '“Undone”',
+    debitReversal: '“Put it back”',
+    debitReversalReply: '“It’s back”',
+    neverTaken: '“I never took it”',
+    payDeclined: '“It failed”',
+    shopDeclined: '“It failed”',
+    failedScreen: 'Not paid',
+    pendingResult: '“It’s pending”',
+    shopPending: '“It’s pending”',
+    pendingScreen: 'Pending',
+    appCheck: '“What happened?”',
+    appCheckReply: '“It was paid”',
+    lateCredit: '“The shop has it”',
+    lateReturn: '“Sending it back”',
+    updatedScreen: 'Paid',
+    moneyBack: 'Money back',
+    refused: '“No”',
+    silent: 'No answer',
+    unreachable: 'Can’t get through',
+    lost: 'Lost on the way',
+  },
+}
+
+export const upiPaymentFigure1 = {
+  title: 'Follow one payment',
+  map: partyMap,
+  send: 'Send payment',
+  steps: (count: number) => `${count} steps`,
+  readouts: {
+    messages: 'Messages',
+    of: (part: number, whole: number) => `${part} of ${whole}`,
+    /** The official name of the message on show. Not "Real name", which reads as the shop's while the shop's name is looked up. */
+    name: 'Officially',
+    names: {
+      notYet: () => 'nothing yet',
+      noMessage: () => 'not a message',
+      plain: (message: string) => message,
+      typed: (message: string, type: string) => `${message}, type ${type}`,
+    },
+  },
+  verdict: {
+    ready: 'Not sent yet',
+    lookingUp: 'Looking up the shop',
+    payeeName: 'Ready for your PIN',
+    yours: 'No money has moved yet',
+    taken: 'Taken from your account',
+    shops: 'In the shop’s account',
+    paid: 'Paid',
+  },
+  caption: ({ amount, messages, address, shop }: { amount: string; messages: number; address: string; shop: string }) => ({
+    start: `One ${amount} payment takes six parties and ${messages} messages, and every request to move the money goes through the switch in the middle.`,
+    replaying: 'Playing at an invented speed, because real timings for single steps aren’t published.',
+    replayed: `All ${messages} messages went by at an invented speed, with two seconds between the PIN leaving your phone and the shop’s side hearing.`,
+    scan: `The camera reads the shop’s address out of the code: ${address}.`,
+    nameAsk:
+      'Before it asks for your PIN, your app looks up whose address that is, by a route the public rules imply but don’t spell out.',
+    nameAskShop: 'As we read the rules, the question ends up with the shop’s payment bank, which keeps the address book.',
+    nameReply: `The answer is a name, ${shop}.`,
+    nameReplyApp: 'Your phone shows the name that came back, not the one printed in the code.',
+    pin: 'You type your PIN, and it’s locked before it leaves the phone.',
+    payRequest: `Now your app’s bank asks the switch to pay ${amount}.`,
+    accountAsk: 'An address isn’t an account, so the switch asks the shop’s payment bank which account it means.',
+    accountReply: 'The shop’s payment bank sends the account number to the switch.',
+    debitRequest: `The switch asks your bank to take out ${amount}, and sends the locked PIN along.`,
+    debitReply: `Your bank has checked the PIN and taken the money, so your account is ${amount} lower.`,
+    creditRequest: `The switch asks their bank to put ${amount} into the shop’s account.`,
+    creditReply: 'Their bank has added it, so both accounts have changed before you or the shop has heard a thing.',
+    payResult: 'The switch tells your app’s bank that it worked.',
+    shopNotice: 'The switch tells the shop’s side too, so now both sides have been told.',
+    shopAck: 'The shop’s payment bank says it heard.',
+    paidScreen: 'Your phone says paid, although the two banks haven’t settled up with each other yet, which is figure 6.',
+  }),
+  /** The phone, the speaker and the two accounts, as they stand at the step on show. */
+  description: (phone: string, isSounding: boolean, yours: string, shops: string) =>
+    `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”, and the speaker ${isSounding ? 'is sounding' : 'is quiet'}. Your account: ${yours}. The shop’s account: ${shops}.`,
+}
+/** What is wrong with a link, for the verdict and under its field, where two of them say more. A verdict fits on one line of a phone. */
+const linkProblems = {
+  noAddress: 'The code needs an address',
+  badAddress: 'An address looks like name@provider',
+  noName: 'The code needs a name',
+  badText: 'That character can’t go in a link',
+  tooBig: 'The name won’t fit a code this small',
+  notANumber: 'An amount takes digits, not commas',
+  notPositive: 'The amount has to be more than ₹0',
+  tooManyDecimals: 'An amount has two decimals at most',
+}
+
+export const upiPaymentFigure2 = {
+  title: 'Read the shop’s code',
+  fields: { am: 'Amount in rupees, or leave it empty', pn: 'Shop’s name', pa: 'Shop’s address' },
+  hint: {
+    am: 'In digits, with two decimals at most',
+    pn: 'Up to 24 letters, fewer in Hindi or Bengali',
+    pa: 'English letters, digits, dots and hyphens, and one @',
+  },
+  verdict: { good: 'A link, with no money in it', ...linkProblems },
+  error: {
+    ...linkProblems,
+    badAddress: 'An address looks like name@provider, in English letters',
+    tooBig: 'Too long, as letters outside English take more room',
+  },
+  readouts: { link: 'Link', characters: 'characters', payer: 'Who sets the amount', fixed: 'the shop', open: 'the payer' },
+  squares: ['square', 'squares'] as const,
+  /** Under the sticker. */
+  warning: { invented: 'This shop does not exist', typed: 'Please don’t pay this code' },
+  /** The four pieces of the link, by their balloons. */
+  pieces: {
+    start: 'How a payment link starts',
+    pa: 'The shop’s address',
+    pn: 'The shop’s name (%20 is a space)',
+    am: 'The amount',
+  },
+  noAmount: 'No amount in this one',
+  caption: {
+    start: 'The code holds one short link: the shop’s address and name, no money, and normally no account number.',
+    amount: (amount: string) => `With ${amount} in the code the payer can’t change the amount; without one, they type it.`,
+    noAmount: 'With no amount in the code, the payer types one.',
+    pa: 'The address decides who gets paid, and the name printed above the code doesn’t.',
+    pn: 'A changed name wouldn’t fool a real app, which has to show the name fetched from the bank’s side.',
+    problem: 'The drawing still shows the last version that worked.',
+  },
+  note: 'Meena Stores and its address are invented. Please don’t pay this code, or any that you make from it.',
+  /** Read out after every change of the drawing. The rest would not tell one amount from another. */
+  say: (squares: string, amount: string | null) => `${squares} wide${amount ? `, asking for ${amount}` : ''}`,
+  description: (shop: string, squares: string, address: string, amount: string | null, warning: string) =>
+    `A shop’s payment sticker, with the name ${shop} above a QR code ${squares} wide. The link inside the code is written out in four parts: “upi colon slash slash pay”, the address ${address.replace('@', ' at ')}, the name ${shop}, and ${
+      amount ? `an amount of ${amount}` : 'a last part that says there is no amount'
+    }. ${warning}.`,
+}
+export const upiPaymentFigure3 = {
+  title: 'Look up the address',
+  map: partyMap,
+  /** The card under the lens: what its party can read about the shop. */
+  card: {
+    fields: { shopAddress: 'Address', shopName: 'Name', shopAccount: 'Account' },
+    says: {
+      reads: (text: string) => text,
+      unconfirmed: () => 'Not documented',
+      no: () => 'Not shown in full',
+    },
+  },
+  verdict: {
+    you: 'You see a name',
+    app: 'Doesn’t need the account number',
+    switch: 'Has been told the account number',
+    yourBank: 'Not documented',
+    theirBank: 'Holds the account',
+    shopApp: 'Turns the address into an account',
+  },
+  caption: (amount: string) => ({
+    start:
+      'The address is a nickname: your app can pay with it alone, and the shop’s payment bank turns it into an account number.',
+    you: 'You see the address and a name, and an app may show you at most the last four digits of the account number.',
+    app: 'Your app can pay with the address alone, and no public document says whether it’s ever told the account number.',
+    switch: 'The switch asked which account the address means, and the shop’s payment bank told it.',
+    yourBank: `Your bank is asked to take out ${amount}, and no public document says what it’s told about the shop.`,
+    theirBank:
+      'The switch gives their bank the account number; that it knows the shop’s name is inferred, since it holds the account.',
+    shopApp: 'This bank gave the shop its address and keeps the book that says which account the address means.',
+  }),
+  /** The arrow on the drawing. */
+  key: 'How the party under the lens was told',
+  /**
+   * The card for a screen reader, after every move and in the description. The sign in an address is spoken as a word, and an
+   * account number digit by digit.
+   */
+  aloud: (party: string, rows: string[][]) =>
+    `${party}. ${rows.map(([field, value]) => `${field}, ${value!.replace('@', ' at ').replace(/\d(?=\d)/g, '$& ')}.`).join(' ')}`,
+  /** `arrow` is the names of the two parties it runs between, if there is one. */
+  description: (card: string, arrow?: string[]) =>
+    `The six parties of figure 1, with a round lens over one of them and a card that lists what this party can read about the shop. Under the lens: ${card}${
+      arrow ? ` An arrow shows how it was told: ${arrow.map((party) => party[0]!.toLowerCase() + party.slice(1)).join(' to ')}.` : ''
+    }`,
+}
+export const upiPaymentFigure4 = {
+  title: 'Carry the PIN',
+  map: partyMap,
+  field: {
+    label: 'A made-up PIN, four or six digits',
+    /** By what the PIN still needs before it can be sent. The warning stays under the field whatever is typed. */
+    help: {
+      ready: 'Make one up. Don’t type your real PIN here.',
+      empty: 'Type four or six digits. Don’t type your real PIN here.',
+      length: 'A PIN has four or six digits. Don’t type your real PIN here.',
+      notDigits: 'Digits only. Don’t type your real PIN here.',
+    },
+  },
+  /** On the phone, one for each digit. */
+  dots: (digits: number) => '•'.repeat(digits),
+  /** Under your bank. */
+  checked: 'Checked here',
+  /** What the lens finds, on the card. `holder` is the balloon of the party with the key, or its name when it is read out. */
+  card: {
+    typedIt: () => 'You typed it.',
+    sealed: (holder: string) => `Locked. Only ${holder} has the key to this one.`,
+    opensAndRelocks: (holder: string) => `Opens it, then locks it again for ${holder}.`,
+    opensAndChecks: () => 'Opens it and checks it.',
+    no: () => 'The PIN isn’t sent here.',
+  },
+  holders: { switch: 'the switch', yourBank: 'your bank' },
+  verdict: {
+    typedIt: 'You know it',
+    sealed: 'Can’t read it',
+    opensAndRelocks: 'Can read it',
+    opensAndChecks: 'Can read it, and checks it',
+    no: 'Nothing to read',
+  },
+  caption: {
+    start:
+      'As NPCI’s published guidelines describe it, the PIN leaves your phone locked, the switch opens it and locks it again for your bank, and only your bank checks it.',
+    you: 'You type the PIN on NPCI’s own number pad, which sits inside your app, and the rules say the app must not be able to read it.',
+    app: 'Your app and its bank carry the PIN locked with the switch’s key, and they can’t open it.',
+    switch: 'The switch opens the PIN, locks it again with your bank’s key and passes it on, as NPCI’s published guidelines describe it.',
+    yourBank: 'Your bank opens the PIN, and only your bank decides whether it’s right.',
+    theirBank: 'Their bank only has to add the money, so the PIN isn’t sent to it.',
+    shopApp: 'The shop’s payment bank is asked which account to pay, and the PIN isn’t sent to it.',
+  },
+  /** The boxes on the card, for somebody who hears them: the digits a party can read, or how many it can't. */
+  boxes: {
+    read: (digits: string) => `The PIN is ${digits}.`,
+    locked: (count: string) => `${count} boxes stand empty.`,
+  },
+  key: 'A locked PIN, with the number of whoever has the key',
+  description: (party: string, card: string) =>
+    `The six parties of figure 1, and the way the PIN goes from your finger into the phone, on to the switch and from there to your bank. On the line to the switch is a padlock marked 3, the number of the switch. An open padlock stands inside the switch, and on the line to your bank is one marked 4, your bank’s number. Under your bank it says that the PIN is checked there. A lens lies over number ${party}, and a card says what that party can read. ${card}`,
+}
+export const upiPaymentFigure5 = {
+  title: 'Break a hop',
+  map: partyMap,
+  handle: 'Break',
+  /** Where the break is. It heads the choice of what the break does, and a screen reader hears it as the marker moves. */
+  stops: {
+    accountReply: `The answer to ${partyMap.says.accountAsk}`,
+    debitReply: `Your bank’s answer to ${partyMap.says.debitRequest}`,
+    creditRequest: `The request to their bank, ${partyMap.says.creditRequest}`,
+    creditReply: `Their bank’s answer to ${partyMap.says.creditRequest}`,
+    payResult: `The news to your app, ${partyMap.says.payResult}`,
+  },
+  kinds: { fail: 'Fails at once', stall: 'Goes silent' },
+  /** Why a hop has only one of the two, by the one it has. */
+  only: {
+    fail: 'If it went missing, it would look like no answer.',
+    stall: 'The payment is done, so its news can only get lost.',
+  },
+  send: 'Send payment',
+  later: { label: 'Later, if it’s pending, their bank', creditedLate: 'Adds the money', returnedLate: 'Sends it back' },
+  readouts: {
+    left: 'To put right',
+    nothing: 'nothing',
+    within: (amount: string, days: string) => `${amount}, within ${days}`,
+    days: ['day', 'days'] as const,
+  },
+  verdict: (amount: string) => ({
+    set: 'Not sent yet',
+    sending: 'On its way',
+    pending: 'Pending: out of your account, not confirmed at the shop',
+    failed: 'Not paid, and no money moved',
+    returned: 'Not paid: the money was taken and put back',
+    creditedLate: 'Paid, late',
+    returnedLate: `Not paid: ${amount} came back later`,
+    confirmedLate: 'Paid, though your app found out late',
+  }),
+  /** The block under the map. The limits are dated, because NPCI has changed them before. */
+  waits: {
+    heading: { atMost: 'Longest waits allowed, Sep 2026', atLeast: 'Shortest wait allowed, Sep 2026' },
+    names: {
+      debitReply: 'Answer',
+      debitCheckReply: 'Check',
+      creditReply: 'Answer',
+      creditCheckReply: 'Check',
+      creditUndoReply: 'Undo',
+      payResult: 'Before asking',
+    },
+    time: { atMost: (time: string) => time, atLeast: (time: string) => `${time} or more` },
+    none: {
+      refused: 'No waiting. The answer was no.',
+      silent: 'No published limit for this wait.',
+      unreachable: 'No waiting. Out of reach counts as a no.',
+    },
+  },
+  caption: (amount: string) => ({
+    'before addressRefused': 'Now the shop’s payment bank will refuse to say which account to pay.',
+    'before addressUnanswered': 'Now the shop’s payment bank won’t answer.',
+    'before debitDeclined': 'Now your bank will refuse to take the money out.',
+    'before debitUnanswered': 'Now your bank won’t answer.',
+    'before bankUnreachable': 'Now their bank will be out of reach.',
+    'before creditDeclined': 'Now their bank will refuse the money.',
+    'before creditUnanswered': 'Now their bank won’t answer.',
+    'before noticeLost': 'Now the result will get lost on its way to your app.',
+    sending: 'Playing at an invented speed, with any waiting cut short.',
+    addressRefused: 'The shop’s payment bank refused to say which account to pay, so the switch never asked your bank for anything.',
+    addressUnanswered: 'Nobody told the switch which account to pay, so it never asked your bank for anything.',
+    debitDeclined:
+      'Your bank said no, perhaps because the PIN was wrong or the balance too low, and their bank was never asked.',
+    debitUnanswered:
+      'Your bank went silent, so the switch checked once and then asked it to undo the debit, which gives back anything it had taken; here that was nothing.',
+    bankUnreachable: `The switch couldn’t reach their bank, so it asked yours to put the ${amount} back.`,
+    creditDeclined: `Their bank refused the money, so the switch asked yours to put the ${amount} back.`,
+    creditUnanswered: `Their bank went silent after your money was taken, so the payment is pending: ${amount} is out of your account, and the switch can’t tell whether it reached the shop’s.`,
+    creditedLate: `Later their bank went through its records and confirmed the credit, so the shop has its ${amount}.`,
+    returnedLate: `Later their bank sent the money back, and yours put ${amount} back into your account.`,
+    noticeLost:
+      'The shop was told but your app wasn’t, so after a minute or more your app’s bank asked the switch and learnt that the payment had worked.',
+  }),
+  /** What the speaker shows, for the description. */
+  speaker: {
+    waiting: 'is quiet',
+    paid: 'sounds',
+    failed: 'has a cross on it',
+    pending: 'has a question mark on it',
+  },
+  description: (now: { stop: string; kind: string; phone: string; speaker: string; yours: string; shops: string; waits: string }) =>
+    `The six parties to a payment, joined through the switch in the middle, with one hop broken. ${now.stop}: ${now.kind.toLowerCase()}. The phone says “${now.phone}”, and the speaker that stands for the shop ${now.speaker}. Your account: ${now.yours}. The shop’s account: ${now.shops}. ${now.waits}`.trim(),
+}
+export const upiPaymentFigure6 = {
+  title: 'Settle up',
+  banks: {
+    monsoon: 'Monsoon Bank',
+    lantern: 'Lantern Bank',
+    peepal: 'Peepal Bank',
+    jackfruit: 'Jackfruit Bank',
+  },
+  settle: 'Settle',
+  send: 'Send a day of payments',
+  /** Over the two sides of the axis. */
+  sent: 'Sent',
+  received: 'Received',
+  payments: ['payment', 'payments'],
+  time: {
+    name: 'Time of day',
+    at: {
+      start: () => 'Start of the day, nothing sent',
+      during: (time: string, payments: string) => `${time}, ${payments} sent`,
+      end: (_: string, payments: string) => `End of the day, ${payments} sent`,
+    },
+  },
+  /** What a bank does once its two sides are set against each other. */
+  due: {
+    pays: (amount: string) => `pays ${amount}`,
+    gets: (amount: string) => `gets ${amount}`,
+    even: () => 'owes nothing',
+  },
+  verdict: {
+    empty: () => 'Nothing sent yet',
+    owed: (sent: string) => `${sent} to sort out`,
+    settled: (_: string, moved: string) => `${moved} settles it all`,
+  },
+  readouts: {
+    payments: 'Payments',
+    sent: 'Sent in all',
+    moved: 'Moves between banks',
+    notYet: 'not settled',
+  },
+  /** One of the banks that pay, for the captions after settling. */
+  from: (amount: string, bank: string) => `${amount} from ${bank}`,
+  caption: {
+    day: (sent: string, payments: string, cancelled: string) =>
+      `On this invented day the customers of four banks sent each other ${sent} in ${payments}, and ${cancelled} of what the banks owe each other cancels out.`,
+    empty: (opens: string) => `Nothing has gone out yet, because the day starts at ${opens}, when the first of its ten settlement rounds opens.`,
+    sending: 'Each payment leaves one bank owing another: a bar on the left grows by its amount, and so does one on the right.',
+    soFar: (time: string, payments: string) => `By ${time}, ${payments} have gone out, and each one leaves one bank owing another.`,
+    settled: (amounts: string, payers: number, payments: string) =>
+      `${amounts} ${payers === 1 ? 'covers' : 'cover'} all ${payments}, and the money moves between the banks’ accounts at the central bank.`,
+    settledSoFar: (amounts: string, payers: number, payments: string) =>
+      `${amounts} ${payers === 1 ? 'covers' : 'cover'} all ${payments} so far.`,
+  },
+  key: [
+    'A line for each payment, taller for more money; payments in the same minute share one',
+    'The close of one of the day’s ten settlement rounds, as of September 2026',
+  ],
+  note: 'Real banks settle round by round, ten times a day. This figure settles everything sent so far in one go, and leaves out fees and corrections.',
+  /** For a screen reader, with the amounts written out. */
+  row: {
+    sent: (bank: string, sent: string, received: string) => `${bank} sent ${sent} and received ${received}`,
+    settled: (bank: string, due: string) => `${bank} ${due}`,
+  },
+  description: (place: string, rows: string, isSettled: boolean) =>
+    `A day of payments between four invented banks stands on a scale from 21:00 one evening to 21:00 the next, with a line for each payment, a mark at the close of each of ten settlement rounds and a handle for the time. ${place}. Under the scale each bank has a bar to the left for what its customers sent and a bar to the right for what they received. ${rows}. ${
+      isSettled ? 'Each pair of bars has shrunk to the difference between the two.' : 'Nothing has been settled yet.'
+    }`,
+}
 // upi-payment: end
 
 // phone-location: begin
