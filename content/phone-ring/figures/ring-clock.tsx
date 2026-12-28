@@ -86,8 +86,7 @@ export function RingClock({ places, played, live }: { places: ClockPlaces; playe
     ...Object.fromEntries(attempts.flatMap(({ startMs, endMs }, i) => [[`from ${i}`, startMs], [`to ${i}`, endMs]])),
     ...(!isLater && { end: ending.atMs }),
   }
-  // A try that comes back while the last change is still settling has no place in what is settling yet.
-  const at = { ...ends, ...useSettled(ends) }
+  const at = useSettled(ends)
   // Only a ring that was there to be noticed can have been changed by what the owner did.
   const isLive = live !== null && !!attempts[live]?.ring?.noticed
   const way = isLive ? 'live' : 'subject'
