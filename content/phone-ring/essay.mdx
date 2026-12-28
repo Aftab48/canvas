@@ -22,7 +22,7 @@ A break on any of the five handovers stops the call, but what happens next depen
 
 The second stop is the push network, which Google runs, and it carries the call as a <Term definition="a small message that reaches an app on your phone through Google’s servers">push message</Term>. Pager’s holds a call ID and nothing else, so the email itself isn’t in it. It’s good for a minute, and if your phone is offline for longer than that, Google drops it. Nobody tells the server, which waits 2 min 20 s and then counts the call as missed.
 
-When the push does arrive, Android lets Pager start a <Term definition="a part of an Android app that can keep working while you’re not looking at the app, as long as it shows a notification">foreground service</Term>, and that puts the call on the screen. An app in the background normally can’t, but an urgent push is one of the exceptions.
+When the push does arrive, Android lets Pager start a <Term definition="a part of an Android app that can keep working while you’re not looking at the app, as long as it shows a notification">foreground service</Term>, and that puts the call on the screen. An app in the background normally can’t start one, but an urgent push is one of the exceptions.
 
 The voice at the last stop, the one that tells you about the email, was ready before any of this. The server starts it first and waits for it, and only then sends the push.
 

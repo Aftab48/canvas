@@ -349,7 +349,7 @@ Every number the essay or a figure prints that has no row here is worked out by 
 
 On V4, the user can allow calls from anyone, from contacts or from starred contacts, allow a second call from the same person within 15 minutes, or allow chosen apps. "Unless you have let the app through" is true whatever defaults a maker ships. The essay does not claim that Pager's second ring gets through as a repeat caller.
 
-On V5, those duties apply only where the maker's mechanism is stricter than Android's own "restricted" setting, and they have exceptions. The essay writes "the rules require", not "your phone will tell you", and names no maker.
+On V5, those duties apply only where the maker's mechanism is stricter than Android's own "restricted" setting, and they have exceptions. The essay leaves them out, never says "your phone will tell you", and names no maker.
 
 ### Facts the essay relies on
 
