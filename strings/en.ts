@@ -704,16 +704,16 @@ export const phoneLocationFigure7 = {
     jumped: 'The dot has jumped',
   },
   caption: {
-    start: ({ miss }: CityInWords) => `At the edge of the city one signal arrives late off a wall and two are blocked, so the dot is ${miss} off.`,
+    start: ({ miss }: CityInWords) => `Buildings block two of the six signals and bounce another, so the dot is ${miss} off.`,
     clear: ({ opening, miss }: CityInWords) => `${opening.heard} clear signals reach the phone here, and the dot is ${miss} off.`,
     blocked: ({ blocked, total, reach }: CityInWords) =>
-      `The buildings block ${blocked} of the ${total} signals, so the phone is less sure and the oval reaches ${reach}.`,
+      `Buildings block ${blocked} of the ${total} signals, so the phone is less sure and the oval reaches ${reach}.`,
     late: ({ late, opening, miss }: CityInWords) =>
       `${opening.late} ${late === 1 ? 'signal arrives late off a wall' : 'signals arrive late off walls'}, and the dot is ${miss} off.`,
     shared: ({ opening, miss }: CityInWords) =>
-      `${opening.late} signals arrive late, but the phone blames its own clock for much of the delay, so the dot is only ${miss} off.`,
+      `${opening.late} signals are late, but the phone mostly blames its clock, so the dot is only ${miss} off.`,
     outside: ({ late, miss }: CityInWords) =>
-      `${late === 1 ? 'A late signal has' : 'Late signals have'} put the dot ${miss} away, and the phone stands outside the oval that should hold it.`,
+      `${late === 1 ? 'A late signal has' : 'Late signals have'} put the dot ${miss} away, in an oval that misses the phone.`,
     'too-few': ({ heard, total }: CityInWords) =>
       `${heard ? `Only ${heard}` : 'None'} of the ${total} signals ${heard === 2 ? 'get' : 'gets'} through here, and even on a flat map the phone needs 3.`,
     indoors: () => 'Nothing gets through these walls, so the satellites are no use in here.',
@@ -722,7 +722,7 @@ export const phoneLocationFigure7 = {
     'help-same': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, the same as without it.`,
     'help-needed': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, and without it there would be no dot at all.`,
     'help-only': ({ miss }: CityInWords) =>
-      `No satellite gets through here, so the dot is only as good as the guess from Wi-Fi and cell towers, ${miss} off.`,
+      `No signal gets through here, so the dot is the guess from Wi-Fi and cell towers, ${miss} off.`,
   },
   /** On the wall that a signal came off: how much further it went. */
   detour: (length: string) => `+${length}`,
