@@ -315,32 +315,26 @@ describe('figure 2, One distance, one circle', () => {
 })
 
 describe('figure 3, Three circles, one point', () => {
+  // Where content/phone-location/figures/circles-state.ts starts. Its own test compares the two.
   const [A, B, C] = [spot(-430, -60), spot(420, -120), spot(40, 400)] as const
   const PHONE = spot(-30, 120)
-  type Three = [gps.Point, gps.Point, gps.Point]
-
-  function figure(sats: Three, phone: gps.Point) {
-    const ranges = sats.map((sat) => gps.measuredRange(sat, phone))
-    const options = { knownClockError: 0, start: phone }
-    const fix = gps.solve(sats, ranges, options)
-    const other = gps.otherFix(sats, ranges, fix, { ...options, sigma: 0.1 })
-    const second = gps.crossings(sats[0], ranges[0]!, sats[1], ranges[1]!)
-      .reduce((far, at) => (gps.distance(at, phone) > gps.distance(far, phone) ? at : far), phone)
-    const verdict = !fix.ok ? 'only touch' : other ? 'two' : 'one'
-    return { ranges, fix, other, second, verdict, missC: abs(gps.distance(second, sats[2]) - ranges[2]!) }
+  /** What the figure shows for a layout. */
+  const show = (a: gps.Point, b: gps.Point, c: gps.Point, phone: gps.Point) => {
+    const reading = gps.judgeCrossings([a, b, c], phone)
+    return { ...reading, caption: gps.crossingsCaption(reading) }
   }
   /** How far a point is from the straight line through two others. */
   const offLine = (point: gps.Point, a: gps.Point, b: gps.Point) => gps.distance(point, gps.ontoLine(point, a, b, Infinity))
 
   it('starts with one place: 439, 510 and 289 m, and circle C 413 m short of the second crossing, 415 m away', () => {
-    const { ranges, second, missC, verdict } = figure([A, B, C], PHONE)
+    const { ranges, second, away, miss, verdict, caption, inLine } = show(A, B, C, PHONE)
     expect(ranges.map(round)).toEqual([439, 510, 289])
     expect([round(second.x), round(second.y)]).toEqual([-59, -294])
-    expect([tenth(missC), round(gps.distance(second, PHONE)), verdict]).toEqual([412.8, 415, 'one'])
+    expect([round(miss), round(away), verdict, caption, inLine]).toEqual([413, 415, 'one-place', 'one-place', false])
   })
 
   it('has everything here on the two drawings', () => {
-    const { ranges, second } = figure([A, B, C], PHONE)
+    const { ranges, second } = show(A, B, C, PHONE)
     const all = [A, B, C, PHONE, second]
     expect(all.map(({ x, y }) => [round(180 + 0.36 * y), round(220 - 0.36 * x)])).toEqual([[158, 375], [137, 69], [324, 206], [223, 231], [74, 241]])
     expect(all.map(({ x, y }) => [round(310 + 0.45 * x), round(220 + 0.45 * y)])).toEqual([[117, 193], [499, 166], [328, 400], [297, 274], [283, 88]])
@@ -349,14 +343,13 @@ describe('figure 3, Three circles, one point', () => {
 
   it('has two places once C is on the line of A and B, and one place 25 m off it, where C misses by 46 m', () => {
     const on = gps.ontoLine(spot(39.1, -93.1), A, B, 20)
-    const { other, missC, verdict } = figure([A, B, on], PHONE)
-    expect([tenth(other!.x), tenth(other!.y), verdict]).toEqual([-59.3, -294.4, 'two'])
-    // Not a clean 0, so a readout must round it before it picks a unit.
-    expect(missC).toBeLessThan(1e-9)
+    const { second, away, miss, verdict, caption, inLine } = show(A, B, on, PHONE)
+    expect([tenth(second.x), tenth(second.y), round(away)]).toEqual([-59.3, -294.4, 415])
+    expect([miss, verdict, caption, inLine]).toEqual([0, 'two-places', 'two-places', true])
     const length = gps.distance(A, B)
     for (const side of [-25, 25]) {
-      const off = figure([A, B, spot(on.x + (side * (B.y - A.y)) / length, on.y - (side * (B.x - A.x)) / length)], PHONE)
-      expect([off.verdict, round(off.missC)]).toEqual(['one', 46])
+      const off = show(A, B, spot(on.x + (side * (B.y - A.y)) / length, on.y - (side * (B.x - A.x)) / length), PHONE)
+      expect([off.verdict, round(off.miss)]).toEqual(['one-place', 46])
     }
   })
 
@@ -366,10 +359,10 @@ describe('figure 3, Three circles, one point', () => {
   ])('goes to two places and back in the %s end-to-end test, and stays there for three presses', (_, target, misses) => {
     const on = gps.ontoLine(target, A, B, 20)
     expect(offLine(on, A, B)).toBeLessThan(1e-9)
-    expect(figure([A, B, on], PHONE).verdict).toBe('two')
+    expect(show(A, B, on, PHONE).verdict).toBe('two-places')
     const after = [10, 20, 30].map((down) => spot(on.x, on.y + down))
-    expect(after.map((at) => figure([A, B, at], PHONE).verdict)).toEqual(['one', 'one', 'one'])
-    expect(after.map((at) => round(figure([A, B, at], PHONE).missC))).toEqual(misses)
+    expect(after.map((at) => show(A, B, at, PHONE).verdict)).toEqual(['one-place', 'one-place', 'one-place'])
+    expect(after.map((at) => round(show(A, B, at, PHONE).miss))).toEqual(misses)
     // The second press is still within 20 m of the line, so without its condition the figure would pull C back.
     expect(offLine(after[1]!, A, B)).toBeLessThan(20)
   })
@@ -378,31 +371,56 @@ describe('figure 3, Three circles, one point', () => {
     const random = createRandom(3)
     const anywhere = () => spot(random.int(-55, 55) * 10, random.int(-41, 41) * 10)
     const kept = (all: gps.Point[]) => all.every((p, i) => all.every((q, k) => i === k || gps.distance(p, q) >= 125))
-    let [layouts, nearly] = [0, 0]
+    const captions = { 'one-place': 0, close: 0, 'two-places': 0, touch: 0 }
+    let lined = 0
     for (let i = 0; i < 40_000; i++) {
       const [a, b, c, phone] = [anywhere(), anywhere(), anywhere(), anywhere()]
       if (!kept([a, b, c, phone])) continue
-      layouts++
-      // Out of line. A second place shows up only when the satellites are nearly in line, or the phone is with A and B.
-      const loose = figure([a, b, c], phone)
-      expect(gps.distance(loose.fix.estimate!, phone)).toBeLessThan(1e-3)
-      if (loose.other && offLine(c, a, b) > 1e-6) nearly++
-      // In line: always two places, unless the phone is on the line too.
+      const loose = show(a, b, c, phone)
+      captions[loose.caption]++
+      // "Circle C misses the second one by {miss}": never by nothing.
+      if (loose.caption === 'one-place') expect(loose.miss).toBeGreaterThan(0)
+      // "About in line with A and B": the second crossing is the phone mirrored in that line.
+      if (loose.caption === 'close') expect(offLine(phone, a, b)).toBeLessThan(10.001)
+      // "With the satellites in a line": out of line there is only one place.
+      if (loose.caption === 'two-places') expect(loose.inLine).toBe(true)
+
       const onto = gps.ontoLine(c, a, b, Infinity)
       if (!kept([a, b, onto, phone])) continue
-      const lined = figure([a, b, onto], phone)
-      expect(lined.verdict).toBe(offLine(phone, a, b) < 1e-6 ? 'only touch' : 'two')
-      if (lined.other) expect(lined.missC).toBeLessThan(1e-3)
+      lined++
+      const reading = show(a, b, onto, phone)
+      expect(reading).toMatchObject({ miss: 0, inLine: true })
+      // In line there are always two, unless the phone is on that line as well, or so near it that they are as good as one.
+      if (offLine(phone, a, b) > 1) expect(reading.caption).toBe('two-places')
+      else expect(reading.away).toBeLessThan(2.01)
     }
-    expect(layouts).toBeGreaterThan(25_000)
-    // So "with the satellites in a line" is not exact in up to 2 layouts in 1,000.
-    expect(nearly).toBeGreaterThan(0)
-    expect(nearly / layouts).toBeLessThan(0.002)
+    expect(captions['one-place'] + captions.close).toBeGreaterThan(25_000)
+    expect(captions.close).toBeGreaterThan(300)
+    expect(lined).toBeGreaterThan(15_000)
   })
 
   it('says the circles only touch when phone and satellites are all in one line', () => {
-    expect(figure([spot(-400, 0), spot(400, 0), spot(200, 0)], origin).fix.status).toBe('singular')
-    expect(figure([spot(-400, 0), spot(400, 0), spot(200, 0)], spot(0, 10)).verdict).toBe('two')
+    const [left, right, between] = [spot(-400, 0), spot(400, 0), spot(200, 0)]
+    expect(show(left, right, between, origin)).toMatchObject({ verdict: 'touch', caption: 'touch', away: 0, miss: 0, inLine: true })
+    expect(show(left, right, between, spot(0, 10)).verdict).toBe('two-places')
+    // Off that line C settles it, although A and B have no second crossing to offer.
+    expect(show(left, right, spot(200, 200), origin)).toMatchObject({ verdict: 'one-place', caption: 'close', away: 0, miss: 0 })
+  })
+
+  it('has a small error move the phone a long way when they only touch: 1 m on a circle moves its crossing by over 10', () => {
+    const random = createRandom(5)
+    let crossed = 0
+    for (let i = 0; i < 2_000; i++) {
+      // Two satellites in one line with the phone, on the same side of it or not.
+      const [a, b] = [spot(random.int(125, 900), 0), spot(random.int(125, 900) * (random.int(0, 1) ? 1 : -1), 0)]
+      if (gps.distance(a, b) < 125) continue
+      for (const error of [-1, 1])
+        for (const at of gps.crossings(a, gps.distance(a, origin) + error, b, gps.distance(b, origin))) {
+          crossed++
+          expect(gps.distance(at, origin)).toBeGreaterThan(10)
+        }
+    }
+    expect(crossed).toBeGreaterThan(1_000)
   })
 })
 

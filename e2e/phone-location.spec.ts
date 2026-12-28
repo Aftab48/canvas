@@ -383,6 +383,190 @@ test.describe('figure 2, One distance, one circle', () => {
 })
 // phone-location figure 2: end
 // phone-location figure 3: begin
+import { GROUND, SHEETS } from '@/content/phone-location/figures/circles-state'
+import { phoneLocationFigure3 as words3 } from '@/strings/en'
+
+test.describe('figure 3, Three circles, one point', () => {
+  const handleOf = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
+  const satelliteC = words3.satellite('C')
+  const miss = (figure: Locator) => readout(figure, words3.miss)
+  /** The dashed phone at the second crossing, and the stroke that rules it out. */
+  const dashed = (figure: Locator) => figure.locator('.stage-layout:visible .mark .line-past')
+  const stroke = (figure: Locator) => figure.locator('.stage-layout:visible .mark .line-context')
+  /** The line through the three satellites. */
+  const lineUp = (figure: Locator) => figure.locator('.stage-layout:visible .stage .line-context')
+  /** Drags a thing to a place on the ground, in metres. Both drawings then show the same. */
+  const send = (figure: Locator, name: string, x: number, y: number, options?: { release: boolean }) =>
+    drag(figure, handleOf(figure, name), toStage(SHEETS[layoutOf(figure.page())], { x, y }), options)
+  /** Presses an arrow key for a way on the ground, which a phone shows turned a quarter anticlockwise. */
+  async function press(page: Page, way: 'right' | 'up' | 'down', times = 1, far = false) {
+    const keys = layoutOf(page) === 'wide' ? { right: 'Right', up: 'Up', down: 'Down' } : { right: 'Up', up: 'Left', down: 'Right' }
+    for (let i = 0; i < times; i++) await page.keyboard.press(`${far ? 'Shift+' : ''}Arrow${keys[way]}`)
+  }
+
+  async function isAtRest(figure: Locator) {
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['one-place'])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(miss(figure)).toHaveText('413\u00a0m')
+    await expect(captionOf(figure)).toHaveText(words3.caption['one-place']('413\u00a0m'))
+    await expect(dashed(figure)).toHaveCount(1)
+    await expect(stroke(figure)).toHaveCount(1)
+    await expect(lineUp(figure)).toHaveCount(0)
+  }
+
+  test('leaves two places once satellite C is dragged onto the line of A and B, and one again when it leaves', async ({ page }) => {
+    const figure = await open(page, 3)
+    await isAtRest(figure)
+    // At rest and later the only yellow is on the three hubs and under the phone.
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(4)
+
+    // 40, -93 is on the line. The mouse lets go a few metres off it, and C lands on it all the same.
+    await send(figure, satelliteC, 40, -86, { release: false })
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['two-places'])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(miss(figure)).toHaveText('0\u00a0m')
+    await expect(captionOf(figure)).toHaveText(words3.caption['two-places']())
+    await expect(lineUp(figure)).toHaveCount(1)
+    await expect(dashed(figure)).toHaveCount(1)
+    await expect(stroke(figure)).toHaveCount(0)
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(4)
+    await expect(spokenBy(figure)).toBeEmpty()
+
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText('Two places fit. Circle C misses by 0 metres.')
+    // The second press is still within reach of the line, which must not take C back.
+    for (const metres of [/^1[789]\u00a0m$/, /^3[678]\u00a0m$/, /^5[567]\u00a0m$/]) {
+      await press(page, 'down')
+      await expect(verdictOf(figure)).toHaveText(words3.verdict['one-place'])
+      await expect(miss(figure)).toHaveText(metres)
+    }
+    await expect(lineUp(figure)).toHaveCount(0)
+
+    await reset(figure)
+    await isAtRest(figure)
+    await expect(handleOf(figure, words3.satellite('A'))).toBeFocused()
+  })
+
+  test('gets there with the arrow keys too, 100 m at a time with Shift', async ({ page }) => {
+    const figure = await open(page, 3)
+    const handle = handleOf(figure, satelliteC)
+    await expect(handle).toHaveAttribute('aria-valuetext', words3.fromPhone('289 metres'))
+    await handle.focus()
+    await press(page, 'right', 1, true)
+    await press(page, 'up', 4, true)
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['one-place'])
+    await expect(miss(figure)).toHaveText('147\u00a0m')
+    await press(page, 'up', 1, true)
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['two-places'])
+    await expect(miss(figure)).toHaveText('0\u00a0m')
+    await expect(handle).toHaveAttribute('aria-valuetext', words3.fromPhone('278 metres'))
+    await expect(handleOf(figure, words3.phone)).toHaveAttribute('aria-valuetext', words3.fromSatellites(['439 metres', '510 metres', '278 metres']))
+    await expect(figure.locator('.stage')).toHaveAccessibleName(words3.description['two-places']('415 metres'))
+    await press(page, 'down')
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['one-place'])
+    await expect(captionOf(figure)).toHaveText(words3.caption['one-place']('15\u00a0m'))
+  })
+
+  test('says so when all four stand in one line and the circles only touch', async ({ page }) => {
+    const figure = await open(page, 3)
+    await handleOf(figure, satelliteC).focus()
+    await press(page, 'right', 1, true)
+    await press(page, 'up', 4, true)
+    await press(page, 'up', 6)
+    await handleOf(figure, words3.satellite('B')).focus()
+    await press(page, 'down', 4)
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['two-places'])
+    await handleOf(figure, words3.phone).focus()
+    await press(page, 'up', 1, true)
+    await press(page, 'up', 8)
+    await expect(verdictOf(figure)).toHaveText(words3.verdict.touch)
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(captionOf(figure)).toHaveText(words3.caption.touch())
+  })
+
+  test('keeps the four apart, wherever one is dragged', async ({ page }) => {
+    const figure = await open(page, 3)
+    const phone = handleOf(figure, words3.phone)
+    // Onto satellite A, from the right: it stops 125 m short.
+    await send(figure, words3.phone, -420, -60)
+    await expect(phone).toHaveAttribute('aria-valuetext', /^125 metres from A, /)
+    await expect(verdictOf(figure)).toHaveText(words3.verdict['one-place'])
+    // Far off the drawing it stops at the edge of the ground.
+    await send(figure, words3.satellite('B'), 900, 700)
+    const { x, y } = toStage(SHEETS[layoutOf(page)], GROUND.half)
+    const place = handleOf(figure, words3.satellite('B')).locator('..')
+    const placeOf = (name: string) => place.evaluate((element, name) => Math.round(Number(element.style.getPropertyValue(name))), name)
+    await expect.poll(() => placeOf('--x')).toBe(Math.round(x))
+    await expect.poll(() => placeOf('--y')).toBe(Math.round(y))
+  })
+
+  test('Reset puts everything back', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await drawn(figure)
+    await send(figure, words3.phone, 300, 200)
+    await send(figure, words3.satellite('A'), -200, 300)
+    expect(await drawn(figure)).not.toBe(before)
+    await reset(figure)
+    await expect(handleOf(figure, words3.satellite('A'))).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps its height in every state, and nothing scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 3)
+    for (const width of [340, 360, 390, 412, 430, 480, 760, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
+      await reset(figure)
+      const seen = new Map<string, number>()
+      const look = async (name: string, caption: string | RegExp) => {
+        await expect(captionOf(figure)).toHaveText(caption)
+        const { height, overflow } = await figure.evaluate((element) => ({
+          height: Math.round(element.getBoundingClientRect().height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }))
+        expect(overflow, `${width} px, ${name}`).toBeLessThanOrEqual(0)
+        seen.set(name, height)
+      }
+      const { caption } = words3
+      await look('one place', caption['one-place']('413\u00a0m'))
+      // 200 m on, the phone stands 8 m from the line of A and B.
+      await handleOf(figure, words3.phone).focus()
+      await press(page, 'up', 2, true)
+      await look('close', caption.close())
+      await reset(figure)
+      await handleOf(figure, satelliteC).focus()
+      await press(page, 'right', 1, true)
+      await press(page, 'up', 4, true)
+      await press(page, 'up', 6)
+      await handleOf(figure, words3.satellite('B')).focus()
+      await press(page, 'down', 4)
+      await look('two places', caption['two-places']())
+      await handleOf(figure, words3.phone).focus()
+      await press(page, 'up', 1, true)
+      await press(page, 'up', 8)
+      await look('touch', caption.touch())
+      await reset(figure)
+      // The other end of the readout from the 0 m above: A and B close to the top of the ground, and their second crossing far off it.
+      await send(figure, words3.satellite('A'), -200, -400)
+      await send(figure, words3.satellite('B'), 200, -400)
+      await look('four digits', /^Circles A and B cross in two places, but circle C misses the second one by 1,0\d\d\u00a0m, which leaves one\.$/)
+      expect(new Set(seen.values()).size, `${width} px: ${JSON.stringify([...seen])}`).toBe(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the three circles, the place ruled out and the words, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-3')
+      await expect(figure.locator('.stage-layout:visible .stage circle')).toHaveCount(3)
+      await expect(figure.locator('.stage-layout:visible .handle-look')).toHaveCount(4)
+      await isAtRest(figure)
+      for (const control of await figure.locator('button, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-location figure 3: end
 // phone-location figure 4: begin
 // phone-location figure 4: end
