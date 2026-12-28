@@ -715,6 +715,228 @@ test.describe('figure 4, Turn time into distance', () => {
 })
 // phone-location figure 4: end
 // phone-location figure 5: begin
+import { phoneLocationFigure5 as clockWords } from '@/strings/en'
+
+test.describe('figure 5, Fix the phone’s clock', () => {
+  const { verdict, caption, miss, readout: each, slider, solve, solved } = clockWords
+  /** The numbers here are pinned in tests/gps/essay.test.ts. */
+  const metres = (value: number) => `${value}\u00a0m`
+  const sliderOf = (figure: Locator) => figure.getByRole('slider', { name: slider.label, exact: true })
+  const solveOf = (figure: Locator) => figure.getByRole('button', { name: solve, exact: true })
+  const dotOf = (figure: Locator) => figure.locator('.stage-layout:visible .live')
+  const isAt = (figure: Locator, billionths: number | string) =>
+    expect(sliderOf(figure)).toHaveAttribute('aria-valuetext', `${billionths}\u00a0${slider.unit}`)
+
+  async function isAtRest(figure: Locator) {
+    await expect(verdictOf(figure)).toHaveText(verdict['too-big'])
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(readout(figure, each)).toHaveText(miss['too-big'](metres(150)))
+    await expect(captionOf(figure)).toHaveText(caption.start({ off: '0', miss: metres(150) }))
+    await isAt(figure, 0)
+    // Nothing on the map can be dragged, so nothing on it is yellow.
+    await expect(dotOf(figure)).toHaveCount(0)
+  }
+
+  async function isSolved(figure: Locator) {
+    await expect(captionOf(figure)).toHaveText(caption.solved({ off: '500', miss: '' }))
+    await expect(verdictOf(figure)).toHaveText(verdict.meet)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(readout(figure, each)).toHaveText(miss.meet())
+    await isAt(figure, 500)
+    await expect(sliderOf(figure)).toHaveValue('500')
+    await expect(dotOf(figure)).toHaveCount(1)
+    await expect(figure.locator('.stage-layout:visible .stage-mark .line-past')).toHaveCount(3)
+  }
+
+  test('has the three circles meet at 500 billionths, and at neither place beside it, by the arrow keys', async ({ page }) => {
+    const figure = await open(page, 5)
+    await isAtRest(figure)
+    const lines = figure.locator('.stage-label').filter({ hasText: metres(150) })
+    await expect(lines).toHaveCount(3)
+
+    await sliderOf(figure).focus()
+    for (let press = 1; press <= 24; press++) await page.keyboard.press('ArrowRight')
+    await isAt(figure, 480)
+    await expect(verdictOf(figure)).toHaveText(verdict['too-big'])
+    await expect(readout(figure, each)).toHaveText(miss['too-big'](metres(6)))
+    await expect(captionOf(figure)).toHaveText(caption['too-big']({ off: '480', miss: metres(6) }))
+
+    await page.keyboard.press('ArrowRight')
+    await isAt(figure, 500)
+    await expect(verdictOf(figure)).toHaveText(verdict.meet)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(readout(figure, each)).toHaveText(miss.meet())
+    await expect(captionOf(figure)).toHaveText(caption.meet({ off: '500', miss: '' }))
+    await expect(dotOf(figure)).toHaveCount(1)
+    await expect(spokenBy(figure)).toHaveText('The circles meet. Each circle just right.')
+
+    await page.keyboard.press('ArrowRight')
+    await expect(verdictOf(figure)).toHaveText(verdict['too-small'])
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(readout(figure, each)).toHaveText(miss['too-small'](metres(6)))
+    await expect(captionOf(figure)).toHaveText(caption['too-small']({ off: '520', miss: metres(6) }))
+    await expect(dotOf(figure)).toHaveCount(0)
+    await expect(spokenBy(figure)).toHaveText('The circles are too small. Each circle 6 metres too small.')
+  })
+
+  test('shrinks the circles while the slider is dragged, before it is let go', async ({ page }) => {
+    const figure = await open(page, 5)
+    const range = sliderOf(figure)
+    await range.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const circle = figure.locator('.stage-layout:visible .stage circle').first()
+    const radius = async () => Number(await circle.getAttribute('r'))
+    const before = await radius()
+    const { x, y, width, height } = (await range.boundingBox())!
+    await page.mouse.move(x + 12, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width * 0.3, y + height / 2, { steps: 5 })
+    await expect(verdictOf(figure)).toHaveText(verdict['too-big'])
+    await expect(readout(figure, each)).toHaveText(/^[567]\d\u00a0m too big$/)
+    expect(await radius()).toBeLessThan(before - 10)
+    // Past the end of the slider, where a pixel of rounding makes no difference.
+    await page.mouse.move(x + width + 20, y + height / 2, { steps: 5 })
+    await isAt(figure, '1,000')
+    await expect(verdictOf(figure)).toHaveText(verdict['too-small'])
+    await expect(readout(figure, each)).toHaveText(miss['too-small'](metres(150)))
+    await expect(spokenBy(figure)).toBeEmpty()
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText('The circles are too small. Each circle 150 metres too small.')
+  })
+
+  test('solves by itself in three tries, taking off too much first, and is quiet until it has the answer', async ({ page }) => {
+    const figure = await open(page, 5)
+    /** Every caption and every announcement that comes by, in order. */
+    const seen = await figure.evaluateHandle((element) => {
+      const log = { captions: [] as string[], spoken: [] as string[] }
+      const [line, region] = [element.querySelector('p.figure-caption')!, element.querySelector('[role=status]')!]
+      const note = () => {
+        for (const [list, text] of [[log.captions, line.textContent], [log.spoken, region.textContent]] as const)
+          if (text && list.at(-1) !== text) list.push(text)
+      }
+      note()
+      new MutationObserver(note).observe(element, { subtree: true, childList: true, characterData: true })
+      return log
+    })
+    // From wherever the slider stands, it starts over with the clock uncorrected.
+    await sliderOf(figure).focus()
+    await page.keyboard.press('End')
+    await expect(spokenBy(figure)).not.toBeEmpty()
+    await solveOf(figure).click()
+    await expect(captionOf(figure)).toHaveText(caption.guess())
+    await isAt(figure, 0)
+    // Three steps, 1.5 s apart.
+    await expect(captionOf(figure)).toHaveText(caption.solved({ off: '500', miss: '' }), { timeout: 15_000 })
+    await isSolved(figure)
+    const answer = `${solved('500')}. Each circle just right.`
+    await expect(spokenBy(figure)).toHaveText(answer)
+
+    const { captions, spoken } = await seen.jsonValue()
+    expect(captions.slice(-4)).toEqual([
+      caption.guess(),
+      caption['first-try']({ off: '606', miss: '' }),
+      caption['next-try']({ off: '524', miss: '' }),
+      caption.solved({ off: '500', miss: '' }),
+    ])
+    expect(spoken).toEqual(['The circles are too small. Each circle 150 metres too small.', answer])
+
+    // With reduced motion it is there at once, on the same drawing.
+    const ran = await drawn(figure)
+    await reset(figure)
+    await isAtRest(figure)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await solveOf(figure).click()
+    await isSolved(figure)
+    await expect.poll(() => drawn(figure)).toBe(ran)
+  })
+
+  test('stops solving where it is when the reader takes the slider, or scrolls the figure away', async ({ page }) => {
+    const figure = await open(page, 5)
+    await solveOf(figure).click()
+    await expect(captionOf(figure)).toHaveText(caption.guess())
+    await sliderOf(figure).focus()
+    await page.keyboard.press('ArrowRight')
+    const by20 = caption['too-big']({ off: '20', miss: metres(144) })
+    await expect(captionOf(figure)).toHaveText(by20)
+    await expect(dotOf(figure)).toHaveCount(0)
+    // As long as a step takes, and a bit.
+    await page.waitForTimeout(1800)
+    await expect(captionOf(figure)).toHaveText(by20)
+
+    await solveOf(figure).click()
+    await expect(captionOf(figure)).toHaveText(caption.guess())
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+    // It says where it has stopped, which it would not do in the middle of a run.
+    await expect(spokenBy(figure)).toHaveText(/too big\.\u00a0?$/)
+    await page.waitForTimeout(1800)
+    await figure.scrollIntoViewIfNeeded()
+    await expect(captionOf(figure)).toHaveText(caption.guess())
+  })
+
+  test('Reset puts everything back, also in the middle of solving, and moves the focus to the slider', async ({ page }) => {
+    const figure = await open(page, 5)
+    const before = await drawn(figure)
+    await solveOf(figure).click()
+    await expect(captionOf(figure)).toHaveText(caption['first-try']({ off: '606', miss: '' }))
+    await reset(figure)
+    await isAtRest(figure)
+    await expect(sliderOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+    await page.waitForTimeout(1800)
+    await isAtRest(figure)
+  })
+
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
+    test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.setViewportSize({ width, height: 800 })
+      const figure = await open(page, 5)
+      const seen = new Map<string, number>()
+      const look = async (name: string) => {
+        const { height, overflow } = await figure.evaluate((element) => ({
+          // Firefox gives a height that differs in the seventh digit.
+          height: Math.round(element.getBoundingClientRect().height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }))
+        expect(overflow, name).toBeLessThanOrEqual(0)
+        seen.set(name, height)
+      }
+      await look('start')
+      await sliderOf(figure).focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(captionOf(figure)).toHaveText(caption['too-big']({ off: '20', miss: metres(144) }))
+      await look('too big')
+      await page.keyboard.press('End')
+      await expect(verdictOf(figure)).toHaveText(verdict['too-small'])
+      await look('too small')
+      await solveOf(figure).click()
+      await isSolved(figure)
+      await look('solved')
+      await sliderOf(figure).focus()
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('ArrowRight')
+      await expect(captionOf(figure)).toHaveText(caption.meet({ off: '500', miss: '' }))
+      await look('meet')
+      await page.keyboard.press('ArrowRight')
+      await expect(readout(figure, each)).toHaveText(miss['too-small'](metres(6)))
+      await look('6 m too small')
+      expect(new Set(seen.values()).size, JSON.stringify([...seen])).toBe(1)
+    })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the three circles running past the phone, the words, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      const stage = figure.locator('.stage-layout:visible')
+      await expect(stage.locator('.stage circle')).toHaveCount(3)
+      await expect(stage.locator('.stage-label').filter({ hasText: metres(150) })).toHaveCount(3)
+      await expect(verdictOf(figure)).toHaveText(verdict['too-big'])
+      await expect(captionOf(figure)).toHaveText(caption.start({ off: '0', miss: metres(150) }))
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-location figure 5: end
 // phone-location figure 6: begin
 // phone-location figure 6: end

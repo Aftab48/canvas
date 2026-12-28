@@ -458,70 +458,90 @@ describe('figure 4, Turn time into distance', () => {
   })
 })
 
+import { guessOf, LAST, PUZZLE, SHEETS as CLOCK_SHEETS, STEPS } from '@/content/phone-location/figures/clock-state'
+import { toStage } from '@/content/phone-location/figures/shared'
 describe("figure 5, Fix the phone's clock", () => {
-  const SATS = [spot(-500, 0), spot(250, -433), spot(250, 433)] as const
-  const PHONE = spot(50, 30)
-  const RANGES = SATS.map((sat) => gps.measuredRange(sat, PHONE, { clockError: 500 * gps.NANOSECOND })) as [number, number, number]
-  const correct = (billionths: number) => gps.correctClock(SATS, RANGES, billionths * gps.NANOSECOND)
+  const { satellites: SATS, phone: PHONE, ranges: RANGES } = PUZZLE
+  const correct = (billionths: number) => gps.readClock(PUZZLE, billionths)
   const excess = (radii: readonly (number | null)[]) => radii.map((radius, i) => radius! - gps.distance(SATS[i]!, PHONE))
-  const fix = solved(gps.solve(SATS, RANGES, { start: { x: -300, y: 250, bias: 0 } }))
-  const steps = fix.iterations.filter((step, i) => i === 0 || step.moved >= 1)
   const slider = Array.from({ length: 51 }, (_, i) => i * 20)
 
   it('starts with each circle 150 m too big, by the same amount to the millimetre at every place of the slider', () => {
     expect(correct(0).state).toBe('too-big')
     expect(excess(RANGES).map(tenth)).toEqual([149.9, 149.9, 149.9])
     for (const n of slider) {
-      const [first, ...rest] = excess(correct(n).radii)
-      for (const other of rest) expect(abs(other - first!)).toBeLessThan(1e-3)
-      expect(first).toBeCloseTo((500 - n) * 0.299792458, 6)
+      const { radii, miss } = correct(n)
+      for (const other of excess(radii)) expect(abs(other - miss)).toBeLessThan(1e-3)
+      expect(miss).toBeCloseTo((500 - n) * 0.299792458, 6)
     }
   })
 
   it('meets at 500 and at no other of the 51 places', () => {
     for (const n of slider) expect(correct(n).state).toBe(n < 500 ? 'too-big' : n > 500 ? 'too-small' : 'meet')
-    // What the readout says at 100, the two places beside the answer, and 600.
-    expect([100, 480, 520, 600].map((n) => round(excess(correct(n).radii)[0]!) + 0)).toEqual([120, 6, -6, -30])
-    expect(abs(excess(correct(500).radii)[0]!)).toBeLessThan(1e-9)
+    // What the readout says at 100, on both sides of the answer, at 600 and at the end.
+    expect([100, 480, 520, 600, 1000].map((n) => round(correct(n).miss) + 0)).toEqual([120, 6, -6, -30, -150])
+    expect(abs(correct(500).miss)).toBeLessThan(1e-9)
   })
 
   it('has every two circles crossing from 0 to 640 and not from 660 on', () => {
+    // The caption where they meet says that two circles cross at "many settings": at 33 of the 51.
     expect(slider.filter((n) => correct(n).gap === null)).toEqual(slider.filter((n) => n >= 660))
   })
 
   it('solves in three visible steps, takes off too much first, then grows back', () => {
+    const fix = solved(gps.solve(SATS, RANGES, { start: { x: -300, y: 250, bias: 0 } }))
+    const steps = gps.stepsInSight(fix)
     expect(steps.map((step) => [tenth(step.x), tenth(step.y), tenth(gps.nanoseconds(step.bias)), tenth(step.moved)])).toEqual([
       [-300, 250, 0, 0],
       [-58.8, 68.2, 605.6, 352.4],
       [46.2, 25.4, 523.8, 116],
       [50, 30, 500.1, 9.3],
     ])
-    expect(steps.map((step) => round(gps.nanoseconds(step.bias)))).toEqual([0, 606, 524, 500])
+    expect(STEPS).toEqual(steps.map(({ x, y, bias }) => ({ x, y, correction: gps.nanoseconds(bias) })))
+    expect(LAST).toBe(3)
+    expect(STEPS.map(({ correction }) => round(correction))).toEqual([0, 606, 524, 500])
     // Where the thumb of the slider stands.
-    expect(steps.map((step) => round(gps.nanoseconds(step.bias) / 20) * 20)).toEqual([0, 600, 520, 500])
-    expect(steps.map((step) => correct(gps.nanoseconds(step.bias)).state)).toEqual(['too-big', 'too-small', 'too-small', 'meet'])
-    expect(steps.map((step) => round(excess(step.radii)[0]!) + 0)).toEqual([150, -32, -7, 0])
-    for (const step of steps) {
-      correct(gps.nanoseconds(step.bias)).radii.forEach((radius, i) => expect(radius).toBeCloseTo(step.radii[i]!, 6))
-    }
-    // "The guess is almost there": 6 m from the phone after the second step.
-    expect(round(gps.distance(steps[2]!, PHONE))).toBe(6)
+    expect(STEPS.map(({ correction }) => round(correction / 20) * 20)).toEqual([0, 600, 520, 500])
+    expect(STEPS.map(({ correction }) => correct(correction).state)).toEqual(['too-big', 'too-small', 'too-small', 'meet'])
+    expect(STEPS.map(({ correction }) => round(correct(correction).miss) + 0)).toEqual([150, -32, -7, 0])
+    steps.forEach((step, i) => {
+      correct(STEPS[i]!.correction).radii.forEach((radius, k) => expect(radius).toBeCloseTo(step.radii[k]!, 6))
+    })
+    // How far the dot is off. After the second step "the guess is almost there".
+    expect(STEPS.map((step) => round(gps.distance(step, PHONE)))).toEqual([413, 115, 6, 0])
     for (const residual of fix.residuals) expect(residual).toBeCloseTo(0, 6)
   })
 
+  it('has the caption that is true of the circles by hand, and one for each step of the solver', () => {
+    const captions = slider.map((n) => gps.clockCaption(correct(n), n, null, LAST))
+    expect(captions).toEqual(slider.map((n) => (n === 0 ? 'start' : n < 500 ? 'too-big' : n === 500 ? 'meet' : 'too-small')))
+    const solving = STEPS.map(({ correction }, step) => gps.clockCaption(correct(correction), correction, step, LAST))
+    expect(solving).toEqual(['guess', 'first-try', 'next-try', 'solved'])
+  })
+
+  it('shows a dot while the phone solves, and by hand only where the circles meet', () => {
+    expect(slider.filter((n) => guessOf(null, correct(n)))).toEqual([500])
+    expect(guessOf(null, correct(500))).toBe(STEPS[LAST])
+    expect(STEPS.map(({ correction }, step) => guessOf(step, correct(correction)))).toEqual(STEPS)
+  })
+
   it('has everything here on the two drawings', () => {
-    const narrow = ({ x, y }: gps.Point) => [round(180 + 0.34 * y), round(180 - 0.34 * x)]
-    const wide = ({ x, y }: gps.Point) => [round(320 + 0.44 * x), round(220 + 0.44 * y)]
+    const on = (sheet: keyof typeof CLOCK_SHEETS) => (at: gps.Point) => {
+      const { x, y } = toStage(CLOCK_SHEETS[sheet], at)
+      return [round(x), round(y)]
+    }
     const all = [...SATS, PHONE]
-    expect(all.map(narrow)).toEqual([[180, 350], [33, 95], [327, 95], [190, 163]])
-    expect(all.map(wide)).toEqual([[100, 220], [430, 29], [430, 411], [342, 233]])
-    expect([0.34, 0.44].map((scale) => RANGES.map((r) => round(r * scale)))).toEqual([[238, 222, 204], [308, 288, 264]])
+    expect(all.map(on('narrow'))).toEqual([[180, 350], [33, 95], [327, 95], [190, 163]])
+    expect(all.map(on('wide'))).toEqual([[46, 220], [361, 38], [361, 402], [277, 233]])
+    expect([CLOCK_SHEETS.narrow, CLOCK_SHEETS.wide].map(({ scale }) => RANGES.map((r) => round(r * scale)))).toEqual([[238, 222, 204], [294, 275, 252]])
+    // Wide, no circle ever reaches the names, whose column starts at 640.
+    for (const [i, { x }] of SATS.entries()) expect(toStage(CLOCK_SHEETS.wide, { x: x + RANGES[i]!, y: 0 }).x).toBeLessThan(637)
     const ends = SATS.map((sat, i) => {
       const share = RANGES[i]! / gps.distance(sat, PHONE)
       return spot(sat.x + (PHONE.x - sat.x) * share, sat.y + (PHONE.y - sat.y) * share)
     })
-    expect(ends.map(narrow)).toEqual([[193, 112], [237, 183], [145, 186]])
-    expect(ends.map(wide)).toEqual([[408, 237], [316, 294], [313, 174]])
+    expect(ends.map(on('narrow'))).toEqual([[193, 112], [237, 183], [145, 186]])
+    expect(ends.map(on('wide'))).toEqual([[340, 236], [252, 290], [249, 176]])
   })
 })
 
