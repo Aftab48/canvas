@@ -42,7 +42,7 @@ const payment = run(SAMPLE_PAYMENT)
 const amount = rupees(SAMPLE_PAYMENT.amountPaise)
 
 test.describe('figure 1, Follow one payment', () => {
-  const { title, send, steps, map, readouts, verdict } = upiPaymentFigure1
+  const { title, send, steps, map, readouts, verdict, description } = upiPaymentFigure1
   const caption = upiPaymentFigure1.caption({
     amount,
     messages: 14,
@@ -68,6 +68,7 @@ test.describe('figure 1, Follow one payment', () => {
     await expect(messages(figure)).toHaveText('14 of 14')
     await expect(captionOf(figure)).toHaveText(caption.replayed)
     await expect(strips(figure)).toHaveText([`\u2212${amount}`, `+${amount}`])
+    await expect(figure.locator('#figure-1-description')).toHaveText(description(`Paid ${amount}`, true, '180 rupees less', '180 rupees more'))
     // Not a word was read out on the way.
     await expect(spokenBy(figure)).toHaveText(new RegExp(`^Step 17 of 17\\. ${verdict.paid}\\. .*${caption.replayed}$`))
 
@@ -143,6 +144,42 @@ test.describe('figure 1, Follow one payment', () => {
     await expect(stepOf(figure)).toHaveText('Step 7 of 17')
   })
 
+  test('sends a payment to its end when Play was waiting on the first step', async ({ page }) => {
+    const figure = await open(page, 1)
+    await button(figure, kit.play).click()
+    await expect(stepOf(figure)).toHaveText('Step 1 of 17')
+    // Play goes on a second and a half after that, and the payment has left step 1 after 600 ms.
+    await page.waitForTimeout(1000)
+    await button(figure, send).click()
+    await expect(button(figure, kit.play)).toBeVisible()
+    await expect(verdictOf(figure)).toHaveText(verdict.paid, { timeout: 15_000 })
+    await expect(captionOf(figure)).toHaveText(caption.replayed)
+  })
+
+  test('keeps the envelope on the line in use all through a replay', async ({ page }) => {
+    const figure = await open(page, 1)
+    await button(figure, send).click()
+    // How far, in drawing units, it ever stands from the line of the step on show.
+    const { frames, off } = await figure.evaluate(async (element) => {
+      const seen = { frames: 0, off: 0 }
+      while (element.querySelector('.stepper-count')!.textContent !== 'Step 17 of 17') {
+        await new Promise(requestAnimationFrame)
+        const line = element.querySelector('.stage-over .line-route')?.getAttribute('d')
+        const token = [...element.querySelectorAll<HTMLElement>('.stage-mark')].find((mark) => mark.querySelector(':scope > .mark'))
+        if (!line || !token) continue
+        const [ax, ay, bx, by] = line.match(/-?[\d.]+/g)!.map(Number) as [number, number, number, number]
+        const [x, y] = ['--x', '--y'].map((name) => Number(token.style.getPropertyValue(name))) as [number, number]
+        const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
+        const at = Math.min(1, Math.max(0, along))
+        seen.frames += 1
+        seen.off = Math.max(seen.off, Math.hypot(ax + at * (bx - ax) - x, ay + at * (by - ay) - y))
+      }
+      return seen
+    })
+    expect(frames).toBeGreaterThan(20)
+    expect(off).toBeLessThan(0.1)
+  })
+
   test('Reset stops a payment on its way, puts everything back and moves the focus to the first control', async ({ page }) => {
     const figure = await open(page, 1)
     const before = await drawn(figure)
@@ -160,17 +197,21 @@ test.describe('figure 1, Follow one payment', () => {
   test('moves nothing under the figure from step to step', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 1)
-    for (const width of [360, 412, 430, 760, 1280]) {
+    // At 340 px, narrower than any phone it is built for, the kit's "Step 10 of 17" drops under the buttons where "Step 9"
+    // stood beside them, so there the figure is measured without its controls.
+    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
       await page.setViewportSize({ width, height: 740 })
       await button(figure, kit.reset).click()
       const heights = await figure.evaluate(async (element, [send, next]) => {
+        const controls = innerWidth < 360 ? element.querySelector('.figure-controls') : null
+        const height = () => Math.round(element.getBoundingClientRect().height - (controls?.getBoundingClientRect().height ?? 0))
         const press = async (name: string) => {
           const found = [...element.querySelectorAll('button')].find(({ textContent }) => textContent === name)!
           found.click()
           for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
-          return Math.round(element.getBoundingClientRect().height)
+          return height()
         }
-        const all = [Math.round(element.getBoundingClientRect().height)]
+        const all = [height()]
         for (let step = 0; step < 17; step++) all.push(await press(next!))
         return [...all, await press(send!)]
       }, [send, kit.next])

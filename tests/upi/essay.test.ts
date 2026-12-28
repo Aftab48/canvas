@@ -124,7 +124,7 @@ describe('figure 1, Follow one payment', () => {
 
   it('names the messages like this', () => {
     const name = (step?: upi.Step) => readouts.names[upi.officialName(step)](step?.message ?? '', step?.type ?? '')
-    expect([undefined, at(1), at(2), at(10)].map(name)).toEqual(['none yet', 'none, not a message', 'ReqValAdd', 'ReqPay, type DEBIT'])
+    expect([undefined, at(1), at(2), at(10)].map(name)).toEqual(['nothing yet', 'not a message', 'ReqValAdd', 'ReqPay, type DEBIT'])
   })
 
   it('has changed both accounts at step 13, when neither phone nor shop has heard', () => {
