@@ -28,6 +28,13 @@ export const figures: Figures = {
   // upi-payment: end
 
   // phone-location: begin
+  'phone-location/1': () => import('./phone-location/figures/1-drag-the-satellites'),
+  'phone-location/2': () => import('./phone-location/figures/2-one-distance-one-circle'),
+  'phone-location/3': () => import('./phone-location/figures/3-three-circles-one-point'),
+  'phone-location/4': () => import('./phone-location/figures/4-turn-time-into-distance'),
+  'phone-location/5': () => import('./phone-location/figures/5-fix-the-phones-clock'),
+  'phone-location/6': () => import('./phone-location/figures/6-bunch-them-up'),
+  'phone-location/7': () => import('./phone-location/figures/7-walk-into-the-city'),
   // phone-location: end
 
   // blood-donor: begin

@@ -1,0 +1,100 @@
+Stand in an open field and the blue dot on your map stays put, about where you are, but between tall buildings it may hop across the road when you haven’t moved a step. What is your phone going by, and what has thrown it off?
+
+<Fig n={1} />
+
+If you crowded the satellites to one side, the oval stretched, because the phone was less sure of where it was. Moving one straight towards the phone or away from it does next to nothing. Only the direction counts.
+
+Each <Term definition="a position worked out from satellite signals">fix</Term> comes out a little different. With the satellites where they started, three presses of “Measure again” put the dot 2 metres off, then 6, then 3. The phone’s timings are each out by a tiny random amount, called <Term definition="the small random error in every measurement of when a signal arrived">timing noise</Term>, and the oval allows for it.
+
+Your real dot is out by a bit too. Under open sky it’s about 5 metres on average, the length of a large car, going by a 2015 study of more than a thousand tests with people’s own phones. When Google Maps isn’t sure, it draws a pale blue circle round the dot, and you could be anywhere inside it.
+
+The map in these figures is flat on purpose, and its satellites are a short walk away. The real ones are up in space and, like lighthouses, have no idea you’re there. So how does your phone turn their radio signals into a place?
+
+## What one satellite tells you
+
+Each signal carries the time it left the satellite, and your phone notes the time it arrived. Radio travels at a known speed, so the gap between the two gives a distance. Try it with one satellite.
+
+<Fig n={2} />
+
+Wherever you dragged the satellite, the circle followed and still ran through the phone. But the dashed phones are exactly as far from the satellite, and so is every other point on the circle.
+
+Real satellites are much further off. GPS ones are about 20,200 km up, one and a half times the width of the Earth, and even from directly overhead a signal takes about 67 thousandths of a second to reach you.
+
+That leaves you somewhere on a large circle, when what you want is one point.
+
+## What two more satellites add
+
+A second satellite gives you a second circle. The phone has to be on both, but two circles usually cross in two places. So this figure has a third, and you can drag all of it.
+
+<Fig n={3} />
+
+Circles A and B cross at the phone and at one other place, where the dashed phone is. At the start, circle C misses that place by 413 metres, so the phone can’t be there and the figure crosses it out. If you lined up all three satellites, though, C ran through both crossings, and nothing said which was right.
+
+The phone also has to know where the satellites are, and GPS satellites go round the Earth twice a day. Each sends out the details of its orbit, but only at 50 bits a second, which is two or three lines of text every half minute. So your phone fetches the same details over the mobile network instead, and can fix its position much sooner. That’s <Term definition="fetching the satellites’ orbits over the mobile network instead of waiting to hear them from space">assisted GPS</Term>.
+
+All of that assumed perfect timing. What if it’s out by a little?
+
+## What a slip in time costs
+
+Radio covers 299,792 km in a second. Slide the timing error either way and watch the circle.
+
+<Fig n={4} />
+
+One billionth of a second is worth 30 cm, about a school ruler. At the far end of the slider, a millionth of a second, the circle goes 300 metres too far, the length of all three football pitches.
+
+Clocks do go wrong, even in space. On 13 March 2026 the atomic clock stopped on one of India’s own satellites, IRNSS-1F, days after it completed its planned ten years. It was 3 December before India’s system, NavIC, could give positions again, with a new satellite to make it four.
+
+But three circles were enough in figure 3, so why does NavIC need four satellites?
+
+## When the phone’s own clock is wrong
+
+ISRO, which runs NavIC, gives the reason: your phone’s clock doesn’t agree with the clocks on the satellites. Here it’s fast, so every signal seems to have taken longer than it did. Slide the correction until all three circles meet, then press “Solve” to see how the phone does it.
+
+<Fig n={5} />
+
+Every circle was too big by the same 150 metres. One clock timed all three signals, so its <Term definition="how far a phone’s clock is ahead of or behind the satellites’ clocks">clock error</Term> goes into every distance alike. With only two circles you’d never have known, because two would still have crossed. The third gives the game away: all three meet only when you take off 500 billionths of a second.
+
+“Solve” starts from a guess, sees how badly the circles miss it, and corrects the place and the clock together. The first try took off 606 billionths, which is too much, but by the third the phone had both answers. The method is called <Term definition="a method that keeps adjusting a guess until the leftover misses are as small as they can be">least squares</Term>.
+
+On a flat map the phone has to find two numbers for the place and one for the clock, which takes three satellites. A real place has a height as well, so a real phone needs four.
+
+There are plenty to choose from. As of December 2026, more than 110 satellites work across the four global systems, of which GPS is the American one. The iPhone 17 and Pixel 10 sold in India list all four systems and two more, including NavIC.
+
+<Note>Relativity makes the satellites’ clocks gain about 38 millionths of a second a day on clocks on the ground. In that time radio travels more than 11 kilometres, so left alone, each day would add about that much error to every measured distance. Engineers correct for it.</Note>
+
+So why did crowding the satellites together spoil the fix in figure 1, which had four all along?
+
+## Where the satellites stand
+
+The next four stand on a ring, because only their direction matters. Drag one round and it pushes the others along, while the timing noise stays the same.
+
+<Fig n={6} />
+
+Spread evenly, the satellites hold the oval to 9 metres. Bunched as tightly as they’ll go, they let it reach 67, more than seven times as far. (Those are this model’s numbers, not a real phone’s.)
+
+The oval points at the bunch. With every satellite on one side, being a bit further away looks much the same to the phone as having a clock that’s a bit fast, because either way each signal seems to take longer. So it knows its direction far better than its distance. Engineers score a layout by its <Term definition="how much the satellites’ layout magnifies the timing noise">dilution of precision</Term>.
+
+A real sky has some of this built in. The ground hides every satellite below you, which is one reason a phone is less sure of its height than of its place on the map. And in a street, the ground isn’t the only thing in the way.
+
+## Into the city
+
+This street starts in open ground and runs between four buildings. Walk the phone in, then try the two switches.
+
+<Fig n={7} />
+
+At the corner where you started, buildings stopped two of the six signals. Satellite A’s got through by bouncing off a wall, which is called <Term definition="a signal reaching the phone by more than one route, or by a longer one, after bouncing off something">multipath</Term>, and came 44 metres further than the straight line. The phone can’t tell a detour from a satellite that’s further away, so it counted the extra 44 metres, and the dot ended up 32 metres off. With the reflections switched off, that signal never arrives.
+
+In some spots the verdict is “Wrong without knowing it”, and the phone stands outside the oval. The oval only allows for random errors, and a detour isn’t random, so a phone can be wrong and sure of itself at the same time.
+
+Real phones mix in nearby Wi-Fi, cell towers and motion sensors, which helps most indoors and near large buildings. In this model the help cuts the worst miss from about 250 metres to about 65. Out in the open, where the satellites were doing fine, it makes the dot slightly worse, typically 9 metres off where it was 4.
+
+<Note>This is a model, with settings instead of measurements. Its timings are out by about 5 m, its phone allows for 20 m because it can’t trust walls, and its Wi-Fi guess is always 24 m out, to the same side.</Note>
+
+In towns and cities, phones in that 2015 study were about 17 metres out on average, which is enough to put you on the wrong side of the road. So when the dot hops across, a signal may well have come the long way round, and your phone believed it. Walk to where you can see more sky and it should come back.
+
+## What was left out
+
+- Height, which a real phone has to work out as well.
+- The air, which slows the signals a little; how a receiver finds a signal and locks on to it; and receivers that listen on two frequencies.
+- Three satellites and a wrong clock can sometimes fit two places on a flat map. Where that happens, figure 7 shows you the right one without saying so. A fourth satellite nearly always settles it.
+- The city’s walls are perfect mirrors, and a signal bounces once at most. How a real phone weighs satellites against Wi-Fi isn’t published.
