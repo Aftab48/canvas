@@ -343,6 +343,34 @@ describe('figure 4, Count the rare ones', () => {
     // The chance that a random crowd of 100 holds no AB negative person is about two in three.
     expect(((1 - blood.groupShare('AB-') / 100) ** 100).toFixed(2)).toBe('0.66')
   })
+
+  it('picks a verdict and a caption that are true for every patient', () => {
+    const both = ({ verdict, caption }: ReturnType<typeof blood.crowdWords>) => `${verdict}, ${caption}`
+    expect(perGroup((patient) => both(blood.crowdWords(crowd, patient)))).toEqual([
+      'some, own-group', 'some, one-letter', 'some, negatives', 'some, two-letters',
+      'some, negatives', 'some, two-letters', 'some, own-group-absent', 'all, everybody',
+    ])
+    const lettered = (...letters: string[]) => BLOOD_GROUPS.filter((group) => letters.includes(blood.splitGroup(group)[0]))
+    for (const patient of BLOOD_GROUPS) {
+      const { verdict, caption } = blood.crowdWords(crowd, patient)
+      const { count } = blood.countCrowd(crowd, patient)
+      expect(verdict === 'all').toBe(count === crowd.length)
+      // "None of them AB negative", and no other caption hides that the patient's own group is missing.
+      expect(caption === 'own-group-absent').toBe(!crowd.includes(patient))
+      // Whom each caption names, and nobody besides them can give.
+      const named = {
+        'own-group': [patient],
+        negatives: ['O-', patient],
+        'one-letter': lettered('O'),
+        'two-letters': lettered('O', blood.splitGroup(patient)[0]),
+        'own-group-absent': blood.donorsFor(patient),
+        everybody: BLOOD_GROUPS,
+      }[caption]
+      expect(blood.donorsFor(patient)).toEqual(named)
+      // "Only the 2 O negative people" and "has 5 possible donors here" need more than one.
+      expect(count).toBeGreaterThan(1)
+    }
+  })
 })
 
 describe('figure 5, Apply the rules', () => {
