@@ -6,6 +6,8 @@ import { expect, test } from './test'
 import * as blood from '@/lib/blood'
 
 const ESSAY = '/blood-donor'
+/** Until the medical review is done. These tests then expect the page to be like any other essay's. */
+const DRAFT = meta.status === 'unlisted'
 
 /** Opens the essay, scrolls to a figure and waits until React runs it. */
 async function open(page: Page, n: number) {
@@ -45,13 +47,14 @@ async function dragHospital(page: Page, figure: Locator, east: number, south: nu
   if (release) await page.mouse.up()
 }
 
-/** Under the title: that this is a draft, and what the page is not. The words of the second line are the owner's. */
+/** Under the title: that this is a draft, for as long as it is one, and what the page is not. The words of the last line are the owner's. */
 async function expectHeaderLines(page: Page) {
   const header = page.locator('.essay-header')
-  const lines = [site.draft, 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.']
-  for (const line of lines) await expect(header.getByText(line, { exact: true })).toBeVisible()
-  await expect(header.locator('p').nth(-2)).toHaveText(lines[0]!)
-  await expect(header.locator('p').last()).toHaveText(lines[1]!)
+  const line = 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.'
+  await expect(header.locator('p').last()).toHaveText(line)
+  await expect(header.getByText(line, { exact: true })).toBeVisible()
+  await expect(header.getByText(site.draft, { exact: true })).toHaveCount(DRAFT ? 1 : 0)
+  if (DRAFT) await expect(header.locator('p').nth(-2)).toHaveText(site.draft)
 }
 
 /** The figure as it is drawn, one element to a line, without what it has read out. */
@@ -66,17 +69,18 @@ const drawn = (figure: Locator) =>
   })
 
 test.describe('the page', () => {
-  test('is a draft that search engines skip', async ({ page }) => {
+  test('is a draft that search engines skip, until it is reviewed', async ({ page }) => {
     await page.goto(ESSAY)
     await expect(page).toHaveTitle(site.pageTitle(meta.title))
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(meta.title)
     await expectHeaderLines(page)
-    await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+    await expect(page.locator('meta[name=robots][content*=noindex]')).toHaveCount(DRAFT ? 1 : 0)
     // The figure comes right after the opening, before any explanation.
     await expect(page.locator('.essay-body > *').nth(1)).toHaveAttribute('data-figure', 'blood-donor/1')
   })
 
   test('is "Coming" on the contents page, with no link and no drawing', async ({ page }) => {
+    test.skip(!DRAFT, 'e2e/shell.spec.ts checks the rows of the published essays')
     await page.goto('/')
     const row = page.locator('.contents-row').filter({ hasText: meta.title })
     await expect(row.locator('.contents-status')).toHaveText(site.coming)
@@ -207,7 +211,7 @@ test.describe('figure 1, Move the hospital', () => {
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
-  test('says under its title that it is a draft, and who decides about a donation', async ({ page }) => {
+  test('says under its title whether it is a draft, and who decides about a donation', async ({ page }) => {
     await page.goto(ESSAY)
     await expectHeaderLines(page)
   })
