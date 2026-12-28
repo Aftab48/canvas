@@ -54,4 +54,5 @@ export * from './words'
 // phone-ring figure 5: begin
 // phone-ring figure 5: end
 // phone-ring figure 6: begin
+export * from './playout'
 // phone-ring figure 6: end
