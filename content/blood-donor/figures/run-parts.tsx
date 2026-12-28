@@ -4,7 +4,7 @@ import { pathOf, type Layout, type Point } from '@/kit/geometry'
 import { Arrowhead, Mark } from '@/kit/Mark'
 import { useSettled } from '@/kit/motion'
 import { Over } from '@/kit/Stage'
-import { onSheet, People, SHEETS, SIZES, type Person, type Sheet } from './map'
+import { onSheet, People, SHEETS, SIZES, type Sheet } from './map'
 
 /** In `art`: the last circle solid and the earlier ones dashed. After a press of a button the last one settles into its size. */
 export function Circles({ sheet, at, radii }: { sheet: Sheet; at: Point; radii: readonly number[] }) {
@@ -33,16 +33,27 @@ export const FirstYes = ({ at }: { at?: Point }) => (
 
 /**
  * In front of the pin's stem: whoever was asked and stands behind it, drawn once more, or it would split them in two. Anybody
- * closer to the hospital would hide the dot at the exact place.
+ * closer to the hospital would hide the dot at the exact place, and anybody that near to `yes`, the first yes, would cover its
+ * tick where it lies under the pin. All places are in km.
  */
-export function AskedOnStem({ layout, people, at }: { layout: Layout; people: readonly Person[]; at: Point }) {
-  const { x, y } = onSheet(SHEETS[layout.name], at)
+export function AskedOnStem({ layout, people, at, yes }: { layout: Layout; people: readonly Point[]; at: Point; yes?: Point }) {
+  const sheet = SHEETS[layout.name]
   const { disc } = SIZES[layout.name]
-  const isOnStem = ({ part, at }: Person) =>
-    part === 'asked' && Math.abs(at.x - x) < disc && at.y < y && Math.hypot(at.x - x, at.y - y) > disc + 2
+  const place = onSheet(sheet, at)
+  const tick = yes && onSheet(sheet, yes)
+  const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+  const onStem = people
+    .map((km) => onSheet(sheet, km))
+    .filter(
+      (one) =>
+        Math.abs(one.x - place.x) < disc &&
+        one.y < place.y &&
+        between(one, place) > disc + 2 &&
+        !(tick && between(one, tick) < disc + RADIUS / layout.px),
+    )
   return (
     <Over>
-      <People {...SIZES[layout.name]} people={people.filter(isOnStem)} />
+      <People {...SIZES[layout.name]} people={onStem.map((at) => ({ at, part: 'asked' }))} />
     </Over>
   )
 }

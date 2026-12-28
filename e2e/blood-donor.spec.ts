@@ -1041,7 +1041,7 @@ test.describe('figure 7, Run the whole request', () => {
     await expect(firstYes(figure)).toHaveCount(0)
     const facts = { group: groups['O-'], asked: 5, widest: km(100), away: '' }
     await expect(captionOf(figure)).toHaveText(caption['nobody-ever']({ ...facts, rate: '0%' }))
-    await expect(descriptionOf(figure)).toContainText('asked 5 people. Nobody said yes.')
+    await expect(descriptionOf(figure)).toContainText('5 asked and 0 who would say yes. Nobody said yes.')
     await page.keyboard.press('ArrowRight')
     await expect(captionOf(figure)).toHaveText(caption.nobody({ ...facts, rate: '5%' }))
 
@@ -1067,6 +1067,18 @@ test.describe('figure 7, Run the whole request', () => {
       caption['first-yes']({ group: groups['O-'], rate: '20%', asked: 4, widest: km(70), away: km(59) }),
     )
     await expect(onStem).toHaveAttribute('d', /^M[^M]+$/)
+
+    // For a common group somebody asked can stand so near the first yes that they would cover its tick.
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await pick(figure, 'AB')
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('First yes after 7 minutes')
+    const tick = await firstYes(figure).evaluate((path) => {
+      const { style } = path.closest<HTMLElement>('.stage-mark')!
+      return { x: Number(style.getPropertyValue('--x')), y: Number(style.getPropertyValue('--y')) }
+    })
+    for (const [, x, y] of (await onStem.getAttribute('d'))!.matchAll(/M([\d.]+) ([\d.]+)/g))
+      expect(Math.hypot(Number(x) - tick.x, Number(y) - tick.y)).toBeGreaterThan(12)
   })
 
   test('keeps its height on a phone, and nothing on the page scrolls sideways', async ({ page }) => {

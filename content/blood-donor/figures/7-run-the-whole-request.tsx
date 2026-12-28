@@ -3,7 +3,6 @@
 import { useReducer } from 'react'
 import { Figure } from '@/kit/Figure'
 import { length, measure, percent } from '@/kit/format'
-import type { Layout } from '@/kit/geometry'
 import { Readout } from '@/kit/Readout'
 import { Slider } from '@/kit/Slider'
 import { Stage } from '@/kit/Stage'
@@ -93,7 +92,7 @@ export default function RunTheWholeRequest() {
   const { group, hospital, rate, earlier } = state
   const { run, radiusKm, people } = runFor(state)
   const { confirmed, funnel, steps } = run
-  const persons = (layout: Layout) => people.map(({ donor, part }) => ({ at: onSheet(SHEETS[layout.name], donor), part }))
+  const asked = people.flatMap(({ donor, part }) => (part === 'asked' ? [donor] : []))
   const where = blood.whereabouts(hospital)
   const minutes = confirmed && Math.round(confirmed.yesMinute)
   const widest = (spoken = false) => length(radiusKm * 1000, { spoken })
@@ -164,7 +163,7 @@ export default function RunTheWholeRequest() {
             <>
               <Region sheet={sheet} />
               {confirmed && <WayIn layout={layout} from={confirmed.donor} to={hospital} />}
-              <People {...SIZES[layout.name]} people={persons(layout)} />
+              <People {...SIZES[layout.name]} people={people.map(({ donor, part }) => ({ at: onSheet(sheet, donor), part }))} />
               {/* Over the people, who for a common group would cover most of the smallest circle. */}
               <Extent sheet={sheet}>
                 <Circles sheet={sheet} at={hospital} radii={steps.map((step) => step.radiusKm)} />
@@ -194,7 +193,7 @@ export default function RunTheWholeRequest() {
               {confirmed && <WayInHead layout={layout} from={confirmed.donor} to={hospital} />}
               {isUnder && firstYes}
               <Hospital layout={layout} at={hospital} onMove={(to) => dispatch({ type: 'move', to })} words={words.hospital}>
-                <AskedOnStem layout={layout} people={persons(layout)} at={hospital} />
+                <AskedOnStem layout={layout} people={asked} at={hospital} yes={confirmed?.donor} />
                 {!isUnder && firstYes}
               </Hospital>
             </>
