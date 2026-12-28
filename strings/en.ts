@@ -536,6 +536,44 @@ export const phoneRingFigure1 = {
 // phone-ring figure 4: begin
 // phone-ring figure 4: end
 // phone-ring figure 5: begin
+export const phoneRingFigure5 = {
+  title: 'Beat the deadline',
+  steps: { wake: 'Wake the app', show: 'Show the call', ringtone: 'Start the ringtone', voice: 'Connect the voice' },
+  allowed: (time: string) => `${time} allowed`,
+  order: 'When to show the call',
+  orders: { 'show-first': 'First', 'connect-first': 'Last' },
+  shows: 'Call shows',
+  showsAfter: (time: string) => `${time} after waking`,
+  verdict: {
+    spare: (time: string) => `In time, with ${time} to spare`,
+    exact: () => 'In time, nothing to spare',
+    late: (time: string) => `Missed the limit by ${time}`,
+  },
+  caption: {
+    first:
+      'Once awake, an app has five seconds to show its call, and Pager does that first; the voice can take its time while the phone rings.',
+    free: 'However long this step takes, it costs nothing, because the call was on the screen before it began.',
+    wake: 'Waking the app moves the whole window along, because the clock starts only when the app’s call service does.',
+    'first-late': 'Showing the call took too long by itself, and Android can close an app that misses the limit.',
+    'last-fits': 'It fits, but with the call shown last, every tenth of a second the ringtone and the voice take comes out of the window.',
+    'last-ringtone':
+      'The window closed while the app was still getting its ringtone ready, and with no call on the screen Android can close the app.',
+    'last-voice':
+      'The window closed while the app was still connecting the voice, and with no call on the screen Android can close the app.',
+    'last-show': 'The call came last, and the window closed while the app was still showing it, so Android can close the app.',
+  },
+  /** `steps` holds each step's name and its length, in the order they start. */
+  description: (steps: string, order: 'show-first' | 'connect-first', used: string, isLate: boolean) => {
+    const next = {
+      'show-first': 'Showing the call comes next, and it alone counts against the window. The ringtone and the voice start together after it.',
+      'connect-first': 'The other three steps follow one another, and all of them count against the window.',
+    }
+    const end = isLate ? 'too late, and what runs past the end of the window is hatched' : 'inside the window'
+    return `Four bars on a scale of 12 seconds. ${steps}. A window of 5 seconds opens when the app has woken. ${next[order]} The call shows ${used} after waking, ${end}.`
+  },
+  note: (android: number) =>
+    `A model of Android ${android}: five seconds is the limit in its documentation, as read on ${androidReadOn}. The lengths of the steps are invented, not Pager’s.`,
+}
 // phone-ring figure 5: end
 // phone-ring figure 6: begin
 // phone-ring figure 6: end
