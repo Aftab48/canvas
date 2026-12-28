@@ -667,6 +667,39 @@ export const bloodDonorFigure3 = {
 }
 // blood-donor figure 3: end
 // blood-donor figure 4: begin
+export const bloodDonorFigure4 = {
+  title: 'Count the rare ones',
+  groups: bloodGroups,
+  picker: groupPicker,
+  /** "O−", for a drawing with no room for the name. */
+  short: (group: string) => group.replace('-', '−'),
+  verdict: {
+    some: (people: number, crowd: number) => `${people} in ${crowd} can give`,
+    all: (people: number) => `All ${people} can give`,
+  },
+  readouts: { share: 'Of the study’s donors' },
+  /** `letter` and `group` are the patient's. */
+  caption: {
+    'own-group': (people: number, group: string) =>
+      `Only the ${people} ${group} people in this crowd can give red cells to an ${group} patient.`,
+    negatives: (people: number, group: string) =>
+      `Only ${group} and O negative people can give to this patient: ${people} in this crowd.`,
+    'one-letter': (people: number) => `Anyone with group O, of either sign, can give to this patient: ${people} in this crowd.`,
+    'two-letters': (people: number, _: string, letter: string) =>
+      `Anyone with group ${letter} or O, of either sign, can give to this patient: ${people} in this crowd.`,
+    'own-group-absent': (people: number, group: string) =>
+      `An ${group} patient has ${people} possible donors here, none of them ${group}.`,
+    everybody: (_: number, group: string) => `Everyone in this crowd can give red cells to an ${group} patient.`,
+  },
+  key: { found: 'Can give', out: 'Red cells don’t suit this patient' },
+  note: (oneIn: number, donors: string) =>
+    `Nobody here is AB negative, because only about 1 donor in ${oneIn} is. The crowd follows a study of ${donors} blood donors in five Indian cities, 2009 to 2011, and the split into eight groups is our own calculation.`,
+  /** `able` and `rest` are lists such as "O negative 2 and O positive 35". Everybody can give when `rest` is empty. */
+  description: (crowd: number, people: number, group: string, able: string, rest: string) =>
+    `A crowd of ${crowd} people whose blood groups follow a study of Indian blood donors. Of the ${crowd}, ${people} can give red cells to a patient who is ${group}. Counted by group, those who can give are ${able}.${
+      rest && ` The rest are ${rest}.`
+    }`,
+}
 // blood-donor figure 4: end
 // blood-donor figure 5: begin
 // blood-donor figure 5: end

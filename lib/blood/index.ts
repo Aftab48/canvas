@@ -116,6 +116,7 @@ export { givingCaption, suitsAll } from './giving'
 export { freeAntibodies, mixtureCaption, type MixtureCaption } from './mixture'
 // blood-donor figure 3: end
 // blood-donor figure 4: begin
+export { crowdWords, type CrowdCaption } from './crowd-words'
 // blood-donor figure 4: end
 // blood-donor figure 5: begin
 // blood-donor figure 5: end
