@@ -13,13 +13,13 @@ Last updated 28 December 2026, after phase 3.
 
 Essays 3 to 5. Essays 3 and 4 are put together, with all their figures and words, on `phase-4-integration` and `phase-5-integration`, and pass the whole test suite there; what they still need is the last reviews and the fact check. Essay 5 has its first figure, and the others are being built.
 
-The animation you asked for on 25 December ("proper animations to all") is built for essay 1 and the pages, on the branch `motion`. Three designs were tried; this is the one in which every drawing is printed. It passes the test suite and goes live next, and the other essays get it as they are published.
+The animation you asked for on 25 December ("proper animations to all") is live for essays 1 and 2 and the pages. Three designs were tried, and this is the one in which every drawing is printed: `docs/DESIGN.md`, "Motion", says what moves and what never does. The other essays get it as they are published.
 
 ## What failed
 
 Nothing is blocked. One thing is not proven, and nine did not work as expected and were dealt with.
 
-**Not proven: how fast a figure answers a finger.** The budget is 50 ms from input to paint on a mid-range Android phone. Nobody had a phone, so it was measured in Chromium at 360 px with touch and the processor slowed four times. A drag or a slider answers in 36 to 48 ms at the median, inside the budget. The slowest one in twenty take 51 to 70 ms. Taps and typing are slower, 43 to 84 ms at the median. A page with one empty box takes 27 to 29 ms in the same test, so the test itself leaves little room. Since then a change to the kit has cut the painting that follows a touch by 37 to 64% in eight test gestures, and it turned out that about 13 ms of every touch in this test belongs to the test and not to the page. A measurement on a real phone would settle it.
+**Not proven: how fast a figure answers a finger.** The budget is 50 ms from input to paint on a mid-range Android phone. Nobody had a phone, so it was measured in Chromium at 360 px with touch and the processor slowed four times. A drag or a slider answers in 36 to 48 ms at the median, inside the budget. The slowest one in twenty take 51 to 70 ms. Taps and typing are slower, 43 to 84 ms at the median. A page with one empty box takes 27 to 29 ms in the same test, so the test itself leaves little room. Since then a change to the kit has cut the painting that follows a touch by 37 to 64% in eight test gestures, and it turned out that about 13 ms of every touch in this test belongs to the test and not to the page. The animations cost a little of that again. On 28 December, with the machine a quarter busy, a tap on essay 1's figure 4 took 48 ms at the median with them and 36 without, and a drag on figure 1 took 30 and 29. A measurement on a real phone would settle it.
 
 What did not work as expected:
 
@@ -68,7 +68,7 @@ The design departures, each with its reason, are in [DESIGN.md](DESIGN.md). The 
 | 4. Essay 3 | On `phase-4-integration`: seven figures and the words, all tests green. The review of figure 7 and the fact check are open |
 | 5. Essay 4 | On `phase-5-integration`: seven figures and the words, unlisted, all tests green. The reviews of figures 2 to 7 and the fact check are open |
 | 6. Essay 5 | On `phase-6-ring`: figure 1 built and reviewed. The other five figures and the words are being built |
-| 7. Finish | The animations are on `motion` for essay 1 and the pages. The rest is not started |
+| 7. Finish | The animations are live for essays 1 and 2 and the pages. The rest is not started |
 
 ## Resuming in a new session
 

@@ -17,8 +17,9 @@ const figure = (page: Page, n: number) => {
   return {
     root,
     slot: page.locator('.figure-slot').filter({ has: root }),
-    stage: root.locator('svg.stage'),
-    dot: root.locator('.figure-dot'),
+    stage: root.locator('svg.stage:not(.stage-old)'),
+    // For a quarter of a second after a Reset the old drawing lies over the new one.
+    dot: root.locator('.stage:not(.stage-old) .figure-dot'),
     slider: root.getByRole('slider'),
     readout: root.locator('output'),
     reset: root.getByRole('button', { name: 'Reset' }),
@@ -91,7 +92,9 @@ test.describe('figures as islands', () => {
     const html = await (await request.get(ESSAY)).text()
     const body = html.replace(/<script.*?<\/script>/gs, '')
     expect(body.match(/<circle class="figure-dot" cx="360"/g)).toHaveLength(2)
-    expect(body.match(/<output[^>]*>40%<\/output>/g)).toHaveLength(2)
+    // Each digit has an element of its own, because it can turn.
+    const values = [...body.matchAll(/<output[^>]*>(.*?)<\/output>/g)].map(([, value]) => value!.replace(/<[^>]+>/g, ''))
+    expect(values).toEqual(['40%', '40%'])
     // React parks content it means to move with a script in <div hidden id="S:0">.
     expect(body).not.toContain('id="S:')
     expect(body.indexOf(SECOND_TITLE)).toBeLessThan(body.indexOf('id="sources"'))
@@ -590,7 +593,8 @@ test.describe('theme switch', () => {
       ['system', null],
     ] as const) {
       await control.selectOption(choice)
-      expect(await theme(page)).toBe(choice)
+      // The page turns to it as one sheet, a frame or two later. It is stored there and then.
+      await expect.poll(() => theme(page)).toBe(choice)
       expect(await stored(page)).toBe(inStorage)
       await page.reload()
       expect(await theme(page)).toBe(choice)
@@ -619,7 +623,7 @@ test.describe('theme switch', () => {
       .poll(() => page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]))
       .toEqual(['blueprint blueprint'])
     await control.selectOption('paper')
-    expect(await theme(page)).toBe('paper')
+    await expect.poll(() => theme(page)).toBe('paper')
     expect(await stored(page)).toBe('paper')
     const html = await (await page.request.get('/')).text()
     expect(html.indexOf('canvas-theme')).toBeGreaterThan(0)

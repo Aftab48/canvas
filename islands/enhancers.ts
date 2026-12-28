@@ -1,3 +1,4 @@
+import { print } from './print'
 import { terms } from './terms'
 
 /**
@@ -12,4 +13,5 @@ import { terms } from './terms'
  */
 export function enhance() {
   terms()
+  print()
 }

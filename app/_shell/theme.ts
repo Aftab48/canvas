@@ -11,6 +11,7 @@ export type Theme = (typeof themes)[number]
  * - `show` makes the select agree. The select does not exist yet when this first runs, so an observer waits for it.
  *   Observers report before the browser draws, so the reader never sees "System" on a page in a stored theme.
  * - Storage can be blocked. A choice then holds until the reader leaves the page.
+ * - islands/turn.ts brings the page up in its new theme as one sheet. Without it, or before it, the theme changes at once.
  */
 export const themeScript = `(function () {
   var theme = document.documentElement.dataset
@@ -36,8 +37,10 @@ export const themeScript = `(function () {
   addEventListener('change', function (event) {
     if (!event.target.matches('.theme-switch select')) return
     var choice = event.target.value
-    if (choice === 'system') delete theme.theme
-    else theme.theme = choice
+    ;(window.turnPage || function (change) { change() })(function () {
+      if (choice === 'system') delete theme.theme
+      else theme.theme = choice
+    })
     try {
       if (choice === 'system') localStorage.removeItem('${THEME_KEY}')
       else localStorage.setItem('${THEME_KEY}', choice)

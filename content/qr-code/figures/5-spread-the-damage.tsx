@@ -114,8 +114,10 @@ export default function SpreadTheDamage() {
       <Stage
         wide={{ height: 420 }}
         narrow={{ height: 392 }}
+        print={shuffled}
         art={(layout) => {
           const { plate, strips } = PLACES[layout.name]
+          const scratch = outlinePath(squaresUnder(centre), size)
           return (
             <>
               <Sticker {...plate} size={size}>
@@ -137,7 +139,10 @@ export default function SpreadTheDamage() {
                     <path className="line-past" d={HOME} />
                   </>
                 )}
-                <path className="live" d={outlinePath(squaresUnder(centre), size)} />
+                <g className="handle-art">
+                  <path className="live" stroke="none" d={scratch} />
+                  <path d={scratch} />
+                </g>
               </Sticker>
               <SwatchedBoxes layout={layout} top={strips} blocks={blocks} before={before} />
             </>
