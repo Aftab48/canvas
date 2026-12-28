@@ -95,21 +95,16 @@ export function ByteBoxes(props: BlockProps) {
   const bands = pathOf(checks.map((one) => ({ ...one, y: one.y + one.height - byte.foot, height: byte.foot })))
   const spoilt = after.filter(({ fate }) => fate === 'wrong')
   const [first] = after
-  const strikes = (live: boolean) =>
-    repairs
-      .filter(({ isUsed, isLive }) => isUsed && isLive === live)
-      .map(({ x, y, width, height }) => `M${x} ${y + height}l${width} ${-height}`)
-      .join('')
   return (
     <>
       <path className="solid" d={pathOf(bytes)} />
-      <path className="live" d={pathOf(faces.filter(({ isLive, isWrong }) => isLive && !isWrong))} />
+      {faces.map((face, i) => face.isLive && !face.isWrong && <path key={i} className="live" stroke="none" d={pathOf([face])} />)}
       <Hatch name="wrong">
-        <path d={pathOf(wrong)} />
+        {faces.map((face, i) => face.isWrong && <path key={i} d={pathOf([face])} />)}
       </Hatch>
       {/* The value stands clear of the hatching. Yellow under the lines themselves would swallow them in blueprint. */}
       <path className="solid" stroke="none" d={pathOf(wrong.filter(({ isLive }) => !isLive), byte.patch)} />
-      <path className="live line-detail" d={pathOf(wrong.filter(({ isLive }) => isLive), byte.patch)} />
+      {faces.map((face, i) => face.isLive && face.isWrong && <path key={i} className="live line-detail" d={pathOf([face], byte.patch)} />)}
       <Hatch name="check" kind="plain">
         <path d={bands} />
       </Hatch>
@@ -122,18 +117,18 @@ export function ByteBoxes(props: BlockProps) {
         d={repairs.map(({ x, y, width }) => `M${x} ${y}V${checks[0]!.y + byte.height}m${width} 0V${y}`).join('')}
       />
       <path className="solid line-detail" d={pathOf(repairs)} />
-      <Hatch name="spent">
-        <path d={pathOf(isLost ? repairs : [])} />
-      </Hatch>
+      <Hatch name="spent">{isLost && repairs.map((repair, i) => <path key={i} d={pathOf([repair])} />)}</Hatch>
       <path className="solid" stroke="none" d={pathOf(isLost ? repairs : [], repair.patch)} />
       <path className="live line-detail" d={pathOf(repairs.filter(({ isLive }) => isLive && !isLost))} />
-      <path d={strikes(false)} />
-      <path className="on-signal" d={strikes(true)} />
+      {repairs.map(
+        ({ x, y, width, height, isUsed, isLive }, i) =>
+          isUsed && <path key={i} className={isLive ? 'on-signal drawn' : 'drawn'} pathLength={1} d={`M${x} ${y + height}l${width} ${-height}`} />,
+      )}
 
       <path d={`M${arrow[0].x} ${arrow[0].y}L${arrow[1].x} ${arrow[1].y}`} />
       <path className="solid" stroke="none" d={pathOf(after)} />
       <Hatch name="spoilt">
-        <path d={pathOf(spoilt)} />
+        {after.map((one, i) => one.fate === 'wrong' && <path key={i} d={pathOf([one])} />)}
       </Hatch>
       <path className="solid" stroke="none" d={pathOf(spoilt, strip.patch)} />
       {/* One strip, so that it doesn't look like something to tap. Dashed when nothing came out of the repair. */}

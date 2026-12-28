@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Balloon } from './Balloon'
 import { useStage } from './context'
 import { isOnStage, leaderPoints, pathOf, type Point, type Rect } from './geometry'
 import { Label } from './Label'
 import { Mark, placeVars } from './Mark'
+import { useSettling } from './motion'
 import { Over } from './Stage'
 import { vars } from './style'
 
@@ -80,11 +81,7 @@ function CalloutAt({ n, at, to, name, wrap, area, casing, plate, signal, classNa
   return (
     <>
       {to && isOnStage(to, layout) && <Leader {...{ at, to, area, casing, plate, signal, className }} />}
-      {n !== undefined && (
-        <span className={`stage-mark ${className}`} style={vars(placeVars({ at }))} aria-hidden="true">
-          <Balloon n={n} />
-        </span>
-      )}
+      {n !== undefined && <StandingBalloon n={n} at={at} className={className} />}
       {name && (n === undefined || layout.name === 'wide') && (
         <Label at={at} {...beyond} wrap={wrap}>
           {name}
@@ -166,9 +163,17 @@ function CalloutBeside({ n, to, offset, gap = 0, area, casing, signal, className
         <path className="leader" d={d} />
         {area && <path className="leader-dot" d="M0 0h.01" />}
       </Mark>
-      <span className={`stage-mark ${className}`} style={vars(placeVars({ at: to, dx, dy }))} aria-hidden="true">
-        <Balloon n={n} />
-      </span>
+      <StandingBalloon n={n} at={to} dx={dx} dy={dy} className={className} />
     </>
+  )
+}
+
+function StandingBalloon({ n, className, at, ...off }: { n: number; className: string; at: Point; dx?: number; dy?: number }) {
+  const balloon = useRef<HTMLSpanElement>(null)
+  useSettling(balloon, at)
+  return (
+    <span ref={balloon} className={`stage-mark ${className}`} style={vars(placeVars({ at, ...off }))} aria-hidden="true">
+      <Balloon n={n} />
+    </span>
   )
 }

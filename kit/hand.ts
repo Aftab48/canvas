@@ -6,6 +6,8 @@ export const hand = {
   down: false,
   /** The same, but until every event of the release has gone by. Firefox sets a slider once more after the pointer is up. */
   pointing: false,
+  /** How many times one came down. */
+  presses: 0,
 }
 
 // This file runs on the server too, where there is no reader.
@@ -19,6 +21,7 @@ if (typeof document === 'object') {
         if (type !== 'pointerdown') held.delete(pointerId)
         else if (button === 0) held.add(pointerId)
         hand.down = held.size > 0
+        if (type === 'pointerdown') hand.presses += 1
         if (hand.down) hand.pointing = true
         else setTimeout(() => (hand.pointing = hand.down))
       },

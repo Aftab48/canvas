@@ -7,7 +7,7 @@ import { Figure } from '@/kit/Figure'
 import { fmt, thousands } from '@/kit/format'
 import { Label } from '@/kit/Label'
 import { Readout } from '@/kit/Readout'
-import { Stage } from '@/kit/Stage'
+import { Sheet, Stage } from '@/kit/Stage'
 import { LEVELS, scratchCaption, versionInfo } from '@/lib/qr'
 import { qrCodeFigure1 as words } from '@/strings/en'
 import { codeAt, examine, mostBlocks, type Findings } from './address'
@@ -89,6 +89,7 @@ export default function ScratchTheCode() {
       <Stage
         wide={{ height: 420 }}
         narrow={{ height: 412 }}
+        print={level}
         art={(layout) => {
           const { plate, ruler, strips } = PLACES[layout.name]
           const margin = (4 * plate.side) / (size + 8)
@@ -96,7 +97,6 @@ export default function ScratchTheCode() {
           return (
             <>
               <path className="line-detail" d={`M${fmt(plate.x + margin)} ${plate.y}${rise}M${fmt(plate.x + plate.side - margin)} ${plate.y}${rise}`} />
-              <ScratchedSticker plate={plate} state={state} findings={findings} />
               <RepairBoxes layout={layout} top={strips} blocks={blocks} before={before} />
             </>
           )
@@ -106,6 +106,9 @@ export default function ScratchTheCode() {
           const margin = (4 * plate.side) / (size + 8)
           return (
             <>
+              <Sheet x={plate.x} y={plate.y} width={plate.side} height={plate.side} still="qr-code">
+                <ScratchedSticker plate={plate} state={state} findings={findings} />
+              </Sheet>
               <Dimension from={{ x: plate.x + margin, y: ruler }} to={{ x: plate.x + plate.side - margin, y: ruler }}>
                 {words.width(size)}
               </Dimension>

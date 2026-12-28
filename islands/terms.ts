@@ -8,6 +8,12 @@ export function terms() {
   const set = (word: HTMLElement, isOpen: boolean) => {
     if (isOpen && matchMedia('(width >= 1100px)').matches) for (const other of words) if (other !== word) set(other, false)
     word.setAttribute('aria-expanded', String(isOpen))
+    if (!isOpen) return
+    // How far it is from the word to its definition in the margin, for the leader that runs there. In the line it is none.
+    const definition = word.nextElementSibling as HTMLElement
+    const [from, to] = [[...word.getClientRects()].at(-1)!, definition.getBoundingClientRect()]
+    definition.style.setProperty('--reach', `${Math.max(0, to.left - from.right)}px`)
+    definition.style.setProperty('--drop', `${from.bottom - to.top}px`)
   }
   const isOpen = (word: HTMLElement) => word.getAttribute('aria-expanded') === 'true'
 

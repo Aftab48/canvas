@@ -177,6 +177,7 @@ export default function ReadTheShopsCode() {
       <Stage
         wide={{ height: 376 }}
         narrow={{ height: 400 }}
+        print={link}
         art={({ name }) => {
           const { plate, code } = PLACES[name]
           return (

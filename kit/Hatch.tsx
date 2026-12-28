@@ -14,7 +14,7 @@ export interface HatchProps {
   close?: boolean
   /** The scale of the group it is written in, if it is in one, so that the server's drawing is right too. */
   scale?: number
-  /** The shapes to fill. */
+  /** The shapes to fill. Each one that comes has its hatching ruled in, so give what can fail by itself a shape by itself. */
   children: ReactNode
 }
 
@@ -49,7 +49,7 @@ export function Hatch({ name, kind = 'fault', close = kind === 'plain', scale = 
       >
         <path className={`hatch hatch-${kind}`} d={`M${pitch / 2} 0V${pitch}`} />
       </pattern>
-      <g ref={shapes} fill={`url(#${id})`} stroke="none">
+      <g ref={shapes} className={kind === 'plain' ? 'hatched hatched-plain' : 'hatched'} fill={`url(#${id})`} stroke="none">
         {children}
       </g>
     </>

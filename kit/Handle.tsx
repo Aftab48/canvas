@@ -1,9 +1,23 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStage } from './context'
 import { fmt } from './format'
-import { clamp, constrain, keyTarget, nearest, reachOnStage, type Bounds, type Box, type Layout, type Move, type Point, type Rect } from './geometry'
+import {
+  clamp,
+  constrain,
+  keyTarget,
+  nearest,
+  reachOnStage,
+  wayFrom,
+  type Bounds,
+  type Box,
+  type Layout,
+  type Move,
+  type Point,
+  type Rect,
+} from './geometry'
 import { atOnce } from './hand'
 import { Disc } from './Mark'
+import { useSettling } from './motion'
 import { vars } from './style'
 
 /** How a handle came to its new place. */
@@ -75,6 +89,7 @@ export function Handle({
   className = '',
 }: HandleProps) {
   const { layout, toPoint } = useStage()
+  const stand = useRef<HTMLDivElement>(null)
   const grip = useRef<HTMLDivElement>(null)
   const drag = useRef<{ pointer: number; dx: number; dy: number; last: Point } | null>(null)
   const rub = useRef<{ pointer: number; clientX: number; clientY: number } | null>(null)
@@ -86,6 +101,8 @@ export function Handle({
   const move: Move = wanted.kind === 'free' ? { ...wanted, bounds: { ...reach, ...wanted.bounds } } : wanted
   const hasStops = move.kind === 'stops'
   const place = loose ?? at
+  const way = wayFrom(move, at)
+  useSettling(stand, place)
   /** From the handle's point to the middle of its touch area, in drawing units. */
   const unit = touch.units ? 1 : layout.px
   const grab = { x: (touch.dx ?? 0) / unit, y: (touch.dy ?? 0) / unit }
@@ -235,13 +252,13 @@ export function Handle({
       )}
       {area}
       <div
+        ref={stand}
         className={`handle-place ${className}`}
         data-held={held || undefined}
-        data-stops={hasStops || undefined}
         style={vars({ '--x': fmt(place.x), '--y': fmt(place.y), zIndex: order })}
       >
         {children !== null && (
-          <span className="handle-look" aria-hidden="true">
+          <span className="handle-look" style={vars({ '--way-x': fmt(way.x), '--way-y': fmt(way.y) })} aria-hidden="true">
             {children ?? <Disc dx={look.dx} dy={look.dy} />}
           </span>
         )}

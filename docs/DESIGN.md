@@ -135,16 +135,35 @@ Three dash meanings is the limit. When prose or a caption refers to a part it sa
 
 ## Motion
 
-Things move only to show what a reader's action changed. Nothing enters, nothing loops while idle, and rows don't react to a mouse passing over them.
+The site is a set of printed drawings, so things move the way a print is made. One front, cut into fine teeth at the 45 degrees of the hatching, crosses the sheet from the top left to the bottom right, and a drawing comes up as hatching that closes: lines first, then type, and the yellow last, which lands a hair out of register and is pulled home. After that only what the reader changed moves, in the same few ways.
+
+| Moment | What moves | How long |
+| --- | --- | --- |
+| A figure is reached for the first time | The drawing is printed, once | 800 ms |
+| Nobody has touched it yet | Its first handle makes one small move along its way, and once more five seconds later | 700 ms |
+| An action changed something | New yellow is pulled into register, hatching is ruled in line by line, a tick or a cross is struck, digits turn, parts settle | 120 or 240 ms |
+| An action prints a whole new drawing | The new print comes up over the old one | 240 ms |
+| Reset | The front runs backwards | 240 ms |
+| A flow | The token travels one hop | 600 ms |
+| A row of the contents is pointed at or focused | The handle in its still makes the small move | 700 ms |
+| Contents to essay | The still becomes the sheet of the first figure | 400 ms |
+| Another theme | The front crosses the whole page | 600 ms |
+| A term opens | A line runs from the word to its definition | 240 ms |
+
+What never happens: under a finger that is down nothing runs on, because the hand is the motion. Prose, titles, captions and controls don't move. Nothing loops, nothing follows the scrollbar, and nothing keeps a reader waiting, since any press or key ends what is running. A failure is ruled in and stays; it doesn't flash.
 
 | Token | Value | Used for |
 | --- | --- | --- |
-| `--t-quick` | 120 ms | A control or handle acknowledging input |
-| `--t-move` | 240 ms | A part settling into a new position after a step |
-| `--t-travel` | 600 ms | A token travelling one hop in a flow |
-| `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | All three |
+| `--t-quick` | 120 ms | A control or handle acknowledging input, yellow pulled into register, a label as the front goes by |
+| `--t-move` | 240 ms | A part settling, a stroke struck, hatching ruled in, a digit turned, Reset |
+| `--t-travel` | 600 ms | One hop in a flow, and the front across the page |
+| `--t-pass`, `--t-lag`, `--t-spot` | 400, 90, 560 ms | The first print: the front, the delay from plate to plate, when the yellow lands |
+| `--t-nudge`, `--t-wait`, `--t-wait-again` | 700, 1,200, 5,000 ms | The small move, and the waits before it |
+| `--register`, `--nudge` | 4 px, 10 px | How far out of register a plate lands, and how far the small move goes |
+| `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | Everything that settles |
+| `--ease-pass` | `linear` | The front, because a press runs at one speed |
 
-With reduced motion set all three durations are zero, and a travelling token becomes a drawn route from start to end. Play in a Stepper keeps its 1.5 s a step, since that is time to read and nothing moves in it.
+With reduced motion every duration is zero. Drawings, changes, themes and pages are simply there, and a travelling token becomes a drawn route from start to end. Play in a Stepper keeps its 1.5 s a step, since that is time to read and nothing moves in it. With JavaScript off the server's drawing is there from the start.
 
 ## Words in the interface
 
@@ -312,6 +331,7 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 30. **On a handle with stops, Shift and an arrow go to the first or the last stop.** The spec has ten units for Shift, and no handle here has more than eight stops, so ten of them would always be the end anyway. A handle that moves freely or along a line keeps the spec's one and ten.
 31. **A bare figure has its caption straight under the drawing, ahead of the controls and readouts,** where the spec's wireframe puts it after them. It has no title line, so the caption is what tells the reader what to do.
 32. **A leader may end at a name and have no balloon.** The spec ends every leader in a number. Where nothing refers to the part by one, a number would send the reader looking for a key line that isn't there.
+33. **Things move.** The spec has no entrances and lets nothing move by itself. On 25 December 2026, after seeing the site, the owner asked: "at the end please add proper animations to all. i dont want it to look static and bland". So each figure is printed once when it is reached, an untouched handle shows twice that it can be moved, and pages and themes change with the same front. The spec's other rules on motion stand: the reader's hand drives every figure, nothing loops, nothing follows the scrollbar, and reduced motion switches all of it off.
 
 ## Token reference
 
@@ -392,5 +412,14 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--t-quick` | `120ms` | Acknowledging input; 0 with reduced motion |
 | `--t-move` | `240ms` | Settling into place; 0 with reduced motion |
 | `--t-travel` | `600ms` | One hop in a flow; 0 with reduced motion |
-| `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | All motion |
+| `--t-pass` | `400ms` | The front across one stage; 0 with reduced motion, like the next five |
+| `--t-lag` | `90ms` | From one plate to the next |
+| `--t-spot` | `560ms` | When the yellow lands |
+| `--t-nudge` | `700ms` | A handle's small move, out and back |
+| `--t-wait` | `1200ms` | Before the first small move |
+| `--t-wait-again` | `5000ms` | Before the second |
+| `--ease` | `cubic-bezier(0.2, 0, 0, 1)` | What settles |
+| `--ease-pass` | `linear` | The front |
+| `--register` | `4px` | How far out of register a plate lands |
+| `--nudge` | `10px` | How far the small move goes |
 | `--play-step` | `1500ms` | How long Play stays on a step. Reduced motion leaves it alone |

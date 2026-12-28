@@ -96,7 +96,21 @@
   --t-quick: 120ms;
   --t-move: 240ms;
   --t-travel: 600ms;
+  /* A figure is printed when the reader first reaches it: one front crosses the sheet, a second plate and then the type
+     follow it one lag apart, and the yellow lands last. 800 ms in all. */
+  --t-pass: 400ms;
+  --t-lag: 90ms;
+  --t-spot: 560ms;
+  /* The handle's small move out and back, after the first wait and once more after the second. */
+  --t-nudge: 700ms;
+  --t-wait: 1200ms;
+  --t-wait-again: 5000ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* A press runs at one speed. */
+  --ease-pass: linear;
+  /* How far out of register a plate lands before it is pulled home, and how far a handle's small move goes. */
+  --register: 4px;
+  --nudge: 10px;
   /* How long Play stays on a step. It is time to read and nothing moves in it, so reduced motion leaves it alone. */
   --play-step: 1500ms;
 }
@@ -154,6 +168,12 @@
     --t-quick: 0s;
     --t-move: 0s;
     --t-travel: 0s;
+    --t-pass: 0s;
+    --t-lag: 0s;
+    --t-spot: 0s;
+    --t-nudge: 0s;
+    --t-wait: 0s;
+    --t-wait-again: 0s;
   }
 }
 
