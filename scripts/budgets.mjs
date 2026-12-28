@@ -31,15 +31,11 @@ const browser = await chromium.launch()
 async function scripts(path, { figures }) {
   const context = await browser.newContext()
   const page = await context.newPage()
-  // A figure loads when an IntersectionObserver says it is near, so one that never reports keeps them all asleep.
+  // The entry looks for figures once the HTML has been read. This runs just before it, so that it finds none.
   if (!figures)
-    await page.addInitScript(() => {
-      window.IntersectionObserver = class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      }
-    })
+    await page.addInitScript(() =>
+      addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-figure]').forEach((slot) => slot.remove())),
+    )
   const found = []
   page.on('response', (response) => {
     // By what came back, because a figure's files are fetched as data before they are imported as code.

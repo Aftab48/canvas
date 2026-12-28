@@ -15,6 +15,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The browser tests are shared out over four runners. The first of them does everything else as well.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     # Playwright's own image, which already holds the three browsers and the system packages they need. Installing those
     # packages on the runner once took longer than half an hour. The version has to be the one in package-lock.json, or
     # the browsers are not found; tests/ci.test.ts checks that.
@@ -32,15 +37,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+        if: matrix.shard == 1
       - run: npm run typecheck
+        if: matrix.shard == 1
       - run: npm test
+        if: matrix.shard == 1
       # The build the live host runs: Next, then scripts/islands.mjs, which also fails on a broken link or an
       # unknown script. The end-to-end step makes its own lab build afterwards, by the same path.
       - run: npm run build
+        if: matrix.shard == 1
       - name: Check that the live build has no lab page and nothing of Next's browser code
+        if: matrix.shard == 1
         run: |
           test ! -e out/lab
           test -z "$(find out/_next -name '*.js')"
           test -z "$(grep -rlE '__next_f|TURBOPACK|/_next/[^"]*\.js|placeholder/1' out)"
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4
       - run: npm run budgets
+        if: matrix.shard == 1

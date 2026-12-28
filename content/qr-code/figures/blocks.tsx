@@ -4,7 +4,6 @@ import type { Layout, Point } from '@/kit/geometry'
 import { figureId } from '@/kit/ids'
 import { Cross, Mark } from '@/kit/Mark'
 import { darkPath } from '@/kit/objects/Sticker'
-import { vars } from '@/kit/style'
 import type { BlockDamage, QrCode } from '@/lib/qr'
 import { RepairBoxes } from './print'
 
@@ -51,7 +50,7 @@ export const BlockSquares = memo(function BlockSquares({ code, figure, layout }:
   const { modules, places, size } = code
   return (
     <>
-      <path className="dark" style={vars({ fill: 'var(--ink-soft)' })} d={darkPath(modules, size, (square) => !places[square])} />
+      <path className="dark dark-soft" d={darkPath(modules, size, (square) => !places[square])} />
       {BLOCKS.map(({ kind, notch }, block) => {
         const squares = darkPath(modules, size, (square) => places[square]?.block === block)
         return (
