@@ -890,6 +890,278 @@ test.describe('figure 4, Carry the PIN', () => {
 })
 // upi-payment figure 4: end
 // upi-payment figure 5: begin
+import { after, breakAt, breakCaption, BREAKS, breakVerdict, brokenPayment, waitsBy, type BreakHop, type BreakKind, type LateEnding } from '@/lib/upi'
+import { upiPaymentFigure5 } from '@/strings/en'
+
+test.describe('figure 5, Break a hop', () => {
+  const words = upiPaymentFigure5
+  const verdict = words.verdict(amount)
+  const caption = words.caption(amount)
+  const marker = (figure: Locator) => figure.getByRole('slider', { name: words.handle, exact: true })
+  const option = (figure: Locator, name: string) => figure.getByRole('radio', { name, exact: true })
+  const left = (figure: Locator) => readout(figure, words.readouts.left)
+  const envelopes = (figure: Locator) => figure.locator('.stage-layout .stage-mark:not(.mark) > .mark')
+  /** What stands on the shop's speaker while the payment is pending, then the two strips. */
+  const PENDING = ['?', `\u2212${amount}`, '?']
+  const strip = (paise: number | null) => (paise === null ? '?' : `${paise > 0 ? '+' : ''}${rupees(paise)}`)
+
+  /** The middle of the marker on the page. */
+  async function middle(figure: Locator) {
+    const { x, y, width, height } = (await marker(figure).boundingBox())!
+    return { x: x + width / 2, y: y + height / 2 }
+  }
+
+  /** Every payment the figure can play, as the reader would set it up. */
+  const plays: { hop: BreakHop; kind: BreakKind; later: LateEnding | null }[] = [
+    ...BREAKS.flatMap((hop) =>
+      (['fail', 'stall'] as const).filter((kind) => breakAt(hop, kind).kind === kind).map((kind) => ({ hop, kind, later: null })),
+    ),
+    { hop: 'creditReply', kind: 'stall', later: 'creditedLate' },
+    { hop: 'creditReply', kind: 'stall', later: 'returnedLate' },
+  ]
+
+  test('a no before the debit costs nothing, and silence after it leaves the money nowhere', async ({ page }) => {
+    const figure = await open(page, 5)
+    await expect(verdictOf(figure)).toHaveText(verdict.pending)
+    await expect(captionOf(figure)).toHaveText(caption.creditUnanswered)
+    await expect(strips(figure)).toHaveText(PENDING)
+
+    // Past the request to their bank, which can only fail, to your bank's answer.
+    await marker(figure).focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(option(figure, words.kinds.stall)).toBeDisabled()
+    await page.keyboard.press('ArrowLeft')
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.debitReply)
+    // The hop in between has only the one, which was no choice of the reader's.
+    await expect(option(figure, words.kinds.stall)).toBeChecked()
+    await expect(captionOf(figure)).toHaveText(caption['before debitUnanswered'])
+    await option(figure, words.kinds.fail).check()
+    await expect(verdictOf(figure)).toHaveText(verdict.set)
+    await expect(labels(figure).filter({ hasText: /^Meena\s?Stores$/ })).toBeVisible()
+    await expect(captionOf(figure)).toHaveText(caption['before debitDeclined'])
+    await expect(option(figure, words.later.creditedLate)).toBeDisabled()
+
+    await button(figure, words.send).focus()
+    await page.keyboard.press('Enter')
+    await expect(verdictOf(figure)).toHaveText(verdict.failed, { timeout: 15_000 })
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(strips(figure)).toHaveText(['₹0', '₹0'])
+    await expect(left(figure)).toHaveText(words.readouts.nothing)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${verdict.failed}\\. `))
+
+    await button(figure, kit.reset).click()
+    await expect(marker(figure)).toBeFocused()
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${verdict.pending}\\. .*${caption.creditUnanswered}$`))
+    await button(figure, words.send).click()
+    await expect(verdictOf(figure)).toHaveText(verdict.sending)
+    await expect(captionOf(figure)).toHaveText(caption.sending)
+    await expect(verdictOf(figure)).toHaveText(verdict.pending, { timeout: 15_000 })
+    await expect(left(figure)).toHaveText(`${amount}, within 5 days`)
+    await expect(strips(figure)).toHaveText(PENDING)
+    // Nothing is read out on the way, and then the verdict, although it is the one from before the payment.
+    await expect(spokenBy(figure)).toHaveText(`${verdict.pending}.`)
+
+    await option(figure, words.later.returnedLate).check()
+    await expect(verdictOf(figure)).toHaveText(verdict.returnedLate, { timeout: 15_000 })
+    await expect(strips(figure)).toHaveText(['₹0', '₹0'])
+    await expect(left(figure)).toHaveText(words.readouts.nothing)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict.returnedLate}. ${words.readouts.left} ${words.readouts.nothing}. ${caption.returnedLate}`,
+    )
+  })
+
+  test('says about each break what the library says, with the keyboard alone', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    for (const { hop, kind, later } of plays) {
+      const { fault } = breakAt(hop, kind)
+      const { result, last } = brokenPayment(SAMPLE_PAYMENT, fault, later)
+      const now = after(result, last)
+      await button(figure, kit.reset).press('Enter')
+      await expect(marker(figure)).toBeFocused()
+      await page.keyboard.press('Home')
+      for (let i = 0; i < BREAKS.indexOf(hop); i++) await page.keyboard.press('ArrowRight')
+      await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops[hop])
+      if (!(await option(figure, words.kinds[kind]).isChecked())) {
+        await page.keyboard.press('Tab')
+        await page.keyboard.press(kind === 'stall' ? 'ArrowRight' : 'ArrowLeft')
+      }
+      await expect(captionOf(figure)).toHaveText(caption[breakCaption('set', fault, null)])
+      await button(figure, words.send).press('Space')
+      if (later) await option(figure, words.later[later]).press('Space')
+      await expect(verdictOf(figure)).toHaveText(verdict[breakVerdict('done', result, later)])
+      await expect(captionOf(figure)).toHaveText(caption[breakCaption('done', fault, later)])
+      const accounts = [strip(now.yourChangePaise), strip(now.shopChangePaise)]
+      await expect(strips(figure)).toHaveText(now.shopShows === 'pending' ? PENDING : accounts)
+      const { waits, none } = waitsBy(result, last)
+      for (const { id } of waits) await expect(labels(figure).filter({ hasText: words.waits.names[id] })).toBeVisible()
+      if (none) await expect(labels(figure).filter({ hasText: words.waits.none[none] })).toBeVisible()
+      // A no is told by hatching and a cross, silence by hatching and two strokes, and never by the colour alone.
+      await expect(figure.locator('.stage-layout .hatch-fault')).toHaveCount(1)
+    }
+  })
+
+  test('takes the break where a finger drags it or taps, and not where it taps beside a line', async ({ page }) => {
+    // So that the marker stands where a key has put it, and doesn't glide there while its place is read.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    await marker(figure).focus()
+    // The mouse only reaches what is on the screen.
+    await figure.locator('.stage-layout:visible').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const from = await middle(figure)
+    await page.keyboard.press('ArrowLeft')
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.creditRequest)
+    const request = await middle(figure)
+    await page.keyboard.press('Home')
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.accountReply)
+    const first = await middle(figure)
+
+    await page.mouse.move(first.x, first.y)
+    await page.mouse.down()
+    await page.mouse.move((first.x + from.x) / 2, (first.y + from.y) / 2, { steps: 4 })
+    await page.mouse.move(from.x + 3, from.y - 2, { steps: 4 })
+    // It follows the finger, and says where it would stand before it is let go.
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.creditReply)
+    await expect(verdictOf(figure)).toHaveText(verdict.set)
+    // Past the request to their bank, which can only fail, and back: that leaves the reader's choice alone.
+    await page.mouse.move(request.x, request.y, { steps: 4 })
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.creditRequest)
+    await expect(option(figure, words.kinds.fail)).toBeChecked()
+    await page.mouse.move(from.x, from.y, { steps: 4 })
+    await page.mouse.up()
+    await expect(option(figure, words.kinds.stall)).toBeChecked()
+    await expect.poll(async () => Math.round((await middle(figure)).x)).toBe(Math.round(from.x))
+
+    await page.mouse.click(first.x, first.y)
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.accountReply)
+    const stage = (await figure.locator('.stage-layout:visible').boundingBox())!
+    await page.mouse.click(stage.x + stage.width / 2, stage.y + 10)
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.accountReply)
+  })
+
+  test('hatches the line and draws no envelope once the bank is silent, and stops a payment whose break is moved', async ({ page }) => {
+    const figure = await open(page, 5)
+    /** The number of envelopes on the drawing when the sender of a hop says this, and of hatched parts. */
+    const drawnWith = (said: string) =>
+      figure.evaluate(async (element, [send, said]) => {
+        ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === send)!.click()
+        for (let frame = 0; frame < 600; frame++) {
+          await new Promise(requestAnimationFrame)
+          const isSaid = [...element.querySelectorAll('.label-large')].some(({ textContent }) => textContent!.endsWith(said!))
+          if (isSaid) return ['.stage-mark:not(.mark) > .mark', '.hatch-fault'].map((part) => element.querySelectorAll(part).length)
+        }
+        return null
+      }, [words.send, said])
+    // The request still gets through, so its line isn't hatched until the answer fails to come.
+    expect(await drawnWith(words.map.says.creditRequest)).toEqual([1, 0])
+    expect(await drawnWith(words.map.says.silent)).toEqual([0, 1])
+    await option(figure, words.kinds.fail).check()
+    await expect(verdictOf(figure)).toHaveText(verdict.set)
+    await page.waitForTimeout(700)
+    await expect(verdictOf(figure)).toHaveText(verdict.set)
+    await expect(captionOf(figure)).toHaveText(caption['before creditDeclined'])
+    await expect(envelopes(figure)).toHaveCount(0)
+  })
+
+  test('takes a payment straight to its end when the reader scrolls away from it', async ({ page }) => {
+    const figure = await open(page, 5)
+    const took = await figure.evaluate(async (element, [send, sending]) => {
+      const verdict = () => element.querySelector('.verdict')!.textContent
+      ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === send)!.click()
+      const began = performance.now()
+      do await new Promise(requestAnimationFrame)
+      while (verdict() !== sending)
+      scrollTo(0, 0)
+      do await new Promise(requestAnimationFrame)
+      while (verdict() === sending)
+      return performance.now() - began
+    }, [words.send, verdict.sending])
+    // By itself it would take 3.3 seconds.
+    expect(took).toBeLessThan(2500)
+    await expect(verdictOf(figure)).toHaveText(verdict.pending)
+  })
+
+  test('Reset stops a payment on its way, puts everything back and moves the focus to the marker', async ({ page }) => {
+    const figure = await open(page, 5)
+    // The hatching is drawn once more when the stage has been measured, a frame or two after the figure wakes.
+    let before = ''
+    await expect.poll(async () => before === (before = await drawn(figure))).toBe(true)
+    await marker(figure).focus()
+    await page.keyboard.press('Home')
+    await button(figure, words.send).click()
+    await expect(verdictOf(figure)).toHaveText(verdict.sending)
+    expect(await drawn(figure)).not.toBe(before)
+    await button(figure, kit.reset).click()
+    await expect(marker(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+    await page.waitForTimeout(700)
+    expect(await drawn(figure)).toBe(before)
+  })
+
+  test('keeps one height whatever breaks, and scrolls nothing sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    const moves = plays.map(({ hop, kind, later }) => ({ stop: BREAKS.indexOf(hop), kind, later }))
+    const ends = plays.map(({ hop, kind, later }) => caption[breakCaption('done', breakAt(hop, kind).fault, later)])
+    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await button(figure, kit.reset).click()
+      const seen = await figure.evaluate(async (element, { moves, send }) => {
+        // React has drawn a press by the time the next timer runs, and measuring lays the page out. A frame each would take
+        // a slow machine half a minute.
+        const drawn = () => new Promise((resolve) => setTimeout(resolve))
+        const press = (key: string) => {
+          element.querySelector('[role=slider]')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+          return drawn()
+        }
+        const pick = (value: string) => {
+          element.querySelector<HTMLInputElement>(`input[value=${value}]`)!.click()
+          return drawn()
+        }
+        const heights: number[] = []
+        const measure = () => heights.push(Math.round(element.getBoundingClientRect().height))
+        const captions: (string | null)[] = []
+        measure()
+        await press('Home')
+        let at = 0
+        for (const { stop, kind, later } of moves) {
+          for (; at < stop; at++) await press('ArrowRight')
+          for (; at > stop; at--) await press('ArrowLeft')
+          await pick(kind)
+          measure()
+          ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === send)!.click()
+          await drawn()
+          if (later) await pick(later)
+          measure()
+          captions.push(element.querySelector('p.figure-caption')!.textContent)
+        }
+        return { heights, captions, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }
+      }, { moves, send: words.send })
+      expect(seen.captions).toEqual(ends)
+      expect([...new Set(seen.heights)], `${width} px`).toHaveLength(1)
+      expect(seen.over, `${width} px`).toBeLessThanOrEqual(0)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the pending payment with its caption, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      await expect(figure.getByRole('heading', { name: words.title })).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible svg.stage')).toHaveCount(1)
+      await expect(strips(figure)).toHaveText(PENDING)
+      await expect(labels(figure).filter({ hasText: /^Pending$/ })).toBeVisible()
+      await expect(labels(figure).filter({ hasText: /^1[05]\u00a0s$/ })).toHaveCount(3)
+      await expect(captionOf(figure)).toHaveText(caption.creditUnanswered)
+      await expect(verdictOf(figure)).toBeVisible()
+      // The break is still drawn, and it is the only yellow.
+      await expect(figure.locator('.stage-layout:visible .live')).toHaveCount(1)
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // upi-payment figure 5: end
 // upi-payment figure 6: begin
 import { upiPaymentFigure6 } from '@/strings/en'

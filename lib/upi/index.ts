@@ -61,6 +61,7 @@ export * from './look-up'
 export * from './pin-card'
 // upi-payment figure 4: end
 // upi-payment figure 5: begin
+export * from './breaking'
 // upi-payment figure 5: end
 // upi-payment figure 6: begin
 export * from './settling'
