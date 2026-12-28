@@ -552,6 +552,48 @@ export const bloodDonorFigure1 = {
     }.`,
 }
 // blood-donor figure 2: begin
+export const bloodDonorFigure2 = {
+  title: 'Who can give to whom',
+  groups: bloodGroups,
+  /** On the grid. The library writes its minus sign as a hyphen. */
+  short: (group: string) => group.replace('-', '−'),
+  axes: { patient: 'Patient', donor: 'Donor' },
+  handle: groupPicker.patient,
+  given: { label: 'What is given', options: { 'red-cells': 'Red cells', plasma: 'Plasma' } },
+  /** Both, because either can change while the verdict stays the same. */
+  say: (group: string, given: string) => `${group}, ${given.toLowerCase()}`,
+  verdict: (groups: number) => (groups === 8 ? 'All 8 groups can give' : `${groups} of the 8 groups can give`),
+  /** `patient` is a whole group for red cells and only its letter for plasma, and so are the donors. */
+  caption: {
+    'red-cells-own': (patient: string) =>
+      `By the ordinary rule an ${patient} patient takes red cells from ${patient} donors only, although those donors can give to all eight groups.`,
+    'red-cells-some': (patient: string, donors: string) =>
+      `${patient.startsWith('B') ? 'A' : 'An'} ${patient} patient can take red cells from ${donors} donors.`,
+    'red-cells-all': (patient: string) => `An ${patient} patient can take red cells from donors of all eight groups.`,
+    'plasma-own': (patient: string) =>
+      `Plasma turns the letters round: an ${patient} patient can take it from ${patient} donors only, although ${patient} plasma can go to all eight groups.`,
+    'plasma-some': (patient: string, donors: string) =>
+      `${patient.startsWith('B') ? 'A' : 'An'} ${patient} patient can take plasma from ${donors} donors, and the plus or minus makes no difference.`,
+    'plasma-all': (patient: string) =>
+      `Plasma turns the letters round: an ${patient} patient can take it from donors of all eight groups, and the plus or minus makes no difference.`,
+  },
+  /** The full rows, then the full columns. On two lines beside the wide drawing. */
+  names: {
+    'red-cells': ['O negative can give\nto all eight', 'AB positive can take\nfrom all eight'],
+    plasma: ['AB, either sign, can\ngive to all eight', 'O, either sign, can\ntake from all eight'],
+  },
+  key: {
+    'red-cells': ['Full row: O negative can give to all eight', 'Full column: AB positive can take from all eight'],
+    plasma: ['Full rows: AB, either sign, can give to all eight', 'Full columns: O, either sign, can take from all eight'],
+    tick: 'Can give, by the ordinary rule',
+  },
+  description: (given: 'red-cells' | 'plasma', givers: string, takers: string, patient: string, donors: string, groups: number) =>
+    `A grid of the eight blood groups, donors down the side and patients along the top, with a tick where the donor’s ${
+      given === 'plasma' ? 'plasma suits' : 'red cells suit'
+    } the patient. ${givers} donors have a tick in every column. ${takers} patients have a tick in every row. The frame is on ${patient} patients, who have ${
+      groups === 8 ? 'a tick in every row' : `${groups} ${groups === 1 ? 'tick' : 'ticks'}, from ${donors} donors`
+    }.`,
+}
 // blood-donor figure 2: end
 // blood-donor figure 3: begin
 // blood-donor figure 3: end

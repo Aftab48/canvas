@@ -110,6 +110,7 @@ export { CLOCK, DONOR_COUNT, makeDonors } from './donors'
 export { matchCaption, whereabouts } from './words'
 
 // blood-donor figure 2: begin
+export { givingCaption, suitsAll } from './giving'
 // blood-donor figure 2: end
 // blood-donor figure 3: begin
 // blood-donor figure 3: end

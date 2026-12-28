@@ -224,6 +224,180 @@ test.describe('without JavaScript', () => {
 })
 
 // blood-donor figure 2: begin
+// Under a name of its own, so that no import of another figure's tests can clash with it.
+import * as giving from '@/lib/blood'
+import { bloodDonorFigure2 } from '@/strings/en'
+
+test.describe('figure 2, Who can give to whom', () => {
+  const { handle, given, caption, groups, short, key, names } = bloodDonorFigure2
+  const frameHandle = (figure: Locator) => handleOf(figure, handle)
+  const stage = (figure: Locator) => figure.locator('.stage-layout:visible')
+  /** A column by the short name over it. The names of the rows come after those of the columns. */
+  const columnOf = (figure: Locator, group: giving.BloodGroup) => stage(figure).locator('.stage-label').getByText(short(group), { exact: true }).first()
+  const boxOf = async (part: Locator) => (await part.boundingBox())!
+  const middleOf = async (part: Locator) => {
+    const { x, y, width, height } = await boxOf(part)
+    return { x: x + width / 2, y: y + height / 2 }
+  }
+  /** Whether the frame stands round the name of this column. */
+  const frames = async (figure: Locator, group: giving.BloodGroup) => {
+    const [frame, name] = [await boxOf(stage(figure).locator('svg.stage > path').last()), await middleOf(columnOf(figure, group))]
+    return Math.abs(frame.x + frame.width / 2 - name.x) < 2 && frame.y < name.y && frame.y + frame.height > name.y
+  }
+  const RED_AT_REST =
+    'By the ordinary rule an O negative patient takes red cells from O negative donors only, although those donors can give to all eight groups.'
+
+  test('the frame goes with its handle to AB positive, who can take from all 8, and from 2 for plasma', async ({ page }) => {
+    const figure = await open(page, 2)
+    await expect(verdictOf(figure)).toHaveText('1 of the 8 groups can give')
+    await expect(captionOf(figure)).toHaveText(RED_AT_REST)
+    await expect(frameHandle(figure)).toHaveAttribute('aria-valuetext', 'O negative')
+    await expect(descriptionOf(figure)).toHaveText(
+      'A grid of the eight blood groups, donors down the side and patients along the top, with a tick where the donor’s red cells suit the patient. O negative donors have a tick in every column. AB positive patients have a tick in every row. The frame is on O negative patients, who have 1 tick, from O negative donors.',
+    )
+    expect(await found(figure)).toBe(0)
+    expect(await frames(figure, 'O-')).toBe(true)
+    const before = await drawn(figure)
+
+    await stage(figure).evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const from = await middleOf(frameHandle(figure))
+    const [a, b, last] = [await middleOf(columnOf(figure, 'A+')), await middleOf(columnOf(figure, 'B-')), await middleOf(columnOf(figure, 'AB+'))]
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    // Between two columns: the frame stands on the nearer one, and the stem still joins it to the handle.
+    const between = { x: a.x + (b.x - a.x) * 0.4, y: from.y }
+    await page.mouse.move(between.x, between.y, { steps: 6 })
+    await expect(verdictOf(figure)).toHaveText('4 of the 8 groups can give')
+    expect(await frames(figure, 'A+')).toBe(true)
+    const [frame, stem] = [await boxOf(stage(figure).locator('svg.stage > path').last()), await boxOf(stage(figure).locator('.stage-over').last().locator('path'))]
+    expect(Math.abs(stem.x + stem.width / 2 - between.x)).toBeLessThan(2)
+    expect(stem.x).toBeGreaterThan(frame.x)
+    expect(stem.x + stem.width).toBeLessThan(frame.x + frame.width)
+    expect(Math.abs(stem.y + stem.height - frame.y)).toBeLessThan(3)
+
+    await page.mouse.move(last.x, last.y, { steps: 6 })
+    await expect(verdictOf(figure)).toHaveText('All 8 groups can give')
+    expect(await found(figure)).toBe(8)
+    await expect(spokenBy(figure)).toBeEmpty()
+    await page.mouse.up()
+    expect(await frames(figure, 'AB+')).toBe(true)
+    await expect(captionOf(figure)).toHaveText('An AB positive patient can take red cells from donors of all eight groups.')
+    await expect(spokenBy(figure)).toHaveText('AB positive, red cells. All 8 groups can give.')
+
+    await pick(figure, given.options.plasma)
+    await expect(verdictOf(figure)).toHaveText('2 of the 8 groups can give')
+    expect(await found(figure)).toBe(2)
+    await expect(captionOf(figure)).toHaveText(caption['plasma-own']('AB'))
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(verdictOf(figure)).toHaveText('1 of the 8 groups can give')
+    await expect(frameHandle(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('takes seven presses of the right arrow to AB positive, and says what changed when the verdict does not', async ({ page }) => {
+    const figure = await open(page, 2)
+    await frameHandle(figure).focus()
+    for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight')
+    await expect(verdictOf(figure)).toHaveText('All 8 groups can give')
+    await expect(frameHandle(figure)).toHaveAttribute('aria-valuetext', 'AB positive')
+
+    await page.keyboard.press('Home')
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight')
+    await expect(spokenBy(figure)).toHaveText('A positive, red cells. 4 of the 8 groups can give.')
+    await pick(figure, given.options.plasma)
+    await expect(spokenBy(figure)).toHaveText('A positive, plasma. 4 of the 8 groups can give.')
+    await expect(captionOf(figure)).toHaveText('An A patient can take plasma from A and AB donors, and the plus or minus makes no difference.')
+  })
+
+  test('marks the donors that lib/blood gives for every patient, in red cells and in plasma', async ({ page }) => {
+    const figure = await open(page, 2)
+    /** The rows with yellow in the frame, from the top. */
+    const rows = () =>
+      stage(figure)
+        .locator('svg.stage')
+        .evaluate((svg) => {
+          const at = [...(svg.querySelector('path.live')?.getAttribute('d') ?? '').matchAll(/M\S+ ([\d.]+)h/g)].map(([, y]) => Number(y))
+          const [grid] = svg.querySelectorAll('path')
+          const { y: top, height } = (grid as SVGPathElement).getBBox()
+          return at.map((y) => Math.floor(((y - top) / height) * 8))
+        })
+    for (const component of ['plasma', 'red-cells'] as const) {
+      await pick(figure, given.options[component])
+      await frameHandle(figure).focus()
+      await page.keyboard.press('Home')
+      for (const patient of giving.BLOOD_GROUPS) {
+        await expect(frameHandle(figure)).toHaveAttribute('aria-valuetext', groups[patient])
+        expect(await rows(), `${patient}, ${component}`).toEqual(giving.donorsFor(patient, component).map((donor) => giving.BLOOD_GROUPS.indexOf(donor)))
+        await page.keyboard.press('ArrowRight')
+      }
+    }
+  })
+
+  test('a tap on a column brings the frame there, and a tap beside the grid does nothing', async ({ page }) => {
+    const figure = await open(page, 2)
+    await stage(figure).evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const [name, { y, height }] = [await middleOf(columnOf(figure, 'B-')), await boxOf(stage(figure))]
+    await page.mouse.click(name.x, y + height * 0.6)
+    await expect(frameHandle(figure)).toHaveAttribute('aria-valuetext', 'B negative')
+    await expect(verdictOf(figure)).toHaveText('2 of the 8 groups can give')
+    // The names of the donors, and above the frame.
+    for (const at of [{ x: (await boxOf(stage(figure))).x + 20, y: y + height * 0.6 }, { x: (await middleOf(columnOf(figure, 'A-'))).x, y: y + 6 }])
+      await page.mouse.click(at.x, at.y)
+    await expect(frameHandle(figure)).toHaveAttribute('aria-valuetext', 'B negative')
+  })
+
+  test('keeps its height on a phone, and nothing on the page scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 2)
+    for (const width of [340, 360, 412, 430, 480]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-narrow')).toBeVisible()
+      const seen = new Set<string>()
+      for (const component of ['red-cells', 'plasma'] as const) {
+        await pick(figure, given.options[component])
+        await expect(figure.locator('.figure-key .key-line:not(.key-room)')).toHaveText(key[component].map((line) => new RegExp(line)))
+        await frameHandle(figure).focus()
+        await page.keyboard.press('Home')
+        for (let i = 0; i < 8; i++) {
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+          seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${Math.max(0, overflow)} over`)
+          await page.keyboard.press('ArrowRight')
+        }
+      }
+      expect([...seen], `${width} px`).toEqual([expect.stringMatching(/^\d+ high, 0 over$/)])
+    }
+  })
+
+  test('names its full rows and columns on the wide drawing, and in the key on a phone', async ({ page }) => {
+    const figure = await open(page, 2)
+    for (const [width, isWide] of [[1280, true], [720, true], [360, false]] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(figure.locator(isWide ? '.stage-wide' : '.stage-narrow')).toBeVisible()
+      for (const component of ['plasma', 'red-cells'] as const) {
+        await pick(figure, given.options[component])
+        for (const [i, name] of names[component].entries()) {
+          await expect(stage(figure).getByText(name)).toHaveCount(isWide ? 1 : 0)
+          await expect(figure.locator('.figure-key li').nth(i)).toBeVisible({ visible: !isWide })
+        }
+      }
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows both full lines of ticks, the frame on O negative and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      await expect(stage(figure).locator('.handle-look')).toBeVisible()
+      expect(await frames(figure, 'O-')).toBe(true)
+      expect(await found(figure)).toBe(0)
+      await expect(verdictOf(figure)).toHaveText('1 of the 8 groups can give')
+      await expect(captionOf(figure)).toHaveText(RED_AT_REST)
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // blood-donor figure 2: end
 // blood-donor figure 3: begin
 // blood-donor figure 3: end
