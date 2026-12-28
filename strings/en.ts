@@ -96,6 +96,7 @@ export const shareAlt: Record<string, string> = {
   'upi-payment':
     'A phone, three banks and a shop’s speaker round a switch, with a yellow envelope on its way there from your bank, which has taken out ₹180',
   // phone-location
+  'phone-location': 'A phone with four satellites round it and a dot inside a small oval on its screen',
   // blood-donor
   'blood-donor': 'A map with a circle round a hospital in a city, and three people picked out in yellow among hundreds of dots',
   // phone-ring
@@ -919,6 +920,287 @@ export const upiPaymentFigure6 = {
 // upi-payment: end
 
 // phone-location: begin
+const satellite = (letter: string) => `Satellite ${letter}`
+
+/** The verdicts of figures 1 and 6. In every figure of this essay the same outcome has the same words. */
+const grades = { tight: 'Tight fix', loose: 'Loose fix', poor: 'Poor fix', 'no-fix': 'No useful fix' }
+
+/** The two numbers beside a dot and its oval. `none` stands in for both when there is no dot. */
+const dotReadouts = { miss: 'Dot off by', reach: 'Uncertainty', none: 'no fix' }
+
+const truePlace = 'The triangle: where the phone really is'
+
+interface LayoutInWords {
+  /** How far the dot is off, and how far the oval reaches. */
+  miss: string
+  reach: string
+  /** The widest part of the circle round the phone without a satellite, in degrees. */
+  gap: number
+  /** How far off the other place is, when two fit. */
+  other: string
+}
+
+export const phoneLocationFigure1 = {
+  title: 'Drag the satellites',
+  satellite,
+  at: (hour: number, distance: string) => `${hour} o’clock from the phone, ${distance} away`,
+  again: 'Measure again',
+  readouts: dotReadouts,
+  verdict: { ...grades, 'two-places': 'Two places fit' },
+  caption: {
+    start: ({ miss }: LayoutInWords) =>
+      `With satellites spread round the phone, the dot is ${miss} off; crowded to one side, they would stretch the oval.`,
+    again: ({ miss }: LayoutInWords) => `Same satellites, new timings: this time the dot is ${miss} off, and the oval is the same size.`,
+    tight: ({ miss, reach }: LayoutInWords) =>
+      `The satellites cover enough of the circle round the phone to hold the oval to ${reach}, and the dot is ${miss} off.`,
+    loose: ({ gap, reach }: LayoutInWords) => `With no satellite in ${gap}° of the circle round the phone, the oval stretches to ${reach}.`,
+    'poor-one-side': () => 'All four satellites stand on one side, so the phone knows its direction from them far better than its distance.',
+    'poor-two-groups': () => 'The satellites stand in two groups, which holds the phone in one direction and leaves it loose in the other.',
+    'two-places': ({ other }: LayoutInWords) =>
+      `A second place, ${other} away, fits these timings about as well, so the phone can’t tell which of the two it is in.`,
+    'no-fix': () => 'The satellites give the phone too few different directions to work out a place.',
+  },
+  key: ['The dot: where the phone says it is', 'The oval: the phone is inside it 19\u00a0times\u00a0in\u00a020', truePlace],
+  description: (hours: readonly number[], fix: { miss: string; reach: string } | null) =>
+    `A phone seen from the front, with a small map on its screen and four satellites round it. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}. ${
+      fix
+        ? `A dot on the map marks where the phone says it is, ${fix.miss} from where it really is, and an oval round the dot, reaching ${fix.reach}, shows how unsure it is.`
+        : 'The screen is hatched and crossed out, because the phone has no useful fix.'
+    }`,
+}
+export const phoneLocationFigure2 = {
+  title: 'One distance, one circle',
+  satellite: satellite('A'),
+  at: (distance: string) => `${distance} from the phone`,
+  verdict: 'Somewhere on this circle',
+  readouts: { time: 'Signal took', unit: 'billionths of\u00a0a\u00a0second', distance: 'Distance' },
+  caption: ({ time, distance }: { time: string; distance: string }) =>
+    `The signal took ${time} billionths of a second, so the phone is ${distance} from the satellite, and so is every other point on the circle.`,
+  key: ['The phone', 'Places that fit just as well'],
+  description: (distance: string) =>
+    `A satellite with a circle round it. The phone stands on the circle, ${distance} from the satellite. Dashed phones stand at other places on the same circle, at the same distance, and the timing of one signal can’t tell them apart from the real one.`,
+}
+export const phoneLocationFigure3 = {
+  title: 'Three circles, one point',
+  satellite,
+  phone: 'Phone',
+  fromPhone: (distance: string) => `${distance} from the phone`,
+  fromSatellites: ([a, b, c]: readonly string[]) => `${a} from A, ${b} from B, ${c} from C`,
+  miss: 'Circle C misses by',
+  verdict: { 'one-place': 'One place fits', 'two-places': 'Two places fit', touch: 'The circles only touch' },
+  caption: {
+    'one-place': (miss: string) => `Circles A and B cross in two places, but circle C misses the second one by ${miss}, which leaves one.`,
+    close: () => 'The phone is about in line with A and B, so their crossings lie close together and C has little to settle.',
+    'two-places': () => 'With the satellites in a line, circle C runs through both crossings, so the phone could be in either place.',
+    touch: () => 'With all four in line, the circles only graze each other, and a small error moves the answer a long way.',
+  },
+  key: ['The phone', 'Where circles A and B also\u00a0cross'],
+  description: {
+    'one-place': (away: string, miss: string) =>
+      `Three satellites, each in the middle of a circle that runs through the phone. The circles round A and B cross a second time, ${away} from the phone, but the circle round C misses that place by ${miss}. Only one place fits all three.`,
+    close: () =>
+      'Three satellites, each in the middle of a circle that runs through the phone. The circles round A and B cross a second time within 20 metres of it, because the phone is about in line with those two.',
+    'two-places': (away: string) =>
+      `Three satellites in a line, each in the middle of a circle that runs through the phone. All three circles cross a second time, ${away} from the phone, so two places fit.`,
+    touch: () => 'Three satellites and the phone, all in one line. The circles round the satellites touch at the phone, and no two of them cross.',
+  },
+}
+interface ErrorInWords {
+  /** "500 billionths of a second" */
+  error: string
+  /** What radio covers in that time. */
+  distance: string
+  /** Football pitches, to the nearest half. 0 when the distance is no match for them. */
+  pitches: number
+}
+
+/** Half a pitch, one, and so on to three. */
+const pitchCounts = ['half a', 'one', 'one and a half', 'two', 'two and a half', 'three']
+const inPitches = (pitches: number, kind = '') => `${pitchCounts[pitches * 2 - 1]} ${kind}${pitches > 1 ? 'pitches' : 'pitch'}`
+
+export const phoneLocationFigure4 = {
+  title: 'Turn time into distance',
+  slider: 'Timing error',
+  unit: { one: 'billionth of a second', many: 'billionths of a second' },
+  /** On the drawing, where the slider has said already what they are billionths of. */
+  mark: { one: 'billionth', many: 'billionths' },
+  readout: 'Distance wrong by',
+  verdict: {
+    right: () => 'Right on the phone',
+    ruler: () => 'About a school ruler too far',
+    'part-car': () => 'Less than a car length too far',
+    cars: (cars: number) => (cars === 1 ? 'About one car length too far' : `About ${cars} car lengths too far`),
+    pitches: (pitches: number) => `About ${inPitches(pitches)} too far`,
+  },
+  caption: {
+    right: () => 'With the timing exactly right, the circle runs through the phone.',
+    'too-far': ({ error, distance }: ErrorInWords) => `An error of ${error} puts the phone ${distance} too far from the satellite.`,
+    pitches: ({ error, distance, pitches }: ErrorInWords) =>
+      `An error of ${error} puts the phone ${distance} too far from the satellite, about ${inPitches(pitches, 'football ')}.`,
+  },
+  key: ['The true distance', 'The distance the phone measures', 'Football pitches, 100\u00a0m\u00a0each'],
+  note: (short: string, long: string) => `Radio covers ${short} in a billionth of a second, and\u00a0${long}\u00a0in\u00a0a\u00a0millionth.`,
+  /** `error` is null when the timing is right. */
+  description: (error: Omit<ErrorInWords, 'pitches'> | null) =>
+    `A satellite and a phone, 300 metres apart. A circle round the satellite runs through the phone. ${
+      error
+        ? `With a timing error of ${error.error} the phone measures a distance ${error.distance} too long, and a second, larger circle passes that far beyond it.`
+        : 'The timing is right, so the distance that the phone measures gives the same circle.'
+    } Below, three football pitches lie end to end, starting straight under the phone.`,
+}
+interface ClockInWords {
+  /** What the phone takes off every timing, in billionths of a second. */
+  off: string
+  /** How far every circle misses the phone. */
+  miss: string
+}
+
+export const phoneLocationFigure5 = {
+  title: 'Fix the phone’s clock',
+  /** Short, so that its value stays on the line beside it on the narrowest phones: the title names the clock. */
+  slider: { label: 'Correction', unit: 'billionths of a second' },
+  solve: 'Solve',
+  readout: 'Each circle',
+  miss: {
+    'too-big': (miss: string) => `${miss} too big`,
+    meet: () => 'just right',
+    'too-small': (miss: string) => `${miss} too small`,
+  },
+  verdict: { 'too-big': 'The circles are too big', meet: 'The circles meet', 'too-small': 'The circles are too small' },
+  caption: {
+    start: ({ miss }: ClockInWords) => `The phone’s clock is fast, so all three circles run past the phone by the same ${miss}.`,
+    'too-big': ({ off, miss }: ClockInWords) => `Taking ${off} billionths of a second off every timing leaves each circle ${miss} too big.`,
+    meet: ({ off }: ClockInWords) =>
+      `Two circles cross at many settings, but all three meet only at ${off} billionths of a second, the clock’s error.`,
+    'too-small': ({ off, miss }: ClockInWords) =>
+      `Taking off ${off} billionths of a second is too much, and every circle now stops ${miss} short of the phone.`,
+    guess: () => 'The phone starts from a guess of its own, with its clock uncorrected.',
+    'first-try': ({ off }: ClockInWords) =>
+      `First try: the phone takes off ${off} billionths of a second, which is too much, and moves its guess.`,
+    'next-try': ({ off }: ClockInWords) => `Second try: ${off} billionths, and the guess is almost there.`,
+    solved: ({ off }: ClockInWords) =>
+      `Three tries give both answers: where the phone is, and that its clock was ${off} billionths of a second fast.`,
+  },
+  /** Read out when the phone has finished, ahead of the readout. */
+  solved: (off: string) => `The circles meet. The clock was ${off} billionths of a second fast`,
+  key: ['The phone', 'How far each circle misses', 'The dot: the phone’s guess at where it is'],
+  /** `guess` is how far the dot stands from the phone, when there is one. */
+  description: (state: 'too-big' | 'meet' | 'too-small', miss: string, guess: string | null) =>
+    `Three satellites, A, B and C, in a wide triangle with the phone inside it. ${
+      state === 'meet'
+        ? 'The circle round each one runs right through the phone.'
+        : `The circle round each one is ${miss} ${state === 'too-big' ? 'too big and runs past the phone' : 'too small and stops short of the phone'}. The miss is the same for all three, because one clock caused it.`
+    }${guess === null ? '' : ` A dot marks the phone’s guess at where it is, ${guess} off.`}`,
+}
+interface RingInWords {
+  /** How far the oval reaches, and how far it reached at rest. */
+  reach: string
+  first: string
+  /** The one is this many times the other: 1.5 or a whole number from 2, and `isMore` when it is more than that. */
+  times: number
+  isMore: boolean
+}
+
+export const phoneLocationFigure6 = {
+  title: 'Bunch them up',
+  satellite,
+  at: (hour: number) => `${hour} o’clock from the phone`,
+  readouts: { covered: 'Directions covered', reach: dotReadouts.reach },
+  degrees: (value: number) => `${value}°`,
+  spokenDegrees: (value: number) => `${value} degrees`,
+  verdict: grades,
+  caption: {
+    start: () =>
+      'With satellites all round, twenty readings lie close together; with all four in a bunch, the same timing noise would scatter them.',
+    spread: ({ reach }: RingInWords) =>
+      `The satellites still cover about half the ring or more, so nearly all the readings stay within ${reach} of the phone.`,
+    stretched: ({ reach, first, times, isMore }: RingInWords) =>
+      `The timing noise hasn’t changed, but the oval now reaches ${reach}, ${isMore ? 'more than ' : ''}${
+        times === 1.5 ? 'one and a half times' : times === 2 ? 'twice' : `${times} times`
+      } the ${first} it started with.`,
+  },
+  key: [truePlace, 'The oval: 19\u00a0readings\u00a0in\u00a020 should land inside it'],
+  note: 'Each dot is one reading. The ring shows direction, not distance.',
+  description: (hours: readonly number[], covered: string, reach: string) =>
+    `A ring with four satellites on it and the phone in its middle. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}, which covers ${covered} of the ring. Twenty small dots mark twenty position readings, and the oval round them reaches ${reach} from where the phone really is.`,
+}
+/** What the captions of figure 7 may need, as it is printed. */
+interface CityInWords {
+  /** How many signals the phone hears, out of how many, and how many of them are late or never come. */
+  heard: number
+  total: number
+  late: number
+  blocked: number
+  /** The first two again as words, for the start of a sentence: "Five". */
+  opening: { heard: string; late: string }
+  /** How far the dot is off, how far the oval reaches, and how far the dot of the satellites alone is off. */
+  miss: string
+  reach: string
+  alone: string
+}
+
+export const phoneLocationFigure7 = {
+  title: 'Walk into the city',
+  phone: {
+    name: 'Phone',
+    at: (heard: number, total: number, miss: string | null) => `${heard} of ${total} signals heard, ${miss ? `dot ${miss} off` : 'no dot'}`,
+  },
+  help: 'Wi-Fi and cell help',
+  reflections: 'Reflections from walls',
+  readouts: { ...dotReadouts, heard: 'Signals heard', of: (part: number, whole: number) => `${part} of ${whole}` },
+  verdict: {
+    'no-fix-indoors': 'No fix indoors',
+    'no-fix': 'No fix',
+    wrong: 'Wrong without knowing it',
+    close: 'The dot is close',
+    off: 'The dot is a little off',
+    jumped: 'The dot has jumped',
+  },
+  caption: {
+    start: ({ miss }: CityInWords) => `Buildings block two of the six signals and bounce another, so the dot is ${miss} off.`,
+    clear: ({ opening, miss }: CityInWords) => `${opening.heard} clear signals reach the phone here, and the dot is ${miss} off.`,
+    blocked: ({ blocked, total, reach }: CityInWords) =>
+      `Buildings block ${blocked} of the ${total} signals, so the phone is less sure and the oval reaches ${reach}.`,
+    late: ({ late, opening, miss }: CityInWords) =>
+      `${opening.late} ${late === 1 ? 'signal arrives late off a wall' : 'signals arrive late off walls'}, and the dot is ${miss} off.`,
+    shared: ({ opening, miss }: CityInWords) =>
+      `${opening.late} signals are late, but the phone mostly blames its clock, so the dot is only ${miss} off.`,
+    outside: ({ late, miss }: CityInWords) =>
+      `${late === 1 ? 'A late signal has' : 'Late signals have'} put the dot ${miss} away, in an oval that misses the phone.`,
+    'too-few': ({ heard, total }: CityInWords) =>
+      `${heard ? `Only ${heard}` : 'None'} of the ${total} signals ${heard === 2 ? 'get' : 'gets'} through here, and even on a flat map the phone needs 3.`,
+    indoors: () => 'Nothing gets through these walls, so the satellites are no use in here.',
+    'no-fix': () => 'The signals that get through come from too few different directions to work out a place.',
+    help: ({ miss, alone }: CityInWords) => `With the help the dot is ${miss} off, and without it ${alone}.`,
+    'help-same': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, the same as without it.`,
+    'help-needed': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, and without it there would be no dot at all.`,
+    'help-only': ({ miss }: CityInWords) =>
+      `No signal gets through here, so the dot is the guess from Wi-Fi and cell towers, ${miss} off.`,
+  },
+  /** On the wall that a signal came off: how much further it went. */
+  detour: (length: string) => `+${length}`,
+  key: [
+    'The dot: where the phone says it is',
+    'A signal off a wall, and how much further it went',
+    'A blocked signal',
+    'Wi-Fi and cell help: the rough place it gives',
+  ],
+  /** Parts of one sentence of the description. `names` are letters: "B, C and D". */
+  signals: {
+    direct: (names: string, count: number) => `${count === 1 ? 'the one' : 'those'} from ${names} ${count === 1 ? 'arrives' : 'arrive'} straight`,
+    reflected: (names: string, count: number, detour: string) =>
+      count === 1
+        ? `the one from ${names} comes off a wall after going ${detour} further`
+        : `those from ${names} come off walls after going up to ${detour} further`,
+    blocked: (names: string, count: number) => `${count === 1 ? 'the one' : 'those'} from ${names} ${count === 1 ? 'is' : 'are'} stopped by buildings`,
+  },
+  description: (place: 'corner' | 'indoors' | 'outdoors', signals: string, miss: string | null, help: boolean) =>
+    `Seen from above, a street runs from open ground into a city of four buildings, with six satellites round the edge of the map. The phone stands ${
+      { corner: 'at the first corner', indoors: 'inside a building', outdoors: 'outdoors' }[place]
+    }. Of the six signals, ${signals}. ${miss ? `The dot is ${miss} from the phone.` : 'There is no dot, because the phone has no fix.'}${
+      help ? ' A circle marks the rough place from Wi-Fi and cell towers.' : ''
+    } This is a model: timing noise of 5 metres, a phone that allows for 20 metres of error in each signal, and a Wi-Fi and cell guess that is always 24 metres out, to the same side, with a spread of 20 metres.`,
+}
 // phone-location: end
 
 // blood-donor: begin
