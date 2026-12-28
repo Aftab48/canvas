@@ -113,7 +113,7 @@ export default function WakeASleepingPhone() {
           <Readout value={words.verdict[call.ends]} tone={call.ends === 'rings' ? 'pass' : 'fault'} room={words.verdict.rings} />
           <Readout label={words.readouts.wait} value={wait(false)} spoken={wait(true)} room={duration(ring.NIGHT.longestWaitMs)} />
           <Readout label={words.readouts.arrives} value={words.at(arrives)} />
-          <Readout label={words.readouts.rings} value={call.ends === 'rings' ? words.at(clock(call.sent)) : words.never} room={words.at(clock(0))} />
+          <Readout label={words.readouts.call} value={call.ends === 'rings' ? words.rings(clock(call.sent)) : words.never} room={words.rings(clock(0))} />
         </>
       }
       keyItems={Object.values(words.parts).map((text, i) => ({ mark: i + 1, text }))}

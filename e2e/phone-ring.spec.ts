@@ -617,11 +617,11 @@ test.describe('figure 3, Should it ring at all?', () => {
 import { phoneRingFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Wake a sleeping phone', () => {
-  const { handles, lower, verdict, caption, readouts, noWait, never, dropped, sentAt, tracks } = phoneRingFigure4
+  const { handles, lower, verdict, caption, readouts, noWait, rings, never, dropped, sentAt, tracks } = phoneRingFigure4
   const handleOf = (figure: Locator, which: keyof typeof handles) => figure.getByRole('slider', { name: handles[which], exact: true })
   const lowerIn = (figure: Locator) => figure.getByRole('switch', { name: lower })
   const yellow = (figure: Locator) => figure.locator('.stage:not(.stage-old) .live')
-  /** Not the shared `readout`, because the verdict starts with the words of a label: “The call rings”. */
+  /** Not the shared `readout`, because the verdict starts with the words of a label: “The call”. */
   const valueOf = (figure: Locator, label: string) => figure.locator('.readout:not(.verdict)').filter({ hasText: label }).locator('output')
 
   /** What tests/ring/essay.test.ts and tests/ring/night.test.ts pin. */
@@ -633,10 +633,10 @@ test.describe('figure 4, Wake a sleeping phone', () => {
     await expect(verdictOf(figure)).toHaveAttribute('data-tone', says.call === 'rings' ? 'pass' : 'fault')
     await expect(valueOf(figure, readouts.wait)).toHaveText(says.waits)
     await expect(valueOf(figure, readouts.arrives)).toHaveText(says.arrives)
-    await expect(valueOf(figure, readouts.rings)).toHaveText(says.rings)
+    await expect(valueOf(figure, readouts.call)).toHaveText(says.rings)
     await expect(captionOf(figure)).toHaveText(says.caption)
   }
-  const REST = { call: 'rings', waits: '1 h 35 min', arrives: 'at 03:05', rings: 'at 01:30', caption: caption.start() } as const
+  const REST = { call: 'rings', waits: '1 h 35 min', arrives: 'at 03:05', rings: rings('01:30'), caption: caption.start() } as const
 
   test('an ordinary alert sent two hours later with the keyboard waits until the last window', async ({ page }) => {
     const figure = await open(page, 4)
@@ -682,7 +682,7 @@ test.describe('figure 4, Wake a sleeping phone', () => {
       await expect(valueOf(figure, readouts.wait)).toHaveText(/^[12]\sh/)
     })
     await expect(captionOf(figure)).toHaveText(/^Sent at 0[45]:\d\d, .* opens at 07:15\.$/)
-    await drag('call', 0.35, () => expect(valueOf(figure, readouts.rings)).toHaveText(/^at 0[45]:\d\d$/))
+    await drag('call', 0.35, () => expect(valueOf(figure, readouts.call)).toHaveText(/^rings at 0[45]:\d\d$/))
     await expect(captionOf(figure)).toHaveText(/^The call was sent at 0[45]:\d\d as urgent/)
     await expect(verdictOf(figure)).toHaveText(verdict.rings)
   })
@@ -710,12 +710,12 @@ test.describe('figure 4, Wake a sleeping phone', () => {
     await expect(label).toHaveCount(0)
 
     await lowerIn(figure).uncheck()
-    await expectNight(figure, { ...REST, rings: 'at 03:06', caption: caption.call('03:06') })
+    await expectNight(figure, { ...REST, rings: rings('03:06'), caption: caption.call('03:06') })
 
     // The same minute for the ordinary alert, which needs no wait there either.
     await handleOf(figure, 'ordinary').focus()
     for (const key of ['Shift+ArrowRight', 'Shift+ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) await page.keyboard.press(key)
-    await expectNight(figure, { ...REST, waits: noWait, arrives: 'at 03:06', rings: 'at 03:06', caption: caption.open('03:06') })
+    await expectNight(figure, { ...REST, waits: noWait, arrives: 'at 03:06', rings: rings('03:06'), caption: caption.open('03:06') })
   })
 
   test('Reset puts everything back and moves the focus to the ordinary alert', async ({ page }) => {
