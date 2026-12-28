@@ -77,7 +77,7 @@ test('a number that turns stays one piece of text, and is as it was when it has 
   const slot = slotOf(page, 4)
   await slot.scrollIntoViewIfNeeded()
   await expect(slot).toHaveAttribute('data-live', 'true')
-  const output = slot.locator('.readout output').nth(0)
+  const output = slot.locator('.readout:not(.verdict) output').first()
   const wheels = output.locator('.wheels')
   const before = await output.textContent()
   await slot.getByRole('button', { name: /^Byte 5 of / }).press('Enter')
