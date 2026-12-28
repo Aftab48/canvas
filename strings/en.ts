@@ -551,7 +551,6 @@ export const bloodDonorFigure1 = {
         : `${people} ${people === 1 ? 'person' : 'people'} who can be asked for a patient who is ${group}, and the nearest is ${nearest} away`
     }.`,
 }
-// blood-donor figure 2: begin
 export const bloodDonorFigure2 = {
   title: 'Who can give to whom',
   groups: bloodGroups,
@@ -594,8 +593,6 @@ export const bloodDonorFigure2 = {
       groups === 8 ? 'a tick in every row' : `${groups} ${groups === 1 ? 'tick' : 'ticks'}, from ${donors} donors`
     }.`,
 }
-// blood-donor figure 2: end
-// blood-donor figure 3: begin
 export const bloodDonorFigure3 = {
   title: 'Mix two bloods',
   groups: bloodGroups,
@@ -665,8 +662,6 @@ export const bloodDonorFigure3 = {
         : `nothing has locked on to the donor’s cells`
     }.${dIsNew ? ' A dashed outline stands for an antibody to D, which this patient may make later.' : ''}`,
 }
-// blood-donor figure 3: end
-// blood-donor figure 4: begin
 export const bloodDonorFigure4 = {
   title: 'Count the rare ones',
   groups: bloodGroups,
@@ -700,8 +695,6 @@ export const bloodDonorFigure4 = {
       rest && ` The rest are ${rest}.`
     }`,
 }
-// blood-donor figure 4: end
-// blood-donor figure 5: begin
 export const bloodDonorFigure5 = {
   title: 'Apply the rules',
   switches: {
@@ -753,8 +746,6 @@ export const bloodDonorFigure5 = {
     }`,
   stops: (rule: number, people: number) => `rule ${rule} stops ${people}`,
 }
-// blood-donor figure 5: end
-// blood-donor figure 6: begin
 /** What the captions of figure 6 take. Distances come with their unit, people with their noun. */
 interface SearchStep {
   group: string
@@ -819,8 +810,6 @@ export const bloodDonorFigure6 = {
   description: ({ group, circles, minutes, km, inCircle, now, earlier, waiting }: Record<'group' | 'circles' | 'minutes' | 'km' | 'inCircle', string> & Record<'now' | 'earlier' | 'waiting', number>) =>
     `A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands in the city, in the middle of four search circles with radii of ${circles} kilometres, and a time axis starts them at ${minutes} minutes. The search for a patient who is ${group} has reached the circle with a radius of ${km}, which holds ${inCircle} who can be asked. Asked now: ${now}. Asked earlier: ${earlier}. Not asked: ${waiting}.`,
 }
-// blood-donor figure 6: end
-// blood-donor figure 7: begin
 /** What a caption of figure 7 needs. The rate, the kilometres and the name of the group come ready to print. */
 interface RunFacts {
   group: string
@@ -889,7 +878,6 @@ export const bloodDonorFigure7 = {
         : 'Nobody said yes.'
     }`,
 }
-// blood-donor figure 7: end
 // blood-donor: end
 
 // phone-ring: begin

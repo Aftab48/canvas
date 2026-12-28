@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test'
 import { meta } from '@/content/blood-donor/meta'
-import { bloodDonorFigure1, site } from '@/strings/en'
+import { type Rule, RULES } from '@/lib/blood'
+import { bloodDonorFigure1, bloodDonorFigure2, bloodDonorFigure3, bloodDonorFigure4, bloodDonorFigure5, bloodDonorFigure6, bloodDonorFigure7, site } from '@/strings/en'
 import { expect, test } from './test'
+import * as giving from '@/lib/blood'
 
 const ESSAY = '/blood-donor'
 
@@ -70,8 +72,8 @@ test.describe('the page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(meta.title)
     await expectHeaderLines(page)
     await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
-    // The figure comes first, before any explanation.
-    await expect(page.locator('.essay-body > *').first()).toHaveAttribute('data-figure', 'blood-donor/1')
+    // The figure comes right after the opening, before any explanation.
+    await expect(page.locator('.essay-body > *').nth(1)).toHaveAttribute('data-figure', 'blood-donor/1')
   })
 
   test('is "Coming" on the contents page, with no link and no drawing', async ({ page }) => {
@@ -223,10 +225,7 @@ test.describe('without JavaScript', () => {
   })
 })
 
-// blood-donor figure 2: begin
 // Under a name of its own, so that no import of another figure's tests can clash with it.
-import * as giving from '@/lib/blood'
-import { bloodDonorFigure2 } from '@/strings/en'
 
 test.describe('figure 2, Who can give to whom', () => {
   const { handle, given, caption, groups, short, key, names } = bloodDonorFigure2
@@ -398,9 +397,6 @@ test.describe('figure 2, Who can give to whom', () => {
     })
   })
 })
-// blood-donor figure 2: end
-// blood-donor figure 3: begin
-import { bloodDonorFigure3 } from '@/strings/en'
 
 test.describe('figure 3, Mix two bloods', () => {
   const { pickers, names, verdict, caption, groups, say, key } = bloodDonorFigure3
@@ -563,9 +559,6 @@ test.describe('figure 3, Mix two bloods', () => {
     })
   })
 })
-// blood-donor figure 3: end
-// blood-donor figure 4: begin
-import { bloodDonorFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Count the rare ones', () => {
   const { verdict, readouts, caption, groups, picker } = bloodDonorFigure4
@@ -671,10 +664,6 @@ test.describe('figure 4, Count the rare ones', () => {
     })
   })
 })
-// blood-donor figure 4: end
-// blood-donor figure 5: begin
-import { RULES, type Rule } from '@/lib/blood'
-import { bloodDonorFigure5 } from '@/strings/en'
 
 test.describe('figure 5, Apply the rules', () => {
   const { switches, rules, caption, key, say } = bloodDonorFigure5
@@ -810,9 +799,6 @@ test.describe('figure 5, Apply the rules', () => {
     })
   })
 })
-// blood-donor figure 5: end
-// blood-donor figure 6: begin
-import { bloodDonorFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Widen the search', () => {
   const { handle, verdict, readouts, caption, groups, say, picker, note } = bloodDonorFigure6
@@ -976,9 +962,6 @@ test.describe('figure 6, Widen the search', () => {
     })
   })
 })
-// blood-donor figure 6: end
-// blood-donor figure 7: begin
-import { bloodDonorFigure7 } from '@/strings/en'
 
 test.describe('figure 7, Run the whole request', () => {
   const { hospital, verdict, readouts, caption, groups, say, picker, again, rate, sieve } = bloodDonorFigure7
@@ -1127,4 +1110,3 @@ test.describe('figure 7, Run the whole request', () => {
     })
   })
 })
-// blood-donor figure 7: end

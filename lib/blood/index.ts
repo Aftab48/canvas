@@ -109,21 +109,9 @@ export { DONOR_STUDY, allocate, countCrowd, groupShare, makeCrowd, type CrowdCou
 export { CLOCK, DONOR_COUNT, makeDonors } from './donors'
 export { matchCaption, whereabouts } from './words'
 
-// blood-donor figure 2: begin
 export { givingCaption, suitsAll } from './giving'
-// blood-donor figure 2: end
-// blood-donor figure 3: begin
 export { freeAntibodies, mixtureCaption, type MixtureCaption } from './mixture'
-// blood-donor figure 3: end
-// blood-donor figure 4: begin
 export { crowdWords, type CrowdCaption } from './crowd-words'
-// blood-donor figure 4: end
-// blood-donor figure 5: begin
 export { firstStops, ruleNumber, rulesCaption, standings, type Standing } from './last-switch'
-// blood-donor figure 5: end
-// blood-donor figure 6: begin
 export { THIN_MOST, searchCaption, searchPart, searchVerdict, type SearchCaption, type SearchPart } from './widen-the-search'
-// blood-donor figure 6: end
-// blood-donor figure 7: begin
 export { runCaption, runStages, type RunStage } from './run'
-// blood-donor figure 7: end
