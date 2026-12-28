@@ -1948,13 +1948,13 @@ export const phoneRingFigure6 = {
   orders: { 'show-first': 'First', 'connect-first': 'Last' },
   steps: { wake: 'Wake', show: 'Show', ringtone: 'Ringtone', voice: 'Voice' },
   readouts: { rings: 'Rings you could notice', gets: 'You get', when: 'It comes' },
-  gets: { handled: 'the email, read out', message: 'a message', snoozed: 'a new call', digest: 'the digest', unknown: 'no page says what' },
+  gets: { handled: 'the email, read out', message: 'a message', snoozed: 'a new call', digest: 'the digest', unknown: 'who knows what' },
   when: {
     now: () => 'straight away',
     after: (time: string) => `after ${time}`,
     in: (time: string) => `in ${time}`,
     at: (time: string) => `at ${time}`,
-    unknown: () => 'no page says when',
+    unknown: () => 'who knows when',
   },
   unknown: 'unknown',
   verdict: {

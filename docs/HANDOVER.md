@@ -1,6 +1,6 @@
 # Handover
 
-Last updated 29 December 2026, after phase 6.
+Last updated 29 December 2026, after the last phase.
 
 ## What is live
 
@@ -14,6 +14,26 @@ Last updated 29 December 2026, after phase 6.
 Nothing. All five essays are published.
 
 The animation you asked for on 25 December ("proper animations to all") is live for all five essays and the pages. Three designs were tried, and this is the one in which every drawing is printed: `docs/DESIGN.md`, "Motion", says what moves and what never does.
+
+## The quality bar, run again on all five
+
+On 29 December 2026, against the live site:
+
+| Check | Result |
+| --- | --- |
+| Largest paint on a slow phone line (1.6 Mbit/s, 150 ms, processor slowed four times) | 0.8 s for the contents page and the about page, 1.1 to 1.2 s for the essays. The budget is 2.0 s |
+| Layout shift while loading | 0.0002 at most |
+| JavaScript, gzipped | 71 to 73 kB of the shell's 90. The heaviest figure, essay 5's figure 6, has 39.3 kB of its 40, so nothing can be added to it |
+| Keyboard, on a phone's width | Tab reaches all 150 controls. All 41 handles and sliders answer the arrow keys |
+| Reduced motion | Nothing runs by itself |
+| JavaScript off | All 33 figures show their drawing and caption, and no dead control |
+| Chromium, Firefox and WebKit | All 33 figures wake in each, and the console stays silent |
+| Links to figures, titles, descriptions, share images | All in place. The images are 1200 by 630 |
+| Source links | 83 of 89 answer. Six refuse an automated request: three pages of NPCI, GPS World, the US Coast Guard's GPS questions and the GLONASS status page. They were read when they were cited |
+
+Every push also runs about 1,800 unit tests and 2,300 browser tests.
+
+Known and left alone: with the browser's text at twice its size, some labels inside the drawings are cut at the edge on a phone. The words under the figure say the same.
 
 ## What failed
 
@@ -77,15 +97,19 @@ The design departures, each with its reason, are in [DESIGN.md](DESIGN.md). The 
 | --- | --- |
 | 0. Foundations | Done and merged. Live |
 | 1. Kit and QR library | Done and merged |
-| 2. Essay 1 and launch | Done and merged. Live, with touch response not proven (see "What failed") |
+| 2. Essay 1 and launch | Done and merged. Live. How fast it answers a finger on a real phone is not proven (see "What failed") |
 | 3. Essay 2 | Done and merged. Live |
 | 4. Essay 3 | Done and merged. Live |
 | 5. Essay 4 | Done and merged. Live, since the owner confirmed its medical review |
 | 6. Essay 5 | Done and merged. Live |
-| 7. Finish | The animations are live for all five essays and the pages. The rest is not started |
+| 7. Finish | Done. Share images, feed, sitemap and links between the essays are live, and the quality bar was run again on all five |
 
-## Resuming in a new session
+## Picking it up later
 
-Each phase is built on its own branch and merged into `main` only when its gate passes, so `main` always deploys. To pick the work up again, read this file, list the branches (`git branch -a`) and the worktrees (`git worktree list`), and carry on from the first phase in the table that is not marked done.
+The build is finished, so what follows is upkeep. Work on a branch, push it, and let CI run lint, types, unit tests, the build, the browser tests and the budgets, which takes about ten minutes. Merge to `main` when it is green; `main` deploys by itself in under a minute.
 
-On the machine that ran the build, each phase branch is checked out in its own folder under `.worktrees/`, and `.local/` holds what the build worked from: the spec (`SPEC.md`), the brief given to every agent (`BRIEF.md`), the research notes behind `FACTS.md` (`research/`), a reviewed plan for every figure (`plans/`) and a summary of each library's interface (`api/`). Both folders are ignored by git on purpose. The Vercel command line is logged out on that machine; the project and domain were set up through Vercel's connector.
+- **Facts with a date.** Essay 2's UPI figures and rules, essay 3's count of satellites and the state of NavIC, and essay 5's Android 17 will age first. [FACTS.md](FACTS.md) says where each came from. When you check them again, change `factsChecked` in the essay's `meta.ts`.
+- **A new essay** is a folder in `content/`, a library in `lib/` and a line in `content/index.ts`. `kit/README.md` says how to build a figure.
+- **Taking an essay down** is one word: `status: 'unlisted'` in its `meta.ts`.
+
+On the machine that ran the build, `.local/` holds what it worked from: the spec (`SPEC.md`), the brief given to every agent (`BRIEF.md`), the research notes behind `FACTS.md` (`research/`), a reviewed plan for every figure (`plans/`) and a summary of each library's interface (`api/`). Git ignores the folder on purpose. The Vercel command line is logged out on that machine; the project and domain were set up through Vercel's connector.
