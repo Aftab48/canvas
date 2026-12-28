@@ -381,6 +381,7 @@ A unit follows its number after a no-break space, `\u00a0`, which the formatters
 Import `test` and `expect` from `e2e/test.ts`, which fails a test on any console error. Then:
 
 - Wait for `[data-figure="<slug>/<n>"][data-live="true"]` before you touch anything.
+- A test may reload the page or go to another one at any moment. Files that are cut off by that are not a failure, and the console stays clean.
 - Find a handle with `page.getByRole('slider', { name: 'Coin', exact: true })` and read its `aria-valuetext`. Its place in drawing units is in `--x` and `--y` on its parent element.
 - Move it with `press('ArrowRight')`, or with the mouse from the middle of its box.
 - After a mouse release, read places with `expect.poll`: a browser reports the release a moment later.

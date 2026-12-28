@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { ORIGIN } from '@/app/_shell/metadata'
 import { publishedEssays } from '@/content'
@@ -7,9 +9,6 @@ import { expect, test } from './test'
 const ESSAYS = publishedEssays().map(({ slug }) => `/${slug}`)
 /** Every page a reader may find. */
 const PAGES = ['/', '/about', ...ESSAYS]
-
-/** Opens a page and lets its figures arrive. Leaving sooner cuts their files off, and the page says so in the console. */
-const visit = (page: Page, path: string) => page.goto(path, { waitUntil: 'networkidle' })
 
 /** An address on the live site as a path on the test server. */
 const local = (url: string) => {
@@ -53,7 +52,7 @@ test.describe('the about page', () => {
 
 for (const path of [...PAGES, '/404'])
   test(`the header of ${path} leads to the about page`, async ({ page, browserName }) => {
-    await visit(page, path)
+    await page.goto(path)
     const about = page.locator('.site-header').getByRole('link', { name: site.about, exact: true })
     // Safari leaves links out of the Tab order unless the reader turns them on in its settings.
     if (browserName === 'webkit') await about.click()
@@ -70,7 +69,7 @@ for (const path of [...PAGES, '/404'])
 test('every page says what it is, once, and its picture is a PNG of 1200 by 630', async ({ page, request }) => {
   const titles = new Set<string>()
   for (const path of PAGES) {
-    await visit(page, path)
+    await page.goto(path)
     const head = await page.evaluate(() => {
       const all = (selector: string, attribute: string) =>
         [...document.head.querySelectorAll(selector)].map((element) => element.getAttribute(attribute) ?? '')
@@ -122,6 +121,25 @@ test('every page says what it is, once, and its picture is a PNG of 1200 by 630'
     expect([png.readUInt32BE(16), png.readUInt32BE(20)], path).toEqual([1200, 630])
   }
   expect(titles.size, 'no two pages share a title').toBe(PAGES.length)
+})
+
+test('every page links the icon for a phone’s home screen, a PNG of 180 by 180 with no holes in it', async ({ request }) => {
+  const out = join(import.meta.dirname, '..', 'out')
+  const pages = readdirSync(out, { encoding: 'utf8', recursive: true }).filter((name) => name.endsWith('.html'))
+  expect(pages.length).toBeGreaterThan(PAGES.length)
+  const icons = pages.map((name) => {
+    const links = readFileSync(join(out, name), 'utf8').match(/<link rel="apple-touch-icon"[^>]*>/g)
+    expect(links, name).toHaveLength(1)
+    return / href="([^"]+)"/.exec(links![0]!)![1]!
+  })
+  expect(new Set(icons).size).toBe(1)
+  const icon = await request.get(icons[0]!)
+  expect([icon.status(), icon.headers()['content-type']]).toEqual([200, 'image/png'])
+  const png = await icon.body()
+  expect(png.toString('latin1', 1, 4)).toBe('PNG')
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([180, 180])
+  // Colour type 2 is plain RGB. A phone shows black through any see-through part.
+  expect(png[25]).toBe(2)
 })
 
 test('an address that leads nowhere is kept out of search engines and names no address of its own', async ({ page }) => {
