@@ -9,17 +9,19 @@ import { dotsPath, pathOf, type Layout } from '@/kit/geometry'
 import { Handle } from '@/kit/Handle'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
-import { Arrowhead, Cross, Mark } from '@/kit/Mark'
+import { Arrowhead, Cross } from '@/kit/Mark'
 import { useSettled } from '@/kit/motion'
 import { Readout } from '@/kit/Readout'
-import { Stage } from '@/kit/Stage'
+import { Over, Stage } from '@/kit/Stage'
 import { vars } from '@/kit/style'
 import { Switch } from '@/kit/Switch'
 import { cityCaption, judgeCity, uncertainty, type CityVerdict, type Point } from '@/lib/gps'
 import { phoneLocationFigure7 as words } from '@/strings/en'
+import { apart } from './city-balloons'
 import { longestDetour, mapOn, onSheet, signalsOn, streetOn } from './city-map'
 import { CITY, MODEL, moveOn, reduce, ROUGH_REACH, SHEETS, START } from './city-state'
-import { Dot, Oval, PANELS, PhoneDisc, Satellite } from './shapes'
+import { Pin, Pins } from './pins'
+import { DotShape, Oval, PANELS, PhoneDisc, SatelliteShape } from './shapes'
 import { LETTERS, signalPath, toStage, toStageAngle, toWorld, type Sheet } from './shared'
 
 const TONES: Record<CityVerdict, 'pass' | 'fault' | undefined> = {
@@ -33,6 +35,8 @@ const TONES: Record<CityVerdict, 'pass' | 'fault' | undefined> = {
 
 /** As long as they get, for the room that the captions and the readouts keep. */
 const LONGEST = { heard: 2, total: 6, late: 3, blocked: 3, opening: { heard: count(5), late: count(3) }, miss: length(24), reach: length(100), alone: length(100) }
+/** Which caption takes the most lines depends on the width of the phone and on its fonts. */
+const CAPTION_ROOM = Object.values(words.caption).map((caption) => caption(LONGEST))
 
 /** The street from edge to edge, and the buildings, which hide what runs behind them. They never change. */
 const Ground = ({ sheet }: { sheet: Sheet }) => (
@@ -45,6 +49,16 @@ const Ground = ({ sheet }: { sheet: Sheet }) => (
   </>
 )
 const GROUND: Record<Layout['name'], ReactNode> = { narrow: <Ground sheet={SHEETS.narrow} />, wide: <Ground sheet={SHEETS.wide} /> }
+
+// Nor do these: only their places change.
+const SATELLITES = LETTERS.map((letter) => <SatelliteShape key={letter} letter={letter} />)
+const HATCHED = <path d={PANELS} />
+const CROSS = (
+  <g transform="translate(-6 -6)">
+    <Cross size={12} />
+  </g>
+)
+const PHONE = <PhoneDisc />
 
 /** For the numbers of a dot that isn't there. */
 const NOWHERE = { x: NaN, y: NaN, xx: NaN, xy: NaN, yy: NaN }
@@ -82,7 +96,7 @@ export default function WalkIntoTheCity() {
         reach,
         alone: alone ? length(alone.miss) : '',
       })}
-      captionRoom={[words.caption.shared(LONGEST), words.caption['help-only'](LONGEST)]}
+      captionRoom={CAPTION_ROOM}
       description={words.description(phone === START.phone ? 'corner' : reading.isIndoors ? 'indoors' : 'outdoors', list(parts), spoken && spoken.miss, help)}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
@@ -130,12 +144,23 @@ export default function WalkIntoTheCity() {
           // How far a settling dot still has to go.
           const [now, end] = [shown, { x, y }].map((at) => toStage(sheet, at)) as [Point, Point]
           const detour = map.detour && words.detour(length(map.detour.extra))
+          const isOnPhone = apart(now, map.phone) < 17
+          const blockedOnes = map.signals.filter(({ state }) => state === 'blocked')
           const slid = (at: Point) => ({ x: at.x + (now.x - end.x), y: at.y + (now.y - end.y) })
+          const balloons = map.balloons.map((one) => (one.n === 1 && map.dot?.isSeen ? { ...one, at: slid(one.at), to: slid(one.to) } : one))
           return (
             <>
-              <Mark at={map.phone} width={52} height={52} className="line-detail">
-                <path d={map.heads} />
-              </Mark>
+              <Pins>
+                <Pin at={map.phone}>
+                  <path className="line-detail" d={map.heads} />
+                </Pin>
+                {/* Under the phone, where against a wall four of them would lie on top of one another. */}
+                {blockedOnes.map(({ points }, i) => (
+                  <Pin key={i} at={points[1]!}>
+                    {CROSS}
+                  </Pin>
+                ))}
+              </Pins>
               {map.detour?.at && <Label at={map.detour.at}>{detour}</Label>}
               {map.miss && (
                 <Dimension from={map.miss.from} to={slid(map.miss.to)}>
@@ -154,22 +179,38 @@ export default function WalkIntoTheCity() {
                   if (target.x !== map.phone.x || target.y !== map.phone.y) dispatch({ type: 'walk', to: toWorld(sheet, target) })
                 }}
               >
-                <PhoneDisc />
+                {PHONE}
               </Handle>
-              {map.signals.map(({ state, points }, i) => (
-                <Satellite key={i} letter={LETTERS[i]!} at={points[0]}>
-                  {state === 'blocked' && (
-                    <Hatch name={LETTERS[i]!} close>
-                      <path d={PANELS} />
-                    </Hatch>
-                  )}
-                </Satellite>
-              ))}
-              {map.signals.map(({ state, points }, i) => state === 'blocked' && <Cross key={i} at={points[1]} size={12} />)}
-              {map.dot && (map.dot.isSeen ? <Dot at={slid(map.dot.at)} live={touched} /> : <Arrowhead at={map.dot.at} from={map.phone} className="" />)}
-              {map.balloons.map(({ n, at, to, side }) => (
+              {/* One path for all the leaders, under the dot. A <Callout to> each would lay four more drawings over the stage. */}
+              <Over>
+                <path className="leader" d={balloons.map(({ at, to }) => pathOf([at, to])).join('')} />
+              </Over>
+              <Pins>
+                {map.signals.map(({ points }, i) => (
+                  <Pin key={i} at={points[0]}>
+                    {SATELLITES[i]}
+                  </Pin>
+                ))}
+                <Hatch name="not-heard" close>
+                  {blockedOnes.map(({ points }, i) => (
+                    <Pin key={i} at={points[0]}>
+                      {HATCHED}
+                    </Pin>
+                  ))}
+                </Hatch>
+                {map.dot?.isSeen && (
+                  <Pin at={slid(map.dot.at)}>
+                    {/* The outline is pale in the blueprint theme, and on the phone's yellow it would be lost. */}
+                    <g className={isOnPhone ? 'on-signal' : undefined}>
+                      <DotShape live={touched} />
+                    </g>
+                  </Pin>
+                )}
+              </Pins>
+              {map.dot && !map.dot.isSeen && <Arrowhead at={map.dot.at} from={map.phone} className="" />}
+              {balloons.map(({ n, at, side }) => (
                 <Fragment key={n}>
-                  <Callout n={n} {...(n === 1 && map.dot?.isSeen ? { at: slid(at), to: slid(to) } : { at, to })} />
+                  <Callout n={n} at={at} />
                   {side && (
                     <Label at={at} dx={side * 15} anchor={side === 1 ? 'start' : 'end'}>
                       {detour}
