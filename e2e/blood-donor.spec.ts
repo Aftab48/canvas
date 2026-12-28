@@ -239,6 +239,8 @@ test.describe('figure 6, Widen the search', () => {
   const edgeOf = (figure: Locator) => handleOf(figure, handle)
   const minutes = (figure: Locator) => readout(figure, readouts.minute)
   const inCircle = (figure: Locator) => readout(figure, readouts.inCircle)
+  /** Not by its words, which the live region has too once the reader has been still. */
+  const stepOf = (figure: Locator) => figure.locator('.stepper-count')
   /** The step that is on, as the time axis prints it. */
   const onAxis = (figure: Locator) => figure.locator('.stage-layout:visible .label-strong')
   /** Beside the map the axis is upright and has the units in its rows. Under the map they are in the names of the rows. */
@@ -283,7 +285,7 @@ test.describe('figure 6, Widen the search', () => {
     await expect(edgeOf(figure)).toHaveAttribute('aria-valuetext', '35 kilometres')
     await expect(verdictOf(figure)).toHaveText('3 people asked so far')
     await expect.poll(() => found(figure)).toBe(2)
-    await expect(figure.getByText('Step 2 of 4')).toBeVisible()
+    await expect(stepOf(figure)).toHaveText('Step 2 of 4')
     await expect(spokenBy(figure)).toBeEmpty()
     await page.mouse.up()
     await expect(spokenBy(figure)).toHaveText(
@@ -367,7 +369,7 @@ test.describe('figure 6, Widen the search', () => {
           await pick(figure, sign)
           await edgeOf(figure).press('Home')
           for (const step of [1, 2, 3, 4]) {
-            await expect(figure.getByText(`Step ${step} of 4`)).toBeVisible()
+            await expect(stepOf(figure)).toHaveText(`Step ${step} of 4`)
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
             seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${Math.max(0, overflow)} over`)
             await edgeOf(figure).press('ArrowUp')
