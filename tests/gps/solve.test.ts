@@ -59,6 +59,12 @@ describe('hand-worked cases', () => {
     for (const zero of [covariance.xy, covariance.xb, covariance.yb]) expect(zero).toBeCloseTo(0, 9)
   })
 
+  /**
+   * By hand: the satellites stand 500 m away, on 3-4-5 triangles, so 500 + 150 = 650 each. The directions are (0.6, 0.8),
+   * (-0.6, 0.8) and (0, -1). Their x² add up to 0.72, so xx = 1 / 0.72 = 25/18. Their y² add up to 2.28 and their -y to
+   * -0.6, over three satellites: 2.28 * 3 - 0.36 = 6.48, so yy = 3 / 6.48 = 25/54, bb = 2.28 / 6.48 = 19/54 and
+   * yb = 0.6 / 6.48 = 5/54.
+   */
   it('T3: the fewest satellites, with a clock error', () => {
     const fix = solved(minimal, [650, 650, 650], { sigma: 1 })
     expectAt(fix, 0, 0, 150)
@@ -71,6 +77,11 @@ describe('hand-worked cases', () => {
     expect(fix.covariance.xb).toBeCloseTo(0, 6)
   })
 
+  /**
+   * By hand: from the phone at (1000, 1000) the satellites lie (300, 400), (-500, 1200), (800, -1500) and (-700, -2400)
+   * away, which is 500, 1300, 1700 and 2500 m by Pythagoras, and 120 m more each for the clock. The covariance was worked
+   * out by a script of its own that shares no code with the solver.
+   */
   it('T4: an uneven layout, solvable with pencil', () => {
     const fix = solved(uneven, [620, 1420, 1820, 2620], { sigma: 1 })
     expectAt(fix, 1000, 1000, 120)
@@ -113,6 +124,10 @@ describe('hand-worked cases', () => {
     expect(covariance.yb).toBeCloseTo(32.5, 6)
   })
 
+  /**
+   * By hand: from (0, -3) the satellites are 3, 5 and 5 away, with a clock that is right. From (0, 1) they are 1, 3 and 3
+   * away, and a clock 2 fast makes that 3, 5 and 5 as well.
+   */
   it('T8: two right answers, and the start decides', () => {
     const below = solved(twoAnswers, [3, 5, 5], { start: { x: 0.5, y: -5, bias: 0 } })
     const above = solved(twoAnswers, [3, 5, 5], { start: { x: 0.5, y: 2, bias: 0 } })

@@ -1031,6 +1031,8 @@ test.describe('figure 6, Bunch them up', () => {
   })
 
   test('has twenty readings that no value covers, and no part of the drawing on another, all the way round', async ({ page }) => {
+    // Labels settle into a new place, and this looks at where they end up.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 6)
     /** What lies on something else, and by how many pixels. */
     const clashes = () =>
