@@ -534,6 +534,57 @@ export const phoneRingFigure1 = {
 // phone-ring figure 3: begin
 // phone-ring figure 3: end
 // phone-ring figure 4: begin
+export const phoneRingFigure4 = {
+  title: 'Wake a sleeping phone',
+  /** \n marks the line break of the wide drawing; the narrow one puts a space there. */
+  tracks: { ordinary: 'An ordinary alert', call: 'A call', lowered: 'A call, treated\nas ordinary' },
+  /** Beside the wide drawing, and in the key of the narrow one. */
+  parts: { servers: 'Google’s servers', phone: 'The sleeping phone', window: 'Maintenance window' },
+  handles: { ordinary: 'Ordinary alert', call: 'Call' },
+  /** Where a handle stands and what comes of it, for a screen reader. */
+  sentAt: {
+    arrives: (sent: string, arrives: string) => `Sent ${sent}, arrives ${arrives}`,
+    rings: (sent: string) => `Sent ${sent}, rings at once`,
+    dropped: (sent: string) => `Sent ${sent}, dropped`,
+    'no-right': (sent: string) => `Sent ${sent}, arrives but can’t start a call`,
+  },
+  lower: 'Google treats this app’s calls as ordinary',
+  dropped: (wait: string) => `Dropped after ${wait}`,
+  readouts: { wait: 'The alert waits', arrives: 'The alert arrives', rings: 'The call rings' },
+  noWait: 'no time',
+  at: (time: string) => `at ${time}`,
+  never: 'never',
+  verdict: { rings: 'The call rings at once', dropped: 'The call is dropped', 'no-right': 'The call can’t start' },
+  caption: {
+    start: () =>
+      'Both were sent at 01:30 to a phone asleep since midnight: the call rang at once, and the ordinary alert waited for the next maintenance window, a short waking at 03:05.',
+    window: (sent: string, arrives: string) => `Sent at ${sent}, the alert waits on Google’s servers until a window opens at ${arrives}.`,
+    open: (sent: string) => `A window happens to be open at ${sent}, so even an ordinary alert goes straight through.`,
+    morning: () => 'No window opens before you pick the phone up at 08:00, so that’s when the alert arrives.',
+    call: (sent: string) => `The call was sent at ${sent} as urgent, and an urgent alert may wake the phone at any time of night.`,
+    dropped: () =>
+      'Treated as ordinary, the call has to wait like any other alert, but it’s worthless after a minute, so Google’s servers drop it.',
+    'no-right': () =>
+      'A window is open, so the call reaches the phone, but it has lost its urgent priority, and Android won’t let the app start it.',
+  },
+  /** `wait` is null for an alert that finds a window open. */
+  description: (
+    ordinary: { sent: string; arrives: string; wait: string | null },
+    call: { sent: string; ends: 'rings' | 'dropped' | 'no-right' },
+  ) => {
+    const goes = ordinary.wait
+      ? `waits on Google’s servers for ${ordinary.wait}, and reaches the phone at ${ordinary.arrives}`
+      : 'and reaches the phone at once'
+    const ends = {
+      rings: 'goes straight through, and the phone rings',
+      dropped: 'has to wait like an ordinary alert, and Google’s servers drop it after a minute',
+      'no-right': 'reaches the phone while it is briefly awake, but the app can’t start the call, and nothing rings',
+    }
+    return `A night from 00:00 to 08:00, drawn twice. The phone sleeps, except in short maintenance windows at 01:00, 03:05 and 07:15. In the first track an ordinary alert is sent at ${ordinary.sent}${ordinary.wait ? ',' : ''} ${goes}. In the second a call sent at ${call.sent} ${ends[call.ends]}.`
+  },
+  note: (android: number) =>
+    `The windows are Android ${android}’s default values at their longest, as its code stood on ${androidReadOn}. The phone sleeps from exactly midnight until you pick it up at 08:00, and each alert has a night of its own. The switch shows the rule for an app with no exemption from battery limits; Pager asks for one, and no page says what that changes while the phone sleeps.`,
+}
 // phone-ring figure 4: end
 // phone-ring figure 5: begin
 // phone-ring figure 5: end

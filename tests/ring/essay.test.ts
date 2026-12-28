@@ -388,10 +388,10 @@ describe('figure 4, Wake a sleeping phone', () => {
   })
 
   it('puts the handles and windows at these places on its clock', () => {
-    const narrow = (minutes: number) => 36 + (minutes / 480) * 296
+    const narrow = (minutes: number) => 44 + (minutes / 480) * 288
     const wide = (minutes: number) => 184 + (minutes / 480) * 648
-    expect([narrow(90), wide(90), narrow(60) - narrow(0), wide(60) - wide(0)]).toEqual([91.5, 305.5, 37, 81])
-    expect([5, 10].map((minutes) => (narrow(minutes) - narrow(0)).toFixed(1))).toEqual(['3.1', '6.2'])
+    expect([narrow(90), wide(90), narrow(60) - narrow(0), wide(60) - wide(0)]).toEqual([98, 305.5, 36, 81])
+    expect([5, 10].map((minutes) => (narrow(minutes) - narrow(0)).toFixed(1))).toEqual(['3.0', '6.0'])
   })
 })
 
