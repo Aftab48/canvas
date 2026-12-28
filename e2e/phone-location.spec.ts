@@ -939,6 +939,185 @@ test.describe('figure 5, Fix the phone’s clock', () => {
 })
 // phone-location figure 5: end
 // phone-location figure 6: begin
+import { aroundAt, RINGS, START as RING_AT_REST } from '@/content/phone-location/figures/bunch-state'
+import { phoneLocationFigure6 } from '@/strings/en'
+
+test.describe('figure 6, Bunch them up', () => {
+  const { verdict, readouts, caption, satellite, at, degrees } = phoneLocationFigure6
+  /** The numbers here are pinned in tests/gps/essay.test.ts. */
+  const metres = (value: number) => `${value}\u00a0m`
+  /** The caption once the oval has stretched to so many metres. */
+  const stretched = (reach: number, times: number, isMore = true) =>
+    caption.stretched({ reach: metres(reach), first: metres(9), times, isMore })
+  const covered = (figure: Locator) => readout(figure, readouts.covered)
+  const reach = (figure: Locator) => readout(figure, readouts.reach)
+  const handleOf = (figure: Locator, letter: string) => figure.getByRole('slider', { name: satellite(letter), exact: true })
+  const places = (figure: Locator) =>
+    Promise.all(LETTERS.slice(0, 4).map((letter) => handleOf(figure, letter).getAttribute('aria-valuetext')))
+
+  /** Drags a satellite round the ring to a direction, in degrees clockwise from the right. */
+  async function turn(figure: Locator, index: number, to: number, { release = true } = {}) {
+    const page = figure.page()
+    const layout = layoutOf(page)
+    const ring = RINGS[layout]
+    const stage = figure.locator('.stage-layout:visible')
+    await stage.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const { x, y, width } = (await stage.boundingBox())!
+    const unit = width / (layout === 'wide' ? 880 : 360)
+    const from = RING_AT_REST.angles[index]!
+    const steps = Math.ceil(Math.abs(to - from) / 10)
+    for (let step = 0; step <= steps; step++) {
+      const point = aroundAt(ring, from + ((to - from) * step) / steps, ring.radius)
+      await page.mouse.move(x + point.x * unit, y + point.y * unit)
+      if (step === 0) await page.mouse.down()
+    }
+    if (release) await page.mouse.up()
+  }
+  const press = async (figure: Locator, letter: string, key: string, times = 1) => {
+    for (let i = 0; i < times; i++) await handleOf(figure, letter).press(key)
+  }
+
+  async function isAtRest(figure: Locator) {
+    await expect(verdictOf(figure)).toHaveText(verdict.tight)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(covered(figure)).toHaveText(degrees(270))
+    await expect(reach(figure)).toHaveText(metres(9))
+    await expect(captionOf(figure)).toHaveText(caption.start())
+  }
+
+  async function isBunched(figure: Locator) {
+    await expect(verdictOf(figure)).toHaveText(verdict.poor)
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(covered(figure)).toHaveText(degrees(75))
+    await expect(reach(figure)).toHaveText(metres(67))
+    await expect(captionOf(figure)).toHaveText(stretched(67, 7))
+  }
+
+  test('bunches all four up when satellite A is dragged round the ring, before it is let go', async ({ page }) => {
+    const figure = await open(page, 6)
+    await isAtRest(figure)
+    expect(await places(figure)).toEqual([11, 2, 5, 8].map(at))
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(4)
+
+    // The others are pushed along from 421 degrees on, so where exactly the mouse ends makes no difference.
+    await turn(figure, 0, 430, { release: false })
+    await isBunched(figure)
+    expect(await places(figure)).toEqual([5, 6, 7, 8].map(at))
+    await expect(spokenBy(figure)).toBeEmpty()
+
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText('Poor fix. Directions covered 75 degrees. Uncertainty 67 metres.')
+    await expect(figure.locator('.stage')).toHaveAccessibleName(/B at 6, C at 7 and D at 8, which covers 75 degrees of the ring\. .*reaches 67 metres/)
+
+    await reset(figure)
+    await isAtRest(figure)
+    await expect(handleOf(figure, 'A')).toBeFocused()
+  })
+
+  test('gets there with the arrow keys too, which go round the ring', async ({ page }) => {
+    const figure = await open(page, 6)
+    await press(figure, 'A', 'Shift+ArrowRight', 7)
+    await expect(verdictOf(figure)).toHaveText(verdict.loose)
+    await expect(covered(figure)).toHaveText(degrees(130))
+    // Exactly 3 times 9, so not "more than".
+    await expect(captionOf(figure)).toHaveText(stretched(27, 3, false))
+    await press(figure, 'A', 'Shift+ArrowDown', 2)
+    await press(figure, 'A', 'ArrowRight', 8)
+    await isBunched(figure)
+    // Going back it leaves the others where it has pushed them.
+    await press(figure, 'A', 'ArrowLeft')
+    await expect(covered(figure)).toHaveText(degrees(77))
+    await press(figure, 'A', 'ArrowUp')
+    await expect(covered(figure)).toHaveText(degrees(79))
+    await press(figure, 'D', 'Shift+ArrowLeft', 2)
+    await expect(covered(figure)).toHaveText(degrees(75))
+  })
+
+  test('Reset puts everything back and moves the focus to the first satellite', async ({ page }) => {
+    const figure = await open(page, 6)
+    const before = await drawn(figure)
+    await turn(figure, 2, 300)
+    await press(figure, 'B', 'ArrowDown', 3)
+    expect(await drawn(figure)).not.toBe(before)
+    await reset(figure)
+    await expect(handleOf(figure, 'A')).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('has twenty readings that no value covers, and no part of the drawing on another, all the way round', async ({ page }) => {
+    const figure = await open(page, 6)
+    /** What lies on something else, and by how many pixels. */
+    const clashes = () =>
+      figure.evaluate((element) => {
+        const stage = element.querySelector('.stage-layout')!
+        const all = (selector: string) =>
+          [...stage.querySelectorAll(selector)].map((part) => ({ name: part.textContent, box: part.getBoundingClientRect() }))
+        const values = all('.stage-label:not(.label-wrap)')
+        const parts = [{ name: 'the stage', box: stage.getBoundingClientRect() }, ...values, ...all('.balloon'), ...all('.handle-look svg')]
+        const dots = stage.querySelector<SVGPathElement>('.stage-over .dots')!
+        const readings = dots
+          .getAttribute('d')!
+          .match(/M[-\d.]+ [-\d.]+/g)!
+          .map((move) => new DOMPoint(...(move.slice(1).split(' ').map(Number) as [number, number])).matrixTransform(dots.getScreenCTM()!))
+        const found = readings.length === 20 ? [] : [`${readings.length} readings`]
+        const isIn = ({ x, y }: DOMPoint, { left, right, top, bottom }: DOMRect) => x > left && x < right && y > top && y < bottom
+        for (const { name, box } of values) if (readings.some((reading) => isIn(reading, box))) found.push(`${name} covers a reading`)
+        for (const [i, a] of parts.entries())
+          for (const b of parts.slice(i + 1)) {
+            const across = Math.min(a.box.right - b.box.left, b.box.right - a.box.left)
+            const down = Math.min(a.box.bottom - b.box.top, b.box.bottom - a.box.top)
+            const isInside = b.box.left >= a.box.left && b.box.right <= a.box.right && b.box.top >= a.box.top && b.box.bottom <= a.box.bottom
+            if (i === 0 ? !isInside : Math.min(across, down) > 1) found.push(`${a.name} and ${b.name}`)
+          }
+        return found
+      })
+    for (const width of [360, 760]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
+      await reset(figure)
+      expect(await clashes(), `${width} px, at rest`).toEqual([])
+      // Up to the tightest bunch, and then that once round the ring.
+      for (let step = 1; step <= 28; step++) {
+        await press(figure, 'A', 'Shift+ArrowRight')
+        expect(await clashes(), `${width} px, ${step * 20} degrees on`).toEqual([])
+      }
+    }
+  })
+
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
+    test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      const figure = await open(page, 6)
+      const seen = new Map<string, number>()
+      // Through all three captions and every form of the third, from the shortest readouts to the longest.
+      for (let step = 0; step <= 10; step++) {
+        if (step) await press(figure, 'A', 'Shift+ArrowRight')
+        const { height, overflow } = await figure.evaluate((element) => ({
+          height: Math.round(element.getBoundingClientRect().height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }))
+        expect(overflow, `step ${step}`).toBeLessThanOrEqual(0)
+        seen.set((await captionOf(figure).textContent())!, height)
+      }
+      await expect(verdictOf(figure)).toHaveText(verdict.poor)
+      expect(seen.size).toBeGreaterThan(6)
+      expect(new Set(seen.values()).size, JSON.stringify([...seen])).toBe(1)
+    })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the four satellites, the readings in their oval, the words, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-6')
+      await expect(figure.locator('.stage-layout:visible .handle-look')).toHaveCount(4)
+      await expect(figure.locator('.stage-layout:visible ellipse')).toHaveCount(1)
+      await expect(figure.locator('.stage-layout:visible .dots:not(.mark *)')).toHaveCount(1)
+      await isAtRest(figure)
+      for (const control of await figure.locator('button, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-location figure 6: end
 // phone-location figure 7: begin
 // phone-location figure 7: end

@@ -65,6 +65,7 @@ export * from './too-far'
 export * from './judge-clock'
 // phone-location figure 5: end
 // phone-location figure 6: begin
+export * from './ring'
 // phone-location figure 6: end
 // phone-location figure 7: begin
 // phone-location figure 7: end
