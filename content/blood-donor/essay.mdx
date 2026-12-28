@@ -1,13 +1,104 @@
+Somebody has probably forwarded you the message: a hospital needs two units of O negative today, please share. In a city of millions, why is it so hard to find two people who can give?
+
 <Fig n={1} />
+
+Nothing on that map is real. The city, its three towns and all 300 people are invented, but the rules that sort them come from [Haemologix](https://github.com/Aftab48/Haemologix), which I built to connect hospitals with blood donors. They’re the rules as its code had them on 22 December 2026.
+
+Wherever you put the hospital, you never found more than 4 people for an O negative patient, and in some places there was nobody. Change the sign to + and the city has 51, but the far town only 6.
+
+The four rows show where everybody went. For O negative, only 6 of the 300 have the right group and 5 of those pass the rules. With the hospital in the city, where it started, 3 of the 5 live within 35 km. The message asked for two <Term definition="the blood from one donation; India’s rules describe donations of 350 ml and 450 ml">units</Term>, so two of those three would have to say yes, and nobody has asked them yet.
+
+The blood group alone rules out 294 people. What makes a group the right one?
+
+## Matching the blood group
+
+A blood group is a letter, A, B, AB or O, with a plus or minus after it, so there are eight common ones. Each column of this grid is a patient and each row a donor, and a tick means that the donor can give to the patient. Slide the frame along, then change what is given.
 
 {/* FIGURE 2 */}
 
+With red cells the top row is full: O negative can go to any of the eight groups. So is the last column, because an AB positive patient can take red cells from all of them. The patient you started on, O negative, has a single tick. Those people can give to everybody and take only from each other.
+
+When you switched to <Term definition="the liquid part of blood, without the cells">plasma</Term>, the letters turned round: AB plasma can go to anyone, and an O patient can take plasma from anyone. The plus or minus stopped mattering, which is why the ticks now come in blocks of four.
+
+That’s the ordinary rule. Hospitals make exceptions in an emergency, so an empty square means “not normally” rather than “never”.
+
+But why would a plus or minus matter for red cells and not for plasma?
+
+## What happens in a mismatch
+
+Here an A positive donor’s red cells are already in an O positive patient’s plasma, and it’s a mismatch. Change the donor’s letter to O, then the patient’s sign to minus.
+
 {/* FIGURE 3 */}
+
+The triangles on the first donor’s cells were A <Term definition="structures on the surface of a red cell that an antibody can fit; doctors call them antigens">markers</Term>. The patient’s plasma already held <Term definition="proteins in plasma, each kind shaped to lock on to one particular marker">antibodies</Term> shaped to fit them, and they locked on, which inside a body destroys the cells. Group O cells carry neither A nor B, so once you’d changed the donor there was nothing for those antibodies to hold on to.
+
+Your plasma carries antibodies against whichever of A and B your own cells lack. They’ve been there since early infancy, transfusion or no transfusion. An O patient has both kinds, which is why they can take red cells only from group O, and an AB patient has neither.
+
+The sign is about a third marker, <Term definition="the marker behind the plus or minus in a blood group, also called RhD">D</Term>: plus if your cells carry it, minus if they don’t. A D negative patient starts out with no antibody to it, and usually makes one after meeting D positive blood. So nothing attacked the cells in that last mixture, but next time something could, which is why hospitals usually avoid it.
+
+Plasma ignores the sign because it has no red cells in it to carry D. The letters turn round because with plasma it’s the donor’s antibodies that have to suit the patient’s cells.
+
+So an O negative patient depends on other O negative people. How many of them are there?
+
+## How many people have the right group
+
+The blood groups in this crowd of 100 people follow a study of Indian blood donors. Two of the people can give red cells to an O negative patient. Try the other seven groups.
 
 {/* FIGURE 4 */}
 
+Two in a hundred is one person on a bus of fifty. For O positive it was 37 and for AB positive everyone, but no patient with a minus had more than five.
+
+AB negative works out at only about 1 donor in 240, or one person in eight classrooms of thirty, so this crowd has none. Even so, an AB negative patient has five possible donors here and an O negative patient has two. The rarest group isn’t the hardest one to find a donor for.
+
+These are shares among donors in one study: 9,686 people in five Indian cities, between 2009 and 2011. They gave at centres that agreed to take part, and the shares differ by region, so don’t read them as the whole country’s. The study gives letters and signs separately; the split into eight is worked out here, by multiplying the two.
+
+And all that is before anybody asks when they last gave blood.
+
+## The rules about who can be asked
+
+Figure 1’s map has 111 people whose red cells suit an O positive patient. Haemologix’s six rules leave 64 of them, and each dashed circle holds the number of the first rule that stopped that person. Switch off number 4.
+
 {/* FIGURE 5 */}
+
+Ten people came back. All that stood in their way was the wait since their last donation. No other rule here stops as many: 17 of the 111 gave blood too recently.
+
+As of December 2026, India’s national rules ask for 90 days between whole blood donations for men and 120 for women, which comes to about four donations a year against three. The UK’s blood service puts its own wait down to iron: the body needs time to rebuild it after a donation, and women generally need longer.
+
+The figure uses Haemologix’s numbers, and two of them are stricter than the national ones. It asks for 50 kg, where India’s rules accept 45 for a donation of 350 ml (a little more than a drinks can). It also asks men for 13.0 grams of <Term definition="the protein in red cells that carries oxygen">haemoglobin</Term> per decilitre, where the national floor is 12.5 for everyone.
+
+None of this settles who gives blood, only who gets a message. The blood centre checks every donor again on the day.
+
+The 64 who are left are spread over a map 140 km wide.
+
+## How far to look
+
+This request is rated critical, and in this figure nobody ever says yes. Pull the edge of the circle outwards, or press Next, and count the people it asks. Then change the sign and compare.
 
 {/* FIGURE 6 */}
 
+For O negative the search asked 1 person, then 2, 1 and 1, and took half an hour to reach the last of them. Those five are everybody on the map who could be asked. Going from 10 km to 35 meant about 12 times the area, for two more people.
+
+Each step asks only people who haven’t been asked yet. If the first circle holds five or fewer, Haemologix waits only about ten minutes before widening it. O positive had 28 people inside 10 km, so it asked ten of them at once and gave them an hour. The circle grew after that, but most of the people asked next had been inside the old one already.
+
+Figure 1 looked 35 km out because that’s where Haemologix starts a request it rates high urgency when nobody has set a distance. The form a hospital fills in starts at 10.
+
+Nobody has said yes yet, because the figure wouldn’t let them.
+
+## Running the whole request
+
+No published rate for a yes was good enough to use here, so the slider is your assumption, and 20% is only where it starts. Run it a few times, then take it down to 5% and compare O negative with O positive.
+
 {/* FIGURE 7 */}
+
+At 5% your O negative request probably ended with nobody. With the hospital in the city, 765 of 1,000 runs of this model end that way for O negative and 134 for O positive. One search has five people to ask and the other has up to 40. Even at 20%, about one O negative run in three finds nobody.
+
+That’s what the forwarded message is up against. A city is full of people with blood to give, and very few of them have the right group, can give today, live near enough and will answer the message, all at the same moment.
+
+A yes isn’t a unit of blood yet, either. Whoever said it still has to travel, be checked and donate, and India’s rules want every unit tested before anybody uses it.
+
+## What was left out
+
+- Red cells carry hundreds of other markers, and some people have rare groups that the grid doesn’t show. A lab also screens the patient’s plasma for other antibodies and cross-matches it with the unit.
+- Platelets follow different matching rules, and nothing here covers how a blood centre separates a donation into parts.
+- The six rules only decide whom to ask. On the day the blood centre also checks things like blood pressure, recent illness and medicines, and under India’s rules a first-time donor can’t be older than 60.
+- Haemologix looks for blood already in stock before it widens a search. Every figure here assumes there was none.
