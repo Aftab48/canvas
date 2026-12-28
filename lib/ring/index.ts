@@ -46,6 +46,7 @@ export * from './sources'
 export * from './words'
 
 // phone-ring figure 2: begin
+export * from './relay'
 // phone-ring figure 2: end
 // phone-ring figure 3: begin
 // phone-ring figure 3: end
