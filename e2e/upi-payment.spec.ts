@@ -546,6 +546,8 @@ test.describe('figure 3, Look up the address', () => {
   })
 
   test('goes to a party that is tapped, and stays where it is after a tap beside them', async ({ page }) => {
+    // So that the lens doesn't glide over the next party while that one is tapped.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 3)
     const { places, on } = await stageOf(figure)
     for (const actor of ['shopApp', 'yourBank'] as const) {
@@ -733,8 +735,8 @@ test.describe('figure 4, Carry the PIN', () => {
     await expect(screenOf(figure)).toHaveText(dots(6))
     await expect(boxesOf(figure)).toHaveAttribute('d', lockedBoxes(6))
     await expect(digits(figure)).toHaveCount(0)
-    // The phone, which has the new PIN. The boxes are still locked.
-    await expect(yellow(figure)).toHaveCount(2)
+    // The knob, and the phone with its camera, which has the new PIN. The boxes are still locked.
+    await expect(yellow(figure)).toHaveCount(3)
     await expect(spokenBy(figure)).toHaveText(
       `${map.parties.app}. Six boxes stand empty. ${card.sealed('the switch')} ${verdict.sealed}.`,
     )
@@ -747,7 +749,7 @@ test.describe('figure 4, Carry the PIN', () => {
     await expect(yellow(figure)).toHaveCount(1)
     await fieldOf(figure).fill('2580')
     await expect(digits(figure)).toHaveText([...'2580'])
-    await expect(yellow(figure)).toHaveCount(3)
+    await expect(yellow(figure)).toHaveCount(4)
   })
 
   test('keeps the last whole PIN while the next one is not ready, and says what it needs', async ({ page }) => {
