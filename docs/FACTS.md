@@ -219,9 +219,9 @@ On F7, no source says that Google Maps draws exactly Android's 68% radius, so th
 
 ## Essay 4: How a blood request finds a donor
 
-The matching rules were read from the public repository [Aftab48/Haemologix][hx] at commit `8a29de388513794cd9b0cc25e12dba7e2e678d00`, dated 22 December 2026. Its files were read again at that commit on 28 December 2026.
+The matching rules were read from the public repository [Aftab48/Haemologix][hx] at commit `8a29de388513794cd9b0cc25e12dba7e2e678d00`, dated 22 December 2026. The files named in rows dated 28 December 2026 were read again at that commit on that day.
 
-The UK handbook, the WHO handbook, the CDSCO file, the 2024 guidelines, the Maharashtra order and the 2022 standards were opened again on 28 December 2026. All six are the same files, byte for byte, that were read on 25 December, and the pages cited below were read again. Page numbers are the printed ones unless a row says PDF. Every number the essay prints that has no row here is worked out by `lib/blood` and pinned in `tests/blood/essay.test.ts`; it is true of the invented map and says nothing about real people.
+The UK handbook, the WHO handbook, the CDSCO file, the 2024 guidelines, the Maharashtra order and the 2022 standards were opened again on 28 December 2026. All six are the same files, byte for byte, that were read on 25 December, and the pages cited in rows of that date were read again. Page numbers are the printed ones unless a row says PDF. Every number the essay prints that has no row here is worked out by `lib/blood` and pinned in `tests/blood/essay.test.ts`; it is true of the invented map and says nothing about real people.
 
 ### Verify before publishing
 
