@@ -29,6 +29,7 @@ export const figures: Figures = {
   // blood-donor figure 2: begin
   // blood-donor figure 2: end
   // blood-donor figure 3: begin
+  'blood-donor/3': () => import('./blood-donor/figures/3-mix-two-bloods'),
   // blood-donor figure 3: end
   // blood-donor figure 4: begin
   // blood-donor figure 4: end
