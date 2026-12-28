@@ -7,11 +7,11 @@ export const meta: EssayMeta = {
   status: 'published',
   title: 'How a UPI payment travels',
   promise: 'Where the money goes after you tap Pay',
-  published: '2026-12-25',
-  updated: '2026-12-25',
-  factsChecked: '2026-12-25',
-  // 1,498 words at 200 a minute, and 40 seconds for each of the six figures.
-  readingMinutes: 11,
+  published: '2026-12-28',
+  updated: '2026-12-28',
+  factsChecked: '2026-12-28',
+  // 1,507 words at 200 a minute, and 40 seconds for each of the six figures.
+  readingMinutes: 12,
   signatureFigure: 1,
   sources: [
     {
@@ -20,7 +20,7 @@ export const meta: EssayMeta = {
       url: 'https://www.npci.org.in/uploads/UPI_Consolidated_Circular_f9c023a0ef.pdf',
     },
     {
-      title: 'Unified Payment Interface: API and Technology Specifications, version 1.2, 2016',
+      title: 'Unified Payment Interface: API and Technology Specifications, version 1.2, February 2016',
       publisher: ARCHIVED,
       url: 'https://web.archive.org/web/20160411175127/http://npci.org.in/documents/Payme_ntInterface-API%20Technology_Specifications-v1_2_march_16.pdf',
     },
@@ -35,7 +35,7 @@ export const meta: EssayMeta = {
       url: 'https://www.yashada.org/yashada_2019/pdfs/e_library_cit/edpri_UPI_Procedural_Guidelines.pdf',
     },
     {
-      title: 'UPI Common Library Specifications, version 1.7 (the number pad)',
+      title: 'UPI Common Library Specifications, version 1.7, May 2021 (the number pad)',
       publisher: 'NPCI, at Razorpay',
       url: 'https://razorpay.com/docs/build/browser/assets/images/upi-common-library-spec-android-17.pdf',
     },

@@ -4,9 +4,9 @@ You tap Pay, type your PIN, and a couple of seconds later the little speaker on 
 
 If you pressed “Send payment”, it probably went by too fast to follow. Press Reset, then Next, and the same payment goes one step at a time: 17 steps, and 14 of them are messages from one party to another.
 
-UPI, the Unified Payments Interface, is India’s system for paying from one bank account to another by phone. In the drawing <Balloon n={1} /> is you and <Balloon n={2} /> is your phone. The small bank half hidden behind the phone is the one your app works through, and that bank sends the messages, not the phone.
+UPI, the Unified Payments Interface, is India’s system for paying from one bank account to another by phone. In the drawing <Balloon n={1} /> is you and <Balloon n={2} /> is your app and its bank. That’s the phone and the small bank half hidden behind it; your app works through that bank, which is the one that sends the messages.
 
-Below the phone, <Balloon n={4} /> is your own bank. The shop has two: their bank <Balloon n={5} /> holds its account, and another <Balloon n={6} /> looks after its address.
+Below the phone, <Balloon n={4} /> is your own bank. The shop has two: <Balloon n={5} /> is their bank, where the shop keeps its account, and <Balloon n={6} /> looks after its address.
 
 All 14 messages go to or from the <Term definition="the computers in the middle of UPI, which pass messages between the banks">switch</Term> <Balloon n={3} /> in the middle. It belongs to NPCI, the National Payments Corporation of India, which owns and runs UPI. Your bank and theirs never talk to each other directly.
 
@@ -28,7 +28,7 @@ There’s no money in the link, and normally no account number. What it does hav
 
 If you changed the name on the sticker, the code went along with it, but a real app wouldn’t. Under a rule that NPCI made in April 2025, it has to show you the name that came back from the bank’s side, which is what steps 2 to 5 of figure 1 were for. So before you pay, read the name on your phone; the sticker can say anything.
 
-You can’t put money into an address, though. Who knows which account it stands for?
+But you can’t put money into an address. Who knows which account it stands for?
 
 ## A nickname and an address book
 
@@ -38,7 +38,7 @@ Move the lens over the parties one by one, and a card shows what each of them ca
 
 An address is a nickname for an account. The shop’s <Term definition="a bank that stands behind payment apps, gives out addresses and connects to the switch; NPCI calls it a PSP">payment bank</Term> gave the shop its address, and it keeps the book that says which account the address means. At step 8 of figure 1 the switch asked, and got the account number back. Then it passed the number to their bank, which needs it to put the money in.
 
-The dashed boxes may have annoyed you. Your app only needs the nickname to pay, and no public document says whether it’s ever told the account number as well. The same goes for whatever your bank hears about the shop.
+Some of the boxes are dashed and say “Not documented”. Your app only needs the nickname to pay, and no public document says whether it’s ever told the account number as well; the same goes for whatever your bank hears about the shop.
 
 That’s at least three parties who can read the shop’s account number. You’d hope your PIN is kept closer than that.
 
@@ -50,11 +50,11 @@ There’s a made-up PIN typed in already. Follow it with the lens from your phon
 
 Over your app the boxes are empty, and over the switch the digits appear. You might have expected the PIN to stay locked until it reached your own bank. NPCI’s published guidelines, from December 2016, describe two locks instead.
 
-Your phone locks the PIN so that only the switch can open it. The switch opens it, locks it again so that only your bank can, and passes it on. Your bank is the only one that checks whether it’s right. Your app can’t open it at all; even the number pad you type on is NPCI’s, sitting inside the app, and the app isn’t allowed to read what you press.
+Your phone locks the PIN so that only the switch can open it. The switch opens it, locks it again so that only your bank can, and passes it on. Only your bank checks whether it’s right. Your app can’t open it at all; even the number pad you type on is NPCI’s, sitting inside the app, and the app isn’t allowed to read what you press.
 
-A document about that number pad, last updated in 2021, agrees about the first lock. The guidelines also allow a shortcut: if your app’s bank is your own bank too, it can check the PIN itself. The shop’s two banks aren’t sent it at all.
+A document about that number pad, last updated in 2021, agrees about the first lock. The 2016 guidelines also allow a shortcut: if your app’s bank is your own bank too, it can check the PIN itself. Neither of the shop’s banks is sent the PIN.
 
-So far everybody has answered when they were asked. That doesn’t always happen.
+So far everybody has answered when asked, and that isn’t always how it goes.
 
 ## When nobody answers
 
@@ -66,15 +66,15 @@ A plain no is the easy case. If the shop’s payment bank says it, or your own b
 
 Silence from their bank is harder, because your ₹180 is out and the switch can’t tell whether the shop has it. As of September 2026 it waits up to 15 seconds for the answer, about three or four slow breaths. Then it checks once, and after that it asks their bank to undo the credit, with up to 10 seconds for each.
 
-If it still has no usable answer, the payment passes anyway. NPCI calls this <Term definition="counted as paid, although the shop’s bank never gave a usable answer">deemed approved</Term>: it counts as a success between the banks, and later their bank has to make sure the shop has the money, or send it back. That’s what “Pending” meant here. Your money was out, and nobody could say whether the shop had it.
+If it still has no usable answer, the payment passes anyway. NPCI calls this <Term definition="counted as paid, although the shop’s bank never gave a usable answer">deemed approved</Term>: it counts as a success between the banks, and later their bank has to make sure the shop has the money, or send it back. On your phone it came out as “Pending”: your money was out, and nobody could say whether the shop had it.
 
 If you pay a shop and it never gets its confirmation, a Reserve Bank of India rule from 2019 says the money has to be back within five days of the payment. After that the bank owes ₹100 a day, and nobody has to ask for it. NPCI was still telling its members to follow that rule in September 2026.
 
 You won’t always see “Pending”, though. Since 30 June 2025, if one bank is both the shop’s payment bank and the bank that holds its account, the switch reports the same silence as a plain success.
 
-<Note>When a late answer does come in, figure 5 guesses at what your phone and the shop’s side show, because no public document describes it.</Note>
+<Note>When a late answer does come in, figure 5 guesses at what your phone and the shop’s side show, because NPCI’s public documents don’t describe it.</Note>
 
-And even when everybody answers, your bank hasn’t handed theirs a single rupee of it by the time your phone says “Paid”.
+And even when everybody answers, by the time your phone says “Paid” your bank hasn’t handed theirs a rupee of your ₹180.
 
 ## The banks settle up
 
@@ -88,11 +88,11 @@ So in those couple of seconds at the counter, your ₹180 didn’t travel anywhe
 
 As of September 2026 real banks do this ten times a day, every two hours for most of it. Pay at 10:15 in the morning and you’re in the round that closes at 11:00, and after that NPCI does the sums and the difference moves between the banks’ accounts at the Reserve Bank of India.
 
-In November 2026 UPI carried 24,715 million payments. That averages out at about 9,500 a second, so while you stood there waiting two seconds for the speaker, about 19,000 others went through.
+In November 2026 UPI carried 24,715 million payments. That averages out at about 9,500 a second, or about 19,000 others in the two seconds you stood there waiting for the speaker.
 
 ## What was left out
 
 - This essay sticks to paying a shop, so there’s nothing here on requests for money, payments that repeat on a date, payments on credit, shop fees or fraud checks.
 - Every message gets a quick acknowledgement as well, and by NPCI’s draft rules of 2017 a real shop’s code should carry a signature and a few other small fields. The names and the order of the messages come from NPCI documents of 2016 and 2017; the current ones go only to its members.
 - As of September 2026, a fingerprint or a face check on your phone can stand in for the PIN.
-- One bank can play two of these parts, and small banks settle through a bigger one. Figure 6 leaves out fees and corrections, and the two extra rounds a day that, as of September 2026, are kept for disputes.
+- One bank can play two of these parts, and small banks settle through a bigger one. Figure 6 leaves out fees and corrections, and the two extra rounds a day kept for disputes (as of September 2026).
