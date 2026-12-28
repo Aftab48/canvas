@@ -92,7 +92,6 @@ test.describe('figures as islands', () => {
     const html = await (await request.get(ESSAY)).text()
     const body = html.replace(/<script.*?<\/script>/gs, '')
     expect(body.match(/<circle class="figure-dot" cx="360"/g)).toHaveLength(2)
-    // Each digit has an element of its own, because it can turn.
     const values = [...body.matchAll(/<output[^>]*>(.*?)<\/output>/g)].map(([, value]) => value!.replace(/<[^>]+>/g, ''))
     expect(values).toEqual(['40%', '40%'])
     // React parks content it means to move with a script in <div hidden id="S:0">.
