@@ -1,6 +1,6 @@
 # Handover
 
-Last updated 28 December 2026, after phase 5.
+Last updated 29 December 2026, after phase 5.
 
 ## What is live
 
@@ -18,7 +18,7 @@ The animation you asked for on 25 December ("proper animations to all") is live 
 
 ## What failed
 
-Nothing is blocked. One thing is not proven, and nine did not work as expected and were dealt with.
+Nothing is blocked. One thing is not proven, and ten did not work as expected and were dealt with.
 
 **Not proven: how fast a figure answers a finger.** The budget is 50 ms from input to paint on a mid-range Android phone. Nobody had a phone, so it was measured in Chromium at 360 px with touch and the processor slowed four times. A drag or a slider answers in 36 to 48 ms at the median, inside the budget. The slowest one in twenty take 51 to 70 ms. Taps and typing are slower, 43 to 84 ms at the median. A page with one empty box takes 27 to 29 ms in the same test, so the test itself leaves little room. Since then a change to the kit has cut the painting that follows a touch by 37 to 64% in eight test gestures, and it turned out that about 13 ms of every touch in this test belongs to the test and not to the page. The animations cost a little of that again. On 28 December, with the machine a quarter busy, a tap on essay 1's figure 4 took 48 ms at the median with them and 36 without, and a drag on figure 1 took 30 and 29. A measurement on a real phone would settle it.
 
@@ -33,6 +33,7 @@ What did not work as expected:
 7. **Every figure of essay 1 had faults that its own builder's tests passed.** A second agent used each one by hand in three browser engines. Among what they found: captions that were false in some states, a caret that jumped to the end of a text field whenever a phone put in a curly apostrophe, letters lost when typing into a full field, a page that jumped by 32 px on larger phones, and a source link too small to tap. All are fixed, each with a test.
 8. **ISO's page for the QR standard refuses every automated request.** The essay cites the publisher's own preview of the 2024 edition, which was read, and says that its numbers follow the 2006 edition.
 9. **The brief for essay 2 had the PIN's journey wrong.** It expected a sealed box that nobody can open between the phone and the bank. NPCI's published guidelines say that the switch in the middle opens it and locks it again for your bank, so figure 4 shows that. No public document says whether your app is told the shop's account number, or what the shop's speaker listens to; the figures say "Not documented" there, and the essay doesn't guess.
+10. **With a mouse, a drag could stick in Safari and fail in Firefox.** A drag on a handle also selected the words around the figure, and the next drag took hold of that selection instead. The last review of essay 4 found it, in essays that were already live. One line in the kit's handle stops it, and a test in every engine keeps it stopped.
 
 ## What the owner must do next
 

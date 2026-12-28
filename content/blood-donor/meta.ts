@@ -7,8 +7,8 @@ export const meta: EssayMeta = {
   title: 'How a blood request finds a donor',
   promise: 'Who can give to whom, and why so few can be asked',
   note: 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.',
-  published: '2026-12-28',
-  updated: '2026-12-28',
+  published: '2026-12-29',
+  updated: '2026-12-29',
   factsChecked: '2026-12-28',
   // About 1,600 words at 200 a minute, and a little over half a minute for each of the seven figures.
   readingMinutes: 12,
