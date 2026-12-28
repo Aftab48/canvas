@@ -240,7 +240,7 @@ test.describe('figure 2, Who can give to whom', () => {
   }
   /** Whether the frame stands round the name of this column. */
   const frames = async (figure: Locator, group: blood.BloodGroup) => {
-    const [frame, name] = [await boxOf(stage(figure).locator('svg.stage > path').last()), await middleOf(columnOf(figure, group))]
+    const [frame, name] = [await boxOf(stage(figure).locator('svg.stage:not(.stage-old) > .key-plate > path').last()), await middleOf(columnOf(figure, group))]
     return Math.abs(frame.x + frame.width / 2 - name.x) < 2 && frame.y < name.y && frame.y + frame.height > name.y
   }
   const RED_AT_REST =
@@ -268,7 +268,7 @@ test.describe('figure 2, Who can give to whom', () => {
     await page.mouse.move(between.x, between.y, { steps: 6 })
     await expect(verdictOf(figure)).toHaveText('4 of the 8 groups can give')
     expect(await frames(figure, 'A+')).toBe(true)
-    const [frame, stem] = [await boxOf(stage(figure).locator('svg.stage > path').last()), await boxOf(stage(figure).locator('.stage-over').last().locator('path'))]
+    const [frame, stem] = [await boxOf(stage(figure).locator('svg.stage:not(.stage-old) > .key-plate > path').last()), await boxOf(stage(figure).locator('.stage-over').last().locator('path'))]
     expect(Math.abs(stem.x + stem.width / 2 - between.x)).toBeLessThan(2)
     expect(stem.x).toBeGreaterThan(frame.x)
     expect(stem.x + stem.width).toBeLessThan(frame.x + frame.width)
