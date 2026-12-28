@@ -153,8 +153,7 @@ export default function PickAMask() {
                         height={side}
                       />
                       <path
-                        className="dark"
-                        style={vars({ fill: isOn ? 'var(--ink)' : 'var(--ink-soft)' })}
+                        className={isOn ? 'dark' : 'dark dark-soft'}
                         transform={`translate(${x + inset} ${y + inset}) scale(${fmt((side - 2 * inset) / TILE)})`}
                         d={PATTERNS[one.mask]}
                       />

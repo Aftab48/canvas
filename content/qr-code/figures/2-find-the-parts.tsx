@@ -14,7 +14,6 @@ import { LAYER_OF, PARTS, partsCaption, squaresOfLayers, type Layer, type Part }
 import { qrCodeFigure2 as words } from '@/strings/en'
 import { codeAt } from './address'
 import { bordersPath, outlinePath } from './outline'
-import { SOFT } from './print'
 
 interface State {
   on: ReadonlySet<Part>
@@ -65,7 +64,7 @@ const OUTLINES = Object.fromEntries(PARTS.map((part) => [part, outlinePath(SQUAR
 const spares = (
   <>
     <path className="line-context" d={bordersPath(LAYERS.map((layer, square) => (layer === 'spare' ? String(square) : null)), size)} />
-    <path className="dark" style={SOFT} d={darkPath(modules, size, (square) => SQUARES.spare.has(square))} />
+    <path className="dark dark-soft" d={darkPath(modules, size, (square) => SQUARES.spare.has(square))} />
   </>
 )
 const casing = (
