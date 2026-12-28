@@ -83,8 +83,8 @@ function Drawing({ name, width, height, className, art, marks, onTap, print }: D
     }),
     [layout],
   )
-  const front = useMemo(() => frontPath(layout.width, layout.height), [layout])
-  const [key, ink] = ['key', 'ink'].map((plate) => figureId(number, plate, name))
+  const edge = useMemo(() => frontPath(layout.width, layout.height), [layout])
+  const [front, key, ink] = ['front', 'front-key', 'front-ink'].map((plate) => figureId(number, plate, name))
   const tap = (event: MouseEvent) => {
     if (!(event.target as Element).closest('.handle, .handle-catch, button, label, input')) onTap!(parts.toPoint(event), layout)
   }
@@ -98,8 +98,8 @@ function Drawing({ name, width, height, className, art, marks, onTap, print }: D
           '--stage-height': layout.height,
           '--key-front': `url(#${key})`,
           '--ink-front': `url(#${ink})`,
-          '--from': `${front.from}px`,
-          '--to': `${front.to}px`,
+          '--from': `${edge.from}px`,
+          '--to': `${edge.to}px`,
         })}
         onClick={onTap && tap}
       >
@@ -111,12 +111,15 @@ function Drawing({ name, width, height, className, art, marks, onTap, print }: D
           aria-labelledby={figureId(number, 'description')}
         >
           {/* The two fronts that cross the sheet when the figure is first printed. styles/motion.css moves them. */}
-          <clipPath id={key}>
-            <path className="front" d={front.d} />
-          </clipPath>
-          <clipPath id={ink}>
-            <path className="front front-ink" d={front.d} />
-          </clipPath>
+          <defs>
+            <path id={front} d={edge.d} />
+            <clipPath id={key}>
+              <use className="front" href={`#${front}`} />
+            </clipPath>
+            <clipPath id={ink}>
+              <use className="front front-ink" href={`#${front}`} />
+            </clipPath>
+          </defs>
           <g className="key-plate">{art?.(layout)}</g>
         </svg>
         {marks?.(layout)}

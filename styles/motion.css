@@ -180,6 +180,8 @@
 
 ::view-transition-image-pair(*) {
   overflow: clip;
+  /* Its outline runs over the edge. */
+  overflow-clip-margin: var(--line-object);
 }
 
 ::view-transition-old(*),
