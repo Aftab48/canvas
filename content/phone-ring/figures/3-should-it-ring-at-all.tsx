@@ -73,11 +73,12 @@ const PLACES = {
     quiet: { ends: [50, 70, 92, 112], line: 104, hatch: 8 },
     runs: 'down',
     track: 44,
-    start: 136,
-    doors: [168, 216, 264, 312, 360],
-    gap: 28,
+    start: 130,
+    // An open door ends above the email that waits at the next one, and above the email that has got through.
+    doors: [160, 208, 256, 304, 352],
+    gap: 24,
     before: 14,
-    through: 384,
+    through: 386,
     end: 398,
     email: 21,
     phone: { x: 44, y: 418, width: 20 },
@@ -91,7 +92,7 @@ const PLACES = {
     doors: [164, 300, 436, 572, 708],
     gap: 36,
     before: 20,
-    through: 760,
+    through: 766,
     end: 804,
     email: 27,
     phone: { x: 820, y: 264, width: 32 },
@@ -175,6 +176,7 @@ export default function ShouldItRingAtAll() {
   const { rule, doors, passed, gets, caption, decided } = ring.atTheDoors(state)!
   const set = (change: Partial<ring.Controls>) => dispatch({ type: 'set', change })
   const now = clock(minute)
+  const sentence = words.caption[caption](now, quietFrom, quietTo)
   const age = (minutes: number, isSpoken = false) => measure(String(minutes), 'min', isSpoken)
   const isCall = gets === 'call'
   const values: Record<ring.DoorId, string> = {
@@ -189,10 +191,12 @@ export default function ShouldItRingAtAll() {
     <Figure
       number={3}
       title={words.title}
-      caption={words.caption[caption](now, quietFrom, quietTo)}
+      caption={sentence}
       captionRoom={[words.caption.quiet(WIDEST, quietFrom, quietTo), words.caption['thread-rang-held'](WIDEST, quietFrom, quietTo)]}
       description={words.description(now, quietFrom, quietTo, rule)}
       onReset={() => dispatch({ type: 'reset' })}
+      // The answer stays the same when one of these comes, so without it nothing would be heard of what the control did.
+      say={caption === 'quiet-always' || caption === 'quiet-night' ? sentence : undefined}
       controls={
         <>
           <Choice
