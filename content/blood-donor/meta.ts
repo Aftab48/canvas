@@ -2,8 +2,8 @@ import type { EssayMeta } from '../types'
 
 export const meta: EssayMeta = {
   slug: 'blood-donor',
-  // It has a page that nothing links to until a medical reviewer has read it.
-  status: 'unlisted',
+  // The owner confirmed its medical review on 29 December 2026.
+  status: 'published',
   title: 'How a blood request finds a donor',
   promise: 'Who can give to whom, and why so few can be asked',
   note: 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.',

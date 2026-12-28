@@ -250,7 +250,7 @@ The UK handbook, the WHO handbook, the CDSCO file, the 2024 guidelines, the Maha
 | V1. Share of each blood group | In a study of 9,686 blood donors from five Indian cities, 37.12% were group O, 32.26% B, 22.88% A and 7.74% AB; 94.61% were Rh positive and 5.39% Rh negative. Samples from July 2009 to June 2011, published in 2014. | confirmed; the eight combined shares are worked out here and labelled so | [ABO and Rh (D) group distribution and gene frequency; the first multicentric study in India][blood-india], Agrawal and others, Asian Journal of Transfusion Science, 2014, Table 4. `tests/blood/essay.test.ts`, "quotes the study as published". | 28 Dec 2026 |
 | V2. National values for age, weight and haemoglobin | India's national rules ask for a donor between 18 and 65 (no older than 60 for a first donation), at least 45 kg for a 350 ml donation, haemoglobin of at least 12.5 g/dL, and a gap of 90 days for men and 120 days for women. Haemologix's matching is stricter in two places: it asks for 50 kg, and for 13.0 g/dL in men. The figure shows the Haemologix rules. As of December 2026. | confirmed | [Drugs and Cosmetics (Second Amendment) Rules, 2020, G.S.R. 166(E)][gsr166], Gazette of India, copy hosted by CDSCO, PDF pp. 64-65. [Guidelines for Voluntary Blood Donation][nbtc-2024], National Blood Transfusion Council, 2024, pp. 5-7 and 16. [Compliance order][fda-mh], Food and Drug Administration, Maharashtra, 6 August 2026, section 6.6. The [2017 donor selection guidelines][nbtc-2017], National Blood Transfusion Council, were read in the Internet Archive's copy on 25 December only. | 28 Dec 2026 |
 | V3. Platelets and storage life | "Platelets follow different matching rules, and nothing here covers how a blood centre separates a donation into parts." Nothing about storage life. | cut, apart from that line | [National standards for blood centres][dghs-2022], 8.12.4 (PDF p. 60): platelets of any group may be given in a shortage. | 28 Dec 2026 |
-| V4. Read-through by a medical reviewer | Nothing. The page stays unlisted and marked "Draft, awaiting medical review". | open | Only a qualified person can settle this. | not done |
+| V4. Read-through by a medical reviewer | Nothing: the essay doesn't mention a review. | done | The owner confirmed on 29 December 2026 that the review was done, and the essay was published. This file doesn't know who the reviewer was. | 29 Dec 2026 |
 
 On V1, these are donors at centres that agreed to take part, not a random sample of the population, so the essay says "among donors in one study". Shares also differ by region: group O runs from 29.43% in the north to 43.24% in the centre.
 
@@ -328,7 +328,7 @@ On F10, no Indian document that was opened gives a reason for the 120 days. The 
 
 ### Still open
 
-- **Left for the owner: the medical review.** The essay stays unlisted and marked as a draft until a qualified person has read it. The reviewer is asked to look at:
+- Resolved: the medical review, which the owner confirmed on 29 December 2026. A change to any of these needs a new look:
   - the outcomes in figure 3, above all D positive cells meeting a D negative patient for the first time;
   - what the essay says of emergencies, that hospitals may set the sign aside and not the letter;
   - "can be fatal" and "can kill", said of red cells with the wrong letter;

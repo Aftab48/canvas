@@ -4,15 +4,14 @@ Last updated 29 December 2026, after phase 6.
 
 ## What is live
 
-- https://canvas.aftabalam.tech serves the site over HTTPS: the contents page, which opens on a QR code you can scratch; essay 1, "How a QR code survives damage", at `/qr-code` with its seven figures; essay 2, "How a UPI payment travels", at `/upi-payment` with its six; essay 3, "How your phone finds you", at `/phone-location` with its seven; essay 5, "How a phone decides to ring", at `/phone-ring` with its six; the about page; the RSS feed at `/feed.xml`; the sitemap and `robots.txt`. Essay 4 stands on the contents page as "Coming", with no link.
-- Essay 4, "How a blood request finds a donor", is a finished draft at https://canvas.aftabalam.tech/blood-donor with its seven figures. Nothing links to it, search engines are told to stay away, and it says "Draft, awaiting medical review" under its title. Anyone who has the address can read it.
+- https://canvas.aftabalam.tech serves the site over HTTPS: the contents page, which opens on a QR code you can scratch; essay 1, "How a QR code survives damage", at `/qr-code` with its seven figures; essay 2, "How a UPI payment travels", at `/upi-payment` with its six; essay 3, "How your phone finds you", at `/phone-location` with its seven; essay 4, "How a blood request finds a donor", at `/blood-donor` with its seven; essay 5, "How a phone decides to ring", at `/phone-ring` with its six; the about page; the RSS feed at `/feed.xml`; the sitemap and `robots.txt`.
 - The repository is public at https://github.com/Aftab48/canvas.
 - The Vercel project `canvas`, in the team "Aftab Alam's projects", is connected to the repository and deploys `main` on every push. Only the `canvas` subdomain was added; no other domain, project or DNS record was touched.
 - CI runs on every push: lint, typecheck, unit tests, the live build, end-to-end tests in five browser set-ups, and the JavaScript budgets. The browser tests are shared out over four runners.
 
 ## What is not live
 
-Essay 4 is not published: it waits for the medical review below.
+Nothing. All five essays are published.
 
 The animation you asked for on 25 December ("proper animations to all") is live for all five essays and the pages. Three designs were tried, and this is the one in which every drawing is printed: `docs/DESIGN.md`, "Motion", says what moves and what never does.
 
@@ -47,7 +46,7 @@ These are yours. The first two can start now.
 
    In essay 5 the phrases that the editor thinks are least like you are "It looks at 7 days of behaviour; no page says how many is too many", "a thumb tends to skid past 22:58", "So three parties have a say" and "All this may seem odd for an app whose job is to ring". The last section says that an AI model judges urgency, as Pager's README does; cut it if you'd rather not mention it. "Waits 2 min 20 s" leaves out that the time runs from the start of the try.
 
-3. A medical review of essay 4. [MEDICAL-REVIEW.md](MEDICAL-REVIEW.md) is written for the reviewer: thirteen things to judge, the most important first, each with its source. It ends with the one word to change once they are happy. The fact check has already caught one unsafe sentence, about red cells of the wrong letter, so please don't skip this.
+3. Nothing more for essay 4's medicine: you confirmed its medical review on 29 December 2026, and it was published that day. Nobody told the build who reviewed it, and the site makes no claim about a review. If any of the thirteen sentences in [MEDICAL-REVIEW.md](MEDICAL-REVIEW.md) changes later, have it looked at again. That page also says how to take the essay down with one word.
 4. Add the link to Canvas from the portfolio.
 5. Check the site on a real iPhone and a real Android phone, once with VoiceOver or TalkBack on. The build tests in emulated browsers only, its Safari is Playwright's WebKit build, and no screen reader or phone keyboard was tried. Three things to judge there: whether a drag keeps up with your finger (see "What failed"); typing in figure 3 of essay 1 with your phone's own keyboard; and Reset, which moves the focus to a figure's first control, as the spec asks, so that in figure 3 a phone will open its keyboard.
 6. For essay 5, press Pager's test call on your phone and compare. Nothing about Android was tried on one; the essay says so, and rests on Android's pages and published code. The most useful first:
@@ -81,7 +80,7 @@ The design departures, each with its reason, are in [DESIGN.md](DESIGN.md). The 
 | 2. Essay 1 and launch | Done and merged. Live, with touch response not proven (see "What failed") |
 | 3. Essay 2 | Done and merged. Live |
 | 4. Essay 3 | Done and merged. Live |
-| 5. Essay 4 | Done and merged. Live at its address and unlisted, until the medical review |
+| 5. Essay 4 | Done and merged. Live, since the owner confirmed its medical review |
 | 6. Essay 5 | Done and merged. Live |
 | 7. Finish | The animations are live for all five essays and the pages. The rest is not started |
 
