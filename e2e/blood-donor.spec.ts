@@ -3,7 +3,7 @@ import { meta } from '@/content/blood-donor/meta'
 import { type Rule, RULES } from '@/lib/blood'
 import { bloodDonorFigure1, bloodDonorFigure2, bloodDonorFigure3, bloodDonorFigure4, bloodDonorFigure5, bloodDonorFigure6, bloodDonorFigure7, site } from '@/strings/en'
 import { expect, test } from './test'
-import * as giving from '@/lib/blood'
+import * as blood from '@/lib/blood'
 
 const ESSAY = '/blood-donor'
 
@@ -232,14 +232,14 @@ test.describe('figure 2, Who can give to whom', () => {
   const frameHandle = (figure: Locator) => handleOf(figure, handle)
   const stage = (figure: Locator) => figure.locator('.stage-layout:visible')
   /** A column by the short name over it. The names of the rows come after those of the columns. */
-  const columnOf = (figure: Locator, group: giving.BloodGroup) => stage(figure).locator('.stage-label').getByText(short(group), { exact: true }).first()
+  const columnOf = (figure: Locator, group: blood.BloodGroup) => stage(figure).locator('.stage-label').getByText(short(group), { exact: true }).first()
   const boxOf = async (part: Locator) => (await part.boundingBox())!
   const middleOf = async (part: Locator) => {
     const { x, y, width, height } = await boxOf(part)
     return { x: x + width / 2, y: y + height / 2 }
   }
   /** Whether the frame stands round the name of this column. */
-  const frames = async (figure: Locator, group: giving.BloodGroup) => {
+  const frames = async (figure: Locator, group: blood.BloodGroup) => {
     const [frame, name] = [await boxOf(stage(figure).locator('svg.stage > path').last()), await middleOf(columnOf(figure, group))]
     return Math.abs(frame.x + frame.width / 2 - name.x) < 2 && frame.y < name.y && frame.y + frame.height > name.y
   }
@@ -325,9 +325,9 @@ test.describe('figure 2, Who can give to whom', () => {
       await pick(figure, given.options[component])
       await frameHandle(figure).focus()
       await page.keyboard.press('Home')
-      for (const patient of giving.BLOOD_GROUPS) {
+      for (const patient of blood.BLOOD_GROUPS) {
         await expect(frameHandle(figure)).toHaveAttribute('aria-valuetext', groups[patient])
-        expect(await rows(), `${patient}, ${component}`).toEqual(giving.donorsFor(patient, component).map((donor) => giving.BLOOD_GROUPS.indexOf(donor)))
+        expect(await rows(), `${patient}, ${component}`).toEqual(blood.donorsFor(patient, component).map((donor) => blood.BLOOD_GROUPS.indexOf(donor)))
         await page.keyboard.press('ArrowRight')
       }
     }
