@@ -1120,4 +1120,192 @@ test.describe('figure 6, Bunch them up', () => {
 })
 // phone-location figure 6: end
 // phone-location figure 7: begin
+import { SHEETS as CITY_SHEETS } from '@/content/phone-location/figures/city-state'
+import { phoneLocationFigure7 } from '@/strings/en'
+
+test.describe('figure 7, Walk into the city', () => {
+  const { phone, verdict, readouts, caption, detour } = phoneLocationFigure7
+  /** The numbers here are pinned in tests/gps/essay.test.ts. */
+  const says = { heard: 0, total: 6, late: 0, blocked: 0, opening: { heard: '', late: '' }, miss: '', reach: '', alone: '' }
+  const phoneOf = (figure: Locator) => figure.getByRole('slider', { name: phone.name, exact: true })
+  const helpOf = (figure: Locator) => figure.getByRole('switch', { name: phoneLocationFigure7.help, exact: true })
+  const reflectionsOf = (figure: Locator) => figure.getByRole('switch', { name: phoneLocationFigure7.reflections, exact: true })
+  const balloons = (figure: Locator) => figure.locator('.stage-layout:visible .balloon')
+  /** Drags the phone to a place on the map, in metres, which is the same place on both drawings. */
+  const send = (figure: Locator, x: number, y: number, options?: { release: boolean }) =>
+    drag(figure, phoneOf(figure), toStage(CITY_SHEETS[layoutOf(figure.page())], { x, y }), options)
+  /** Walks so many metres with the arrow keys, into the city and across the street, in steps of 20 m and then of 2. */
+  const walk = async (figure: Locator, into: number, across = 0) => {
+    const isWide = layoutOf(figure.page()) === 'wide'
+    await phoneOf(figure).focus()
+    for (const [metres, there, back] of [
+      [into, isWide ? 'ArrowRight' : 'ArrowUp', isWide ? 'ArrowLeft' : 'ArrowDown'],
+      [across, isWide ? 'ArrowDown' : 'ArrowRight', isWide ? 'ArrowUp' : 'ArrowLeft'],
+    ] as const) {
+      const key = metres < 0 ? back : there
+      for (let left = Math.abs(metres); left >= 20; left -= 20) await figure.page().keyboard.press(`Shift+${key}`)
+      for (let left = Math.abs(metres) % 20; left > 0; left -= 2) await figure.page().keyboard.press(key)
+    }
+  }
+  /** Everything the readouts say. */
+  const reads = async (figure: Locator, now: keyof typeof verdict, heard: number, miss: string | RegExp, reach: string | RegExp) => {
+    await expect(verdictOf(figure)).toHaveText(verdict[now])
+    const tone = { close: 'pass', off: null }[now as string]
+    if (tone === null) await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    else await expect(verdictOf(figure)).toHaveAttribute('data-tone', tone ?? 'fault')
+    await expect(readout(figure, readouts.heard)).toHaveText(readouts.of(heard, 6))
+    await expect(readout(figure, readouts.miss)).toHaveText(miss)
+    await expect(readout(figure, readouts.reach)).toHaveText(reach)
+  }
+  async function isAtRest(figure: Locator) {
+    await reads(figure, 'jumped', 4, '32\u00a0m', '55\u00a0m')
+    await expect(captionOf(figure)).toHaveText(caption.start({ ...says, miss: '32\u00a0m' }))
+    await expect(helpOf(figure)).not.toBeChecked()
+    await expect(reflectionsOf(figure)).toBeChecked()
+  }
+
+  test('loses signals and throws the dot far off while the phone is dragged between the buildings, and the help brings it back', async ({ page }) => {
+    const figure = await open(page, 7)
+    await isAtRest(figure)
+    // At rest the only yellow on the drawing is under the phone.
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(1)
+    await expect(balloons(figure)).toHaveText(['1', '2', '3'])
+
+    await send(figure, 246, 180, { release: false })
+    // A metre of rounding across the street moves this by three.
+    await reads(figure, 'jumped', 3, /^9[3-9]\u00a0m$/, /^1[34]\d\u00a0m$/)
+    await expect(captionOf(figure)).toHaveText(/^One signal arrives late off a wall, and the dot is 9[3-9]\u00a0m off\.$/)
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(2)
+    await expect(spokenBy(figure)).toBeEmpty()
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText(/^The dot has jumped\. Signals heard 3 of 6\. Dot off by 9[3-9] metres\. Uncertainty 1[34]\d metres\.$/)
+
+    await helpOf(figure).click()
+    await reads(figure, 'off', 3, '19\u00a0m', '45\u00a0m')
+    await expect(captionOf(figure)).toHaveText(/^With the help the dot is 19\u00a0m off, and without it 9[3-9]\u00a0m\.$/)
+    await expect(figure.locator('.stage circle')).toHaveCount(1)
+    await expect(balloons(figure)).toHaveText(['1', '2', '3', '4'])
+
+    await reset(figure)
+    await isAtRest(figure)
+    await expect(phoneOf(figure)).toBeFocused()
+  })
+
+  test('gets there with the keyboard too, and has no fix without the help once the walls reflect nothing', async ({ page }) => {
+    const figure = await open(page, 7)
+    await expect(phoneOf(figure)).toHaveAttribute('aria-valuetext', phone.at(4, 6, '32 metres'))
+    await walk(figure, 80)
+    await reads(figure, 'jumped', 3, '96\u00a0m', '138\u00a0m')
+    await expect(captionOf(figure)).toHaveText(caption.late({ ...says, late: 1, opening: { heard: '', late: 'One' }, miss: '96\u00a0m' }))
+    await expect(phoneOf(figure)).toHaveAttribute('aria-valuetext', phone.at(3, 6, '96 metres'))
+    await expect(figure.locator('.stage-label').filter({ hasText: detour('37\u00a0m') })).toHaveCount(1)
+
+    await page.keyboard.press('Tab')
+    await expect(helpOf(figure)).toBeFocused()
+    await page.keyboard.press('Space')
+    await reads(figure, 'off', 3, '19\u00a0m', '45\u00a0m')
+    await expect(captionOf(figure)).toHaveText(caption.help({ ...says, miss: '19\u00a0m', alone: '96\u00a0m' }))
+
+    await page.keyboard.press('Tab')
+    await expect(reflectionsOf(figure)).toBeFocused()
+    await page.keyboard.press('Space')
+    await reads(figure, 'off', 2, '12\u00a0m', '49\u00a0m')
+    await expect(captionOf(figure)).toHaveText(caption['help-needed']({ ...says, miss: '12\u00a0m' }))
+
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Space')
+    await reads(figure, 'no-fix', 2, readouts.none, readouts.none)
+    await expect(captionOf(figure)).toHaveText(caption['too-few']({ ...says, heard: 2 }))
+    await expect(phoneOf(figure)).toHaveAttribute('aria-valuetext', phone.at(2, 6, null))
+    await expect(figure.locator('.stage')).toHaveAccessibleName(/those from C and E arrive straight and those from A, B, D and F are stopped by buildings\. There is no dot/)
+    // The help alone knows a place, so without it there is neither a dot nor an oval.
+    await expect(figure.locator('.stage ellipse')).toHaveCount(0)
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(1)
+  })
+
+  test('hears nothing inside a building: six hatched satellites, six crosses and no dot', async ({ page }) => {
+    const figure = await open(page, 7)
+    await send(figure, 200, 120)
+    await reads(figure, 'no-fix-indoors', 0, readouts.none, readouts.none)
+    await expect(captionOf(figure)).toHaveText(caption.indoors())
+    await expect(figure.locator('.stage-layout pattern')).toHaveCount(6)
+    await expect(figure.locator('.stage-layout .stage-mark.fault')).toHaveCount(6)
+    await helpOf(figure).click()
+    await reads(figure, 'off', 0, '24\u00a0m', '49\u00a0m')
+    await expect(captionOf(figure)).toHaveText(caption['help-only']({ ...says, miss: '24\u00a0m' }))
+  })
+
+  test('is wrong without knowing it where late signals push the dot off the map, and an arrow shows the way there', async ({ page }) => {
+    const figure = await open(page, 7)
+    await walk(figure, 54, -40)
+    await reads(figure, 'wrong', 3, '171\u00a0m', '95\u00a0m')
+    await expect(captionOf(figure)).toHaveText(caption.outside({ ...says, late: 2, miss: '171\u00a0m' }))
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(1)
+    await expect(balloons(figure).filter({ hasText: '1' })).toHaveCount(1)
+  })
+
+  test('Reset puts everything back, and the dashed ring at the first place goes', async ({ page }) => {
+    const figure = await open(page, 7)
+    const before = await drawn(figure)
+    await walk(figure, 104)
+    await helpOf(figure).click()
+    await reflectionsOf(figure).click()
+    await expect(figure.locator('.stage-layout .line-past')).toHaveCount(1)
+    await reset(figure)
+    await expect(phoneOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  for (const width of [340, 360, 412, 430, 480, 760, 1280])
+    test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      const figure = await open(page, 7)
+      const seen = new Map<string, number>()
+      const look = async (now: keyof typeof verdict, name: string) => {
+        await expect(verdictOf(figure), `${width} px, ${name}`).toHaveText(verdict[now])
+        const { height, overflow } = await figure.evaluate((element) => ({
+          // Firefox gives a height that differs in the seventh digit.
+          height: Math.round(element.getBoundingClientRect().height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }))
+        expect(overflow, `${width} px, ${name}`).toBeLessThanOrEqual(0)
+        seen.set(name, height)
+      }
+      await look('jumped', 'start')
+      await walk(figure, 80)
+      await look('jumped', 'late')
+      await walk(figure, 24)
+      await look('close', 'five late')
+      await walk(figure, -50, -40)
+      await look('wrong', 'outside')
+      await helpOf(figure).click()
+      await look('wrong', 'help')
+      await reflectionsOf(figure).click()
+      await helpOf(figure).click()
+      await walk(figure, 26, 40)
+      await look('no-fix', 'too few')
+      await walk(figure, -46, -60)
+      await look('no-fix-indoors', 'indoors')
+      await helpOf(figure).click()
+      await look('off', 'help only')
+      expect(new Set(seen.values()).size, `${width} px: ${JSON.stringify([...seen])}`).toBe(1)
+    })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the street corner, the signals, the dot in its oval and the caption, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-7')
+      const stage = figure.locator('.stage-layout:visible')
+      await expect(stage.locator('.handle-look')).toHaveCount(1)
+      await expect(stage.locator('.stage rect')).toHaveCount(4)
+      await expect(stage.locator('ellipse')).toHaveCount(1)
+      await expect(stage.locator('.stage-mark.fault')).toHaveCount(2)
+      await expect(verdictOf(figure)).toHaveText(verdict.jumped)
+      await expect(captionOf(figure)).toHaveText(caption.start({ ...says, miss: '32\u00a0m' }))
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-location figure 7: end

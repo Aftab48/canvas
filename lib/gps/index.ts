@@ -68,4 +68,5 @@ export * from './judge-clock'
 export * from './ring'
 // phone-location figure 6: end
 // phone-location figure 7: begin
+export * from './city-fix'
 // phone-location figure 7: end

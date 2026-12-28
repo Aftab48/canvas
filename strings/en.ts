@@ -682,6 +682,83 @@ export const phoneLocationFigure6 = {
 }
 // phone-location figure 6: end
 // phone-location figure 7: begin
+/** What the captions of figure 7 may need, as it is printed. */
+interface CityInWords {
+  /** How many signals the phone hears, out of how many, and how many of them are late or never come. */
+  heard: number
+  total: number
+  late: number
+  blocked: number
+  /** The first two again as words, for the start of a sentence: "Five". */
+  opening: { heard: string; late: string }
+  /** How far the dot is off, how far the oval reaches, and how far the dot of the satellites alone is off. */
+  miss: string
+  reach: string
+  alone: string
+}
+
+export const phoneLocationFigure7 = {
+  title: 'Walk into the city',
+  phone: {
+    name: 'Phone',
+    at: (heard: number, total: number, miss: string | null) => `${heard} of ${total} signals heard, ${miss ? `dot ${miss} off` : 'no dot'}`,
+  },
+  help: 'Wi-Fi and cell help',
+  reflections: 'Reflections from walls',
+  readouts: { ...dotReadouts, heard: 'Signals heard', of: (part: number, whole: number) => `${part} of ${whole}` },
+  verdict: {
+    'no-fix-indoors': 'No fix indoors',
+    'no-fix': 'No fix',
+    wrong: 'Wrong without knowing it',
+    close: 'The dot is close',
+    off: 'The dot is a little off',
+    jumped: 'The dot has jumped',
+  },
+  caption: {
+    start: ({ miss }: CityInWords) => `At the edge of the city one signal arrives late off a wall and two are blocked, so the dot is ${miss} off.`,
+    clear: ({ opening, miss }: CityInWords) => `${opening.heard} clear signals reach the phone here, and the dot is ${miss} off.`,
+    blocked: ({ blocked, total, reach }: CityInWords) =>
+      `The buildings block ${blocked} of the ${total} signals, so the phone is less sure and the oval reaches ${reach}.`,
+    late: ({ late, opening, miss }: CityInWords) =>
+      `${opening.late} ${late === 1 ? 'signal arrives late off a wall' : 'signals arrive late off walls'}, and the dot is ${miss} off.`,
+    shared: ({ opening, miss }: CityInWords) =>
+      `${opening.late} signals arrive late, but the phone blames its own clock for much of the delay, so the dot is only ${miss} off.`,
+    outside: ({ late, miss }: CityInWords) =>
+      `${late === 1 ? 'A late signal has' : 'Late signals have'} put the dot ${miss} away, and the phone stands outside the oval that should hold it.`,
+    'too-few': ({ heard, total }: CityInWords) =>
+      `${heard ? `Only ${heard}` : 'None'} of the ${total} signals ${heard === 2 ? 'get' : 'gets'} through here, and even on a flat map the phone needs 3.`,
+    indoors: () => 'Nothing gets through these walls, so the satellites are no use in here.',
+    'no-fix': () => 'The signals that get through come from too few different directions to work out a place.',
+    help: ({ miss, alone }: CityInWords) => `With the help the dot is ${miss} off, and without it ${alone}.`,
+    'help-same': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, the same as without it.`,
+    'help-needed': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, and without it there would be no dot at all.`,
+    'help-only': ({ miss }: CityInWords) =>
+      `No satellite gets through here, so the dot is only as good as the guess from Wi-Fi and cell towers, ${miss} off.`,
+  },
+  /** On the wall that a signal came off: how much further it went. */
+  detour: (length: string) => `+${length}`,
+  key: [
+    'The dot: where the phone says it is',
+    'A signal off a wall, and how much further it went',
+    'A blocked signal',
+    'Wi-Fi and cell help: the rough place it gives',
+  ],
+  /** Parts of one sentence of the description. `names` are letters: "B, C and D". */
+  signals: {
+    direct: (names: string, count: number) => `${count === 1 ? 'the one' : 'those'} from ${names} ${count === 1 ? 'arrives' : 'arrive'} straight`,
+    reflected: (names: string, count: number, detour: string) =>
+      count === 1
+        ? `the one from ${names} comes off a wall after going ${detour} further`
+        : `those from ${names} come off walls after going up to ${detour} further`,
+    blocked: (names: string, count: number) => `${count === 1 ? 'the one' : 'those'} from ${names} ${count === 1 ? 'is' : 'are'} stopped by buildings`,
+  },
+  description: (place: 'corner' | 'indoors' | 'outdoors', signals: string, miss: string | null, help: boolean) =>
+    `Seen from above, a street runs from open ground into a city of four buildings, with six satellites round the edge of the map. The phone stands ${
+      { corner: 'at the first corner', indoors: 'inside a building', outdoors: 'outdoors' }[place]
+    }. Of the six signals, ${signals}. ${miss ? `The dot is ${miss} from the phone.` : 'There is no dot, because the phone has no fix.'}${
+      help ? ' A circle marks the rough place from Wi-Fi and cell towers.' : ''
+    } This is a model: timing noise of 5 metres, a phone that allows for 20 metres of error in each signal, and a Wi-Fi and cell guess that is always 24 metres out, to the same side, with a spread of 20 metres.`,
+}
 // phone-location figure 7: end
 // phone-location: end
 
