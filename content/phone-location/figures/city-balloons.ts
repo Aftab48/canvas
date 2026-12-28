@@ -49,8 +49,8 @@ export const isCrossedBy = (a: Point, b: Point, { from, to }: Bar) => sideOf(a, 
 export interface Taken {
   /** Words, marks and symbols. Neither a balloon nor its leader touches one. */
   things: Bar[]
-  /** The signals, and what the leader of the dot starts on. A leader crosses one only if there is no other way. */
-  lines: readonly Bar[]
+  /** The signals, the phone, the dot, and the leaders that are there already. A leader crosses one only if there is no other way. */
+  lines: Bar[]
   /** Outlines that a balloon may break, if it has to. */
   ground: readonly Bar[]
 }
@@ -89,10 +89,7 @@ export const placesRound = (to: Point, first: number, px: number, gap = 0): Plac
     }),
   )
 
-/**
- * A place in sixty-fourths of a unit, which add up without a rounding error. The kit draws a leader as one line only if it
- * is at exactly 45 degrees, and two engines would not agree about the last digit.
- */
+/** A place in sixty-fourths of a unit, which add up without a rounding error: a leader stays at exactly 45 degrees, and two engines write the same one. */
 function onGrid({ at, to, side }: Place): Place {
   const snap = ({ x, y }: Point): Point => ({ x: Math.round(x * 64) / 64, y: Math.round(y * 64) / 64 })
   const end = snap(to)
@@ -114,15 +111,18 @@ export function takePlace(layout: Layout, taken: Taken, places: readonly Place[]
   const isOff = (place: Place, bars: readonly Bar[]) => isClear([place.at], 11 / px, bars) && isClear(wordsOf(place), 10 / px, bars)
   /** On top of a wall or the edge of the street, where nobody could see the leader. */
   const runsAlong = ({ at, to }: Place) => ground.some((bar) => [0.5, 1].every((share) => gapTo(towards(at, to, share), bar) < 2 / px))
+  /** Up to where it ends, which may be inside the bar: a dot may lie on a satellite or on the phone. */
+  const isPast = (place: Place, bar: Bar) =>
+    isClear([0.3, 0.45, 0.6, 0.75, 0.9].map((share) => towards(place.at, place.to, share)), 1 / px, [bar]) || gapTo(place.to, bar) <= 0
   const isFree = (place: Place) =>
     [place.at, ...wordsOf(place)].every((point) => isIn(point, inside(layout, 12))) &&
     isOff(place, things) &&
     isOff(place, lines) &&
     !runsAlong(place) &&
-    // A dot may lie on a satellite, and its leader then has to cross that one.
-    things.every((bar) => isClear([0.3, 0.45, 0.6, 0.75, 0.9].map((share) => towards(place.at, place.to, share)), 1 / px, [bar]) || gapTo(place.to, bar) <= 0)
+    things.every((bar) => isPast(place, bar))
   /** Up to just before its end, which may well be on a line. */
-  const crossesNone = ({ at, to }: Place) => !lines.some((line) => isCrossedBy(at, towards(at, to, 0.85), line))
+  const crossesNone = (place: Place) =>
+    lines.every((line) => (line.half ? isPast(place, line) : !isCrossedBy(place.at, towards(place.at, place.to, 0.85), line)))
 
   const found =
     places.find((one) => isFree(one) && crossesNone(one) && isOff(one, ground)) ??
@@ -132,6 +132,8 @@ export function takePlace(layout: Layout, taken: Taken, places: readonly Place[]
   const place = onGrid(found)
   const { disc, plate } = barsAt(layout)
   const middle = middleOfWords(place)
-  things.push(disc(place.at, 9), ...(middle ? [plate(middle, 11, 8)] : []))
+  // 10 px between two balloons, or they read as a pair.
+  things.push(disc(place.at, 17), ...(middle ? [plate(middle, 11, 8)] : []))
+  lines.push({ from: place.at, to: place.to, half: 0 })
   return place
 }
