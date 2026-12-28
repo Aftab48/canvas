@@ -5,10 +5,10 @@ export const meta: EssayMeta = {
   status: 'published',
   title: 'How your phone finds you',
   promise: 'How a phone turns radio signals into a blue dot',
-  published: '2026-12-25',
-  updated: '2026-12-25',
-  factsChecked: '2026-12-25',
-  // 1,565 words at 200 a minute, and 40 seconds for each of the seven figures.
+  published: '2026-12-28',
+  updated: '2026-12-28',
+  factsChecked: '2026-12-28',
+  // 1,560 words at 200 a minute, and 40 seconds for each of the seven figures.
   readingMinutes: 12,
   signatureFigure: 1,
   sources: [
@@ -18,13 +18,14 @@ export const meta: EssayMeta = {
       publisher: 'Frank van Diggelen and Per Enge, Stanford PNT',
       url: 'https://web.stanford.edu/group/scpnt/pnt/PNT15/2015_Presentation_Files/I15-vanDiggelen-GPS_MOOC-Smartphones.pdf',
     },
-    { title: 'FAQ (satellites as lighthouses)', publisher: 'GPS.gov', url: 'https://www.gps.gov/faq' },
+    { title: 'Frequently Asked Questions About GPS', publisher: 'GPS.gov', url: 'https://www.gps.gov/faq' },
     { title: 'Space Segment', publisher: 'GPS.gov', url: 'https://www.gps.gov/space-segment' },
     {
       title: 'GPS Frequently Asked Questions',
       publisher: 'US Coast Guard Navigation Center',
       url: 'https://www.navcen.uscg.gov/gps-frequently-asked-questions',
     },
+    { title: 'Earth Fact Sheet', publisher: 'NASA', url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html' },
     { title: 'FAQ on Navigation', publisher: 'ISRO', url: 'https://www.isro.gov.in/FAQ_Navigation.html' },
     { title: 'Speed of light in vacuum', publisher: 'NIST', url: 'https://physics.nist.gov/cgi-bin/cuu/Value?c' },
     {
@@ -48,17 +49,12 @@ export const meta: EssayMeta = {
       url: 'https://www.isro.gov.in/IRNSS-F_successfully.html',
     },
     {
-      title: 'Operational status of NavIC constellation, 29 July 2026',
-      publisher: 'Press Information Bureau, Government of India',
-      url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2291079&reg=48&lang=1',
-    },
-    {
       title: 'Update on GSLV-F18/NVS-03 Mission, 4 December 2026',
       publisher: 'ISRO',
       url: 'https://www.isro.gov.in/Update_on_GSLV_F18_NVS_03.html',
     },
     {
-      title: 'GPS Operational Advisory, 24 December 2026',
+      title: 'GPS Operational Advisory, 28 December 2026',
       publisher: 'US Coast Guard Navigation Center',
       url: 'https://www.navcen.uscg.gov/sites/default/files/gps/opsadvisory/current_opsadvisory.oa1',
     },
