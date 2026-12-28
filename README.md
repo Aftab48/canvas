@@ -12,7 +12,7 @@ It lives at https://canvas.aftabalam.tech.
 | 2 | [How a UPI payment travels](https://canvas.aftabalam.tech/upi-payment) | Published |
 | 3 | [How your phone finds you](https://canvas.aftabalam.tech/phone-location) | Published |
 | 4 | [How a blood request finds a donor](https://canvas.aftabalam.tech/blood-donor) | Published |
-| 5 | How a phone decides to ring | Coming |
+| 5 | [How a phone decides to ring](https://canvas.aftabalam.tech/phone-ring) | Published |
 
 ## Running it
 

@@ -102,7 +102,8 @@ export function useSettled<T extends Record<string, number>>(target: T, now = fa
     show(between(from, to, 0) as T)
     return glide('--t-move', (progress) => show(progress < 1 ? (between(from, to, progress) as T) : null))
   }, [key, now])
-  return passing ?? target
+  // A number that comes while the others are on their way isn't among them yet: it stands in its place at once.
+  return passing ? { ...target, ...passing } : target
 }
 
 /**
