@@ -128,7 +128,7 @@ function Drawing({ name, width, height, className, art, marks, onTap, print }: D
   )
 }
 
-interface PrintProps {
+type PrintProps = {
   box: RefObject<HTMLDivElement | null>
   of: StageProps['print']
   resets: number

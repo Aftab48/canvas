@@ -157,7 +157,7 @@ What to notice in it:
 
 **Colour is never the only sign.** `fault` goes with hatching and a cross, `pass` with a tick, and a third kind of thing with a pattern, a letter or its place.
 
-**Nothing moves by itself.** Motion starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen or behind another tab, and obey reduced motion. Never call `setInterval` or write a CSS animation.
+**Nothing changes by itself.** The kit prints a figure once and lets its handle nudge, and neither changes the state. Everything else starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen or behind another tab, and obey reduced motion. Never call `setInterval` or write a CSS animation.
 
 ## Stage
 
@@ -170,6 +170,7 @@ What to notice in it:
 | `wide`, `narrow` | `{ height, width? }` in drawing units. The width is 880 for wide and 360 for narrow unless you give another. It changes the scale of the drawing and not its size on the page: a wide stage of 620 units is meant for a `bare` figure, which is 620 px wide. A narrow drawing is at least 300 tall |
 | `art(layout)` | The SVG: shapes, lines, hatching, the shared objects |
 | `marks(layout)` | What lies over the SVG and keeps its size in pixels: labels, callouts, dimension lines, scales, routes, ticks, handles, buttons on the drawing |
+| `print` | What is printed here, for a drawing of which one action changes everything at once: a code at another level. When the value changes, the new drawing comes up over the old one, and what both have is seen to stay. Not under a finger, where the change is simply there |
 | `onTap(point, layout)` | A tap on the drawing, in drawing units. It never stops a swipe from scrolling. Give a tap only what a handle or a button can do too, because a keyboard can't tap |
 
 `layout` is `{ name, width, height, px }`. `px` is how many CSS pixels one unit takes in the smallest window that shows this layout: 1 for narrow and 0.70 for wide.
@@ -348,6 +349,18 @@ Classes for your own shapes:
 | `on-dark` | Lines and words on a dark square. On a print the label is `<Label className="print on-dark">` |
 
 ## Motion
+
+Most of it comes without asking. The first time a reader reaches a figure its drawing is printed: a front of fine teeth crosses the sheet, first the lines of `art`, then the type of `marks`, and the yellow last. If nobody touches it, the first handle makes one small move along the way it can go. After that only what an action changed moves. A `Tick` or a `Cross` that comes is struck, each new shape in a `Hatch` is ruled in line by line, new yellow (`live`) is pulled into register, the digits of a labelled `Readout` turn, a label, mark or handle with a new place settles into it, and Reset runs the front backwards. A press or a key ends whatever is running. **Under a finger that is down nothing runs on:** the change shows in the same frame. With reduced motion, or with JavaScript off, none of this happens and everything is simply there.
+
+What to know when you draw:
+
+- Draw a yellow thing as two shapes, the fill (`className="live" stroke="none"`) and then its outline.
+- Give what can fail by itself a shape by itself in the `Hatch`, with a `key`.
+- A handle whose picture is in `art` has its shapes in `<g className="handle-art">`, or it can't make its small move.
+- A path that should be drawn like a pen stroke when it comes has the class `drawn` and `pathLength={1}`. `registers` is for a filled part that is laid on outlines that are there, `ruled` for a group whose hatching, frame and cross come together, and `laying` for a stroke in a mask that uncovers squares along a way.
+- A test that takes a picture or compares two drawings waits until `document.getAnimations()` is empty, or asks for reduced motion.
+
+For motion that shows the mechanism itself:
 
 | Hook or part | Use it for |
 | --- | --- |
