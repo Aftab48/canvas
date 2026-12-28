@@ -596,6 +596,75 @@ export const bloodDonorFigure2 = {
 }
 // blood-donor figure 2: end
 // blood-donor figure 3: begin
+export const bloodDonorFigure3 = {
+  title: 'Mix two bloods',
+  groups: bloodGroups,
+  /** Both pickers have a choice called "Sign", so its options say aloud whose sign it is. */
+  pickers: {
+    donor: {
+      label: 'Donor’s group',
+      sign: groupPicker.sign,
+      signs: { '+': { text: '+', spoken: 'Donor positive' }, '-': { text: '−', spoken: 'Donor negative' } },
+    },
+    patient: {
+      label: groupPicker.patient,
+      sign: groupPicker.sign,
+      signs: { '+': { text: '+', spoken: 'Patient positive' }, '-': { text: '−', spoken: 'Patient negative' } },
+    },
+  },
+  /** Read out before the verdict, which many picks leave the same. */
+  say: (donor: string, patient: string) => `Donor ${donor}, patient ${patient}`,
+  /** By what `reaction` in lib/blood says comes of it. */
+  verdict: {
+    clear: 'Compatible',
+    attacked: 'Not compatible',
+    sensitises: 'No attack yet, but usually avoided',
+  },
+  names: {
+    donor: (group: string) => `Donor, ${group}`,
+    patient: (group: string) => `Patient, ${group}`,
+    bare: 'No A, B or D',
+    antibodies: { narrow: 'Antibodies', wide: 'Antibodies in the patient’s plasma' },
+    noAntibodies: 'No antibodies\nto A or B',
+    mixture: 'The donor’s cells in the patient’s plasma',
+  },
+  /** `markers` is "A", "B" or "A and B", the ones that the antibodies lock on to. */
+  caption: {
+    attacked: (markers: string, areBoth: boolean) =>
+      `The donor’s cells carry ${markers}, which the patient’s own cells lack, so antibodies already in the plasma lock on to ${areBoth ? 'both' : 'it'}.`,
+    'attacked-and-d': (markers: string) =>
+      `The donor’s cells carry ${markers}, which antibodies already in the plasma lock on to, and D, which is also new to this patient.`,
+    'd-is-new': () =>
+      'D is new to this patient, who has no antibody to it yet but will usually make one, which could attack D positive cells next time.',
+    'no-antibodies': () =>
+      'The patient’s own cells carry both A and B, so their plasma has no antibodies to either, and nothing here locks on to the donor’s cells.',
+    'no-markers': () => 'The donor’s cells carry none of the three markers, so none of the antibodies here lock on to them.',
+    'same-markers': () =>
+      'The patient’s own cells carry every A, B or D marker that the donor’s cells do, so none of the antibodies here lock on to them.',
+  },
+  key: {
+    A: 'A marker',
+    B: 'B marker',
+    D: 'D marker, the plus in a blood group',
+    antibody: 'An antibody, shaped to fit one marker',
+    later: 'An antibody this patient may make later',
+  },
+  note: 'This is a first meeting between the two bloods.',
+  /** Each list is "A", "A and D" and so on, or empty. */
+  description: (
+    donor: string,
+    patient: string,
+    { carried, own, antibodies, attacked }: { carried: string; own: string; antibodies: string; attacked: string },
+    dIsNew: boolean,
+  ) =>
+    `The donor is ${donor}, and their red cells carry ${carried ? `${carried} markers` : 'none of the markers A, B and D'}. The patient is ${patient}: their own cells carry ${
+      own || 'none of the three'
+    }, and their plasma holds ${antibodies ? `antibodies shaped to fit ${antibodies}` : 'no antibodies to A or B'}. In the mixture below, ${
+      attacked
+        ? `the antibodies to ${attacked} have locked on to the donor’s cells, which are hatched and crossed`
+        : `nothing has locked on to the donor’s cells`
+    }.${dIsNew ? ' A dashed outline stands for an antibody to D, which this patient may make later.' : ''}`,
+}
 // blood-donor figure 3: end
 // blood-donor figure 4: begin
 // blood-donor figure 4: end

@@ -269,31 +269,76 @@ describe('figure 3, Mix two bloods', () => {
 
   it('covers all 64 pairs: 27 clear, 9 sensitise, 28 attacked, split over the captions like this', () => {
     const count = (test: (one: blood.Reaction) => boolean) => reactions.filter(test).length
-    const attacked = (markers: number, dIsNew: boolean) =>
-      count((one) => one.outcome === 'attacked' && one.attacked.length === markers && one.dIsNew === dIsNew)
-    const clear = (hasMarkers: boolean) =>
-      count((one) => one.outcome === 'clear' && one.donorMarkers.length > 0 === hasMarkers)
-    expect([attacked(1, false), attacked(2, false), attacked(1, true), attacked(2, true)]).toEqual([18, 3, 6, 1])
-    expect(count((one) => one.outcome === 'sensitises')).toBe(9)
-    expect([clear(true), clear(false)]).toEqual([19, 8])
-    expect([clear(true) + clear(false), 18 + 3 + 6 + 1]).toEqual([27, 28])
+    expect((['clear', 'sensitises', 'attacked'] as const).map((outcome) => count((one) => one.outcome === outcome))).toEqual([27, 9, 28])
+    const captions = {
+      attacked: 21,
+      'attacked-and-d': 7,
+      'd-is-new': 9,
+      'no-antibodies': 12,
+      'no-markers': 6,
+      'same-markers': 9,
+    } satisfies Record<blood.MixtureCaption, number>
+    for (const [caption, pairs] of Object.entries(captions))
+      expect(count((one) => blood.mixtureCaption(one) === caption), caption).toBe(pairs)
+    // Both letters are attacked in 4 of the 28, AB cells in the plasma of an O patient, so a caption names one marker or two.
+    expect(count((one) => one.attacked.length === 2)).toBe(4)
   })
 
-  it('has no antibodies at all in 12 of the 27 clear pairs, so "none of the antibodies here" needs another wording', () => {
-    const empty = reactions.filter((one) => one.outcome === 'clear' && one.patientAntibodies.length === 0)
-    expect(empty).toHaveLength(12)
-    expect(empty.filter((one) => one.donorMarkers.length === 0)).toHaveLength(2)
-    expect(BLOOD_GROUPS.filter((group) => blood.antibodies(group).length === 0)).toEqual(['AB-', 'AB+'])
-  })
-
-  it('says what the captions say about markers', () => {
-    for (const { outcome, attacked, donorMarkers, patientMarkers, dIsNew } of reactions) {
-      // "which the patient's own cells lack"
-      for (const marker of attacked) expect(patientMarkers).not.toContain(marker)
-      // "carry every A, B or D marker that these cells do"
-      expect(donorMarkers.every((marker) => patientMarkers.includes(marker))).toBe(outcome === 'clear')
-      if (outcome === 'sensitises') expect(dIsNew).toBe(true)
+  it('picks a caption that is true in every state that shows it', () => {
+    for (const one of reactions) {
+      const { attacked, donorMarkers, patientMarkers, patientAntibodies, dIsNew } = one
+      switch (blood.mixtureCaption(one)) {
+        case 'attacked':
+        case 'attacked-and-d':
+          // "The donor's cells carry A, which the patient's own cells lack, so antibodies already in the plasma lock on to it."
+          expect(attacked.length).toBeGreaterThan(0)
+          for (const marker of attacked) {
+            expect(donorMarkers).toContain(marker)
+            expect(patientMarkers).not.toContain(marker)
+            expect(patientAntibodies).toContain(marker)
+          }
+          // "... and D, which is also new to this patient."
+          expect(dIsNew).toBe(blood.mixtureCaption(one) === 'attacked-and-d')
+          break
+        case 'd-is-new':
+          expect([attacked, donorMarkers.includes('D'), patientMarkers.includes('D')]).toEqual([[], true, false])
+          break
+        case 'no-antibodies':
+          // "The patient's own cells carry both A and B, so their plasma has no antibodies to either."
+          expect(patientMarkers).toEqual(expect.arrayContaining(['A', 'B']))
+          expect([patientAntibodies, attacked, dIsNew]).toEqual([[], [], false])
+          break
+        case 'no-markers':
+          // "None of the antibodies here lock on to them": there are some.
+          expect(patientAntibodies.length).toBeGreaterThan(0)
+          expect([donorMarkers, attacked]).toEqual([[], []])
+          break
+        case 'same-markers':
+          // "The patient's own cells carry every A, B or D marker that the donor's cells do."
+          expect(patientAntibodies.length).toBeGreaterThan(0)
+          expect(donorMarkers.length).toBeGreaterThan(0)
+          expect(donorMarkers.every((marker) => patientMarkers.includes(marker))).toBe(true)
+          expect(attacked).toEqual([])
+      }
     }
+    // Clear is the only outcome in which the patient's own cells carry everything the donor's do.
+    for (const { outcome, donorMarkers, patientMarkers } of reactions)
+      expect(donorMarkers.every((marker) => patientMarkers.includes(marker))).toBe(outcome === 'clear')
+  })
+
+  it('leaves the antibodies that fit nothing floating free, which is every one unless there is an attack', () => {
+    expect(blood.freeAntibodies(blood.reaction('A+', 'O+'))).toEqual(['B'])
+    expect(blood.freeAntibodies(blood.reaction('AB+', 'O+'))).toEqual([])
+    for (const one of reactions) {
+      const free = blood.freeAntibodies(one)
+      expect([...free, ...one.attacked].sort()).toEqual(one.patientAntibodies)
+      for (const marker of free) expect(one.donorMarkers).not.toContain(marker)
+    }
+  })
+
+  it('has no antibodies to A or B in the plasma of AB patients only, and no A, B or D on O negative cells only', () => {
+    expect(BLOOD_GROUPS.filter((group) => blood.antibodies(group).length === 0)).toEqual(['AB-', 'AB+'])
+    expect(BLOOD_GROUPS.filter((group) => blood.markers(group).length === 0)).toEqual(['O-'])
   })
 
   it('shares six places on a rim evenly between the markers of every group that has any', () => {
