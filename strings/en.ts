@@ -1455,8 +1455,9 @@ export const bloodDonorFigure5 = {
   caption: {
     'all-on': (left: number, donors: number, wait: number) =>
       `These six rules from Haemologix leave ${left} of the ${donors} invented donors whose red cells suit an O positive patient, and rule ${wait}, the wait between donations, stops the most.`,
-    'all-off': (donors: number, tooRecent: number) =>
-      `With every rule off, all ${donors} are left, including ${tooRecent} who gave blood too recently to give again.`,
+    /** Names the last rule too, because the people whom its switch brought back are yellow. */
+    'all-off': (rule: string, donors: number, tooRecent: number) =>
+      `With the ${rule} off too, no rule is left and all ${donors} can be asked, ${tooRecent} of whom gave blood too recently to give again.`,
     off: (rule: string, people: number, number: number) =>
       `Without the ${rule}, ${people} more people can be asked, each still marked\u00a0${number}.`,
     on: (rule: string, people: number) => `With the ${rule} back, ${people} fewer people can be asked.`,
@@ -1605,8 +1606,13 @@ export const bloodDonorFigure7 = {
     wrong: 'Wrong group for this patient',
   },
   /** Only a screen reader says it, so its units are written out. `yes` is null for a run that ended with nobody. */
-  description: (at: Whereabouts, { group, rate, asked, widest, away }: RunFacts, yes: (Whereabouts & { minutes: number }) | null) =>
-    `The map from figure 1 with one run of a request drawn on it, for a patient who is ${group} and assuming ${rate} of people say yes when asked. The hospital stands ${whereIs(at.place, at.km)}. The search went out to ${widest} and asked ${peopleAsked(asked)}. ${
+  description: (
+    at: Whereabouts,
+    { group, rate, asked, widest, away }: RunFacts,
+    left: Counts & { sayYes: number },
+    yes: (Whereabouts & { minutes: number }) | null,
+  ) =>
+    `The map from figure 1 with one run of a request drawn on it, for a patient who is ${group} and assuming ${rate} of people say yes when asked. The hospital stands ${whereIs(at.place, at.km)}, and the search went out to ${widest}. Rows count who is left at each stage: ${left.donors} donors, ${left.compatible} with the right group, ${left.eligible} who pass the rules, ${left.inRadius} within ${widest}, ${asked} asked and ${left.sayYes} who would say yes. ${
       yes
         ? `The first yes came ${firstYesAfter(yes.minutes)}, from somebody who lives ${whereIs(yes.place, yes.km)}, ${away} from the hospital.`
         : 'Nobody said yes.'

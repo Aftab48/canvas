@@ -754,7 +754,7 @@ test.describe('figure 5, Apply the rules', () => {
     const figure = await open(page, 5)
     for (const rule of RULES) await switchOf(figure, rule).click()
     await expect(verdictOf(figure)).toHaveText('111 of 111 can be asked')
-    await expect(captionOf(figure)).toHaveText(caption['all-off'](111, 17))
+    await expect(captionOf(figure)).toHaveText(caption['all-off'](rules.tests, 111, 17))
     await expect(descriptionOf(figure)).toContainText('No rule is on, so all of them can be asked.')
     expect(await rings(figure, 'dashed')).toBe(0)
   })
@@ -994,7 +994,7 @@ test.describe('figure 7, Run the whole request', () => {
       'Assuming 20% of people say yes, this O negative request asked 4 people and got its first yes from 54\u00a0km away; another run can end differently.',
     )
     await expect(descriptionOf(figure)).toHaveText(
-      'The map from figure 1 with one run of a request drawn on it, for a patient who is O negative and assuming 20% of people say yes when asked. The hospital stands in the city. The search went out to 70 kilometres and asked 4 people. The first yes came after 26 minutes, from somebody who lives in the middle town, 54 kilometres from the hospital.',
+      'The map from figure 1 with one run of a request drawn on it, for a patient who is O negative and assuming 20% of people say yes when asked. The hospital stands in the city, and the search went out to 70 kilometres. Rows count who is left at each stage: 300 donors, 6 with the right group, 5 who pass the rules, 4 within 70 kilometres, 4 asked and 1 who would say yes. The first yes came after 26 minutes, from somebody who lives in the middle town, 54 kilometres from the hospital.',
     )
     await expect(firstYes(figure)).toHaveCount(1)
     const before = await drawn(figure)
@@ -1050,7 +1050,7 @@ test.describe('figure 7, Run the whole request', () => {
     await expect(firstYes(figure)).toHaveCount(0)
     const facts = { group: groups['O-'], asked: 5, widest: km(100), away: '' }
     await expect(captionOf(figure)).toHaveText(caption['nobody-ever']({ ...facts, rate: '0%' }))
-    await expect(descriptionOf(figure)).toContainText('asked 5 people. Nobody said yes.')
+    await expect(descriptionOf(figure)).toContainText('5 asked and 0 who would say yes. Nobody said yes.')
     await page.keyboard.press('ArrowRight')
     await expect(captionOf(figure)).toHaveText(caption.nobody({ ...facts, rate: '5%' }))
 
@@ -1064,6 +1064,9 @@ test.describe('figure 7, Run the whole request', () => {
 
   test('comes to the far town with the arrow keys, and a run from there reaches the middle town', async ({ page }) => {
     const figure = await open(page, 7)
+    /** Who was asked and stands behind the pin's stem: they are drawn again in front of it. */
+    const onStem = figure.locator('.stage-layout:visible .stage-over path.dots:not(.line-context)')
+    await expect(onStem).toHaveAttribute('d', '')
     await pinOf(figure).focus()
     for (const [key, times] of [['Shift+ArrowRight', 8], ['ArrowRight', 4], ['Shift+ArrowUp', 3]] as const)
       for (let i = 0; i < times; i++) await page.keyboard.press(key)
@@ -1072,6 +1075,19 @@ test.describe('figure 7, Run the whole request', () => {
     await expect(captionOf(figure)).toHaveText(
       caption['first-yes']({ group: groups['O-'], rate: '20%', asked: 4, widest: km(70), away: km(59) }),
     )
+    await expect(onStem).toHaveAttribute('d', /^M[^M]+$/)
+
+    // For a common group somebody asked can stand so near the first yes that they would cover its tick.
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await pick(figure, 'AB')
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('First yes after 7 minutes')
+    const tick = await firstYes(figure).evaluate((path) => {
+      const { style } = path.closest<HTMLElement>('.stage-mark')!
+      return { x: Number(style.getPropertyValue('--x')), y: Number(style.getPropertyValue('--y')) }
+    })
+    for (const [, x, y] of (await onStem.getAttribute('d'))!.matchAll(/M([\d.]+) ([\d.]+)/g))
+      expect(Math.hypot(Number(x) - tick.x, Number(y) - tick.y)).toBeGreaterThan(12)
   })
 
   test('keeps its height on a phone, and nothing on the page scrolls sideways', async ({ page }) => {

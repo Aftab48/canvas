@@ -10,7 +10,7 @@ import * as blood from '@/lib/blood'
 import { bloodDonorFigure7 as words } from '@/strings/en'
 import { CITY, Extent, onSheet, People, Region, SHEETS, SIZES, type Part } from './map'
 import { GroupPicker, Hospital, PersonMark, PlaceNames, Sieve } from './parts'
-import { Circles, FirstYes, isUnderPin, WayIn, WayInHead } from './run-parts'
+import { AskedOnStem, Circles, FirstYes, isUnderPin, WayIn, WayInHead } from './run-parts'
 
 const DONORS = blood.makeDonors()
 
@@ -92,6 +92,7 @@ export default function RunTheWholeRequest() {
   const { group, hospital, rate, earlier } = state
   const { run, radiusKm, people } = runFor(state)
   const { confirmed, funnel, steps } = run
+  const asked = people.flatMap(({ donor, part }) => (part === 'asked' ? [donor] : []))
   const where = blood.whereabouts(hospital)
   const minutes = confirmed && Math.round(confirmed.yesMinute)
   const widest = (spoken = false) => length(radiusKm * 1000, { spoken })
@@ -113,7 +114,7 @@ export default function RunTheWholeRequest() {
       caption={words.caption[blood.runCaption(run, rate)](facts())}
       captionRoom={LONGEST}
       say={words.say(words.hospital.at(where.place, where.km), words.groups[group], percent(rate, 100))}
-      description={words.description(where, facts(true), confirmed && { minutes: minutes!, ...blood.whereabouts(confirmed.donor) })}
+      description={words.description(where, facts(true), funnel, confirmed && { minutes: minutes!, ...blood.whereabouts(confirmed.donor) })}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
         <>
@@ -192,6 +193,7 @@ export default function RunTheWholeRequest() {
               {confirmed && <WayInHead layout={layout} from={confirmed.donor} to={hospital} />}
               {isUnder && firstYes}
               <Hospital layout={layout} at={hospital} onMove={(to) => dispatch({ type: 'move', to })} words={words.hospital}>
+                <AskedOnStem layout={layout} people={asked} at={hospital} yes={confirmed?.donor} />
                 {!isUnder && firstYes}
               </Hospital>
             </>
