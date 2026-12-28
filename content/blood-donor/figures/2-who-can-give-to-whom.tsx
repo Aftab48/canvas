@@ -190,6 +190,7 @@ export default function WhoCanGiveToWhom() {
       <Stage
         wide={{ height: 440 }}
         narrow={{ height: 332 }}
+        print={component}
         onTap={({ x, y }, { name }) => {
           const { left, frame, cell } = PLACES[name]
           const group = GROUPS[Math.floor((x - left) / cell.x)]

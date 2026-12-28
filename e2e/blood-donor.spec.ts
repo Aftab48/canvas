@@ -314,7 +314,7 @@ test.describe('figure 2, Who can give to whom', () => {
     /** The rows with yellow in the frame, from the top. */
     const rows = () =>
       stage(figure)
-        .locator('svg.stage')
+        .locator('svg.stage:not(.stage-old) > .key-plate')
         .evaluate((svg) => {
           const at = [...(svg.querySelector('path.live')?.getAttribute('d') ?? '').matchAll(/M\S+ ([\d.]+)h/g)].map(([, y]) => Number(y))
           const [grid] = svg.querySelectorAll('path')
