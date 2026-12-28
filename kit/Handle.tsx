@@ -284,6 +284,12 @@ export function Handle({
             '--look-dy': size(look.dy ?? 0, look.units),
             '--corner': corner,
           })}
+          // What the browser does by itself with a press is to select the words around the figure as the mouse moves, and to drag
+          // that selection away the next time. Safari then never says that the button went up. Only the focus is wanted.
+          onMouseDown={(event) => {
+            event.preventDefault()
+            event.currentTarget.focus({ preventScroll: true })
+          }}
           onPointerDown={press}
           onPointerMove={follow}
           // After a release, and also when the browser takes the pointer away.
