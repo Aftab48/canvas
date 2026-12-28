@@ -1,12 +1,14 @@
 # Medical review of essay 4
 
-This page is for the person who checks the medicine in "How a blood request finds a donor", at https://canvas.aftabalam.tech/blood-donor. The essay is a draft until that check is done. It carries the line "Draft, awaiting medical review", nothing on the site links to it, and it asks search engines to stay away.
+The owner confirmed on 29 December 2026 that this review was done, and the essay was published that day. The list stays here for whoever changes the essay later: a change to any of these sentences needs a new look.
+
+It was written for the person who checks the medicine in "How a blood request finds a donor", at https://canvas.aftabalam.tech/blood-donor.
 
 It explains to a general reader in India how a hospital's request is matched to donors. It gives no advice about treatment, and a fixed line under its title says: "This explains how matching works. Blood banks test every unit and decide eligibility at each donation."
 
-Please read the essay once and use its seven figures, then go through the list. The most important items come first. For each one, "correct", "change to…" or "cut" is all that's needed.
+To review it, read the essay once and use its seven figures, then go through the list. The most important items come first. For each one, "correct", "change to…" or "cut" is all that's needed.
 
-Nobody with medical training has read any of this yet. The sources are the ones that a careful layperson could open and check, and the two handbooks are old: the UK one is the fifth edition, from 2013.
+The sources are the ones that a careful layperson could open and check, and the two handbooks are old: the UK one is the fifth edition, from 2013.
 
 ## The list
 
@@ -43,6 +45,6 @@ Nobody with medical training has read any of this yet. The sources are the ones 
 
 The links to every source are at the foot of the essay. [FACTS.md](FACTS.md) has a row for each medical claim, with the page that supports it.
 
-## When the review is done
+## Taking the essay down again
 
-Make the changes, then set `status` to `published` in `content/blood-donor/meta.ts`. That one word takes the draft line away, puts the essay on the contents page and into the feed and the sitemap, and lets search engines in. The tests follow it. Add the reviewer's name and the date to the essay's row in FACTS.md, if they agree to be named.
+Set `status` to `unlisted` in `content/blood-donor/meta.ts`. That one word brings the line "Draft, awaiting medical review" back, takes the essay off the contents page and out of the feed and the sitemap, and tells search engines to stay away. The tests follow it.
