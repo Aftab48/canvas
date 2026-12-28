@@ -1373,7 +1373,7 @@ export const phoneRingFigure3 = {
     'never-list': 'No call for this sender',
     'quiet-hours': 'No call in quiet hours',
     'too-old': 'No call for an old email',
-    'thread-rang': 'No new call so soon',
+    'thread-rang': 'No call for this thread',
     'daily-limit': 'No more calls today',
   },
   /** Given the time, and when quiet hours start and end. */

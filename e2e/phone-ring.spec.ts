@@ -537,6 +537,8 @@ test.describe('figure 3, Should it ring at all?', () => {
     await senderIs(figure, 'always').check()
     await expectAnswer(figure, REST)
     await expect(captionOf(figure)).toHaveText(caption['quiet-always']('02:00', ...QUIET))
+    // The verdict is the one from before, so the reason is what a screen reader has to hear.
+    await expect(spokenBy(figure)).toHaveText(`${caption['quiet-always']('02:00', ...QUIET)} ${verdict['quiet-hours']}.`)
     await flip(figure, words.night).click()
     await expectAnswer(figure, RINGS)
     await expect(captionOf(figure)).toHaveText(caption.waived())

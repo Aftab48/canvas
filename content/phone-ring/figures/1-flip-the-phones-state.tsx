@@ -112,6 +112,7 @@ export default function FlipThePhonesState() {
       <Stage
         wide={{ height: 400 }}
         narrow={{ height: 344 }}
+        print={phone}
         art={({ name }) => {
           const { phone: big, small } = PLACES[name]
           return (
