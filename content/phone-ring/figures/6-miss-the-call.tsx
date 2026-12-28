@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducer, type ReactNode } from 'react'
+import { memo, useReducer, type Dispatch, type ReactNode } from 'react'
 import { Callout } from '@/kit/Callout'
 import { Choice } from '@/kit/Choice'
 import { Figure } from '@/kit/Figure'
@@ -161,18 +161,10 @@ function describe(played: ring.PlayedOut) {
   })
 }
 
-export default function MissTheCall() {
-  const [state, dispatch] = useReducer(reduce, START)
-  const { part, last, cut, first, second, rules, phone, lowered, lengths, order } = state
-  // The controls can't give a time, a count or a length that has no answer.
-  const played = ring.playOut(state)!
-  const { attempts, ending, refusedBy, stops, landing, rings, verdict, when } = played
+/** Everything the reader can set but the break. A drag of that leaves these alone, because React writes to every radio button that it draws again. */
+const Controls = memo(function Controls({ part, first, second, rules, phone, lowered, lengths, order, dispatch }: Omit<State, 'cut' | 'last'> & { dispatch: Dispatch<Action> }) {
   const set = (change: Partial<ring.Choices>) => dispatch({ type: 'set', change })
   const setRules = (change: Partial<ring.Controls>) => set({ rules: { ...rules, ...change } })
-  const handovers = attempts.at(-1)?.handovers
-  const cutAt = ring.HANDOVERS.findIndex(({ id }) => id === cut)
-  const changed = last === 'cut' ? ring.HANDOVERS[cutAt]?.from : last ? CHANGES[last] : undefined
-
   const controls: Record<State['part'], ReactNode> = {
     you: (
       <>
@@ -280,6 +272,29 @@ export default function MissTheCall() {
   }
 
   return (
+    <>
+      <Choice
+        label={words.part}
+        options={PARTS.map((value) => ({ value, text: words.parts[value] }))}
+        value={part}
+        onChange={(value) => dispatch({ type: 'part', part: value })}
+      />
+      {controls[part]}
+    </>
+  )
+})
+
+export default function MissTheCall() {
+  const [state, dispatch] = useReducer(reduce, START)
+  const { last, cut, ...settings } = state
+  // The controls can't give a time, a count or a length that has no answer.
+  const played = ring.playOut(state)!
+  const { attempts, ending, refusedBy, stops, landing, rings, verdict, when } = played
+  const handovers = attempts.at(-1)?.handovers
+  const cutAt = ring.HANDOVERS.findIndex(({ id }) => id === cut)
+  const changed = last === 'cut' ? ring.HANDOVERS[cutAt]?.from : last ? CHANGES[last] : undefined
+
+  return (
     <Figure
       number={6}
       title={words.title}
@@ -293,17 +308,7 @@ export default function MissTheCall() {
       sayCaption
       description={describe(played)}
       onReset={() => dispatch({ type: 'reset' })}
-      controls={
-        <>
-          <Choice
-            label={words.part}
-            options={PARTS.map((value) => ({ value, text: words.parts[value] }))}
-            value={part}
-            onChange={(value) => dispatch({ type: 'part', part: value })}
-          />
-          {controls[part]}
-        </>
-      }
+      controls={<Controls {...settings} dispatch={dispatch} />}
       readouts={
         <>
           <Readout value={words.verdict[verdict]} tone={TONES[verdict]} room={words.verdict.handledSecond} />
@@ -357,7 +362,7 @@ export default function MissTheCall() {
                   way={id === changed && stops[i] === 'reached' ? 'live' : WAYS[stops[i]!]}
                 />
               ))}
-              <StateMark state={phone} x={places.stops[2]} y={mark.y} scale={mark.scale} />
+              <StateMark state={state.phone} x={places.stops[2]} y={mark.y} scale={mark.scale} />
               <path className="line-detail" d={`M${fmt(railFrom)} ${rail}H${links[4]!.middle}${links.map(({ middle }) => `M${middle} ${rail - 5}v10`).join('')}`} />
               {at && <path d={`M${at} ${rail}V${row + (cutAt === lost ? hatch.height / 2 : 0)}`} />}
             </>
@@ -404,7 +409,7 @@ export default function MissTheCall() {
                 at={breaks[cutAt + 1]!}
                 home={parked}
                 move={{ kind: 'stops', stops: breaks }}
-                onMove={(_, { stop }) => set({ cut: ring.HANDOVERS[stop - 1]?.id ?? null })}
+                onMove={(_, { stop }) => dispatch({ type: 'set', change: { cut: ring.HANDOVERS[stop - 1]?.id ?? null } })}
               >
                 <Disc>
                   <path d={breakStrokes} />
