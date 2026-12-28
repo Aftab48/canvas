@@ -49,20 +49,10 @@ export const figures: Figures = {
 
   // phone-ring: begin
   'phone-ring/1': () => import('./phone-ring/figures/1-flip-the-phones-state'),
-  // phone-ring figure 2: begin
   'phone-ring/2': () => import('./phone-ring/figures/2-follow-the-ring'),
-  // phone-ring figure 2: end
-  // phone-ring figure 3: begin
   'phone-ring/3': () => import('./phone-ring/figures/3-should-it-ring-at-all'),
-  // phone-ring figure 3: end
-  // phone-ring figure 4: begin
   'phone-ring/4': () => import('./phone-ring/figures/4-wake-a-sleeping-phone'),
-  // phone-ring figure 4: end
-  // phone-ring figure 5: begin
   'phone-ring/5': () => import('./phone-ring/figures/5-beat-the-deadline'),
-  // phone-ring figure 5: end
-  // phone-ring figure 6: begin
   'phone-ring/6': () => import('./phone-ring/figures/6-miss-the-call'),
-  // phone-ring figure 6: end
   // phone-ring: end
 }

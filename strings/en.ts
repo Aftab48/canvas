@@ -1678,7 +1678,6 @@ export const phoneRingFigure1 = {
   note: (android: number) =>
     `A model of Android ${android}, from its documentation and published code as they stood on ${androidReadOn}. It hasn’t been checked against a real phone.`,
 }
-// phone-ring figure 2: begin
 /** The six stops of the relay, in figures 2 and 6. */
 const relayStops = { server: 'Server', 'push-network': 'Push network', phone: 'Phone', app: 'App', screen: 'Screen', voice: 'Voice' }
 
@@ -1734,8 +1733,6 @@ export const phoneRingFigure2 = {
         : 'A break that can cut any handover lies beside them, not in use.'
     }`,
 }
-// phone-ring figure 2: end
-// phone-ring figure 3: begin
 /** The end of a caption for a refusal at night, which only an always-call sender with night calls on can reach. */
 const untilQuietEnds = (until: string) => `, held until ${until} because it’s quiet hours.`
 
@@ -1819,8 +1816,6 @@ export const phoneRingFigure3 = {
   description: (now: string, from: string, to: string, rule: keyof typeof doorStories) =>
     `A day from noon to noon, with quiet hours marked from ${from} to ${to} and the time set to ${now}. Below it, an urgent email has to get through five doors in a row to reach your phone, one door for each of Pager’s rules. ${doorStories[rule]}`,
 }
-// phone-ring figure 3: end
-// phone-ring figure 4: begin
 export const phoneRingFigure4 = {
   title: 'Wake a sleeping phone',
   /** \n marks the line break of the wide drawing; the narrow one puts a space there. */
@@ -1873,8 +1868,6 @@ export const phoneRingFigure4 = {
   note: (android: number) =>
     `The phone sleeps from 00:00 to 08:00, one night for each alert. The windows are Android ${android}’s default values at their longest, read on ${androidReadOn}. The switch assumes an app with no battery exemption; Pager asks for one, and no page covers that.`,
 }
-// phone-ring figure 4: end
-// phone-ring figure 5: begin
 export const phoneRingFigure5 = {
   title: 'Beat the deadline',
   steps: { wake: 'Wake the app', show: 'Show the call', ringtone: 'Start the ringtone', voice: 'Connect the voice' },
@@ -1914,8 +1907,6 @@ export const phoneRingFigure5 = {
   note: (android: number) =>
     `A model of Android ${android}: five seconds is the limit in its documentation, as read on ${androidReadOn}. The lengths of the steps are invented, not Pager’s.`,
 }
-// phone-ring figure 5: end
-// phone-ring figure 6: begin
 /** What one try looks like on the clock of figure 6, for its description. */
 interface TryInWords {
   /** `hidden` rang, but nothing showed or sounded. */
@@ -2037,5 +2028,4 @@ export const phoneRingFigure6 = {
   },
   note: 'Your 8 seconds to respond are invented, and so is a relay that takes no time. What follows a missed start-up limit is inferred from Pager’s code; the real app shows its call after 3 seconds anyway. A ring in Battery Saver, or one Google treats as ordinary, is inferred too, with Pager exempt from battery limits.',
 }
-// phone-ring figure 6: end
 // phone-ring: end

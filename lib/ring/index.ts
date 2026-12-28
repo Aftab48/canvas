@@ -45,18 +45,8 @@ export * from './run'
 export * from './sources'
 export * from './words'
 
-// phone-ring figure 2: begin
 export * from './relay'
-// phone-ring figure 2: end
-// phone-ring figure 3: begin
 export * from './doors'
-// phone-ring figure 3: end
-// phone-ring figure 4: begin
 export * from './night'
-// phone-ring figure 4: end
-// phone-ring figure 5: begin
 export * from './race'
-// phone-ring figure 5: end
-// phone-ring figure 6: begin
 export * from './playout'
-// phone-ring figure 6: end

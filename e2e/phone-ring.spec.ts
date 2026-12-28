@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
 import { meta } from '@/content/phone-ring/meta'
-import { phoneRingFigure1 } from '@/strings/en'
+import { duration } from '@/kit/format'
+import { type HandoverId, HANDOVERS, STOPS, TIMES, WINDOW_MS } from '@/lib/ring'
+import { phoneRingFigure1, phoneRingFigure2, phoneRingFigure3, phoneRingFigure4, phoneRingFigure5, phoneRingFigure6 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/phone-ring'
@@ -226,11 +228,6 @@ test.describe('without JavaScript', () => {
   })
 })
 
-// phone-ring figure 2: begin
-import { duration } from '@/kit/format'
-import { HANDOVERS, STOPS, TIMES, WINDOW_MS, type HandoverId } from '@/lib/ring'
-import { phoneRingFigure2 } from '@/strings/en'
-
 test.describe('figure 2, Follow the ring', () => {
   const { stops, verdict, caption, readouts, limit, second, breakAt, done, description, break: name } = phoneRingFigure2
   const breakOf = (figure: Locator) => figure.getByRole('slider', { name, exact: true })
@@ -432,9 +429,6 @@ test.describe('figure 2, Follow the ring', () => {
     })
   })
 })
-// phone-ring figure 2: end
-// phone-ring figure 3: begin
-import { phoneRingFigure3 } from '@/strings/en'
 
 test.describe('figure 3, Should it ring at all?', () => {
   const words = phoneRingFigure3
@@ -614,9 +608,6 @@ test.describe('figure 3, Should it ring at all?', () => {
     })
   })
 })
-// phone-ring figure 3: end
-// phone-ring figure 4: begin
-import { phoneRingFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Wake a sleeping phone', () => {
   const { handles, lower, verdict, caption, readouts, noWait, rings, never, dropped, sentAt, tracks } = phoneRingFigure4
@@ -781,9 +772,6 @@ test.describe('figure 4, Wake a sleeping phone', () => {
     })
   })
 })
-// phone-ring figure 4: end
-// phone-ring figure 5: begin
-import { phoneRingFigure5 } from '@/strings/en'
 
 test.describe('figure 5, Beat the deadline', () => {
   const { steps, order, orders, verdict, caption, shows, showsAfter } = phoneRingFigure5
@@ -941,9 +929,6 @@ test.describe('figure 5, Beat the deadline', () => {
     })
   })
 })
-// phone-ring figure 5: end
-// phone-ring figure 6: begin
-import { phoneRingFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Miss the call', () => {
   const words = phoneRingFigure6
@@ -1156,4 +1141,3 @@ test.describe('figure 6, Miss the call', () => {
     })
   })
 })
-// phone-ring figure 6: end
