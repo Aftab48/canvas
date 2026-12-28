@@ -37,7 +37,8 @@ export function Lens({ layout, places, on, onLook, words }: LensProps) {
       onMove={(_, { stop }) => onLook(ACTORS[stop]!)}
       touch={{ width: reach, height: 2 * outer, dx: 12 / layout.px - reach / 2, units: true }}
     >
-      <span style={{ display: 'grid', placeItems: 'center' }}>
+      {/* Without a line height of 0 the page's own lifts the lens two pixels off its point. */}
+      <span style={{ display: 'grid', placeItems: 'center', lineHeight: 0 }}>
         <span style={STACKED}>
           <Mark width={box} height={box} units>
             <circle cx={-knob} r={inner} />

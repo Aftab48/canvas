@@ -223,6 +223,7 @@ export default function BreakAHop() {
       }
       keyWhen="narrow"
       keyItems={partyKey(words.map.parties)}
+      note={words.map.stripNote}
     >
       <Stage
         wide={{ height: 408 }}

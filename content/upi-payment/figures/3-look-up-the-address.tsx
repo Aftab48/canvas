@@ -133,16 +133,13 @@ export default function LookUpTheAddress() {
               })}
               {/* What comes and goes stands last, because a browser works out again everything that follows it. */}
               {toldBy && <Route points={routeUnder(places, toldBy, on)} />}
-              {/* Without this the page's line height lifts the lens two pixels off its point. */}
-              <div style={{ display: 'contents', lineHeight: 0 }}>
-                <Lens
-                  layout={layout}
-                  places={places}
-                  on={on}
-                  onLook={(at) => dispatch({ type: 'look', at })}
-                  words={words.map}
-                />
-              </div>
+              <Lens
+                layout={layout}
+                places={places}
+                on={on}
+                onLook={(at) => dispatch({ type: 'look', at })}
+                words={words.map}
+              />
             </>
           )
         }}

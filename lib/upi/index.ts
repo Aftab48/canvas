@@ -14,9 +14,9 @@
  *
  * Figure 2, Read the shop's code.
  *   Default: `toLink(SAMPLE_LINK)`.
- *   Reader: edits address, name, amount (and note).
- *   Asks for: `link` for the QR encoder, `parts` to label the pieces, `amountFixed` for the readout, `problems` for the
- *   verdict on a bad edit, `LINK_LIMITS` for the inputs.
+ *   Reader: edits amount, name and address.
+ *   Asks for: `link` for the QR encoder, `linkPieces` to label the pieces, `amountFixed` for the readout, `codeProblems`
+ *   for the verdict on a bad edit, `CODE_LIMITS` for the inputs.
  *
  * Figure 3, Look up the address.
  *   Default: `visibility('app')`, the whole payment seen from your app.
@@ -39,7 +39,7 @@
  * Figure 6, Settle up.
  *   Default: `net([], BANKS)`, or a day already sent.
  *   Reader: sends the day, then settles.
- *   Asks for: `dayOfPayments()` once, `net(day.slice(0, sent), BANKS)` while sending, and `flows`, `banks`,
+ *   Asks for: `dayOfPayments()` once, `net(sentBy(day, passed), BANKS)` while sending, and `flows`, `banks`,
  *   `grossPaise` and `movedPaise` from the result. Filter the day by `cycle` to settle one cycle at a time,
  *   as banks do.
  */
@@ -51,18 +51,8 @@ export * from './telling'
 export * from './link'
 export * from './net'
 
-// upi-payment figure 2: begin
 export * from './shop-code'
-// upi-payment figure 2: end
-// upi-payment figure 3: begin
 export * from './look-up'
-// upi-payment figure 3: end
-// upi-payment figure 4: begin
 export * from './pin-card'
-// upi-payment figure 4: end
-// upi-payment figure 5: begin
 export * from './breaking'
-// upi-payment figure 5: end
-// upi-payment figure 6: begin
 export * from './settling'
-// upi-payment figure 6: end

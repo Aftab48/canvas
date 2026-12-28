@@ -20,21 +20,11 @@ export const figures: Figures = {
 
   // upi-payment: begin
   'upi-payment/1': () => import('./upi-payment/figures/1-follow-one-payment'),
-  // upi-payment figure 2: begin
   'upi-payment/2': () => import('./upi-payment/figures/2-read-the-shops-code'),
-  // upi-payment figure 2: end
-  // upi-payment figure 3: begin
   'upi-payment/3': () => import('./upi-payment/figures/3-look-up-the-address'),
-  // upi-payment figure 3: end
-  // upi-payment figure 4: begin
   'upi-payment/4': () => import('./upi-payment/figures/4-carry-the-pin'),
-  // upi-payment figure 4: end
-  // upi-payment figure 5: begin
   'upi-payment/5': () => import('./upi-payment/figures/5-break-a-hop'),
-  // upi-payment figure 5: end
-  // upi-payment figure 6: begin
   'upi-payment/6': () => import('./upi-payment/figures/6-settle-up'),
-  // upi-payment figure 6: end
   // upi-payment: end
 
   // phone-location: begin

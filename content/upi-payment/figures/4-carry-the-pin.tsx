@@ -188,16 +188,13 @@ export default function CarryThePin() {
                 {holder && after && <Balloon n={numberOf(holder)} />}
                 {after}
               </Label>
-              {/* Without this the page's line height lifts the lens two pixels off its point. */}
-              <div style={{ display: 'contents', lineHeight: 0 }}>
-                <Lens
-                  layout={layout}
-                  places={places}
-                  on={actor}
-                  onLook={(looked) => dispatch({ type: 'look', actor: looked })}
-                  words={words.map}
-                />
-              </div>
+              <Lens
+                layout={layout}
+                places={places}
+                on={actor}
+                onLook={(looked) => dispatch({ type: 'look', actor: looked })}
+                words={words.map}
+              />
             </>
           )
         }}

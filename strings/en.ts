@@ -609,7 +609,6 @@ export const upiPaymentFigure1 = {
   description: (phone: string, isSounding: boolean, yours: string, shops: string) =>
     `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”, and the speaker ${isSounding ? 'is sounding' : 'is quiet'}. Your account: ${yours}. The shop’s account: ${shops}.`,
 }
-// upi-payment figure 2: begin
 /** What is wrong with a link, for the verdict and under its field, where two of them say more. A verdict fits on one line of a phone. */
 const linkProblems = {
   noAddress: 'The code needs an address',
@@ -664,8 +663,6 @@ export const upiPaymentFigure2 = {
       amount ? `an amount of ${amount}` : 'a last part that says there is no amount'
     }. ${warning}.`,
 }
-// upi-payment figure 2: end
-// upi-payment figure 3: begin
 export const upiPaymentFigure3 = {
   title: 'Look up the address',
   map: partyMap,
@@ -711,8 +708,6 @@ export const upiPaymentFigure3 = {
       arrow ? ` An arrow shows how it was told: ${arrow.map((party) => party[0]!.toLowerCase() + party.slice(1)).join(' to ')}.` : ''
     }`,
 }
-// upi-payment figure 3: end
-// upi-payment figure 4: begin
 export const upiPaymentFigure4 = {
   title: 'Carry the PIN',
   map: partyMap,
@@ -765,8 +760,6 @@ export const upiPaymentFigure4 = {
   description: (party: string, card: string) =>
     `The six parties of figure 1, and the way the PIN goes from your finger into the phone, on to the switch and from there to your bank. On the line to the switch is a padlock marked 3, the number of the switch. An open padlock stands inside the switch, and on the line to your bank is one marked 4, your bank’s number. Under your bank it says that the PIN is checked there. A lens lies over number ${party}, and a card says what that party can read. ${card}`,
 }
-// upi-payment figure 4: end
-// upi-payment figure 5: begin
 export const upiPaymentFigure5 = {
   title: 'Break a hop',
   map: partyMap,
@@ -855,8 +848,6 @@ export const upiPaymentFigure5 = {
   description: (now: { stop: string; kind: string; phone: string; speaker: string; yours: string; shops: string; waits: string }) =>
     `The six parties to a payment, joined through the switch in the middle, with one hop broken. ${now.stop}: ${now.kind.toLowerCase()}. The phone says “${now.phone}”, and the speaker that stands for the shop ${now.speaker}. Your account: ${now.yours}. The shop’s account: ${now.shops}. ${now.waits}`.trim(),
 }
-// upi-payment figure 5: end
-// upi-payment figure 6: begin
 export const upiPaymentFigure6 = {
   title: 'Settle up',
   banks: {
@@ -924,7 +915,6 @@ export const upiPaymentFigure6 = {
       isSettled ? 'Each pair of bars has shrunk to the difference between the two.' : 'Nothing has been settled yet.'
     }`,
 }
-// upi-payment figure 6: end
 // upi-payment: end
 
 // phone-location: begin

@@ -1,4 +1,4 @@
-import { nearest, type Layout, type Point } from '@/kit/geometry'
+import type { Layout, Point } from '@/kit/geometry'
 import { ACTORS, type Actor } from '@/lib/upi'
 
 /** A line of the map, by its party away from the switch. Yours is the odd one: it runs from your finger to the phone. */
@@ -48,8 +48,8 @@ function narrow(dy: number) {
     shop: at(339, 88),
     /** What the sender of the hop on show says: at the top of the narrow sheet, whatever `dy` is, and under the switch when wide. */
     says: { x: 180, y: 14 },
-    /** The lens of figures 3 and 4: its two rings, how far its knob stands to the right, and how near a tap counts. */
-    lens: { inner: 30, outer: 33, knob: 45, tap: 44 },
+    /** The lens of figures 3 and 4: its two rings, and how far its knob stands to the right. */
+    lens: { inner: 30, outer: 33, knob: 45 },
     /** Its middle, where that isn't the middle of the party: on the words of the phone, and clear of them on your finger. */
     lensOn: { you: at(18, 60), app: at(98, 52) } as Partial<Record<Actor, Point>>,
   }
@@ -83,7 +83,7 @@ const wide: ReturnType<typeof narrow> = {
   names: [at(44, 66), at(190, 28), at(440, 128), at(190, 250), at(690, 250), at(690, 54)].map((place) => ({ at: place })),
   shop: at(822, 180),
   says: at(440, 316),
-  lens: { inner: 48, outer: 52.8, knob: 66, tap: 70 },
+  lens: { inner: 48, outer: 52.8, knob: 66 },
   lensOn: { you: at(53, 133), app: at(190, 120) },
 }
 
@@ -105,10 +105,3 @@ export function routeOf({ lines }: Places, hop: { from: Actor; to: Actor }): [Po
 
 /** Where the middle of the lens stands on each party, in the order of ACTORS. */
 export const lensStops = ({ lensOn, parties }: Places) => ACTORS.map((actor) => lensOn[actor] ?? parties[actor])
-
-/** The party under a tap, or null for a tap on the empty sheet or on whatever stands under the map. */
-export function partyAt(places: Places, point: Point): Actor | null {
-  const stops = lensStops(places)
-  const i = nearest(stops, point)
-  return Math.hypot(stops[i]!.x - point.x, stops[i]!.y - point.y) <= places.lens.tap ? ACTORS[i]! : null
-}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lensStops, LINES, lineOf, partyAt, partyPlaces, routeOf } from '@/content/upi-payment/figures/places'
-import { ACTORS, HOPS, type HopId } from '@/lib/upi'
+import { LINES, lineOf, partyPlaces, routeOf } from '@/content/upi-payment/figures/places'
+import { HOPS, type HopId } from '@/lib/upi'
 
 const maps = partyPlaces(32)
 
@@ -20,11 +20,6 @@ describe.each(['narrow', 'wide'] as const)('the party map, %s', (name) => {
       expect(near(end, to), id).toBeLessThan(near(end, from))
     }
     expect(new Set(Object.values(HOPS).map(lineOf))).toEqual(new Set(LINES))
-  })
-
-  it('finds the party under a tap, and nobody under a tap beside them', () => {
-    expect(lensStops(map).map((point) => partyAt(map, point))).toEqual(ACTORS)
-    expect(partyAt(map, { x: map.parties.switch.x, y: map.yourChangePaise.y + 20 })).toBeNull()
   })
 })
 

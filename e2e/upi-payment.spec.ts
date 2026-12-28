@@ -1,9 +1,12 @@
 import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
+import { LENS_MAP } from '@/content/upi-payment/figures/lens-places'
 import { meta } from '@/content/upi-payment/meta'
 import { rupees } from '@/kit/format'
-import { followVerdict, messagesBy, officialName, run, SAMPLE_PAYMENT, sayingOf } from '@/lib/upi'
-import { kit, site, upiPaymentFigure1 } from '@/strings/en'
+import { darkPath } from '@/kit/objects/Sticker'
+import { encode } from '@/lib/qr'
+import { type Actor, ACTORS, after, breakAt, breakCaption, type BreakHop, type BreakKind, BREAKS, breakVerdict, brokenPayment, CODE_LIMITS, type CodeField, followVerdict, type LateEnding, lookUp, messagesBy, officialName, run, SAMPLE_LINK, SAMPLE_PAYMENT, sayingOf, SHOP_CODE, waitsBy } from '@/lib/upi'
+import { kit, site, upiPaymentFigure1, upiPaymentFigure2, upiPaymentFigure3, upiPaymentFigure4, upiPaymentFigure5, upiPaymentFigure6 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/upi-payment'
@@ -272,12 +275,6 @@ test('its contents row leads there, and shows a still that nobody can grab', asy
   await expect(page).toHaveURL(new RegExp(`${ESSAY}$`))
 })
 
-// upi-payment figure 2: begin
-import { darkPath } from '@/kit/objects/Sticker'
-import { encode } from '@/lib/qr'
-import { CODE_LIMITS, SAMPLE_LINK, SHOP_CODE, type CodeField } from '@/lib/upi'
-import { upiPaymentFigure2 } from '@/strings/en'
-
 test.describe('figure 2, Read the shop’s code', () => {
   const { title, fields, hint, verdict, error, readouts, warning, noAmount, caption, note, say, pieces } = upiPaymentFigure2
   const START = 'upi://pay?pa=meenastores@examplepay&pn=Meena%20Stores'
@@ -481,11 +478,6 @@ test.describe('figure 2, Read the shop’s code', () => {
     })
   })
 })
-// upi-payment figure 2: end
-// upi-payment figure 3: begin
-import { LENS_MAP } from '@/content/upi-payment/figures/lens-places'
-import { ACTORS, lookUp, type Actor } from '@/lib/upi'
-import { upiPaymentFigure3 } from '@/strings/en'
 
 test.describe('figure 3, Look up the address', () => {
   const { title, map, card, verdict, key } = upiPaymentFigure3
@@ -655,9 +647,6 @@ test.describe('figure 3, Look up the address', () => {
     })
   })
 })
-// upi-payment figure 3: end
-// upi-payment figure 4: begin
-import { upiPaymentFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Carry the PIN', () => {
   const { title, map, field, dots, card, verdict, caption } = upiPaymentFigure4
@@ -888,10 +877,6 @@ test.describe('figure 4, Carry the PIN', () => {
     })
   })
 })
-// upi-payment figure 4: end
-// upi-payment figure 5: begin
-import { after, breakAt, breakCaption, BREAKS, breakVerdict, brokenPayment, waitsBy, type BreakHop, type BreakKind, type LateEnding } from '@/lib/upi'
-import { upiPaymentFigure5 } from '@/strings/en'
 
 test.describe('figure 5, Break a hop', () => {
   const words = upiPaymentFigure5
@@ -1162,9 +1147,6 @@ test.describe('figure 5, Break a hop', () => {
     })
   })
 })
-// upi-payment figure 5: end
-// upi-payment figure 6: begin
-import { upiPaymentFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Settle up', () => {
   const { banks, caption, due, payments, readouts, received, sent, settle, send, time, title, verdict } = upiPaymentFigure6
@@ -1428,4 +1410,3 @@ test.describe('figure 6, Settle up', () => {
     })
   })
 })
-// upi-payment figure 6: end
