@@ -188,7 +188,7 @@ export default function WhoCanGiveToWhom() {
       ]}
     >
       <Stage
-        wide={{ height: 440 }}
+        wide={{ height: 448 }}
         narrow={{ height: 332 }}
         print={component}
         onTap={({ x, y }, { name }) => {

@@ -92,6 +92,8 @@ export default function MixTwoBloods() {
   const own = { donor: donorMarkers, patient: patientMarkers }
   const free = blood.freeAntibodies(mixture)
   const inPlasma: blood.Marker[] = dIsNew ? [...patientAntibodies, 'D'] : patientAntibodies
+  // How many places from the middle. An antibody that isn't there yet stands beside the way into the vessel, never on it.
+  const across = (i: number) => (dIsNew && inPlasma.length === 1 ? 0.5 : i - (inPlasma.length - 1) / 2)
 
   return (
     <Figure
@@ -141,19 +143,19 @@ export default function MixTwoBloods() {
               <path className="line-detail" d={places.liquid} />
               <path className="line-route" d={places.pours.map(pathOf).join('')} />
               {PEOPLE.map((who) => (
-                <Cell key={who} at={places[who].cell} size={size} markers={own[who]} />
+                <Cell key={who} at={places[who].cell} size={size} group={state[who]} />
               ))}
               {inPlasma.map((marker, i) => (
                 <Antibody
                   key={marker}
                   marker={marker}
-                  at={{ x: middle.x + (i - (inPlasma.length - 1) / 2) * apart, y: middle.y }}
+                  at={{ x: middle.x + across(i) * apart, y: middle.y }}
                   scale={size.scale}
                   later={marker === 'D'}
                 />
               ))}
               {cells.map((at) => (
-                <Cell key={at.x} at={at} size={size} markers={donorMarkers} />
+                <Cell key={at.x} at={at} size={size} group={donor} />
               ))}
               <Attack cells={cells} size={size} markers={donorMarkers} attacked={attacked} picks={picks} />
               {free.length > 0 &&
