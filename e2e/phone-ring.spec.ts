@@ -874,7 +874,7 @@ test.describe('figure 5, Beat the deadline', () => {
     // Past ten seconds the time keeps its tenth, so that it still adds up with the verdict.
     await show(figure, 'connect-first').check()
     await voice.press('End')
-    await expectRace(figure, verdict.late(time('5.3')), '10.3', 'fault', 'last-voice')
+    await expectRace(figure, verdict.late(time('5.3')), '10.3', 'fault', 'last-show')
   })
 
   test('Reset puts everything back and moves the focus to the first grip', async ({ page }) => {
