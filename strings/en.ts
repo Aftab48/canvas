@@ -560,6 +560,70 @@ export const bloodDonorFigure1 = {
 // blood-donor figure 5: begin
 // blood-donor figure 5: end
 // blood-donor figure 6: begin
+/** What the captions of figure 6 take. Distances come with their unit, people with their noun. */
+interface SearchStep {
+  group: string
+  km: string
+  /** Since the request, and until the next step. */
+  minute: number
+  wait: number
+  thin: number
+  inCircle: string
+  asked: number
+  /** "2 more people". */
+  more: string
+}
+
+export const bloodDonorFigure6 = {
+  title: 'Widen the search',
+  groups: bloodGroups,
+  picker: groupPicker,
+  places,
+  people: ['person', 'people'] as const,
+  morePeople: ['more person', 'more people'] as const,
+  handle: 'Edge of the search circle',
+  /** Read out before the verdict, which often stays the same. */
+  say: (group: string, km: string) => `${group}, ${km}`,
+  verdict: {
+    soFar: (people: string) => `${people} asked so far`,
+    inAll: (people: string) => `${people} asked in all`,
+  },
+  readouts: { minute: 'Since the request', inCircle: 'Found in the circle' },
+  axis: {
+    circle: 'Circle, km',
+    minute: 'Minute',
+    asked: 'Asked',
+    askedAt: (km: string, people: number) => `${km}, ${people} asked`,
+  },
+  caption: {
+    thin: ({ km, inCircle, group, wait, thin }: SearchStep) =>
+      `Within ${km} of the hospital only ${inCircle} can be asked for ${group}, so the search widens after ${wait} minutes; with more than ${thin} it would wait an hour.`,
+    full: ({ km, inCircle, group, asked }: SearchStep) =>
+      `Within ${km} of the hospital ${inCircle} can be asked for ${group}, so the first ${asked} get the request now and have an hour to answer before the search widens.`,
+    new: ({ minute, km, more }: SearchStep) =>
+      `After ${minute} minutes with no yes, the circle grows to ${km} and the request reaches ${more}.`,
+    mostlyOld: ({ minute, km, asked }: SearchStep) =>
+      `After ${minute} minutes with no yes, the circle grows to ${km} and the next ${asked} people are asked, most of whom were inside the old circle already.`,
+    old: ({ minute, km, asked }: SearchStep) =>
+      `After ${minute} minutes with no yes, the circle grows to ${km} and the next ${asked} people are asked, all of whom were inside the old circle already.`,
+    lastNew: ({ minute, km, more }: SearchStep) =>
+      `After ${minute} minutes the circle reaches its limit of ${km} and the request goes to ${more}; if nobody says yes, Haemologix asks nearby facilities to check their stock.`,
+    lastOld: ({ minute, km, asked }: SearchStep) =>
+      `After ${minute} minutes the circle reaches its limit of ${km}, and the next ${asked} people all come from inside the old one; if nobody says yes, Haemologix asks nearby facilities to check their stock.`,
+  },
+  key: {
+    found: 'Asked now',
+    asked: 'Asked earlier, no yes',
+    waiting: 'Inside the circle, not asked',
+    out: 'Right group, but ruled out or too far',
+    wrong: 'Wrong group for this patient',
+  },
+  note: (most: number) =>
+    `This is a critical request for two units, sent to at most ${most} people at each step, and here nobody ever says yes.`,
+  /** Only a screen reader says it, so its units are written out. */
+  description: ({ group, circles, minutes, km, inCircle, now, earlier, waiting }: Record<'group' | 'circles' | 'minutes' | 'km' | 'inCircle', string> & Record<'now' | 'earlier' | 'waiting', number>) =>
+    `A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands in the city, in the middle of four search circles with radii of ${circles} kilometres, and a time axis starts them at ${minutes} minutes. The search for a patient who is ${group} has reached the circle with a radius of ${km}, which holds ${inCircle} who can be asked. Asked now: ${now}. Asked earlier: ${earlier}. Not asked: ${waiting}.`,
+}
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
 // blood-donor figure 7: end
