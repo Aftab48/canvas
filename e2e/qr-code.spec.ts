@@ -820,11 +820,11 @@ test.describe('figure 4, Corrupt a byte', () => {
     expect((await names(figure)).filter((name) => name?.endsWith(', wrong'))).toHaveLength(3)
   })
 
-  test('scrolls nowhere sideways and keeps its height in every state', async ({ page }) => {
-    const figure = await open(page, 4)
-    for (const width of [360, 412, 430, 700, 1100]) {
+  // One test for each width, because all of them in one take longer than a test has on a busy machine.
+  for (const width of [360, 412, 430, 700, 1100])
+    test(`scrolls nowhere sideways and keeps its height in every state at ${width} px`, async ({ page }) => {
+      const figure = await open(page, 4)
       await page.setViewportSize({ width, height: 740 })
-      await figure.getByRole('button', { name: 'Reset' }).click()
       const heights = new Set<number>()
       const measure = async () => {
         heights.add(Math.round((await figure.boundingBox())!.height))
@@ -840,8 +840,7 @@ test.describe('figure 4, Corrupt a byte', () => {
         await measure()
       }
       expect([...heights], `${width} px`).toHaveLength(1)
-    }
-  })
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })

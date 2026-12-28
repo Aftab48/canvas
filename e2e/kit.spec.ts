@@ -140,6 +140,23 @@ test.describe('a handle that moves freely', () => {
     expect((await placeOf(pin)).y).toBe(isWide(page) ? 32 : 50)
   })
 
+  test('lets go when the release of a drag got lost', async ({ page }) => {
+    await open(page, 1)
+    const pin = handle(page, 'Pin')
+    await pin.evaluate((element) => element.addEventListener('pointerdown', (event) => (element.dataset.pointer = String((event as PointerEvent).pointerId))))
+    await drag(page, await middleOf(pin), { x: 20, y: 10 }, { release: false })
+    const there = await placeOf(pin)
+    // The mouse comes back over it with no button down, and the page was never told.
+    await pin.evaluate((element) => {
+      const { x, y } = element.getBoundingClientRect()
+      const move = { pointerId: Number(element.dataset.pointer), clientX: x + 90, clientY: y + 60, buttons: 0, bubbles: true }
+      element.dispatchEvent(new PointerEvent('pointermove', move))
+      element.dispatchEvent(new PointerEvent('pointermove', { ...move, buttons: 1 }))
+    })
+    expect(await placeOf(pin)).toEqual(there)
+    await page.mouse.up()
+  })
+
   test('can keep to a grid', async ({ page }) => {
     await open(page, 1)
     const tile = handle(page, 'Tile')
