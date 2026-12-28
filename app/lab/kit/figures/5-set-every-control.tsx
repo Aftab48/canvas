@@ -85,6 +85,7 @@ export default function SetEveryControl() {
           <div className="control-pair">
             <Choice
               label="Heat"
+              spoken="Heat under the kettle"
               value={heat}
               onChange={(value) => change({ heat: value })}
               options={[

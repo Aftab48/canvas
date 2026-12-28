@@ -32,7 +32,7 @@ export function Readout({ label = '', value, unit, tone, mark, spoken, room }: R
   return (
     <p className={label ? 'readout' : 'readout verdict'} data-tone={tone}>
       {!label && sign}
-      {label && `${label} `}
+      {label && <span className="readout-label">{`${label} `}</span>}
       <output aria-live="off" data-room={room}>
         {room ? <span>{printed}</span> : printed}
       </output>

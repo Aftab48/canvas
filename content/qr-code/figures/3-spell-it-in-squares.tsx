@@ -33,7 +33,6 @@ import {
 } from '@/lib/qr'
 import { qrCodeFigure3 as words } from '@/strings/en'
 import { outlinePath, trackOf } from './outline'
-import { SOFT } from './print'
 
 interface State extends Spelling {
   /** Where the last action started from, or null at rest. */
@@ -198,8 +197,8 @@ export default function SpellItInSquares() {
       }
       readouts={
         <>
-          {/* Seventeen wide letters without a space would run out of the column, and two spaces would print as one. */}
-          <div style={{ flexBasis: '100%', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+          {/* Two spaces would print as one. */}
+          <div style={{ flexBasis: '100%', whiteSpace: 'pre-wrap' }}>
             <Readout
               value={read.ok ? words.verdict.reads(read.text) : words.verdict.unfinished}
               tone={read.ok && read.text === text ? 'pass' : undefined}
@@ -255,7 +254,7 @@ export default function SpellItInSquares() {
                   <path className="dark" d={darkPath(grid, SIZE)} />
                 ) : (
                   <>
-                    <path className="dark" style={SOFT} d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
+                    <path className="dark dark-soft" d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
                     <path className="line-context" d={outlinePath(new Set(rest), SIZE)} />
                     <path className="dark" d={darkPath(grid, SIZE, (square) => DATA.has(square) && !fresh.has(square))} />
                     <mask id={figureId(3, 'laying', name)} maskUnits="userSpaceOnUse" x={0} y={0} width={SIZE} height={SIZE} style={{ maskType: 'alpha' }}>

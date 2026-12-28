@@ -57,10 +57,46 @@ export function toDrawing(
 
 export const isOnStage = ({ x, y }: Point, { width, height }: Layout) => x >= 0 && x <= width && y >= 0 && y <= height
 
+/** From one value to another, across and down. */
+export interface Bounds {
+  x: readonly [number, number]
+  y: readonly [number, number]
+}
+
+/** A size around a handle's point, in CSS pixels, or in drawing units with `units`. `dx` and `dy` move it off the point. */
+export interface Box {
+  width: number
+  height: number
+  dx?: number
+  dy?: number
+  units?: boolean
+}
+
+/** Half a touch area, in CSS pixels. The middle of no touch area comes closer than this to the edge of the stage. */
+const HALF_TOUCH = 22
+/** How far a focus ring reaches out from what it goes round, in CSS pixels: a gap of 2, then 3 of yellow and 1.5 of ink. */
+const RING = 6.5
+
+/**
+ * Where the point of a handle may be, so that the edge of the stage cuts off neither the touch area nor the focus ring.
+ * A look of up to 31 px has its ring inside the touch area. A larger one needs more room than that.
+ */
+export function reachOnStage({ width, height, px }: Layout, look: Box, touch: Box): Bounds {
+  const along = (length: number, size: 'width' | 'height', off: 'dx' | 'dy') => {
+    const units = (box: Box, value = 0) => (box.units ? value : value / px)
+    const sides = [
+      { middle: units(touch, touch[off]), half: HALF_TOUCH / px },
+      { middle: units(look, look[off]), half: units(look, look[size]) / 2 + RING / px },
+    ]
+    return [Math.max(...sides.map(({ middle, half }) => half - middle)), Math.min(...sides.map(({ middle, half }) => length - half - middle))] as const
+  }
+  return { x: along(width, 'width', 'dx'), y: along(height, 'height', 'dy') }
+}
+
 /** How a handle may move. Distances are drawing units. */
 export type Move =
-  /** Anywhere, or within bounds. An arrow key moves it by `step`. `snap` keeps it on multiples of the step, counted from the bounds. */
-  | { kind: 'free'; step: number; bounds: { x: readonly [number, number]; y: readonly [number, number] }; snap?: boolean }
+  /** Anywhere within bounds. An arrow key moves it by `step`. `snap` keeps it on multiples of the step, counted from the bounds. */
+  | { kind: 'free'; step: number; bounds: Bounds; snap?: boolean }
   /** Along one axis, between two ends. */
   | { kind: 'line'; axis: 'x' | 'y'; step: number; from: number; to: number; snap?: boolean }
   /** Between set places, in this order. Right and Down go on. With `up: 'next'`, Up goes on and Down goes back. */
@@ -193,7 +229,8 @@ export interface DimensionShape {
 /**
  * Where the parts of a dimension line go. The value stands in a break in the line when there is room for it. When there
  * is not, the arrows move outside and point in, and the value stands beyond one end. A `reach` starts at a point that
- * carries a mark already, so it has no arrowhead there.
+ * carries a mark already, so it has no arrowhead there. With `outside` the value stands beyond an end in any case, and
+ * the arrows move only when they have no room themselves.
  *
  * It decides by the smallest window that shows the layout, so that the server and every browser agree.
  */
@@ -202,7 +239,7 @@ export function dimensionShape(
   to: Point,
   text: string,
   { px }: Pick<Layout, 'px'>,
-  { reach = false, beyond = 'end' }: { reach?: boolean; beyond?: 'start' | 'end' } = {},
+  { reach = false, beyond = 'end', outside = false }: { reach?: boolean; beyond?: 'start' | 'end'; outside?: boolean } = {},
 ): DimensionShape {
   const gap = Math.hypot(to.x - from.x, to.y - from.y)
   const cos = gap ? (to.x - from.x) / gap : 1
@@ -211,7 +248,7 @@ export function dimensionShape(
   const { width, height } = labelSize(text)
   // How much of the line a level label covers, whatever the angle of the line.
   const covered = Math.min(width / Math.abs(cos), height / Math.abs(sin))
-  const inside = gap * px >= covered + ROOM
+  const inside = !outside && gap * px >= covered + ROOM
 
   // Beside the end of the line, the label touches it with a side or a corner and never covers it.
   const beside = (end: Point, way: 1 | -1) => {
@@ -220,12 +257,12 @@ export function dimensionShape(
   }
   const middle = { at: along(from, gap / 2), toX: 0, toY: 0 }
 
-  const flipped = reach ? gap * px < TAIL : !inside
+  const flipped = reach ? gap * px < TAIL : !inside && !(outside && gap * px >= ROOM)
   if (!flipped)
     return {
       lines: [[from, to]],
       heads: reach ? [{ at: to, from }] : [{ at: from, from: to }, { at: to, from }],
-      label: inside ? middle : beside(to, 1),
+      label: inside ? middle : reach || beyond === 'end' ? beside(to, 1) : beside(from, -1),
     }
   const before = along(from, -TAIL / px)
   const after = along(to, TAIL / px)

@@ -57,6 +57,7 @@
   --gutter: 20px;
   --edge: 16px;
   --touch: 44px;
+  --scroll-room: 52px; /* a control of 44 and its focus ring */
   --theme-width: 5.5rem;
   --control-least: 230px;
   --option: 6.5rem;

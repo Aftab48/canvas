@@ -145,6 +145,19 @@ test.describe('figures as islands', () => {
     expect(await secondFigureLoaded()).toBe(true)
   })
 
+  test('a figure in view from the start wakes in a browser that has drawn no frame yet', async ({ page }) => {
+    // An observer reports with a frame. This one stands for a browser that is slow to draw the first, so it says nothing.
+    await page.addInitScript(() => {
+      window.IntersectionObserver = class {
+        observe() {}
+        disconnect() {}
+      } as unknown as typeof IntersectionObserver
+    })
+    await page.goto(ESSAY)
+    await expectWorking(page, 1)
+    await expect(figure(page, 2).slot).not.toHaveAttribute('data-live')
+  })
+
   test('hydration keeps the drawing that was there and shifts nothing', async ({ page }) => {
     const releaseFirst = await holdScript(page, 'Slide the dot')
     await page.goto(ESSAY)
@@ -300,6 +313,34 @@ test.describe('figures as islands', () => {
     await page.goForward()
     await expect(figure(page, 2).root).toBeInViewport()
     await expectWorking(page, 2)
+  })
+
+  test('a page that is left while a figure’s files are on their way says nothing and asks for nothing more', async ({ page }) => {
+    // Safari and Firefox drop the files at once, and the old page stands until the next one answers. The console has to
+    // stay clean all that time, which e2e/test.ts checks.
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let asked = 0
+    await page.route(/\/_islands\/(?!entry|react)/, async (route) => {
+      asked += 1
+      await released
+      // The old page's own requests are gone by now.
+      await route.continue().catch(() => {})
+    })
+    await page.goto(ESSAY)
+    const files = (await figure(page, 1).slot.getAttribute('data-needs'))!.split(' ').length
+    await expect.poll(() => asked).toBe(files)
+
+    let askedWhileLeaving = NaN
+    await page.route(`**${ESSAY}`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500))
+      askedWhileLeaving = asked - files
+      await route.continue()
+    })
+    await page.reload({ waitUntil: 'commit' })
+    expect(askedWhileLeaving).toBe(0)
+    release()
+    await expectWorking(page, 1)
   })
 
   test('Back and Forward leave a figure that has not loaded alone', async ({ page }) => {
