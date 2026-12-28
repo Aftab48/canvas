@@ -118,6 +118,8 @@ export function Handle({
   function follow(event: PointerEvent) {
     const { current } = drag
     if (current?.pointer !== event.pointerId) return
+    // Nothing is pressed, so its release has got lost, which can happen outside the window.
+    if (event.buttons === 0) return letGo(event)
     const passed = event.nativeEvent.getCoalescedEvents?.() ?? []
     const points = (passed.length > 0 ? passed : [event]).map((one) => {
       const { x, y } = toPoint(one)

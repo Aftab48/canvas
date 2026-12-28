@@ -141,11 +141,12 @@ button:is(:disabled, [aria-disabled='true']) {
   font: var(--type-control);
 }
 
+/* The space above and below holds its focus ring, so that the ring cuts neither the label nor the hint. */
 .field input {
   display: block;
   inline-size: 100%;
   min-block-size: var(--touch);
-  margin-block-start: calc(var(--s1) / 2);
+  margin-block: var(--s1);
   padding: 0 var(--s1);
   border: var(--line-detail) solid var(--ink-soft);
   border-radius: var(--radius);
@@ -256,6 +257,11 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 .slider-scale {
+  position: relative;
+}
+
+/* The thumb lies on top of the tick that holds it. */
+.slider-scale > input {
   position: relative;
 }
 
