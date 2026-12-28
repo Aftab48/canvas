@@ -1,9 +1,13 @@
 import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
+import { aroundAt, RINGS, START as RING_AT_REST } from '@/content/phone-location/figures/bunch-state'
+import { SHEETS as CIRCLE_SHEETS } from '@/content/phone-location/figures/circle-state'
+import { GROUND, SHEETS as CIRCLES_SHEETS } from '@/content/phone-location/figures/circles-state'
+import { SHEETS as CITY_SHEETS } from '@/content/phone-location/figures/city-state'
 import { SKIES } from '@/content/phone-location/figures/drag-state'
 import { LETTERS, toStage } from '@/content/phone-location/figures/shared'
 import { meta } from '@/content/phone-location/meta'
-import { kit, phoneLocationFigure1, site } from '@/strings/en'
+import { kit, phoneLocationFigure1, phoneLocationFigure2, phoneLocationFigure3 as words3, phoneLocationFigure4, phoneLocationFigure5 as clockWords, phoneLocationFigure6, phoneLocationFigure7, site } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/phone-location'
@@ -253,10 +257,6 @@ test.describe('without JavaScript', () => {
   })
 })
 
-// phone-location figure 2: begin
-import { SHEETS } from '@/content/phone-location/figures/circle-state'
-import { phoneLocationFigure2 } from '@/strings/en'
-
 test.describe('figure 2, One distance, one circle', () => {
   const words = phoneLocationFigure2
   const { time, distance, unit } = words.readouts
@@ -264,7 +264,7 @@ test.describe('figure 2, One distance, one circle', () => {
   const [PHONE, OFF_THE_SHEET] = [{ x: 359.75, y: 269.81 }, { x: -590, y: -470 }]
   const handleOf = (figure: Locator) => figure.getByRole('slider', { name: words.satellite, exact: true })
   const send = (figure: Locator, to: { x: number; y: number }) =>
-    drag(figure, handleOf(figure), toStage(SHEETS[layoutOf(figure.page())], to))
+    drag(figure, handleOf(figure), toStage(CIRCLE_SHEETS[layoutOf(figure.page())], to))
 
   /** All that the figure says. The numbers are pinned in tests/gps/essay.test.ts. */
   async function says(figure: Locator, took: string, metres: string) {
@@ -381,10 +381,6 @@ test.describe('figure 2, One distance, one circle', () => {
     })
   })
 })
-// phone-location figure 2: end
-// phone-location figure 3: begin
-import { GROUND, SHEETS } from '@/content/phone-location/figures/circles-state'
-import { phoneLocationFigure3 as words3 } from '@/strings/en'
 
 test.describe('figure 3, Three circles, one point', () => {
   const handleOf = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
@@ -397,7 +393,7 @@ test.describe('figure 3, Three circles, one point', () => {
   const lineUp = (figure: Locator) => figure.locator('.stage-layout:visible .stage .line-context')
   /** Drags a thing to a place on the ground, in metres. Both drawings then show the same. */
   const send = (figure: Locator, name: string, x: number, y: number, options?: { release: boolean }) =>
-    drag(figure, handleOf(figure, name), toStage(SHEETS[layoutOf(figure.page())], { x, y }), options)
+    drag(figure, handleOf(figure, name), toStage(CIRCLES_SHEETS[layoutOf(figure.page())], { x, y }), options)
   /** Presses an arrow key for a way on the ground, which a phone shows turned a quarter anticlockwise. */
   async function press(page: Page, way: 'right' | 'up' | 'down', times = 1, far = false) {
     const keys = layoutOf(page) === 'wide' ? { right: 'Right', up: 'Up', down: 'Down' } : { right: 'Up', up: 'Left', down: 'Right' }
@@ -493,7 +489,7 @@ test.describe('figure 3, Three circles, one point', () => {
     await expect(verdictOf(figure)).toHaveText(words3.verdict['one-place'])
     // Far off the drawing it stops at the edge of the ground.
     await send(figure, words3.satellite('B'), 900, 700)
-    const { x, y } = toStage(SHEETS[layoutOf(page)], GROUND.half)
+    const { x, y } = toStage(CIRCLES_SHEETS[layoutOf(page)], GROUND.half)
     const place = handleOf(figure, words3.satellite('B')).locator('..')
     const placeOf = (name: string) => place.evaluate((element, name) => Math.round(Number(element.style.getPropertyValue(name))), name)
     await expect.poll(() => placeOf('--x')).toBe(Math.round(x))
@@ -567,9 +563,6 @@ test.describe('figure 3, Three circles, one point', () => {
     })
   })
 })
-// phone-location figure 3: end
-// phone-location figure 4: begin
-import { phoneLocationFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Turn time into distance', () => {
   const { title, slider, readout: label, verdict, caption, description } = phoneLocationFigure4
@@ -713,9 +706,6 @@ test.describe('figure 4, Turn time into distance', () => {
     })
   })
 })
-// phone-location figure 4: end
-// phone-location figure 5: begin
-import { phoneLocationFigure5 as clockWords } from '@/strings/en'
 
 test.describe('figure 5, Fix the phone’s clock', () => {
   const { verdict, caption, miss, readout: each, slider, solve, solved } = clockWords
@@ -937,10 +927,6 @@ test.describe('figure 5, Fix the phone’s clock', () => {
     })
   })
 })
-// phone-location figure 5: end
-// phone-location figure 6: begin
-import { aroundAt, RINGS, START as RING_AT_REST } from '@/content/phone-location/figures/bunch-state'
-import { phoneLocationFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Bunch them up', () => {
   const { verdict, readouts, caption, satellite, at, degrees } = phoneLocationFigure6
@@ -1118,10 +1104,6 @@ test.describe('figure 6, Bunch them up', () => {
     })
   })
 })
-// phone-location figure 6: end
-// phone-location figure 7: begin
-import { SHEETS as CITY_SHEETS } from '@/content/phone-location/figures/city-state'
-import { phoneLocationFigure7 } from '@/strings/en'
 
 test.describe('figure 7, Walk into the city', () => {
   const { phone, verdict, readouts, caption, detour } = phoneLocationFigure7
@@ -1308,4 +1290,3 @@ test.describe('figure 7, Walk into the city', () => {
     })
   })
 })
-// phone-location figure 7: end

@@ -52,21 +52,9 @@ export * from './visible'
 export * from './place'
 export * from './judge'
 
-// phone-location figure 2: begin
 export * from './one-signal'
-// phone-location figure 2: end
-// phone-location figure 3: begin
 export * from './one-place'
-// phone-location figure 3: end
-// phone-location figure 4: begin
 export * from './too-far'
-// phone-location figure 4: end
-// phone-location figure 5: begin
 export * from './judge-clock'
-// phone-location figure 5: end
-// phone-location figure 6: begin
 export * from './ring'
-// phone-location figure 6: end
-// phone-location figure 7: begin
 export * from './city-fix'
-// phone-location figure 7: end

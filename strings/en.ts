@@ -515,7 +515,6 @@ export const phoneLocationFigure1 = {
         : 'The screen is hatched and crossed out, because the phone has no useful fix.'
     }`,
 }
-// phone-location figure 2: begin
 export const phoneLocationFigure2 = {
   title: 'One distance, one circle',
   satellite: satellite('A'),
@@ -528,8 +527,6 @@ export const phoneLocationFigure2 = {
   description: (distance: string) =>
     `A satellite with a circle round it. The phone stands on the circle, ${distance} from the satellite. Dashed phones stand at other places on the same circle, at the same distance, and the timing of one signal can’t tell them apart from the real one.`,
 }
-// phone-location figure 2: end
-// phone-location figure 3: begin
 export const phoneLocationFigure3 = {
   title: 'Three circles, one point',
   satellite,
@@ -555,8 +552,6 @@ export const phoneLocationFigure3 = {
     touch: () => 'Three satellites and the phone, all in one line. The circles round the satellites touch at the phone, and no two of them cross.',
   },
 }
-// phone-location figure 3: end
-// phone-location figure 4: begin
 interface ErrorInWords {
   /** "500 billionths of a second" */
   error: string
@@ -600,8 +595,6 @@ export const phoneLocationFigure4 = {
         : 'The timing is right, so the distance that the phone measures gives the same circle.'
     } Below, three football pitches lie end to end, starting straight under the phone.`,
 }
-// phone-location figure 4: end
-// phone-location figure 5: begin
 interface ClockInWords {
   /** What the phone takes off every timing, in billionths of a second. */
   off: string
@@ -646,8 +639,6 @@ export const phoneLocationFigure5 = {
         : `The circle round each one is ${miss} ${state === 'too-big' ? 'too big and runs past the phone' : 'too small and stops short of the phone'}. The miss is the same for all three, because one clock caused it.`
     }${guess === null ? '' : ` A dot marks the phone’s guess at where it is, ${guess} off.`}`,
 }
-// phone-location figure 5: end
-// phone-location figure 6: begin
 interface RingInWords {
   /** How far the oval reaches, and how far it reached at rest. */
   reach: string
@@ -680,8 +671,6 @@ export const phoneLocationFigure6 = {
   description: (hours: readonly number[], covered: string, reach: string) =>
     `A ring with four satellites on it and the phone in its middle. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}, which covers ${covered} of the ring. Twenty small dots mark twenty position readings, and the oval round them reaches ${reach} from where the phone really is.`,
 }
-// phone-location figure 6: end
-// phone-location figure 7: begin
 /** What the captions of figure 7 may need, as it is printed. */
 interface CityInWords {
   /** How many signals the phone hears, out of how many, and how many of them are late or never come. */
@@ -759,7 +748,6 @@ export const phoneLocationFigure7 = {
       help ? ' A circle marks the rough place from Wi-Fi and cell towers.' : ''
     } This is a model: timing noise of 5 metres, a phone that allows for 20 metres of error in each signal, and a Wi-Fi and cell guess that is always 24 metres out, to the same side, with a spread of 20 metres.`,
 }
-// phone-location figure 7: end
 // phone-location: end
 
 // blood-donor: begin

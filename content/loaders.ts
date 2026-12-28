@@ -23,24 +23,12 @@ export const figures: Figures = {
 
   // phone-location: begin
   'phone-location/1': () => import('./phone-location/figures/1-drag-the-satellites'),
-  // phone-location figure 2: begin
   'phone-location/2': () => import('./phone-location/figures/2-one-distance-one-circle'),
-  // phone-location figure 2: end
-  // phone-location figure 3: begin
   'phone-location/3': () => import('./phone-location/figures/3-three-circles-one-point'),
-  // phone-location figure 3: end
-  // phone-location figure 4: begin
   'phone-location/4': () => import('./phone-location/figures/4-turn-time-into-distance'),
-  // phone-location figure 4: end
-  // phone-location figure 5: begin
   'phone-location/5': () => import('./phone-location/figures/5-fix-the-phones-clock'),
-  // phone-location figure 5: end
-  // phone-location figure 6: begin
   'phone-location/6': () => import('./phone-location/figures/6-bunch-them-up'),
-  // phone-location figure 6: end
-  // phone-location figure 7: begin
   'phone-location/7': () => import('./phone-location/figures/7-walk-into-the-city'),
-  // phone-location figure 7: end
   // phone-location: end
 
   // blood-donor: begin
