@@ -42,6 +42,7 @@ export function EssayPage({ meta, Body, Figure, next }: Props) {
             {site.updated(meta.updated)}, {site.readingTime(meta.readingMinutes)}
           </p>
           {meta.status === 'unlisted' && <p className="essay-draft">{site.draft}</p>}
+          {meta.note && <p className="essay-note">{meta.note}</p>}
         </header>
         <div className="essay-body">
           <Body components={essayComponents(meta.slug, Figure)} />

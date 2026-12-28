@@ -98,6 +98,7 @@ export const shareAlt: Record<string, string> = {
   // phone-location
   'phone-location': 'A phone with four satellites round it and a dot inside a small oval on its screen',
   // blood-donor
+  'blood-donor': 'A map with a circle round a hospital in a city, and three people picked out in yellow among hundreds of dots',
   // phone-ring
 }
 
@@ -1203,6 +1204,420 @@ export const phoneLocationFigure7 = {
 // phone-location: end
 
 // blood-donor: begin
+/** Under the names that lib/blood gives them, with a hyphen for the minus sign. */
+const bloodGroups = {
+  'O-': 'O negative',
+  'O+': 'O positive',
+  'A-': 'A negative',
+  'A+': 'A positive',
+  'B-': 'B negative',
+  'B+': 'B positive',
+  'AB-': 'AB negative',
+  'AB+': 'AB positive',
+}
+
+/** The two choices that set a blood group. `spoken` is for a screen reader, which may skip a bare sign. */
+const groupPicker = {
+  patient: 'Patient’s group',
+  sign: 'Sign',
+  signs: { '+': { text: '+', spoken: 'Positive' }, '-': { text: '−', spoken: 'Negative' } },
+}
+
+/** The names on the invented map. In a sentence they are "the city" and "the near town". */
+const places = { city: 'City', 'town-1': 'Near town', 'town-2': 'Middle town', 'town-3': 'Far town' }
+
+/** Whole kilometres from the nearest place, or null inside it. The nearest never comes to 1. */
+const whereIs = (place: keyof typeof places, km: number | null) =>
+  `${km === null ? 'in' : `${km} kilometres from`} the ${places[place].toLowerCase()}`
+
+const hospital = {
+  name: 'Hospital',
+  at: (place: keyof typeof places, km: number | null) => whereIs(place, km).replace(/^i/, 'I'),
+}
+
+const canBeAsked = (people: number) =>
+  people === 0 ? 'Nobody can be asked' : `${people} ${people === 1 ? 'person' : 'people'} can be asked`
+
+/** What `match` in lib/blood counts, which is all a caption needs. */
+interface Counts {
+  donors: number
+  compatible: number
+  eligible: number
+  inRadius: number
+}
+const liveWithin = ({ eligible, inRadius }: Counts, km: string) =>
+  `pass the matching rules, and ${inRadius} of the ${eligible} ${inRadius === 1 ? 'lives' : 'live'} within ${km} of the hospital.`
+
+export const bloodDonorFigure1 = {
+  title: 'Move the hospital',
+  groups: bloodGroups,
+  picker: groupPicker,
+  places,
+  hospital,
+  /** Read out before the verdict, which often stays the same. */
+  say: (where: string, group: string) => `${where}, ${group}`,
+  verdict: canBeAsked,
+  readouts: { nearest: 'Nearest', none: 'none' },
+  sieve: {
+    donors: 'Donors on the map',
+    compatible: 'Right blood group',
+    eligible: 'Pass the rules',
+    inRadius: (km: string) => `Within ${km}`,
+  },
+  caption: {
+    'some-suit': (counts: Counts, group: string, km: string) =>
+      `Of ${counts.donors} invented donors, ${counts.compatible} have a group that suits ${group}, ${counts.eligible} of those ${liveWithin(counts, km)}`,
+    'everybody-suits': (counts: Counts, group: string, km: string) =>
+      `All ${counts.donors} invented donors have a group that suits ${group}, ${counts.eligible} of them ${liveWithin(counts, km)}`,
+    nobody: ({ eligible }: Counts, group: string, km: string) =>
+      `All ${eligible} people who have the right group for ${group} and pass the rules live more than ${km} from the hospital.`,
+  },
+  key: {
+    found: 'Can be asked',
+    out: 'Right group, but ruled out or too far',
+    wrong: 'Wrong group for this patient',
+  },
+  /** Only a screen reader says it, so its units are written out. */
+  description: (place: keyof typeof places, away: number | null, group: string, radius: string, people: number, nearest: string) =>
+    `A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands ${whereIs(place, away)}, and the circle around it has a radius of ${radius}. The circle holds ${
+      people === 0
+        ? `nobody who can be asked for a patient who is ${group}`
+        : `${people} ${people === 1 ? 'person' : 'people'} who can be asked for a patient who is ${group}, and the nearest is ${nearest} away`
+    }.`,
+}
+export const bloodDonorFigure2 = {
+  title: 'Who can give to whom',
+  groups: bloodGroups,
+  /** On the grid. The library writes its minus sign as a hyphen. */
+  short: (group: string) => group.replace('-', '−'),
+  axes: { patient: 'Patient', donor: 'Donor' },
+  handle: groupPicker.patient,
+  given: { label: 'What is given', options: { 'red-cells': 'Red cells', plasma: 'Plasma' } },
+  /** Both, because either can change while the verdict stays the same. */
+  say: (group: string, given: string) => `${group}, ${given.toLowerCase()}`,
+  verdict: (groups: number) => (groups === 8 ? 'All 8 groups can give' : `${groups} of the 8 groups can give`),
+  /** `patient` is a whole group for red cells and only its letter for plasma, and so are the donors. */
+  caption: {
+    'red-cells-own': (patient: string) =>
+      `By the ordinary rule an ${patient} patient takes red cells from ${patient} donors only, although those donors can give to all eight groups.`,
+    'red-cells-some': (patient: string, donors: string) =>
+      `${patient.startsWith('B') ? 'A' : 'An'} ${patient} patient can take red cells from ${donors} donors.`,
+    'red-cells-all': (patient: string) => `An ${patient} patient can take red cells from donors of all eight groups.`,
+    'plasma-own': (patient: string) =>
+      `Plasma turns the letters round: an ${patient} patient can take it from ${patient} donors only, although ${patient} plasma can go to all eight groups.`,
+    'plasma-some': (patient: string, donors: string) =>
+      `${patient.startsWith('B') ? 'A' : 'An'} ${patient} patient can take plasma from ${donors} donors, and the plus or minus makes no difference.`,
+    'plasma-all': (patient: string) =>
+      `Plasma turns the letters round: an ${patient} patient can take it from donors of all eight groups, and the plus or minus makes no difference.`,
+  },
+  /** The full rows, then the full columns. On two lines beside the wide drawing. */
+  names: {
+    'red-cells': ['O negative can give\nto all eight', 'AB positive can take\nfrom all eight'],
+    plasma: ['AB, either sign, can\ngive to all eight', 'O, either sign, can\ntake from all eight'],
+  },
+  key: {
+    'red-cells': ['Full row: O negative can give to all eight', 'Full column: AB positive can take from all eight'],
+    plasma: ['Full rows: AB, either sign, can give to all eight', 'Full columns: O, either sign, can take from all eight'],
+    tick: 'Can give, by the ordinary rule',
+  },
+  description: (given: 'red-cells' | 'plasma', givers: string, takers: string, patient: string, donors: string, groups: number) =>
+    `A grid of the eight blood groups, donors down the side and patients along the top, with a tick where the donor’s ${
+      given === 'plasma' ? 'plasma suits' : 'red cells suit'
+    } the patient. ${givers} donors have a tick in every column. ${takers} patients have a tick in every row. The frame is on ${patient} patients, who have ${
+      groups === 8 ? 'a tick in every row' : `${groups} ${groups === 1 ? 'tick' : 'ticks'}, from ${donors} donors`
+    }.`,
+}
+export const bloodDonorFigure3 = {
+  title: 'Mix two bloods',
+  groups: bloodGroups,
+  /** Both pickers have a choice called "Sign", so its options say aloud whose sign it is. */
+  pickers: {
+    donor: {
+      label: 'Donor’s group',
+      sign: groupPicker.sign,
+      signs: { '+': { text: '+', spoken: 'Donor positive' }, '-': { text: '−', spoken: 'Donor negative' } },
+    },
+    patient: {
+      label: groupPicker.patient,
+      sign: groupPicker.sign,
+      signs: { '+': { text: '+', spoken: 'Patient positive' }, '-': { text: '−', spoken: 'Patient negative' } },
+    },
+  },
+  /** Read out before the verdict, which many picks leave the same. */
+  say: (donor: string, patient: string) => `Donor ${donor}, patient ${patient}`,
+  /** By what `reaction` in lib/blood says comes of it. */
+  verdict: {
+    clear: 'Compatible',
+    attacked: 'Not compatible',
+    sensitises: 'No attack yet, but usually avoided',
+  },
+  names: {
+    donor: (group: string) => `Donor, ${group}`,
+    patient: (group: string) => `Patient, ${group}`,
+    bare: 'No A, B or D',
+    antibodies: { narrow: 'Antibodies', wide: 'Antibodies in the patient’s plasma' },
+    noAntibodies: 'No antibodies\nto A or B',
+    mixture: 'The donor’s cells in the patient’s plasma',
+  },
+  /** `markers` is "A", "B" or "A and B", the ones that the antibodies lock on to. */
+  caption: {
+    attacked: (markers: string, areBoth: boolean) =>
+      `The donor’s cells carry ${markers}, which the patient’s own cells lack, so antibodies already in the plasma lock on to ${areBoth ? 'both' : 'it'}.`,
+    'attacked-and-d': (markers: string) =>
+      `The donor’s cells carry ${markers}, which antibodies already in the plasma lock on to, and D, which is also new to this patient.`,
+    'd-is-new': () =>
+      'D is new to this patient, who has no antibody to it yet but will usually make one, which could attack D positive cells next time.',
+    'no-antibodies': () =>
+      'The patient’s own cells carry both A and B, so their plasma has no antibodies to either, and nothing here locks on to the donor’s cells.',
+    'no-markers': () => 'The donor’s cells carry none of the three markers, so none of the antibodies here lock on to them.',
+    'same-markers': () =>
+      'The patient’s own cells carry every A, B or D marker that the donor’s cells do, so none of the antibodies here lock on to them.',
+  },
+  key: {
+    A: 'A marker',
+    B: 'B marker',
+    D: 'D marker, the plus in a blood group',
+    antibody: 'An antibody, shaped to fit one marker',
+    later: 'An antibody this patient may make later',
+  },
+  note: 'This is a first meeting between the two bloods.',
+  /** Each list is "A", "A and D" and so on, or empty. */
+  description: (
+    donor: string,
+    patient: string,
+    { carried, own, antibodies, attacked }: { carried: string; own: string; antibodies: string; attacked: string },
+    dIsNew: boolean,
+  ) =>
+    `The donor is ${donor}, and their red cells carry ${carried ? `${carried} markers` : 'none of the markers A, B and D'}. The patient is ${patient}: their own cells carry ${
+      own || 'none of the three'
+    }, and their plasma holds ${antibodies ? `antibodies shaped to fit ${antibodies}` : 'no antibodies to A or B'}. In the mixture below, ${
+      attacked
+        ? `the antibodies to ${attacked} have locked on to the donor’s cells, which are hatched and crossed`
+        : `nothing has locked on to the donor’s cells`
+    }.${dIsNew ? ' A dashed outline stands for an antibody to D, which this patient may make later.' : ''}`,
+}
+export const bloodDonorFigure4 = {
+  title: 'Count the rare ones',
+  groups: bloodGroups,
+  picker: groupPicker,
+  /** "O−", for a drawing with no room for the name. */
+  short: (group: string) => group.replace('-', '−'),
+  verdict: {
+    some: (people: number, crowd: number) => `${people} in ${crowd} can give`,
+    all: (people: number) => `All ${people} can give`,
+  },
+  readouts: { share: 'Of the study’s donors' },
+  /** `letter` and `group` are the patient's. */
+  caption: {
+    'own-group': (people: number, group: string) =>
+      `Only the ${people} ${group} people in this crowd can give red cells to an ${group} patient.`,
+    negatives: (people: number, group: string) =>
+      `Only ${group} and O negative people can give to this patient: ${people} in this crowd.`,
+    'one-letter': (people: number) => `Anyone with group O, of either sign, can give to this patient: ${people} in this crowd.`,
+    'two-letters': (people: number, _: string, letter: string) =>
+      `Anyone with group ${letter} or O, of either sign, can give to this patient: ${people} in this crowd.`,
+    'own-group-absent': (people: number, group: string) =>
+      `An ${group} patient has ${people} possible donors here, none of them ${group}.`,
+    everybody: (_: number, group: string) => `Everyone in this crowd can give red cells to an ${group} patient.`,
+  },
+  key: { found: 'Can give', out: 'Red cells don’t suit this patient' },
+  note: (oneIn: number, donors: string) =>
+    `Nobody here is AB negative, because only about 1 donor in ${oneIn} is. The crowd follows a study of ${donors} blood donors in five Indian cities, 2009 to 2011, and the split into eight groups is our own calculation.`,
+  /** `able` and `rest` are lists such as "O negative 2 and O positive 35". Everybody can give when `rest` is empty. */
+  description: (crowd: number, people: number, group: string, able: string, rest: string) =>
+    `A crowd of ${crowd} people whose blood groups follow a study of Indian blood donors. Of the ${crowd}, ${people} can give red cells to a patient who is ${group}. Counted by group, those who can give are ${able}.${
+      rest && ` The rest are ${rest}.`
+    }`,
+}
+export const bloodDonorFigure5 = {
+  title: 'Apply the rules',
+  switches: {
+    approved: 'Approved donor',
+    age: 'Age',
+    weight: 'Weight',
+    gap: 'Wait between donations',
+    haemoglobin: 'Haemoglobin',
+    tests: 'Past test results',
+  },
+  /** Read out before the verdict. */
+  say: (name: string, isOn: boolean) => `${name}, ${isOn ? 'on' : 'off'}`,
+  verdict: (left: number, donors: number) => `${left} of ${donors} can be asked`,
+  /** The rules as a caption calls them. */
+  rules: {
+    approved: 'approval check',
+    age: 'age limits',
+    weight: 'weight limit',
+    gap: 'wait between donations',
+    haemoglobin: 'haemoglobin limit',
+    tests: 'check on past test results',
+  },
+  /** No switch ever changes the count by fewer than two, so there is no form for one person. */
+  caption: {
+    'all-on': (left: number, donors: number, wait: number) =>
+      `These six rules from Haemologix leave ${left} of the ${donors} invented donors whose red cells suit an O positive patient, and rule ${wait}, the wait between donations, stops the most.`,
+    /** Names the last rule too, because the people whom its switch brought back are yellow. */
+    'all-off': (rule: string, donors: number, tooRecent: number) =>
+      `With the ${rule} off too, no rule is left and all ${donors} can be asked, ${tooRecent} of whom gave blood too recently to give again.`,
+    off: (rule: string, people: number, number: number) =>
+      `Without the ${rule}, ${people} more people can be asked, each still marked\u00a0${number}.`,
+    on: (rule: string, people: number) => `With the ${rule} back, ${people} fewer people can be asked.`,
+  },
+  key: {
+    approved: 'The donor’s registration is approved',
+    age: (least: number, most: number) => `Aged ${least} to ${most}`,
+    weight: (kg: number) => `At least ${kg}\u00a0kg (India’s national minimum is 45\u00a0kg for a 350\u00a0ml donation)`,
+    gap: (men: number, women: number) => `${men} days since the last donation for men, ${women} for women`,
+    haemoglobin: (men: number, women: number) =>
+      `Haemoglobin of at least ${men.toFixed(1)}\u00a0g/dL for men and ${women.toFixed(1)} for women (the national minimum is 12.5 for everyone)`,
+    tests: 'Every test result on file is negative',
+    passes: 'Can be asked',
+    stopped: 'Stopped first by the rule whose number it holds',
+  },
+  description: (donors: number, left: number, stops: string) =>
+    `Circles in rows stand for the ${donors} invented donors whose red cells suit an O positive patient. ${
+      left === donors
+        ? 'No rule is on, so all of them can be asked.'
+        : `The rules that are on leave ${left} who can be asked. The other ${donors - left} are dashed, and each holds the number of the first rule that stopped that person: ${stops}.`
+    }`,
+  stops: (rule: number, people: number) => `rule ${rule} stops ${people}`,
+}
+/** What the captions of figure 6 take. Distances come with their unit, people with their noun. */
+interface SearchStep {
+  group: string
+  km: string
+  /** Since the request, and until the next step. */
+  minute: number
+  wait: number
+  thin: number
+  inCircle: string
+  asked: number
+  /** "2 more people". */
+  more: string
+}
+
+export const bloodDonorFigure6 = {
+  title: 'Widen the search',
+  groups: bloodGroups,
+  picker: groupPicker,
+  places,
+  people: ['person', 'people'] as const,
+  morePeople: ['more person', 'more people'] as const,
+  handle: 'Edge of the search circle',
+  /** Read out before the verdict, which often stays the same. */
+  say: (group: string, km: string) => `${group}, ${km}`,
+  verdict: {
+    soFar: (people: string) => `${people} asked so far`,
+    inAll: (people: string) => `${people} asked in all`,
+  },
+  readouts: { minute: 'Since the request', inCircle: 'Found in the circle' },
+  axis: {
+    circle: 'Circle, km',
+    minute: 'Minute',
+    asked: 'Asked',
+    askedAt: (km: string, people: number) => `${km}, ${people} asked`,
+  },
+  caption: {
+    thin: ({ km, inCircle, group, wait, thin }: SearchStep) =>
+      `Within ${km} of the hospital only ${inCircle} can be asked for ${group}, so the search widens after ${wait} minutes; with more than ${thin} it would wait an hour.`,
+    full: ({ km, inCircle, group, asked }: SearchStep) =>
+      `Within ${km} of the hospital ${inCircle} can be asked for ${group}, so the first ${asked} get the request now and have an hour to answer before the search widens.`,
+    new: ({ minute, km, more }: SearchStep) =>
+      `After ${minute} minutes with no yes, the circle grows to ${km} and the request reaches ${more}.`,
+    mostlyOld: ({ minute, km, asked }: SearchStep) =>
+      `After ${minute} minutes with no yes, the circle grows to ${km} and the next ${asked} people are asked, most of whom were inside the old circle already.`,
+    old: ({ minute, km, asked }: SearchStep) =>
+      `After ${minute} minutes with no yes, the circle grows to ${km} and the next ${asked} people are asked, all of whom were inside the old circle already.`,
+    lastNew: ({ minute, km, more }: SearchStep) =>
+      `After ${minute} minutes the circle reaches its limit of ${km} and the request goes to ${more}; if nobody says yes, Haemologix asks nearby facilities to check their stock.`,
+    lastOld: ({ minute, km, asked }: SearchStep) =>
+      `After ${minute} minutes the circle reaches its limit of ${km}, and the next ${asked} people all come from inside the old one; if nobody says yes, Haemologix asks nearby facilities to check their stock.`,
+  },
+  key: {
+    found: 'Asked now',
+    asked: 'Asked earlier, no yes',
+    waiting: 'Inside the circle, not asked',
+    out: 'Right group, but ruled out or too far',
+    wrong: 'Wrong group for this patient',
+  },
+  note: (most: number) =>
+    `This is a critical request for two units, sent to at most ${most} people at each step, and here nobody ever says yes.`,
+  /** Only a screen reader says it, so its units are written out. */
+  description: ({ group, circles, minutes, km, inCircle, now, earlier, waiting }: Record<'group' | 'circles' | 'minutes' | 'km' | 'inCircle', string> & Record<'now' | 'earlier' | 'waiting', number>) =>
+    `A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands in the city, in the middle of four search circles with radii of ${circles} kilometres, and a time axis starts them at ${minutes} minutes. The search for a patient who is ${group} has reached the circle with a radius of ${km}, which holds ${inCircle} who can be asked. Asked now: ${now}. Asked earlier: ${earlier}. Not asked: ${waiting}.`,
+}
+/** What a caption of figure 7 needs. The rate, the kilometres and the name of the group come ready to print. */
+interface RunFacts {
+  group: string
+  rate: string
+  asked: number
+  widest: string
+  /** From the first yes to the hospital. */
+  away: string
+}
+/** What `whereabouts` in lib/blood gives. */
+interface Whereabouts {
+  place: keyof typeof places
+  km: number | null
+}
+const peopleAsked = (people: number) => `${people} ${people === 1 ? 'person' : 'people'}`
+const firstYesAfter = (minutes: number) => `after ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+
+export const bloodDonorFigure7 = {
+  title: 'Run the whole request',
+  groups: bloodGroups,
+  picker: groupPicker,
+  places,
+  hospital,
+  /** The rate is the reader's to set, because no published one is fit to cite. */
+  rate: 'People who say yes, your assumption',
+  again: 'Run it again',
+  /** What is set, read out before the verdict once any of it has changed. */
+  say: (where: string, group: string, rate: string) => `${where}, ${group}, ${rate} say yes`,
+  verdict: (minutes: number | null) => (minutes === null ? 'Nobody said yes' : `First yes ${firstYesAfter(minutes)}`),
+  readouts: {
+    widest: 'Widest circle',
+    runs: 'Runs with a yes',
+    found: (found: number, runs: number) => `${found} of ${runs}`,
+  },
+  sieve: {
+    donors: 'Donors on the map',
+    compatible: 'Right blood group',
+    eligible: 'Pass the rules',
+    inRadius: (km: string) => `Within ${km}`,
+    asked: 'Asked',
+    sayYes: 'Would say yes',
+    confirmed: 'First yes',
+  },
+  /** For a first yes whose distance rounds to nothing. */
+  under: (km: string) => `less than ${km}`,
+  caption: {
+    'first-yes': ({ group, rate, asked, away }: RunFacts) =>
+      `Assuming ${rate} of people say yes, this ${group} request asked ${peopleAsked(asked)} and got its first yes from ${away} away; another run can end differently.`,
+    nobody: ({ group, rate, asked, widest }: RunFacts) =>
+      `Assuming ${rate} of people say yes, this ${group} request widened to ${widest} and asked ${peopleAsked(asked)}, and none said yes; another run may find somebody.`,
+    'nobody-ever': ({ group, asked, widest }: RunFacts) =>
+      `If nobody ever says yes, this ${group} request still widens to ${widest}, asks ${peopleAsked(asked)} and finds nobody.`,
+  },
+  key: {
+    yes: 'First yes: a person, not yet a unit of blood',
+    asked: 'Asked',
+    waiting: 'Inside the circle, not asked',
+    out: 'Right group, but ruled out or too far',
+    wrong: 'Wrong group for this patient',
+  },
+  /** Only a screen reader says it, so its units are written out. `yes` is null for a run that ended with nobody. */
+  description: (
+    at: Whereabouts,
+    { group, rate, asked, widest, away }: RunFacts,
+    left: Counts & { sayYes: number },
+    yes: (Whereabouts & { minutes: number }) | null,
+  ) =>
+    `The map from figure 1 with one run of a request drawn on it, for a patient who is ${group} and assuming ${rate} of people say yes when asked. The hospital stands ${whereIs(at.place, at.km)}, and the search went out to ${widest}. Rows count who is left at each stage: ${left.donors} donors, ${left.compatible} with the right group, ${left.eligible} who pass the rules, ${left.inRadius} within ${widest}, ${asked} asked and ${left.sayYes} who would say yes. ${
+      yes
+        ? `The first yes came ${firstYesAfter(yes.minutes)}, from somebody who lives ${whereIs(yes.place, yes.km)}, ${away} from the hospital.`
+        : 'Nobody said yes.'
+    }`,
+}
 // blood-donor: end
 
 // phone-ring: begin

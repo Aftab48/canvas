@@ -140,6 +140,24 @@ test.describe('a handle that moves freely', () => {
     expect((await placeOf(pin)).y).toBe(isWide(page) ? 32 : 50)
   })
 
+  test('a mouse that drags selects no words, and words that are selected already stay out of the next drag', async ({ page }) => {
+    const figure = await open(page, 1)
+    const pin = handle(page, 'Pin')
+    const selected = () => page.evaluate(() => getSelection()!.toString())
+    await drag(page, await middleOf(pin), { x: 60, y: 30 })
+    expect(await selected()).toBe('')
+    await expect(pin).toBeFocused()
+    await page.evaluate(() => getSelection()!.selectAllChildren(document.body))
+    // Safari would take hold of the selection here and never say that the button went up.
+    const start = await placeOf(pin)
+    await drag(page, await middleOf(pin), { x: -30, y: 10 })
+    await expect(figure.locator('[data-held]')).toHaveCount(0)
+    const there = await placeOf(pin)
+    expect(there).not.toEqual(start)
+    await page.mouse.move(5, 5, { steps: 3 })
+    expect(await placeOf(pin)).toEqual(there)
+  })
+
   test('lets go when the release of a drag got lost', async ({ page }) => {
     await open(page, 1)
     const pin = handle(page, 'Pin')
