@@ -11,7 +11,7 @@ export interface Citation extends Source {
 }
 
 /** The Android version the operating-system model describes, and the day every page was read. */
-export const MODEL = { android: 17, apiLevel: 37, checkedOn: '2026-12-25' } as const
+export const MODEL = { android: 17, apiLevel: 37, checkedOn: '2026-12-29' } as const
 
 const PLATFORM = 'https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/'
 

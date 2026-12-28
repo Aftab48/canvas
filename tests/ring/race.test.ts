@@ -53,5 +53,5 @@ it('writes the library’s five seconds, its scale, its version and its date in 
   expect([ring.WINDOW_MS, RACE_SCALE_MS]).toEqual([5_000, 12_000])
   expect(caption.first).toContain('five seconds')
   expect(description('', 'show-first', '', false)).toMatch(/scale of 12 seconds.*window of 5 seconds/)
-  expect(note(ring.MODEL.android)).toMatch(/Android 17: five seconds is the limit .* read on 25 December 2026/)
+  expect(note(ring.MODEL.android)).toMatch(/Android 17: five seconds is the limit .* read on 29 December 2026/)
 })

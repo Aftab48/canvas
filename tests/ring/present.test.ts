@@ -18,7 +18,7 @@ describe('the table', () => {
   })
 
   it('names Android 17 for every row', () => {
-    expect(ring.MODEL).toEqual({ android: 17, apiLevel: 37, checkedOn: '2026-12-25' })
+    expect(ring.MODEL).toEqual({ android: 17, apiLevel: 37, checkedOn: '2026-12-29' })
     expect(ring.OS_RULES.every(({ android }) => android === 17)).toBe(true)
   })
 

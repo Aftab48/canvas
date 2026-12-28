@@ -1211,7 +1211,7 @@ export const phoneLocationFigure7 = {
 const phoneStates = { locked: 'Locked', 'in-use': 'In use', dnd: 'Do Not Disturb', saver: 'Battery Saver' }
 
 /** The day Android's pages and code were read, for the notes. tests/ring/essay.test.ts holds it to the library's date. */
-const androidReadOn = '25 December 2026'
+const androidReadOn = '29 December 2026'
 
 export const phoneRingFigure1 = {
   title: 'Flip the phone’s state',

@@ -25,9 +25,9 @@ const range = (from: number, to: number, step: number) =>
 const PLACES = ring.HANDOVERS.map(({ id }) => id)
 
 describe('what every figure rests on', () => {
-  it('is Android 17, read on 25 December 2026', () => {
+  it('is Android 17, read on 29 December 2026', () => {
     const { android, checkedOn } = ring.MODEL
-    expect([android, checkedOn]).toEqual([17, '2026-12-25'])
+    expect([android, checkedOn]).toEqual([17, '2026-12-29'])
     const day = new Date(checkedOn).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
     expect(phoneRingFigure1.note(android)).toContain(`Android 17, from its documentation and published code as they stood on ${day}`)
   })
