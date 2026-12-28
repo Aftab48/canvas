@@ -59,7 +59,7 @@ test.describe('figure 1, Flip the phone’s state', () => {
 
   test('lands the same call in another way as soon as the state changes', async ({ page }) => {
     const figure = await open(page, 1)
-    const yellow = figure.locator('.stage .live')
+    const yellow = figure.locator('.stage:not(.stage-old) .live')
     await expectLanded(figure, 'locked')
     await expect(yellow).toHaveCount(0)
 
@@ -116,7 +116,7 @@ test.describe('figure 1, Flip the phone’s state', () => {
     const seen = await figure.evaluate(async (element) => {
       const now = async () => {
         await new Promise(requestAnimationFrame)
-        return { yellow: element.querySelectorAll('.stage .live').length, travelling: element.querySelectorAll('.stage-mark .live').length }
+        return { yellow: element.querySelectorAll('.stage:not(.stage-old) .live').length, travelling: element.querySelectorAll('.stage-mark .live').length }
       }
       const before = await now()
       element.querySelector<HTMLElement>('.figure-controls button')!.click()
@@ -131,7 +131,7 @@ test.describe('figure 1, Flip the phone’s state', () => {
     ])
     await expectLanded(figure, 'in-use')
     await button(figure).click()
-    await expect(figure.locator('.stage .live')).toHaveCount(2)
+    await expect(figure.locator('.stage:not(.stage-old) .live')).toHaveCount(2)
   })
 
   test('a call on its way lands when the figure leaves the screen, and when the window crosses 700 px', async ({ page }) => {
@@ -151,7 +151,7 @@ test.describe('figure 1, Flip the phone’s state', () => {
     await expect(travelling).toHaveCount(1)
     await page.setViewportSize({ width: page.viewportSize()!.width < 700 ? 1000 : 500, height: 800 })
     await expect(travelling).toHaveCount(0)
-    await expect(figure.locator('.stage .live')).toHaveCount(2)
+    await expect(figure.locator('.stage:not(.stage-old) .live')).toHaveCount(2)
     await expectLanded(figure, 'dnd')
   })
 
@@ -165,7 +165,7 @@ test.describe('figure 1, Flip the phone’s state', () => {
       return element.querySelectorAll('.stage-mark .live').length
     })
     expect(travelling).toBe(0)
-    await expect(figure.locator('.stage .live')).toHaveCount(2)
+    await expect(figure.locator('.stage:not(.stage-old) .live')).toHaveCount(2)
   })
 
   test('Reset puts everything back and moves the focus to the first state', async ({ page }) => {
@@ -218,7 +218,7 @@ test.describe('without JavaScript', () => {
   test('the essay shows the ringing phone, its words and no control that would do nothing', async ({ page }) => {
     await page.goto(ESSAY)
     const figure = page.locator('#figure-1')
-    await expect(figure.locator('.stage-layout:visible svg.stage')).toBeVisible()
+    await expect(figure.locator('.stage-layout:visible svg.stage:not(.stage-old)')).toBeVisible()
     await expect(figure.locator('.live')).toHaveCount(0)
     await expect(captionOf(figure)).toHaveText(phoneRingFigure1.caption.locked)
     await expect(verdictOf(figure)).toHaveText(phoneRingFigure1.verdict['full-screen'])
@@ -235,7 +235,7 @@ test.describe('figure 2, Follow the ring', () => {
   const { stops, verdict, caption, readouts, limit, second, breakAt, done, description, break: name } = phoneRingFigure2
   const breakOf = (figure: Locator) => figure.getByRole('slider', { name, exact: true })
   const button = (figure: Locator, text: string) => figure.getByRole('button', { name: text, exact: true })
-  const yellow = (figure: Locator) => figure.locator('.stage .live')
+  const yellow = (figure: Locator) => figure.locator('.stage:not(.stage-old) .live')
   const travelling = (figure: Locator) => figure.locator('.stage-mark:not(.handle-place) .live')
   const WAIT = duration(TIMES.secondRingWaitMs)
 
@@ -425,7 +425,7 @@ test.describe('figure 2, Follow the ring', () => {
     test('shows the call at the server, the break beside the relay and the caption', async ({ page }) => {
       await page.goto(ESSAY)
       const figure = page.locator('#figure-2')
-      await expect(figure.locator('.stage-layout:visible svg.stage').first()).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible svg.stage:not(.stage-old)').first()).toBeVisible()
       await expect(captionOf(figure)).toHaveText(caption.server)
       await expect(verdictOf(figure)).toHaveText(verdict.waiting)
       for (const control of await figure.locator('button, [role=slider]').all()) await expect(control).toBeHidden()
@@ -472,7 +472,7 @@ test.describe('figure 3, Should it ring at all?', () => {
     await expectAnswer(figure, REST)
     await expect(captionOf(figure)).toHaveText(caption.quiet('02:00', ...QUIET))
     // Only the handle is yellow until something changes.
-    await expect(figure.locator('.stage .live')).toHaveCount(0)
+    await expect(figure.locator('.stage:not(.stage-old) .live')).toHaveCount(0)
 
     const handle = time(figure)
     await handle.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -487,7 +487,7 @@ test.describe('figure 3, Should it ring at all?', () => {
     await expect.poll(async () => (await handle.getAttribute('aria-valuetext'))!).toMatch(/^2[12]:/)
     await expect(captionOf(figure)).toHaveText(caption.clear())
     // The email, and the phone it got through to.
-    await expect(figure.locator('.stage .live')).toHaveCount(2)
+    await expect(figure.locator('.stage:not(.stage-old) .live')).toHaveCount(2)
   })
 
   test('gives every refusal its own words, from the keyboard alone', async ({ page }) => {
@@ -554,7 +554,7 @@ test.describe('figure 3, Should it ring at all?', () => {
     // The kit corrects the pitch of the hatching once it has measured the stage, a moment after the figure is live.
     await expect
       .poll(() =>
-        figure.locator('.stage-layout:visible svg.stage').evaluate((svg: SVGSVGElement) => {
+        figure.locator('.stage-layout:visible svg.stage:not(.stage-old)').evaluate((svg: SVGSVGElement) => {
           const [, scale] = svg.querySelector('pattern')!.getAttribute('patternTransform')!.match(/scale\(([\d.]+)/)!
           return Math.abs(Number(scale) * svg.getScreenCTM()!.a - 1)
         }),
@@ -620,7 +620,7 @@ test.describe('figure 4, Wake a sleeping phone', () => {
   const { handles, lower, verdict, caption, readouts, noWait, never, dropped, sentAt, tracks } = phoneRingFigure4
   const handleOf = (figure: Locator, which: keyof typeof handles) => figure.getByRole('slider', { name: handles[which], exact: true })
   const lowerIn = (figure: Locator) => figure.getByRole('switch', { name: lower })
-  const yellow = (figure: Locator) => figure.locator('.stage .live')
+  const yellow = (figure: Locator) => figure.locator('.stage:not(.stage-old) .live')
   /** Not the shared `readout`, because the verdict starts with the words of a label: “The call rings”. */
   const valueOf = (figure: Locator, label: string) => figure.locator('.readout:not(.verdict)').filter({ hasText: label }).locator('output')
 
@@ -772,7 +772,7 @@ test.describe('figure 4, Wake a sleeping phone', () => {
     test('shows both alerts sent at 01:30, the answer and the caption', async ({ page }) => {
       await page.goto(ESSAY)
       const figure = page.locator('#figure-4')
-      await expect(figure.locator('.stage-layout:visible svg.stage').first()).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible svg.stage:not(.stage-old)').first()).toBeVisible()
       await expect(yellow(figure)).toHaveCount(0)
       await expectNight(figure, REST)
       for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
@@ -811,7 +811,7 @@ test.describe('figure 5, Beat the deadline', () => {
 
   test('loses the call with the same steps when it is shown last, and wins it back by a quicker voice', async ({ page }) => {
     const figure = await open(page, 5)
-    const yellow = figure.locator('svg.stage .live')
+    const yellow = figure.locator('svg.stage:not(.stage-old) .live')
     await expectRace(figure, verdict.spare(time('4.6')), '0.4', 'pass', 'first')
     await expect(yellow).toHaveCount(0)
     await expect(figure.locator('.hatch')).toHaveCount(0)
@@ -923,7 +923,7 @@ test.describe('figure 5, Beat the deadline', () => {
     test('shows the race at rest with its words, and no control that would do nothing', async ({ page }) => {
       await page.goto(ESSAY)
       const figure = page.locator('#figure-5')
-      await expect(figure.locator('.stage-layout:visible svg.stage')).toBeVisible()
+      await expect(figure.locator('.stage-layout:visible svg.stage:not(.stage-old)')).toBeVisible()
       await expectRace(figure, verdict.spare(time('4.6')), '0.4', 'pass', 'first')
       for (const control of await figure.locator('button, input, .handle').all()) await expect(control).toBeHidden()
     })
