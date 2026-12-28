@@ -517,6 +517,11 @@ test.describe('figure 3, Mix two bloods', () => {
     await expect(captionOf(figure)).toHaveText(caption['no-antibodies']())
     await expect(stage(figure).getByText(names.noAntibodies)).toBeVisible()
 
+    // The one that this patient may make later stands beside the way into the vessel, because it isn't in the plasma yet.
+    await mix(figure, 'A+', 'AB-')
+    const [later, pours] = [(await stage(figure).locator('svg.stage path.line-past').boundingBox())!, (await stage(figure).locator('path.line-route').boundingBox())!]
+    expect(later.x).toBeGreaterThan(pours.x + pours.width)
+
     // The antibodies have closed in on the markers after each of these picks, and end up exactly where they were.
     await mix(figure, 'A+', 'O+')
     await expect.poll(() => stage(figure).locator('svg.stage').innerHTML()).toBe(atRest)

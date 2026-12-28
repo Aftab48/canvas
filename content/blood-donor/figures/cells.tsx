@@ -1,9 +1,10 @@
+import { memo } from 'react'
 import { fmt } from '@/kit/format'
 import type { Point } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
 import { Mark } from '@/kit/Mark'
 import { useSettled } from '@/kit/motion'
-import type { AboMarker, Marker } from '@/lib/blood'
+import { markers as markersOf, type AboMarker, type BloodGroup, type Marker } from '@/lib/blood'
 
 // Figure 3's red cells, seen from above, with the markers on their rims and the antibodies that fit those markers. No
 // colour stands for blood, and a cell under attack is hatched in ink for the same reason.
@@ -28,8 +29,9 @@ const MARKERS: Record<Marker, string> = {
 const ANTIBODIES: Record<Marker, string> = {
   A: 'M-9 -4L0 11L9 -4M0 11V26',
   B: 'M-8 -2V11H8V-2M0 11V26',
-  // Three strokes from where they meet, each as long as a few whole dashes, because this one is only ever drawn dashed.
-  D: 'M0 7A7 7 0 0 1 -7 0M0 7A7 7 0 0 0 7 0M0 7V25',
+  // Three strokes from where they meet, because this one is only ever drawn dashed. Each side of the socket is under 14 px at
+  // every scale, or a third dash would begin there and leave a speck at the tip.
+  D: 'M0 7A6.6 6.6 0 0 1 -6.6 0.4M0 7A6.6 6.6 0 0 0 6.6 0.4M0 7V25',
 }
 /** The middle of all three. */
 const MIDDLE = 11
@@ -46,25 +48,29 @@ const markerAt = (markers: readonly Marker[], i: number) => markers[i % markers.
 interface CellProps {
   at: Point
   size: CellSize
-  markers: readonly Marker[]
+  /** Whose cell it is. */
+  group: BloodGroup
 }
 
-/** In `art`: one red cell with its dimple. */
-export const Cell = ({ at, size: { radius, scale }, markers }: CellProps) => (
-  <g transform={`translate(${at.x} ${at.y})`}>
-    {markers.length > 0 &&
-      RIM.map((turn, i) => (
-        <path
-          key={turn}
-          className="solid"
-          transform={`rotate(${turn}) translate(0 ${-radius}) scale(${scale})`}
-          d={MARKERS[markerAt(markers, i)]}
-        />
-      ))}
-    <circle className="solid" r={radius} />
-    <circle className="line-detail" r={dimple(radius)} />
-  </g>
-)
+/** In `art`: one red cell with its dimple. A pick changes one person's group, and the other person's cells aren't drawn again. */
+export const Cell = memo(function Cell({ at, size: { radius, scale }, group }: CellProps) {
+  const markers = markersOf(group)
+  return (
+    <g transform={`translate(${at.x} ${at.y})`}>
+      {markers.length > 0 &&
+        RIM.map((turn, i) => (
+          <path
+            key={turn}
+            className="solid"
+            transform={`rotate(${turn}) translate(0 ${-radius}) scale(${scale})`}
+            d={MARKERS[markerAt(markers, i)]}
+          />
+        ))}
+      <circle className="solid" r={radius} />
+      <circle className="line-detail" r={dimple(radius)} />
+    </g>
+  )
+})
 
 const dimple = (radius: number) => fmt(radius * 0.42)
 
