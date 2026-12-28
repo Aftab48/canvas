@@ -978,4 +978,153 @@ test.describe('figure 6, Widen the search', () => {
 })
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
+import { bloodDonorFigure7 } from '@/strings/en'
+
+test.describe('figure 7, Run the whole request', () => {
+  const { hospital, verdict, readouts, caption, groups, say, picker, again, rate, sieve } = bloodDonorFigure7
+  const pinOf = (figure: Locator) => handleOf(figure, hospital.name)
+  const rateOf = (figure: Locator) => figure.getByRole('slider', { name: rate, exact: true })
+  const runAgain = (figure: Locator) => figure.getByRole('button', { name: again })
+  const runs = (figure: Locator) => readout(figure, readouts.runs)
+  const widest = (figure: Locator) => readout(figure, readouts.widest)
+  const km = (value: number) => `${value}\u00a0km`
+  /** The person who said yes, with a tick. The key has one too, and the pin is yellow but has no tick. */
+  const firstYes = (figure: Locator) => figure.locator('.stage-layout:visible .stage-mark path[d^="M-3.6"]')
+  const labels = (figure: Locator) => figure.locator('.stage-layout:visible .stage-label')
+
+  test('gets its first yes after 26 minutes, after 40 on the next run, and after 26 again when it is reset', async ({ page }) => {
+    const figure = await open(page, 7)
+    await expect(verdictOf(figure)).toHaveText('First yes after 26 minutes')
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(widest(figure)).toHaveText(km(70))
+    await expect(runs(figure)).toHaveText('1 of 1')
+    await expect(captionOf(figure)).toHaveText(
+      'Assuming 20% of people say yes, this O negative request asked 4 people and got its first yes from 54\u00a0km away; another run can end differently.',
+    )
+    await expect(descriptionOf(figure)).toHaveText(
+      'The map from figure 1 with one run of a request drawn on it, for a patient who is O negative and assuming 20% of people say yes when asked. The hospital stands in the city. The search went out to 70 kilometres and asked 4 people. The first yes came after 26 minutes, from somebody who lives in the middle town, 54 kilometres from the hospital.',
+    )
+    await expect(firstYes(figure)).toHaveCount(1)
+    const before = await drawn(figure)
+
+    await runAgain(figure).click()
+    await expect(verdictOf(figure)).toHaveText('First yes after 40 minutes')
+    await expect(widest(figure)).toHaveText(km(100))
+    await expect(runs(figure)).toHaveText('2 of 2')
+    await expect(labels(figure).filter({ hasText: sieve.inRadius(km(100)) })).toBeVisible()
+    await expect(descriptionOf(figure)).toContainText('from somebody who lives in the far town, 91 kilometres from the hospital.')
+    await expect(spokenBy(figure)).toHaveText('First yes after 40 minutes. Widest circle 100 kilometres. Runs with a yes 2 of 2.')
+
+    // The fourth run finds somebody in the first circle.
+    await runAgain(figure).click()
+    await runAgain(figure).click()
+    await expect(verdictOf(figure)).toHaveText('First yes after 9 minutes')
+    await expect(captionOf(figure)).toContainText(`asked 1 person and got its first yes from ${km(7)} away`)
+    await expect(runs(figure)).toHaveText('4 of 4')
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(verdictOf(figure)).toHaveText('First yes after 26 minutes')
+    await expect(pinOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('answers while the hospital is dragged, and counts runs from one place only', async ({ page }) => {
+    const figure = await open(page, 7)
+    await dragHospital(page, figure, 84, -30, { release: false })
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
+    await expect(verdictOf(figure)).toHaveText('First yes after 16 minutes')
+    await expect(widest(figure)).toHaveText(km(70))
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toContainText(`${say('In the far town', 'O negative', '20%')}. First yes after 16 minutes.`)
+
+    await runAgain(figure).click()
+    await expect(runs(figure)).toHaveText(/ of 2$/)
+    await pinOf(figure).press('ArrowLeft')
+    await expect(runs(figure)).toHaveText(/ of 1$/)
+  })
+
+  test('ends with nobody at 0% and 5%, and finds somebody for O positive, all from the keyboard', async ({ page }) => {
+    const figure = await open(page, 7)
+    await runAgain(figure).focus()
+    await page.keyboard.press('Enter')
+    await expect(runs(figure)).toHaveText('2 of 2')
+    await figure.getByRole('button', { name: 'Reset' }).press('Enter')
+
+    await rateOf(figure).focus()
+    await page.keyboard.press('Home')
+    await expect(verdictOf(figure)).toHaveText(verdict(null))
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(runs(figure)).toHaveText('0 of 1')
+    await expect(firstYes(figure)).toHaveCount(0)
+    const facts = { group: groups['O-'], asked: 5, widest: km(100), away: '' }
+    await expect(captionOf(figure)).toHaveText(caption['nobody-ever']({ ...facts, rate: '0%' }))
+    await expect(descriptionOf(figure)).toContainText('asked 5 people. Nobody said yes.')
+    await page.keyboard.press('ArrowRight')
+    await expect(captionOf(figure)).toHaveText(caption.nobody({ ...facts, rate: '5%' }))
+
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('First yes after 18 minutes')
+    await expect(runs(figure)).toHaveText('1 of 1')
+    await expect(widest(figure)).toHaveText(km(10))
+    await expect(spokenBy(figure)).toContainText(`${say('In the city', 'O positive', '5%')}. First yes after 18 minutes.`)
+    await expect(firstYes(figure)).toHaveCount(1)
+  })
+
+  test('comes to the far town with the arrow keys, and a run from there reaches the middle town', async ({ page }) => {
+    const figure = await open(page, 7)
+    await pinOf(figure).focus()
+    for (const [key, times] of [['Shift+ArrowRight', 8], ['ArrowRight', 4], ['Shift+ArrowUp', 3]] as const)
+      for (let i = 0; i < times; i++) await page.keyboard.press(key)
+    await expect(pinOf(figure)).toHaveAttribute('aria-valuetext', 'In the far town')
+    await expect(verdictOf(figure)).toHaveText('First yes after 16 minutes')
+    await expect(captionOf(figure)).toHaveText(
+      caption['first-yes']({ group: groups['O-'], rate: '20%', asked: 4, widest: km(70), away: km(59) }),
+    )
+  })
+
+  test('keeps its height on a phone, and nothing on the page scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 7)
+    // The fonts of Linux and Android wrap a line elsewhere than those of Windows, so the widths on both sides count too.
+    for (const width of [340, 360, 412, 430, 480]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-narrow')).toBeVisible()
+      const seen = new Set<string>()
+      const measure = async () => {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${Math.max(0, overflow)} over`)
+      }
+      await measure()
+      for (const key of ['Home', 'ArrowRight', 'End']) {
+        await rateOf(figure).press(key)
+        for (const letter of ['AB', 'O'])
+          for (const sign of [picker.signs['+'].spoken, picker.signs['-'].spoken]) {
+            await pick(figure, letter)
+            await pick(figure, sign)
+            await measure()
+          }
+      }
+      // More runs than one digit can count.
+      for (let i = 0; i < 10; i++) await runAgain(figure).click()
+      await expect(runs(figure)).toHaveText('11 of 11')
+      await measure()
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      expect([...seen], `${width} px`).toEqual([expect.stringMatching(/^\d+ high, 0 over$/)])
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows one run to its first yes, its words and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-7')
+      await expect(firstYes(figure)).toHaveCount(1)
+      await expect(verdictOf(figure)).toHaveText('First yes after 26 minutes')
+      await expect(captionOf(figure)).toHaveText(
+        caption['first-yes']({ group: groups['O-'], rate: '20%', asked: 4, widest: km(70), away: km(54) }),
+      )
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // blood-donor figure 7: end

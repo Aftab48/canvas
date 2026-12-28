@@ -765,6 +765,63 @@ describe('figure 7, Run the whole request', () => {
     expect(run('O-', 100, 2, DONORS, { x: beside.x, y: beside.y }).confirmed!.distanceKm).toBe(0)
   })
 
+  it('gets its first yes after 16 minutes, from the middle town, for a hospital in the far town', () => {
+    const from = (x: number, y: number) => run('O-', 20, 2, DONORS, { x, y })
+    expect(shown(from(126, 26))).toEqual([[16, 59, 'town-2'], 70, [300, 6, 5, 4, 4, 1, 1]])
+    // The minutes and the circle are the same wherever a drag lands within 2 km of it.
+    for (const x of [124, 125, 126, 127, 128])
+      for (const y of [24, 25, 26, 27, 28]) {
+        const { confirmed, steps } = from(x, y)
+        expect([Math.round(confirmed!.yesMinute), steps.at(-1)!.radiusKm]).toEqual([16, 70])
+      }
+  })
+
+  /** What figure 7 draws: how many people stand in each state, as the figure counts them. */
+  const stagesOf = (group: BloodGroup, percent: number, seed: number, hospital: Point = CITY) => {
+    const result = run(group, percent, seed, DONORS, hospital)
+    const { outcomes } = blood.match({ ...critical(group, hospital), radiusKm: result.steps.at(-1)!.radiusKm }, DONORS, blood.CLOCK)
+    const stages = blood.runStages(result, outcomes)
+    const count = (stage: blood.RunStage) => stages.filter((one) => one === stage).length
+    return { result, stages, count, yes: outcomes[stages.indexOf('first-yes')]?.donor.id }
+  }
+
+  it('draws 3 people asked without a yes on the first screen, 1 ruled out and nobody waiting in the circle', () => {
+    const { count } = stagesOf('O-', 20, 2)
+    expect((['first-yes', 'asked', 'not-asked', 'ineligible', 'too-far', 'incompatible'] as const).map(count)).toEqual([1, 3, 0, 1, 1, 294])
+    // O positive finds its first yes among the first ten, with 18 people in the circle whom nobody had to ask.
+    const common = stagesOf('O+', 20, 2)
+    expect((['first-yes', 'asked', 'not-asked'] as const).map(common.count)).toEqual([1, 9, 18])
+  })
+
+  it('draws as many people in each state as the sieve counts, for every group, place and rate it tries', () => {
+    for (const group of BLOOD_GROUPS)
+      for (const place of blood.MAP.places)
+        for (const percent of [0, 20, 100])
+          for (const seed of [2, 3]) {
+            const { result, count, yes } = stagesOf(group, percent, seed, place)
+            const { funnel, confirmed } = result
+            expect(count('first-yes')).toBe(funnel.confirmed)
+            expect(yes).toBe(confirmed?.donor.id)
+            expect(count('asked') + count('first-yes')).toBe(funnel.alerted)
+            expect(count('not-asked')).toBe(funnel.inRadius - funnel.alerted)
+            expect(count('incompatible')).toBe(funnel.donors - funnel.compatible)
+            expect(count('ineligible')).toBe(funnel.compatible - funnel.eligible)
+            expect(count('too-far')).toBe(funnel.eligible - funnel.inRadius)
+          }
+  })
+
+  it('says "nobody ever" at a rate of 0 only, and otherwise that another run may find somebody', () => {
+    const caption = (percent: number, seed: number) => blood.runCaption(run('O-', percent, seed), percent / 100)
+    expect([caption(20, 2), caption(20, 8), caption(5, 2), caption(0, 2)]).toEqual(['first-yes', 'nobody', 'nobody', 'nobody-ever'])
+    // Another run can find somebody even at the lowest rate above 0 that the slider has.
+    expect(Array.from({ length: 20 }, (_, i) => caption(5, i + 1))).toContain('first-yes')
+  })
+
+  it('names the middle town, and after one press the far town, as the home of the first yes', () => {
+    expect(blood.whereabouts(run('O-', 20, 2).confirmed!.donor)).toEqual({ place: 'town-2', km: null })
+    expect(blood.whereabouts(run('O-', 20, 3).confirmed!.donor)).toEqual({ place: 'town-3', km: null })
+  })
+
   it('would have waited an hour for O negative at 35 km and high urgency, which is why it starts at 10 and critical', () => {
     const first = blood.escalate({ ...critical('O-'), radiusKm: 35, urgency: 'high' }, DONORS, blood.CLOCK).steps[0]!
     expect([first.inCircle, first.waitMinutes]).toEqual([3, 60])

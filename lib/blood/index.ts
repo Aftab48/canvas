@@ -125,4 +125,5 @@ export { firstStops, ruleNumber, rulesCaption, standings, type Standing } from '
 export { THIN_MOST, searchCaption, searchPart, searchVerdict, type SearchCaption, type SearchPart } from './widen-the-search'
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
+export { runCaption, runStages, type RunStage } from './run'
 // blood-donor figure 7: end
