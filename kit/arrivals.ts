@@ -10,7 +10,7 @@ import { timing } from './motion'
  *   drawn      a stroke that is struck, on a path with pathLength="1"
  *   laying     a stroke in a mask, which uncovers what is laid along it, on a path with pathLength="1"
  *   ruled      a group whose hatching and cross are ruled in; so is each shape in a <Hatch>
- *   wheel      a figure of a number, which is turned to its new value
+ *   wheels     a number, whose figures are turned to their new values
  *
  * It watches the page and not React, so nothing at rest carries a style for it. That matters: a clip on each of the
  * hundred figures and hatchings of an essay made every move of a finger on figure 1 take a third longer to paint.
@@ -26,8 +26,14 @@ export function watchArrivals(figure: HTMLElement) {
   const observer = new MutationObserver((changes) => {
     if (still.matches) return
     const kinds = !hand.down ? ANY : failed === hand.presses ? VERDICT : FAILURE
-    for (const { type, target, oldValue, addedNodes } of changes) {
-      if (type === 'characterData') turn(target.parentElement, oldValue)
+    for (const { type, target, oldValue, addedNodes, removedNodes } of changes) {
+      const number = type === 'characterData' ? target.parentElement : target
+      if (number instanceof HTMLElement && number.matches('.wheels')) {
+        // React writes into the text, or puts another in its place while something lies over it.
+        const before = oldValue ?? [...removedNodes].find((node) => node instanceof Text)?.data
+        if (before !== undefined) turn(number, before)
+        continue
+      }
       for (const node of addedNodes) {
         if (!(node instanceof Element) || node.matches('.stage-old, .stage-layout')) continue
         const parts = [node, ...node.querySelectorAll(kinds)].filter((part) => part.matches(kinds))
@@ -42,7 +48,7 @@ export function watchArrivals(figure: HTMLElement) {
 
 const VERDICT = '.readout .drawn'
 const FAILURE = '.mark .drawn, .ruled, .hatched > *'
-const ANY = `.live, .registers, .drawn, .laying, .wheel, ${FAILURE}`
+const ANY = `.live, .registers, .drawn, .laying, ${FAILURE}`
 
 function arrive(part: Element) {
   const is = (kind: string) => part.classList.contains(kind)
@@ -53,7 +59,6 @@ function arrive(part: Element) {
   else if (is('live')) register(part, -0.6, '--t-quick')
   else if (is('registers')) register(part, 1, '--t-move')
   else if (is('laying')) part.animate({ strokeDasharray: ['1 1.1', '1 1.1'], strokeDashoffset: [1, 0] }, timing('--t-travel', '--ease-pass'))
-  else if (is('wheel')) turn(part, '0')
 }
 
 /** From out of register, up and to the left or the other way, to its place. In a scaled group --unit is its scale. */
@@ -84,16 +89,44 @@ function rule(part: Element) {
   )
 }
 
-/** While a figure is turned a strip of all ten stands over it, and only then. A second turn goes on from where the first is. */
-function turn(wheel: Element | null, before: string | null) {
-  if (!wheel?.classList.contains('wheel')) return
-  const isTurning = wheel.hasAttribute('data-turning')
-  if (hand.down) return isTurning && wheel.getAnimations({ subtree: true }).forEach((run) => run.finish())
-  const at = (figure: string | null) => `translateY(${Number(figure) * -10}%)`
-  const from = isTurning ? getComputedStyle(wheel, '::before').transform : at(before)
-  wheel.setAttribute('data-turning', '')
-  const run = wheel.animate({ transform: [from, at(wheel.textContent)] }, { ...timing('--t-move'), pseudoElement: '::before' })
-  run.onfinish = () => {
-    if (wheel.getAnimations({ subtree: true }).every(({ playState }) => playState === 'finished')) wheel.removeAttribute('data-turning')
+/**
+ * Lays the new number over itself for as long as it turns, with a strip of all ten over each figure that changed, and
+ * hides the text under it. Figures are matched from the right, so that 99 and 100 have the same wheel for their ones.
+ */
+function turn(number: HTMLElement, before: string) {
+  const now = number.textContent
+  number.querySelector('.turning')?.remove()
+  number.removeAttribute('data-turning')
+  // Turned in one line or not at all.
+  if (hand.down || number.getClientRects().length > 1) return
+  const over = document.createElement('span')
+  over.className = 'turning'
+  over.ariaHidden = 'true'
+  const wheels: (readonly [HTMLElement, from: number, to: number])[] = []
+  let still: HTMLElement | null = null
+  for (const [i, figure] of [...now].entries()) {
+    const was = before.at(i - now.length) ?? ''
+    if (/\d/.test(figure) && figure !== was) {
+      const wheel = over.appendChild(document.createElement('span'))
+      wheel.className = 'wheel'
+      wheel.dataset.text = figure
+      wheels.push([wheel, Number(was) || 0, Number(figure)])
+      still = null
+    } else {
+      still ??= over.appendChild(document.createElement('span'))
+      still.dataset.text = (still.dataset.text ?? '') + figure
+    }
   }
+  if (!wheels.length) return
+  number.setAttribute('data-turning', '')
+  number.append(over)
+  const time = timing('--t-move')
+  const at = (figure: number) => `translateY(${figure * -10}%)`
+  for (const [wheel, from, to] of wheels) wheel.animate({ transform: [at(from), at(to)] }, { ...time, pseudoElement: '::after' })
+  setTimeout(() => {
+    // Unless the number has changed again.
+    if (over.parentElement !== number) return
+    over.remove()
+    number.removeAttribute('data-turning')
+  }, time.duration)
 }

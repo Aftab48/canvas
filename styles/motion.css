@@ -17,29 +17,44 @@
   vector-effect: none !important;
 }
 
-/* The figures of a number. While one is turned, a strip of all ten runs over it and it keeps its place in the line. */
-.wheels {
+/* A number while its figures turn: the text is there and unseen, and the figures over it are written by the stylesheet, so
+   that they are neither read out nor copied. */
+.wheels[data-turning] {
+  position: relative;
+  display: inline-block;
+  color: transparent;
   white-space: nowrap;
 }
 
-.wheel {
-  display: inline-block;
-}
-
-.wheel[data-turning] {
-  position: relative;
-  clip-path: inset(0);
-  color: transparent;
-}
-
-.wheel[data-turning]::before {
-  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
-  /* The same, and nothing for a screen reader. */
-  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9' / '';
+.turning {
   position: absolute;
   inset: 0 auto auto 0;
   color: var(--ink);
   white-space: pre;
+}
+
+.turning > span {
+  display: inline-block;
+}
+
+.turning > span::before {
+  content: attr(data-text);
+}
+
+.turning > .wheel {
+  position: relative;
+  clip-path: inset(0);
+}
+
+/* It holds the width. */
+.turning > .wheel::before {
+  visibility: hidden;
+}
+
+.wheel::after {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  position: absolute;
+  inset: 0 auto auto 0;
 }
 
 /* The old print over the new one, while the front crosses both. */
