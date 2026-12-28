@@ -5,10 +5,10 @@ export const meta: EssayMeta = {
   status: 'published',
   title: 'How a phone decides to ring',
   promise: 'What has to go right for a locked phone to ring',
-  published: '2026-12-25',
-  updated: '2026-12-28',
-  factsChecked: '2026-12-28',
-  // 1,570 words at 200 a minute, and 40 seconds for each of the six figures.
+  published: '2026-12-29',
+  updated: '2026-12-29',
+  factsChecked: '2026-12-29',
+  // 1,650 words at 200 a minute, and 40 seconds for each of the six figures.
   readingMinutes: 12,
   signatureFigure: 1,
   sources: [
