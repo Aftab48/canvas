@@ -845,12 +845,15 @@ test.describe('figure 5, Beat the deadline', () => {
     await expect(voice).toHaveAttribute('aria-valuetext', '4.2 seconds')
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
     await expect(voice).toHaveAttribute('aria-valuetext', '3.7 seconds')
-    await expectRace(figure, verdict.exact(), '5', 'pass', 'last-fits')
+    await expectRace(figure, verdict.exact(), '5.0', 'pass', 'last-fits')
     await page.keyboard.press('ArrowRight')
     await expectRace(figure, verdict.late(time('0.1')), '5.1', 'fault', 'last-show')
 
-    // Shown first again, the voice costs nothing however long it is.
+    // Shown first again, only that step is timed, and the voice costs nothing however long it is.
     await show(figure, 'show-first').check()
+    await grip(figure, 'show').press('Shift+ArrowRight')
+    await expectRace(figure, verdict.spare(time('3.6')), '1.4', 'pass', 'show')
+    await grip(figure, 'show').press('Shift+ArrowLeft')
     await voice.focus()
     await page.keyboard.press('End')
     await expect(voice).toHaveAttribute('aria-valuetext', '6 seconds')
@@ -867,12 +870,19 @@ test.describe('figure 5, Beat the deadline', () => {
     await page.keyboard.press('Home')
     await grip(figure, 'show').focus()
     await page.keyboard.press('End')
-    await expectRace(figure, verdict.late(time('1')), '6', 'fault', 'first-late')
+    await expectRace(figure, verdict.late(time('1.0')), '6.0', 'fault', 'first-late')
+    // Past ten seconds the time keeps its tenth, so that it still adds up with the verdict.
+    await show(figure, 'connect-first').check()
+    await voice.press('End')
+    await expectRace(figure, verdict.late(time('5.3')), '10.3', 'fault', 'last-voice')
   })
 
   test('Reset puts everything back and moves the focus to the first grip', async ({ page }) => {
     const figure = await open(page, 5)
     const before = await drawn(figure)
+    // A press that stretches nothing changes nothing.
+    await grip(figure, 'voice').click()
+    await expect.poll(() => drawn(figure)).toBe(before)
     await show(figure, 'connect-first').check()
     await grip(figure, 'voice').press('Shift+ArrowLeft')
     expect(await drawn(figure)).not.toBe(before)
@@ -908,10 +918,10 @@ test.describe('figure 5, Beat the deadline', () => {
       await grip(figure, 'voice').press('Home')
       await grip(figure, 'ringtone').press('End')
       await measure('last-ringtone')
-      // The longest time there is to print: "12 s after waking", and "7 s" over.
+      // The longest time there is to print: "12.0 s after waking", and "7.0 s" over.
       await grip(figure, 'wake').press('Home')
       await grip(figure, 'show').press('End')
-      await expect(readout(figure, shows)).toHaveText(showsAfter(time('12')))
+      await expect(readout(figure, shows)).toHaveText(showsAfter(time('12.0')))
       await measure('last-ringtone')
       expect([...heights], `${width} px`).toHaveLength(1)
     }

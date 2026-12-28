@@ -1473,6 +1473,7 @@ export const phoneRingFigure5 = {
   caption: {
     first:
       'Once awake, an app has five seconds to show its call, and Pager does that first; the voice can take its time while the phone rings.',
+    show: 'Only this step runs against the five seconds, and the call made it onto the screen in time.',
     free: 'However long this step takes, it costs nothing, because the call was on the screen before it began.',
     wake: 'Waking the app moves the whole window along, because the clock starts only when the app’s call service does.',
     'first-late': 'Showing the call took too long by itself, and Android can close an app that misses the limit.',
