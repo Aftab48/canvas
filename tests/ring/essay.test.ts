@@ -158,6 +158,39 @@ describe('figure 2, Follow the ring', () => {
     // The second try copies the break, so it goes the same way.
     expect(PLACES.map((id) => broken(id).second?.ring?.noticed ?? null)).toEqual([null, null, null, false, true])
   })
+
+  it('says these words and shows these limits as the call goes through', () => {
+    expect(
+      ring.STOPS.map((_, i) => {
+        const { stop, done, verdict, caption, limitMs, second } = ring.relayAt(i + 1, null)
+        return [stop, done, verdict, caption, limitMs === null ? null : time(limitMs), second]
+      }),
+    ).toEqual([
+      ['server', 0, 'waiting', 'server', '20 s', 'unneeded'],
+      ['push-network', 1, 'waiting', 'push-network', '1 min', 'unneeded'],
+      ['phone', 2, 'waiting', 'phone', null, 'unneeded'],
+      ['app', 3, 'waiting', 'app', '5 s', 'unneeded'],
+      ['screen', 4, 'ringing', 'screen', '40 s', 'unneeded'],
+      ['voice', 5, 'through', 'voice', '5 min', 'unneeded'],
+    ])
+  })
+
+  it('stops the call at every one of the five breaks, with the words of that handover', () => {
+    expect(
+      PLACES.map((id) => {
+        const { reach } = ring.relayAt(1, id)
+        const { stop, verdict, caption, second, waitMs } = ring.relayAt(reach, id)
+        return [reach, stop, verdict, caption, second, waitMs === null ? null : time(waitMs)]
+      }),
+    ).toEqual([
+      [1, 'server', 'stopped', 'send', 'message', null],
+      [2, 'push-network', 'stopped', 'deliver', 'again', '3 min'],
+      [3, 'phone', 'stopped', 'start', 'again', '3 min'],
+      [4, 'app', 'stopped', 'show', 'again', '3 min'],
+      // It is ringing here, but the verdict is about the call that has just been lost.
+      [5, 'screen', 'stopped', 'join', 'again', '3 min'],
+    ])
+  })
 })
 
 describe('figure 3, Should it ring at all?', () => {

@@ -1264,6 +1264,58 @@ export const phoneRingFigure1 = {
     `A model of Android ${android}, from its documentation and published code as they stood on ${androidReadOn}. It hasn’t been checked against a real phone.`,
 }
 // phone-ring figure 2: begin
+/** Which two stops a break stands between, by the handover it is on. */
+const relayGaps = {
+  send: 'server and push network',
+  deliver: 'push network and phone',
+  start: 'phone and app',
+  show: 'app and screen',
+  join: 'screen and voice',
+}
+
+export const phoneRingFigure2 = {
+  title: 'Follow the ring',
+  stops: { server: 'Server', 'push-network': 'Push network', phone: 'Phone', app: 'App', screen: 'Screen', voice: 'Voice' },
+  onYourPhone: 'On your phone',
+  break: 'Break',
+  breakAt: (handover: keyof typeof relayGaps | null) => (handover ? `Between ${relayGaps[handover]}` : 'Not in use'),
+  readouts: { done: 'Handovers done', limit: 'Time limit', second: 'Second try' },
+  done: (done: number, all: number) => `${done} of ${all}`,
+  limit: {
+    server: (time: string) => `${time} to start the voice`,
+    'push-network': (time: string) => `${time} to arrive`,
+    phone: () => 'not published',
+    app: (time: string) => `${time} to show the call`,
+    screen: (time: string) => `${time} to answer`,
+    voice: (time: string) => `${time} to talk`,
+  },
+  second: {
+    unneeded: () => 'not needed so far',
+    again: (wait: string) => `in ${wait}`,
+    message: () => 'none, just a message',
+  },
+  verdict: { waiting: 'Not ringing yet', ringing: 'The phone rings', through: 'You hear the voice', stopped: 'The call stops here' },
+  /** For each stop the call gets to, and for each handover that loses it. */
+  caption: {
+    server: 'Five handovers stand between Pager’s server and a voice in your ear, and a call can be lost at any of them.',
+    'push-network': 'Google’s push network has the message, and all it carries is a call ID.',
+    phone: 'The push has reached your phone, and because it was sent as urgent it may wake a sleeping one.',
+    app: 'Android has let Pager start its call service; an app in the background normally can’t, but an urgent push is one of the exceptions.',
+    screen: 'The call is on the screen and the phone rings, for 40 seconds at most.',
+    voice: 'You answered and the phone joined the voice, which was ready before the push left the server.',
+    send: 'Google’s push network never took the push, and in that case Pager skips the second try and leaves a message in the app.',
+    deliver: 'The phone was offline and the push expired after a minute; the server hears nothing, and gives up after 2\u00a0min 20\u00a0s.',
+    start: 'Android refused to start the call service, so the app reports a failure at once.',
+    show: 'The call never showed or sounded, so after 40 seconds it counts as missed.',
+    join: 'You answered, but the phone couldn’t join the voice, and the app reports a failure.',
+  },
+  description: (stop: string, broken: keyof typeof relayGaps | null) =>
+    `Six stops joined by five handovers: server, push network, phone, app, screen, voice. The phone, app and screen are inside an outline marked “On your phone”. The call is at this stop: ${stop.toLowerCase()}. ${
+      broken
+        ? `A break lies between ${relayGaps[broken]}, hatched and crossed, and whatever comes after it is dashed.`
+        : 'A break that can cut any handover lies beside them, not in use.'
+    }`,
+}
 // phone-ring figure 2: end
 // phone-ring figure 3: begin
 // phone-ring figure 3: end

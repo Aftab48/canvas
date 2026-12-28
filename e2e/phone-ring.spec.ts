@@ -227,6 +227,211 @@ test.describe('without JavaScript', () => {
 })
 
 // phone-ring figure 2: begin
+import { duration } from '@/kit/format'
+import { HANDOVERS, STOPS, TIMES, WINDOW_MS, type HandoverId } from '@/lib/ring'
+import { phoneRingFigure2 } from '@/strings/en'
+
+test.describe('figure 2, Follow the ring', () => {
+  const { stops, verdict, caption, readouts, limit, second, breakAt, done, description, break: name } = phoneRingFigure2
+  const breakOf = (figure: Locator) => figure.getByRole('slider', { name, exact: true })
+  const button = (figure: Locator, text: string) => figure.getByRole('button', { name: text, exact: true })
+  const yellow = (figure: Locator) => figure.locator('.stage .live')
+  const travelling = (figure: Locator) => figure.locator('.stage-mark:not(.handle-place) .live')
+  const WAIT = duration(TIMES.secondRingWaitMs)
+
+  /** What tests/ring/essay.test.ts pins for each stop on the way. */
+  const ON_THE_WAY = [
+    ['server', 'waiting', TIMES.agentStartMs],
+    ['push-network', 'waiting', TIMES.pushLifetimeMs],
+    ['phone', 'waiting', 0],
+    ['app', 'waiting', WINDOW_MS],
+    ['screen', 'ringing', TIMES.ringMs],
+    ['voice', 'through', TIMES.longestCallMs],
+  ] as const
+
+  async function expectAt(figure: Locator, step: number, cut: HandoverId | null = null) {
+    const [stop, says, ms] = ON_THE_WAY[step - 1]!
+    const lost = cut !== null && HANDOVERS[step - 1]?.id === cut
+    await expect(captionOf(figure)).toHaveText(caption[lost ? cut : stop])
+    await expect(verdictOf(figure)).toHaveText(verdict[lost ? 'stopped' : says])
+    if (lost) await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(readout(figure, readouts.done)).toHaveText(done(step - 1, 5))
+    await expect(readout(figure, readouts.limit)).toHaveText(limit[stop](duration(ms)))
+    await expect(readout(figure, readouts.second)).toHaveText(!lost ? second.unneeded() : cut === 'send' ? second.message() : second.again(WAIT))
+    await expect(figure.locator('.stepper-count')).toHaveText(`Step ${step} of ${STOPS.length}`)
+    await expect(figure.getByRole('img')).toHaveAccessibleName(description(stops[stop], cut))
+    await expect(breakOf(figure)).toHaveAttribute('aria-valuetext', breakAt(cut))
+  }
+
+  test('follows the call to a voice with Next, one stop at a time, and back', async ({ page }) => {
+    const figure = await open(page, 2)
+    await expectAt(figure, 1)
+    await expect(yellow(figure)).toHaveCount(0)
+    for (const step of [2, 3, 4, 5, 6]) {
+      await button(figure, 'Next').click()
+      await expectAt(figure, step)
+      // The stop the call has just reached, and nothing else.
+      await expect(yellow(figure)).toHaveCount(1)
+      await expect(travelling(figure)).toHaveCount(0)
+    }
+    await expect(button(figure, 'Next')).toHaveAttribute('aria-disabled', 'true')
+    await button(figure, 'Back').click()
+    await expect(travelling(figure)).toHaveCount(0)
+    await expectAt(figure, 5)
+    await expect(spokenBy(figure)).toHaveText(
+      `${stops.screen}. Step 5 of 6. ${verdict.ringing}. ${readouts.done} 4 of 5. ${readouts.limit} ${limit.screen('40 seconds')}.`,
+    )
+  })
+
+  test('loses the call where the break is put with the keys', async ({ page }) => {
+    const figure = await open(page, 2)
+    await breakOf(figure).focus()
+    await page.keyboard.press('ArrowRight')
+    await expectAt(figure, 1, 'send')
+    await page.keyboard.press('ArrowRight')
+    await expectAt(figure, 2, 'deliver')
+    await expect(readout(figure, readouts.second)).toHaveText('in 3\u00a0min')
+    await expect(spokenBy(figure)).toHaveText(
+      `${stops['push-network']}. Step 2 of 6. ${verdict.stopped}. ${readouts.done} 1 of 5. ${readouts.limit} ${limit['push-network']('1 minute')}. ${readouts.second} ${second.again('3 minutes')}.`,
+    )
+    await expect(button(figure, 'Next')).toHaveAttribute('aria-disabled', 'true')
+    for (const [key, step, cut] of [
+      ['ArrowDown', 3, 'start'],
+      ['ArrowRight', 4, 'show'],
+      ['End', 5, 'join'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expectAt(figure, step, cut)
+    }
+    // Before the call gets as far as the break, nothing has been lost yet.
+    await button(figure, 'Back').click()
+    await expectAt(figure, 4, 'join')
+    await button(figure, 'Next').click()
+    await expectAt(figure, 5, 'join')
+    await breakOf(figure).focus()
+    await page.keyboard.press('Home')
+    await expectAt(figure, 5)
+  })
+
+  test('loses the call while the break is still in the hand, and takes it back when it is let go off the relay', async ({ page }) => {
+    const figure = await open(page, 2)
+    await figure.locator('.stage-layout:visible').evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const middle = async (part: Locator) => {
+      const { x, y, width, height } = (await part.boundingBox())!
+      return [x + width / 2, y + height / 2] as const
+    }
+    const parked = await middle(breakOf(figure))
+    const [two, three] = [await middle(figure.locator('.balloon:visible').nth(1)), await middle(figure.locator('.balloon:visible').nth(2))]
+    await page.mouse.move(...parked)
+    await page.mouse.down()
+    // Between the balloons of stops 2 and 3, which stand a little over the link.
+    await page.mouse.move((two[0] + three[0]) / 2 + 22, two[1] + 20, { steps: 8 })
+    await expect(verdictOf(figure)).toHaveText(verdict.stopped)
+    await expect(captionOf(figure)).toHaveText(caption.deliver)
+    await expect(spokenBy(figure)).toHaveText('')
+    await page.mouse.up()
+    await expectAt(figure, 2, 'deliver')
+    await expect.poll(() => figure.locator('.handle-place').evaluate((place) => place.getAnimations().length)).toBe(0)
+
+    await page.mouse.move(...(await middle(breakOf(figure))))
+    await page.mouse.down()
+    await page.mouse.move(parked[0] + 12, parked[1] + 8, { steps: 8 })
+    await page.mouse.up()
+    await expectAt(figure, 2)
+  })
+
+  test('sends the call on its way, and changes nothing else until it arrives or is cut short', async ({ page }) => {
+    const figure = await open(page, 2)
+    // A trip of a minute, so that arriving can't be what lands the call.
+    await page.evaluate(() => document.documentElement.style.setProperty('--t-travel', '60000ms'))
+    await button(figure, 'Next').click()
+    await expect(travelling(figure)).toHaveCount(1)
+    await expect(yellow(figure)).toHaveCount(0)
+    await expect(verdictOf(figure)).toHaveText(verdict.waiting)
+    await expect(captionOf(figure)).toHaveText(caption.server)
+    await figure.evaluate((element) => (element.style.translate = '0 300vh'))
+    await expect(travelling(figure)).toHaveCount(0)
+    await figure.evaluate((element) => (element.style.translate = ''))
+    await expectAt(figure, 2)
+
+    await button(figure, 'Next').click()
+    await expect(travelling(figure)).toHaveCount(1)
+    await page.setViewportSize({ width: page.viewportSize()!.width < 700 ? 1000 : 500, height: 800 })
+    await expect(travelling(figure)).toHaveCount(0)
+    await expectAt(figure, 3)
+
+    // A break put in its way takes a call that is travelling with it.
+    await button(figure, 'Next').click()
+    await expect(travelling(figure)).toHaveCount(1)
+    await breakOf(figure).press('End')
+    await expect(travelling(figure)).toHaveCount(0)
+    await expectAt(figure, 5, 'join')
+  })
+
+  test('with reduced motion the call is there at once, and Play stops at the break', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 2)
+    await breakOf(figure).press('ArrowRight')
+    await breakOf(figure).press('ArrowRight')
+    await breakOf(figure).press('ArrowRight')
+    await button(figure, 'Play').click()
+    await expect(figure.locator('.stepper-count')).toHaveText('Step 1 of 6')
+    await expectAt(figure, 2, 'start')
+    await expectAt(figure, 3, 'start')
+    await expect(button(figure, 'Play')).toBeVisible()
+  })
+
+  test('Reset puts everything back and moves the focus to the break', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    await breakOf(figure).press('End')
+    await button(figure, 'Back').click()
+    expect(await drawn(figure)).not.toBe(before)
+    await button(figure, 'Reset').click()
+    await expect(breakOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no step and no break moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 2)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await button(figure, 'Reset').click()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      for (const [stop] of ON_THE_WAY.slice(1)) {
+        await button(figure, 'Next').click()
+        await expect(captionOf(figure)).toHaveText(caption[stop])
+        await measure()
+      }
+      await breakOf(figure).press('Home')
+      for (const { id } of HANDOVERS) {
+        await breakOf(figure).press('ArrowRight')
+        await expect(captionOf(figure)).toHaveText(caption[id])
+        await measure()
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the call at the server, the break beside the relay and the caption', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      await expect(figure.locator('.stage-layout:visible svg.stage').first()).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.server)
+      await expect(verdictOf(figure)).toHaveText(verdict.waiting)
+      for (const control of await figure.locator('button, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-ring figure 2: end
 // phone-ring figure 3: begin
 // phone-ring figure 3: end
