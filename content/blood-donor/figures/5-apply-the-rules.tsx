@@ -58,10 +58,13 @@ const ASKS: Record<blood.Rule, string> = {
   tests: words.key.tests,
 }
 
-/** As wide as a balloon, and lower than the drawing in it, so that it stands level with the words. */
+/**
+ * As large as a balloon. Its box ends at the line the words stand on, as far below the top as a balloon's number does, so
+ * that both kinds of mark and their words are level in one row.
+ */
 const KeyRing = ({ className }: { className: string }) => (
-  <Mark width={18} height={10}>
-    <path className={className} d={ringPath({ x: 0, y: 0 }, 7.8)} />
+  <Mark width={18} height={14}>
+    <path className={className} d={ringPath({ x: 0, y: 2 }, 7.8)} />
   </Mark>
 )
 
