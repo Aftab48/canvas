@@ -398,8 +398,8 @@ describe('figure 4, Wake a sleeping phone', () => {
 describe('figure 5, Beat the deadline', () => {
   const race = (over: Partial<Record<ring.StartupStep, number>> = {}, order: ring.StartupOrder = 'show-first') =>
     must(ring.budget({ ...ring.EXAMPLE_STEPS, ...over }, order))
-  const LONGEST = 6_000
-  const SCALE = 12_000
+  const LONGEST = ring.LONGEST_STEP_MS
+  const SCALE = ring.RACE_SCALE_MS
 
   it('starts in time, 0.4 s in, with 4.6 s to spare', () => {
     expect(ring.EXAMPLE_STEPS).toEqual({ wake: 700, show: 400, ringtone: 900, voice: 4_200 })
