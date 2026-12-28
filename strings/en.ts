@@ -532,6 +532,89 @@ export const phoneRingFigure1 = {
 // phone-ring figure 2: begin
 // phone-ring figure 2: end
 // phone-ring figure 3: begin
+/** The end of a caption for a refusal at night, which only an always-call sender with night calls on can reach. */
+const untilQuietEnds = (until: string) => `, held until ${until} because it’s quiet hours.`
+
+/** What the drawing shows of the five doors. */
+const doorStories = {
+  'never-list': 'The first, for senders you never want a call about, is shut, so the email stops there. The other four are never tried, and the phone gets no call.',
+  'quiet-hours': 'The first is open. The second, for quiet hours, is shut, so the email stops there. The other three are never tried, and the phone gets no call.',
+  'too-old': 'The first two are open. The third, for old emails, is shut, so the email stops there. The other two are never tried, and the phone gets no call.',
+  'thread-rang': 'The first three are open. The fourth, for a thread that has just rung, is shut, so the email stops there. The last is never tried, and the phone gets no call.',
+  'daily-limit': 'The first four are open. The last, for the number of calls in a day, is shut, so the email stops there and the phone gets no call.',
+  'all-clear': 'All five are open, and the phone at the end is ringing.',
+}
+
+export const phoneRingFigure3 = {
+  title: 'Should it ring at all?',
+  time: 'Time of day',
+  quiet: 'Quiet hours',
+  quietLong: (from: string, to: string) => `Quiet hours, ${from} to ${to}`,
+  sender: 'The sender',
+  senders: { never: 'Never call', none: 'On no list', always: 'Always call' },
+  age: 'Age of the email',
+  calls: 'Calls already made today',
+  thread: 'This thread rang in the last 2 hours',
+  night: 'Night calls for always-call senders',
+  /** What stands on the drawing. Under the wide one a name breaks at \n, and beside the narrow one that is a space. */
+  email: 'An urgent\nemail',
+  phone: 'Your\nphone',
+  phoneGets: { call: 'Gets a call', none: 'No call' },
+  /** Each says what has to be true to get through. */
+  doors: {
+    'never-list': 'Not on the\nnever-call list',
+    'quiet-hours': 'Outside\nquiet hours',
+    'too-old': '30 minutes\nold at most',
+    'thread-rang': 'Thread silent\nfor 2 hours',
+    'daily-limit': 'Under 5\ncalls today',
+  },
+  values: {
+    old: (age: string) => `${age} old`,
+    silent: 'Yes',
+    rang: 'No',
+    calls: (count: number) => `${count} so far`,
+    waived: 'Let through',
+  },
+  readouts: { gets: 'You get', words: 'Pager’s own words' },
+  gets: {
+    call: () => 'a call now',
+    message: () => 'a message now',
+    held: (clock: string) => `a message at ${clock}`,
+    digest: (clock: string) => `the digest at ${clock}`,
+  },
+  verdict: {
+    'all-clear': 'Pager calls you',
+    'never-list': 'No call for this sender',
+    'quiet-hours': 'No call in quiet hours',
+    'too-old': 'No call for an old email',
+    'thread-rang': 'No new call so soon',
+    'daily-limit': 'No more calls today',
+  },
+  /** Given the time, and when quiet hours start and end. */
+  caption: {
+    quiet: (now: string, from: string, to: string) =>
+      `At ${now} Pager itself refuses to ring: quiet hours run from ${from} to ${to}, so this email waits until they’re over and reaches you as a message.`,
+    'quiet-always': (_: string, __: string, to: string) =>
+      `Even a sender on your always-call list waits until ${to}, because night calls are switched off.`,
+    'quiet-night': (_: string, __: string, to: string) =>
+      `Night calls help only the senders on your always-call list, so this email waits until ${to}.`,
+    waived: () => 'It’s quiet hours, but this sender is on your always-call list and night calls are on, so Pager calls you.',
+    clear: () => 'Every door is open, so Pager places the call; from here it’s up to the network and the phone.',
+    'never-list': () =>
+      'You put this sender on your never-call list, so the email goes in the daily digest and Pager checks nothing else.',
+    'too-old': () => 'Pager won’t ring about an email more than 30 minutes old, so this one becomes a message.',
+    'too-old-held': (_: string, __: string, to: string) =>
+      `Pager won’t ring about an email more than 30 minutes old, so this one becomes a message${untilQuietEnds(to)}`,
+    'thread-rang': () => 'Pager rang about this thread in the last 2 hours, so the new email becomes a message.',
+    'thread-rang-held': (_: string, __: string, to: string) =>
+      `Pager rang about this thread in the last 2 hours, so the new email becomes a message${untilQuietEnds(to)}`,
+    'daily-limit': () => 'Pager has made its 5 calls for the day, so this email becomes a message.',
+    'daily-limit-held': (_: string, __: string, to: string) =>
+      `Pager has made its 5 calls for the day, so this email becomes a message${untilQuietEnds(to)}`,
+  },
+  description: (now: string, from: string, to: string, rule: keyof typeof doorStories) =>
+    `A day from noon to noon, with quiet hours marked from ${from} to ${to} and the time set to ${now}. Below it, an urgent email has to get through five doors in a row to reach your phone, one door for each of Pager’s rules. ${doorStories[rule]}`,
+}
 // phone-ring figure 3: end
 // phone-ring figure 4: begin
 // phone-ring figure 4: end
