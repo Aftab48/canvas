@@ -112,6 +112,7 @@ export { matchCaption, whereabouts } from './words'
 // blood-donor figure 2: begin
 // blood-donor figure 2: end
 // blood-donor figure 3: begin
+export { freeAntibodies, mixtureCaption, type MixtureCaption } from './mixture'
 // blood-donor figure 3: end
 // blood-donor figure 4: begin
 // blood-donor figure 4: end
