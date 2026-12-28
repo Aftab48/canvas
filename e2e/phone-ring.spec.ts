@@ -781,6 +781,154 @@ test.describe('figure 4, Wake a sleeping phone', () => {
 })
 // phone-ring figure 4: end
 // phone-ring figure 5: begin
+import { phoneRingFigure5 } from '@/strings/en'
+
+test.describe('figure 5, Beat the deadline', () => {
+  const { steps, order, orders, verdict, caption, shows, showsAfter } = phoneRingFigure5
+  const time = (seconds: string) => `${seconds}\u00a0s`
+  const grip = (figure: Locator, step: keyof typeof steps) => figure.getByRole('slider', { name: steps[step], exact: true })
+  const show = (figure: Locator, when: keyof typeof orders) =>
+    figure.getByRole('group', { name: order }).getByRole('radio', { name: orders[when], exact: true })
+
+  /** What tests/ring/essay.test.ts pins. `used` is how long the call took to show, in seconds. */
+  async function expectRace(figure: Locator, says: string, used: string, tone: 'pass' | 'fault', why: keyof typeof caption) {
+    await expect(verdictOf(figure)).toHaveText(says)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', tone)
+    await expect(readout(figure, shows)).toHaveText(showsAfter(time(used)))
+    await expect(captionOf(figure)).toHaveText(caption[why])
+  }
+
+  /** Drags a grip sideways by some seconds of the scale. */
+  async function pull(page: Page, figure: Locator, step: keyof typeof steps, seconds: number) {
+    await figure.locator('.figure-stage').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const [stage, box] = [(await figure.locator('.stage-layout:visible').boundingBox())!, (await grip(figure, step).boundingBox())!]
+    const second = page.viewportSize()!.width < 700 ? (stage.width * 25) / 360 : (stage.width * 50) / 880
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + seconds * second, y, { steps: 8 })
+  }
+
+  test('loses the call with the same steps when it is shown last, and wins it back by a quicker voice', async ({ page }) => {
+    const figure = await open(page, 5)
+    const yellow = figure.locator('svg.stage .live')
+    await expectRace(figure, verdict.spare(time('4.6')), '0.4', 'pass', 'first')
+    await expect(yellow).toHaveCount(0)
+    await expect(figure.locator('.hatch')).toHaveCount(0)
+
+    await show(figure, 'connect-first').check()
+    await expectRace(figure, verdict.late(time('0.5')), '5.5', 'fault', 'last-voice')
+    await expect(figure.locator('.hatch')).toHaveCount(1)
+    await expect(figure.locator('.figure-stage .stage-mark.fault')).toHaveCount(1)
+    await expect(yellow).toHaveCount(0)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict.late('0.5 seconds')}. ${shows} ${showsAfter('5.5 seconds')}.`,
+    )
+
+    // While the grip is still held.
+    await pull(page, figure, 'voice', -1.5)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(captionOf(figure)).toHaveText(caption['last-fits'])
+    await expect(figure.locator('.hatch')).toHaveCount(0)
+    await expect(yellow).toHaveCount(1)
+    await page.mouse.up()
+  })
+
+  test('is raced with the keyboard, to the tenth of a second', async ({ page }) => {
+    const figure = await open(page, 5)
+    await show(figure, 'show-first').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(show(figure, 'connect-first')).toBeFocused()
+    await expectRace(figure, verdict.late(time('0.5')), '5.5', 'fault', 'last-voice')
+    const voice = grip(figure, 'voice')
+    await voice.focus()
+    await expect(voice).toHaveAttribute('aria-valuetext', '4.2 seconds')
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
+    await expect(voice).toHaveAttribute('aria-valuetext', '3.7 seconds')
+    await expectRace(figure, verdict.exact(), '5', 'pass', 'last-fits')
+    await page.keyboard.press('ArrowRight')
+    await expectRace(figure, verdict.late(time('0.1')), '5.1', 'fault', 'last-show')
+
+    // Shown first again, the voice costs nothing however long it is.
+    await show(figure, 'show-first').check()
+    await voice.focus()
+    await page.keyboard.press('End')
+    await expect(voice).toHaveAttribute('aria-valuetext', '6 seconds')
+    await expectRace(figure, verdict.spare(time('4.6')), '0.4', 'pass', 'free')
+    await grip(figure, 'wake').focus()
+    await page.keyboard.press('Shift+ArrowRight')
+    await expect(grip(figure, 'wake')).toHaveAttribute('aria-valuetext', '1.7 seconds')
+    await expectRace(figure, verdict.spare(time('4.6')), '0.4', 'pass', 'wake')
+    // The voice, the ringtone and waking leave 3.4 s of the scale. With a quicker voice the call can take too long.
+    await grip(figure, 'show').focus()
+    await page.keyboard.press('End')
+    await expect(grip(figure, 'show')).toHaveAttribute('aria-valuetext', '3.4 seconds')
+    await voice.focus()
+    await page.keyboard.press('Home')
+    await grip(figure, 'show').focus()
+    await page.keyboard.press('End')
+    await expectRace(figure, verdict.late(time('1')), '6', 'fault', 'first-late')
+  })
+
+  test('Reset puts everything back and moves the focus to the first grip', async ({ page }) => {
+    const figure = await open(page, 5)
+    const before = await drawn(figure)
+    await show(figure, 'connect-first').check()
+    await grip(figure, 'voice').press('Shift+ArrowLeft')
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(grip(figure, 'wake')).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
+    const figure = await open(page, 5)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      const heights = new Set<number>()
+      const measure = async (why: keyof typeof caption) => {
+        await expect(captionOf(figure)).toHaveText(caption[why])
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      await measure('first')
+      await grip(figure, 'wake').press('ArrowRight')
+      await measure('wake')
+      await grip(figure, 'voice').press('Home')
+      await measure('free')
+      await grip(figure, 'show').press('End')
+      await measure('first-late')
+      await show(figure, 'connect-first').check()
+      await measure('last-show')
+      await grip(figure, 'show').press('Home')
+      await measure('last-fits')
+      await grip(figure, 'voice').press('End')
+      await measure('last-voice')
+      await grip(figure, 'voice').press('Home')
+      await grip(figure, 'ringtone').press('End')
+      await measure('last-ringtone')
+      // The longest time there is to print: "12 s after waking", and "7 s" over.
+      await grip(figure, 'wake').press('Home')
+      await grip(figure, 'show').press('End')
+      await expect(readout(figure, shows)).toHaveText(showsAfter(time('12')))
+      await measure('last-ringtone')
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the race at rest with its words, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      await expect(figure.locator('.stage-layout:visible svg.stage')).toBeVisible()
+      await expectRace(figure, verdict.spare(time('4.6')), '0.4', 'pass', 'first')
+      for (const control of await figure.locator('button, input, .handle').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-ring figure 5: end
 // phone-ring figure 6: begin
 // phone-ring figure 6: end

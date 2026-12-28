@@ -55,6 +55,7 @@ export * from './doors'
 export * from './night'
 // phone-ring figure 4: end
 // phone-ring figure 5: begin
+export * from './race'
 // phone-ring figure 5: end
 // phone-ring figure 6: begin
 // phone-ring figure 6: end
