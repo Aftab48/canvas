@@ -3,7 +3,7 @@ import { useFigure, useStage } from './context'
 import { frontPolygon } from './front'
 import { between, type Point } from './geometry'
 import { hand } from './hand'
-import { tokenMs } from './tokenMs'
+import { tokenMs, tokenOf } from './tokenMs'
 
 // Nothing here reads the browser while a figure draws. The first render takes it that motion is allowed and that
 // nothing is moving, which is what the server drew.
@@ -49,9 +49,9 @@ export function useOnScreen(element: RefObject<Element | null>) {
 }
 
 /** What element.animate() needs to run for the length of a motion token, on the site's easing or another one. */
-export const timing = (token: `--t-${string}`, ease = '--ease') => ({
+export const timing = (token: `--t-${string}`, ease: `--${string}` = '--ease') => ({
   duration: tokenMs(token),
-  easing: getComputedStyle(document.documentElement).getPropertyValue(ease).trim(),
+  easing: tokenOf(ease),
 })
 
 /**
