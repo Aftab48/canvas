@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { builtEssays } from '@/content'
 import { kit, kitPage } from '@/strings/en'
 import { expect, test } from './test'
 
@@ -36,6 +37,16 @@ const placeOf = (grip: Locator) =>
     return { x: Number(style.getPropertyValue('--x')), y: Number(style.getPropertyValue('--y')) }
   })
 
+/** The point that something on the stage stands at, in pixels of the window. */
+const pointOf = (mark: Locator) =>
+  mark.evaluate((element) => {
+    const { left, top, width, height } = element.closest('.stage-layout')!.getBoundingClientRect()
+    const style = getComputedStyle(element)
+    const number = (name: string) => Number(style.getPropertyValue(name))
+    const scale = width / number('--stage-width')
+    return { x: left + number('--x') * scale, y: top + height / 2 + (number('--y') - number('--stage-height') / 2) * scale }
+  })
+
 const middleOf = async (target: Locator) => {
   const { x, y, width, height } = (await target.boundingBox())!
   return { x: x + width / 2, y: y + height / 2 }
@@ -50,6 +61,22 @@ async function drag(page: Page, from: { x: number; y: number }, by: { x: number;
 }
 
 const setTheme = (page: Page, theme: string) => page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
+
+/** The bright marks along one row of a control's picture: how many there are, and how much of the row they take. */
+async function brightAcross(control: Locator, height: number) {
+  const picture = (await control.screenshot()).toString('base64')
+  return control.evaluate(
+    async (_, [data, share]) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))]))
+      const drawing = new OffscreenCanvas(bitmap.width, 1).getContext('2d')!
+      drawing.drawImage(bitmap, 0, -Math.floor(bitmap.height * share))
+      const { data: bytes } = drawing.getImageData(0, 0, bitmap.width, 1)
+      const row = Array.from({ length: bitmap.width }, (_, i) => bytes[i * 4]! > 127)
+      return { marks: row.filter((isBright, i) => isBright && !row[i - 1]).length, share: row.filter(Boolean).length / row.length }
+    },
+    [picture, height] as const,
+  )
+}
 
 /** The figure as it is drawn, without what it has read out. */
 const drawn = (figure: Locator) =>
@@ -111,6 +138,23 @@ test.describe('a handle that moves freely', () => {
     await page.mouse.up()
     await page.mouse.move(from.x, from.y)
     expect((await placeOf(pin)).y).toBe(isWide(page) ? 32 : 50)
+  })
+
+  test('lets go when the release of a drag got lost', async ({ page }) => {
+    await open(page, 1)
+    const pin = handle(page, 'Pin')
+    await pin.evaluate((element) => element.addEventListener('pointerdown', (event) => (element.dataset.pointer = String((event as PointerEvent).pointerId))))
+    await drag(page, await middleOf(pin), { x: 20, y: 10 }, { release: false })
+    const there = await placeOf(pin)
+    // The mouse comes back over it with no button down, and the page was never told.
+    await pin.evaluate((element) => {
+      const { x, y } = element.getBoundingClientRect()
+      const move = { pointerId: Number(element.dataset.pointer), clientX: x + 90, clientY: y + 60, buttons: 0, bubbles: true }
+      element.dispatchEvent(new PointerEvent('pointermove', move))
+      element.dispatchEvent(new PointerEvent('pointermove', { ...move, buttons: 1 }))
+    })
+    expect(await placeOf(pin)).toEqual(there)
+    await page.mouse.up()
   })
 
   test('can keep to a grid', async ({ page }) => {
@@ -402,6 +446,32 @@ test.describe('the controls', () => {
     expect(await height()).toBe(before)
   })
 
+  test('an option of two lines stands clear of the bar along its foot, and one of a single line is as tall as ever', async ({ page }) => {
+    const figure = await open(page, 5)
+    /** From the foot of the words to the foot of the option, which holds a line of 1 px and the bar of 3. */
+    const option = (name: string) =>
+      figure.getByRole('radio', { name, exact: true }).evaluate((input) => {
+        const span = input.nextElementSibling!
+        const words = document.createRange()
+        words.selectNodeContents(span)
+        const [text, box] = [words.getBoundingClientRect(), span.getBoundingClientRect()]
+        return { lines: words.getClientRects().length, room: box.bottom - text.bottom, height: box.height }
+      })
+    expect((await option('High')).height).toBeCloseTo(44, 0)
+    await page.setViewportSize({ width: 360, height: 740 })
+    const pot = await option('A full pot')
+    expect(pot.lines).toBe(2)
+    expect(pot.room).toBeGreaterThanOrEqual(4.9)
+  })
+
+  test('a choice can have a longer name for a screen reader than the one it prints', async ({ page }) => {
+    const figure = await open(page, 5)
+    const heat = figure.getByRole('group', { name: 'Heat under the kettle', exact: true })
+    await expect(heat.locator('legend')).toHaveText('Heat')
+    await heat.getByRole('radio', { name: 'High' }).check()
+    await expect(figure.locator('.verdict')).toHaveText('Boiling')
+  })
+
   test('two choices can share a row', async ({ page }) => {
     const figure = await open(page, 5)
     const [heat, lid] = await Promise.all((await figure.locator('.control-pair .choice').all()).map((choice) => choice.boundingBox()))
@@ -498,6 +568,18 @@ test.describe('the controls', () => {
     expect(pour!.x).toBeCloseTo(lift!.x + lift!.width + 8, 0)
   })
 
+  test('the controls stay together at the top beside readouts that are taller', async ({ page }) => {
+    const figure = await open(page, 4)
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const controls = figure.locator('.figure-controls')
+    const places = () => controls.evaluate((group) => [...group.children].map((control) => control.getBoundingClientRect().top - group.getBoundingClientRect().top))
+    const before = await places()
+    expect(before).toHaveLength(3)
+    await figure.locator('.figure-readouts').evaluate((readouts) => (readouts.style.minHeight = '400px'))
+    expect((await controls.boundingBox())!.height).toBeCloseTo(400, 0)
+    expect(await places()).toEqual(before)
+  })
+
   test('four sliders can stand two by two at every width', async ({ page }) => {
     const figure = await open(page, 10)
     const [a, b, c, d] = (await Promise.all((await figure.locator('.slider').all()).map((slider) => slider.boundingBox()))) as { x: number; y: number }[]
@@ -550,6 +632,30 @@ test.describe('the controls', () => {
     await expect(verdict).toHaveText('All four are level')
     expect(await room()).toBe(before)
     await expect(figure.locator('.readout .unit')).toHaveText('\u00a0parts in a hundred')
+  })
+
+  test('a value that goes on the next line starts under its name, and one long word stays in the column', async ({ page }) => {
+    const figure = await open(page, 5)
+    await page.getByRole('textbox', { name: 'Name on the cup' }).fill('W'.repeat(12))
+    const readouts = figure.locator('.figure-readouts')
+    await readouts.evaluate((element) => (element.style.width = '100px'))
+    const row = (label: string) => figure.locator('.readout').filter({ hasText: label })
+    const edges = (label: string) =>
+      row(label).evaluate((element) => {
+        const [name, value] = [element.firstElementChild!, element.querySelector('output')!].map((part) => part.getClientRects()[0]!)
+        return { below: value!.top - name!.top, across: value!.left - name!.left, wider: element.scrollWidth - 100 }
+      })
+    const time = await edges('Time needed')
+    expect(time.below).toBeGreaterThan(15)
+    expect(time.across).toBe(0)
+    expect((await edges('Cup')).wider).toBeLessThanOrEqual(0)
+    // On one line they stand as far apart as ever: a space and 4 px.
+    await readouts.evaluate((element) => (element.style.width = ''))
+    const apart = await row('Time needed').evaluate((element) => {
+      const [name, value] = [element.firstElementChild!, element.querySelector('output')!].map((part) => part.getBoundingClientRect())
+      return value!.left - name!.right
+    })
+    expect(apart).toBeCloseTo(4, 1)
   })
 
   test('radio buttons laid over the drawing take the keys, in the layout on show', async ({ page }) => {
@@ -799,6 +905,14 @@ test.describe('motion', () => {
     expect([...seen].sort((a, b) => a - b)).toEqual(seen)
   })
 
+  test('a token stands with its middle on the route', async ({ page }) => {
+    const figure = await open(page, 9)
+    const bus = figure.locator('.stage-mark:has(> .mark)').filter({ has: page.locator('rect') })
+    const [point, middle] = [await pointOf(bus), await middleOf(bus.locator('.mark'))]
+    expect(middle.x).toBeCloseTo(point.x, 1)
+    expect(middle.y).toBeCloseTo(point.y, 1)
+  })
+
   test('a step taken while the letter is on its way does not count as its arrival', async ({ page }) => {
     const figure = await open(page, 4)
     const verdict = figure.locator('.verdict')
@@ -894,6 +1008,55 @@ test.describe('motion', () => {
     await page.locator('#figure-1').getByRole('button', { name: 'Swap them' }).click()
     await expect(handle(page, 'Pin')).toHaveAttribute('aria-valuetext', 'column 13, row 8')
   })
+})
+
+test('a leader takes the ink of the ground it crosses, is drawn once at every place, and can end at a name', async ({ page }) => {
+  const figure = await open(page, 6)
+  await setTheme(page, 'blueprint')
+  const [pale, dark] = ['rgb(234, 240, 245)', 'rgb(22, 38, 58)']
+  /** One layer of a leader: what it is drawn on, and its ink. */
+  const layers = await figure.locator('.plate').evaluateAll((all) =>
+    all.map((layer) => {
+      const line = layer.querySelector('.casing, .leader')!
+      return [line.getAttribute('class'), getComputedStyle(line).stroke, getComputedStyle(layer).clipPath.startsWith('polygon(evenodd') ? 'around' : 'inside']
+    }),
+  )
+  expect(layers).toEqual([
+    ['leader', pale, 'around'],
+    ['leader', dark, 'inside'],
+    ['leader', pale, 'around'],
+    ['casing', 'rgb(241, 243, 239)', 'inside'],
+    ['leader', dark, 'inside'],
+  ])
+  // The other three with a fixed place lie on the page alone.
+  await expect(figure.locator('.stage-layout > .stage-over .leader')).toHaveCount(3)
+  await expect(figure.locator('.stage-label', { hasText: 'On yellow' })).toBeVisible()
+  await expect(figure.locator('.stage-label', { hasText: 'Over print' })).toBeVisible({ visible: isWide(page) })
+  await expect(figure.locator('.stage-mark:not(.stage-label) > .balloon')).toHaveText(['1', '2', '3', '4', '6'])
+})
+
+test('dark squares that are not the subject take the soft ink of the print, in both themes', async ({ page }) => {
+  const figure = await open(page, 6)
+  for (const theme of THEMES) {
+    await setTheme(page, theme)
+    await expect(figure.locator('.dark-soft')).toHaveCSS('fill', 'rgb(74, 89, 105)')
+    await expect(figure.locator('.dark-soft')).toHaveCSS('stroke', 'none')
+  }
+})
+
+test('a dimension line can lie under the art and still over the grid', async ({ page }) => {
+  const figure = await open(page, 6)
+  const under = figure.locator('.under-art')
+  // The line, two arrowheads and the value.
+  await expect(under).toHaveCount(4)
+  const order = await under.evaluateAll((marks) =>
+    marks.map((mark) => {
+      const { zIndex, position } = getComputedStyle(mark)
+      return `${position} ${zIndex} ${getComputedStyle(mark.closest('.stage-layout')!).isolation}`
+    }),
+  )
+  expect(new Set(order)).toEqual(new Set(['absolute -1 isolate']))
+  await expect(figure.locator('.stage-label', { hasText: '8 m' })).toBeVisible()
 })
 
 test.describe('two layouts', () => {
@@ -999,6 +1162,59 @@ test.describe('two layouts', () => {
     expect(new Set((await feet()).map((foot) => foot.split(' ')[0]))).toEqual(new Set(['1px']))
   })
 
+  test('a high-contrast mode keeps the track of a slider, its ticks and the bar of a switch that is on', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark', reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    const time = figure.getByRole('slider', { name: 'Time on the ring' })
+    const whistle = figure.getByRole('switch', { name: 'Whistle on the spout' })
+    for (const theme of THEMES) {
+      await setTheme(page, theme)
+      // The line and the thumb on it, from end to end, and under the line one tick more than there are steps.
+      const line = await brightAcross(time, 0.5)
+      expect(line.marks).toBe(1)
+      expect(line.share).toBeGreaterThan(0.9)
+      expect((await brightAcross(time, 0.6)).marks).toBe(13)
+      await whistle.setChecked(true)
+      expect((await brightAcross(whistle, 0.5)).share).toBeGreaterThan(0.85)
+      await whistle.setChecked(false)
+      expect((await brightAcross(whistle, 0.5)).share).toBeLessThan(0.6)
+    }
+  })
+
+  test('a high-contrast mode shows one ring round a control that has the focus, and one outline round Reset without it', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'needs a browser that can pretend to be in that mode')
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' })
+    const outlines = (control: Locator) =>
+      control.evaluate((element) =>
+        [null, '::before'].filter((part) => {
+          const { outlineStyle, outlineWidth, content } = getComputedStyle(element, part)
+          return (part === null || content !== 'none') && outlineStyle !== 'none' && parseFloat(outlineWidth) > 0
+        }),
+      )
+    const figure = await open(page, 5)
+    const reset = figure.getByRole('button', { name: kit.reset, exact: true })
+    const { color, backgroundColor } = await reset.evaluate((button) => ({
+      color: getComputedStyle(button).borderTopColor,
+      backgroundColor: getComputedStyle(document.documentElement).backgroundColor,
+    }))
+    expect(color, 'the larger box should not show').toBe(backgroundColor)
+    for (const control of [reset, figure.getByRole('switch').first()]) {
+      await control.focus()
+      expect(await outlines(control)).toEqual(['::before'])
+    }
+    // The ring of a slider is a shadow on its thumb, so the box round the whole of it has none.
+    const time = figure.getByRole('slider', { name: 'Time on the ring' })
+    await time.focus()
+    expect(await outlines(time)).toEqual([])
+    await open(page, 1)
+    await handle(page, 'Pin').focus()
+    expect(await outlines(handle(page, 'Pin'))).toEqual(['::before'])
+  })
+
   test('hydration keeps the drawing the reader sees, and shifts nothing', async ({ page }) => {
     let release = () => {}
     const released = new Promise<void>((resolve) => (release = resolve))
@@ -1027,6 +1243,22 @@ test.describe('two layouts', () => {
     })
     expect(shift).toBe(0)
     expect(kept).toBe(true)
+  })
+
+  test('a label keeps clear of what it names when the reader has larger text', async ({ page }) => {
+    const figure = await open(page, 9)
+    const label = figure.locator('.stage-label')
+    /** From the bus's stop up to the middle of the words, and to their foot. */
+    const above = async () => {
+      const [point, { y, height }] = [await pointOf(label), (await label.boundingBox())!]
+      return { middle: point.y - (y + height / 2), foot: point.y - (y + height) }
+    }
+    const normal = await above()
+    expect(normal.middle).toBeCloseTo(24, 1)
+    await page.evaluate(() => (document.documentElement.style.fontSize = '150%'))
+    const larger = await above()
+    expect(larger.middle).toBeCloseTo(36, 1)
+    expect(larger.foot).toBeGreaterThan(normal.foot)
   })
 
   test('hatching keeps its pitch in pixels at every width', async ({ page }) => {
@@ -1123,7 +1355,54 @@ for (const theme of THEMES)
     }
   })
 
+test('Tab leaves a control and its ring clear of the edge of the window, and a link to a figure leaves 24 px above it', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 })
+  await wakeAll(page)
+  /** Between the control that has the focus and the nearer edge of the window. A page at its end can't scroll any more. */
+  const room = () =>
+    page.evaluate((isFirefox) => {
+      const { top, bottom, height } = document.activeElement!.getBoundingClientRect()
+      // Firefox doesn't scroll for a control while any part of it shows, so one that is taller than the room can be cut there.
+      if (isFirefox && height > 45) return Infinity
+      const isAtFoot = scrollY >= document.documentElement.scrollHeight - innerHeight - 1
+      return Math.min(top, isAtFoot ? Infinity : innerHeight - bottom)
+    }, browserName === 'firefox')
+  await page.getByRole('radio', { name: 'Key' }).focus()
+  for (const [key, times] of [['Tab', 24], ['Shift+Tab', 24]] as const)
+    for (let i = 0; i < times; i++) {
+      await page.keyboard.press(key)
+      // The ring reaches out 6.5 px.
+      await expect.poll(room).toBeGreaterThanOrEqual(6.5)
+    }
+  await page.goto(`${KIT}#figure-9`, { waitUntil: 'networkidle' })
+  await expect.poll(() => page.locator('#figure-9').evaluate((figure) => Math.round(figure.getBoundingClientRect().top))).toBe(24)
+})
+
 test.describe('words outside the figures', () => {
+  test('every block of a page has its space above it, whatever kind it is', async ({ page }) => {
+    for (const path of [KIT, '/lab/placeholder', '/about', ...builtEssays().map(({ slug }) => `/${slug}`)]) {
+      // Leaving sooner cuts the figures' files off, and the page says so in the console.
+      await page.goto(path, { waitUntil: 'networkidle' })
+      for (const width of [360, 1280]) {
+        await page.setViewportSize({ width, height: 800 })
+        const odd = await page.locator('.essay-body').evaluate((body) =>
+          [...body.children].flatMap((block, i, all) => {
+            const before = all[i - 1]
+            const isBig = block.matches('h2, .figure-slot') || before?.matches('.figure-slot')
+            const wanted = !before ? 0 : isBig ? 48 : before.matches('h2') ? 16 : 24
+            const { marginBlockStart, marginBlockEnd } = getComputedStyle(block)
+            const isRight = marginBlockStart === `${wanted}px` && marginBlockEnd === '0px'
+            return isRight ? [] : [`${block.outerHTML.slice(0, 60)}: ${marginBlockStart} above, not ${wanted}px, and ${marginBlockEnd} below`]
+          }),
+        )
+        expect(odd, `${path} at ${width}`).toEqual([])
+      }
+    }
+  })
+
   const word = (page: Page) => page.locator('.term-word').first()
   const definition = (page: Page) => page.locator('.term-definition').first()
 

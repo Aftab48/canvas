@@ -4,6 +4,8 @@ import { placeVars, type Place } from './Mark'
 import { vars } from './style'
 
 export interface LabelProps extends Place {
+  /** In CSS pixels at the browser's normal text size. It grows with larger text, so the words keep clear of what they name. */
+  dy?: number
   /** Which side of the text stands on the point. */
   anchor?: 'start' | 'middle' | 'end'
   /** Quieter: --ink-soft, for a name beside its value or a number on a scale. */
@@ -41,6 +43,7 @@ export const Label = ({
   children,
   toX = SIDES[anchor],
   toY = 0,
+  dy,
   ...place
 }: LabelProps) => (
   <span
@@ -58,6 +61,8 @@ export const Label = ({
       .join(' ')}
     style={vars({
       ...placeVars(place),
+      // In rem, as type is. A sixteenth is exact, so at the normal size this is the same number of pixels.
+      '--dy': dy === undefined ? undefined : `${fmt(dy) / 16}rem`,
       '--to-x': toX ? fmt(toX) : undefined,
       '--to-y': toY ? fmt(toY) : undefined,
       '--width': wrap,

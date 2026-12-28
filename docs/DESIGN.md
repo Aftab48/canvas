@@ -124,9 +124,9 @@ The contents page has no headline. It's the header, then (from phase 2) a workin
 | Handle, or just changed | `--signal` fill under the 1.5 px ink outline. Handles are round, apart from essay 1's scratch and logo |
 | Failed or blocked | Diagonal hatch in `--fault`, 1 px lines 6 px apart, plus a cross. 4 px apart in a shape under 16 px across |
 | Second material | Hatch in `--ink-soft`, 4 px apart, leaning the other way. Never with a cross |
-| Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour |
+| Callout | A leader at 0 or 45 degrees and an 18 px numbered balloon (22 px for two digits), filled with the page colour. The leader takes the ink of a print or of yellow where it crosses one. With no number to refer to, it ends at the name |
 | End of a leader | A 5 px dot when it points at an area. When it points at an object it stops at the edge |
-| Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short |
+| Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short. The value can stand beyond the end where a break would cut something that matters |
 | Reach line | A dimension line from a point that carries a mark already, so it has no arrowhead there |
 | Arrow | An open two-stroke head in the weight of its line |
 | Objects | Flat front view, or a plan seen from above on a map. Nothing is isometric. The same object keeps the same view everywhere |
@@ -176,7 +176,7 @@ The kit writes all of this markup, so a figure uses components and, for its own 
     <div class="figure-controls needs-js">...</div>
     <div class="figure-readouts">
       <p class="readout verdict"><output aria-live="off">Still scans</output></p>
-      <p class="readout">Errors <output aria-live="off">2</output></p>
+      <p class="readout"><span class="readout-label">Errors </span><output aria-live="off">2</output></p>
     </div>
   </div>
   <figcaption class="figure-legend">
@@ -188,6 +188,8 @@ The kit writes all of this markup, so a figure uses components and, for its own 
 </figure>
 ```
 
+A figure is a stacking context of its own, by `isolation: isolate` on `.figure`, so that a browser keeps what it has painted of the other figures while one of them changes. A `z-index` inside a figure therefore sorts that figure's own parts and nothing else. However high it is, it can't lift a part over the text around the figure or over the next one. Each drawing sorts its marks in the same way, because `.stage-layout` is isolated too. A definition that opens in the margin gets its `z-index` from the page, so it lies over any figure that it reaches.
+
 The frame, and what is under the stage:
 
 | Class | What it does |
@@ -197,7 +199,7 @@ The frame, and what is under the stage:
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
 | `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
 | `.control-columns`, `.control-halves`, `.control-pair`, `.switches`, `.buttons` | Two columns of controls from 1100 px, two columns at every width, two choices side by side, a stack of switches with no gaps, buttons in a row. A button that stands straight in the controls or in one of the first two is as wide as its words |
-| `.readout`, `.verdict` | A name and its value, both of which may wrap. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
+| `.readout`, `.readout-label`, `.verdict` | A name and its value, both of which may wrap. A value that goes on a line of its own starts under the name, and one long word breaks before it leaves the column. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
 | `.caption-place`, `.caption-room` | The caption lies on top of the longest one it can become, which is invisible, so the page below keeps still |
 | `[data-room]` | The same for a verdict, a value, a help line or an error. The longest text is in the attribute, and the words that count are in one element inside |
 | `.figure-legend`, `.figure-caption`, `.figure-key`, `.figure-note` | The italic caption, the callout key, and one plain line about what the figure rests on |
@@ -211,20 +213,22 @@ The stage and the marks on it:
 | `.stage-layout`, with `.stage-wide` or `.stage-narrow` | One of the two drawings. It takes its shape from `--stage-width` and `--stage-height`, in its own drawing units, clips what leaves it, and is never under 300 px tall on a phone. The narrow one stops growing at 480 px and stands in the middle |
 | `.stage`, `.stage-over` | The SVG, and more SVG over the marks. Lines default to object lines, and no stroke scales with the drawing |
 | `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text. A `<text>` in it is a 13 px letter in weight 600, centred on its point |
-| `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels |
+| `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels. A label has its `--dy` in rem, so that larger type doesn't ride up into the thing it names |
+| `.under-art` | On a mark: it lies under everything in the drawing's SVG and over the grid. A filled shape hides it |
 | `.stage-label`, with `.label-soft`, `.label-strong`, `.label-large`, `.label-bare`, `.label-live`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Large is 17 px. Bare has no backing, and live has a yellow one with an ink outline |
 | `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button. It stays transparent while it is pressed or switched off |
 | `.ring-close` | On the button in a `.stage-spot`: the focus ring lies straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of the stage, which would cut the ring off |
 | `.handle-place`, `.handle-look`, `.handle`, `.handle-catch` | A handle: where it stands, its picture, the transparent box over that which takes the finger and the focus, and the area from which a press or a sideways rub brings it to the finger. Only `.handle` keeps a finger from scrolling the page |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
 | `.line-live`, `.line-live-edge` | A 2 px yellow line, and the 5 px ink line that goes under it on the same path |
-| `.solid`, `.live`, `.dark` | Filled with the page colour to hide what is behind, the yellow fill, and the solid ink of a print |
+| `.solid`, `.live`, `.dark`, `.dark-soft` | Filled with the page colour to hide what is behind, the yellow fill, the solid ink of a print, and beside that soft ink, for the squares of a print that aren't the subject |
 | `.kind-1`, `.kind-2`, `.kind-3` | Filled with the colour of one of up to three kinds, which also differ in pattern or shape |
 | `.pass`, `.fault`, `.hatch` | The verdict colours on a line, and the lines of a hatch pattern |
 | `.on-signal`, `.on-dark` | Lines and words on yellow, which take `--on-signal` in both themes, and on a dark square, which take the page or plate colour |
 | `.print` | Keeps the paper theme's colours, for a printed thing and whatever is drawn on it |
 | `.casing` | A wider line in the plate's colour under a line that crosses printed squares |
 | `.leader`, `.leader-dot`, `.dots` | A callout's line, its 5 px end dot, and many dots as one path, 5 px across or the size in `--dot` |
+| `.plate` | A layer over the whole stage that is clipped to a part of it, for the stretch of a leader that lies on a print or on yellow |
 | `.balloon`, `.balloon-wide` | The numbered balloon, for the stage, the key and a sentence |
 
 Controls and words:
@@ -232,7 +236,7 @@ Controls and words:
 | Class | What it does |
 | --- | --- |
 | `.slider`, `.slider-head`, `.slider-value`, `.slider-snap` | A label and its value over a native range input. `--ticks` on the scale is the number of intervals, 10 if left out. A snap point is a longer tick |
-| `.choice`, `.choice-row`, `.choice-tight` | A `fieldset` with a legend and a row of `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot. Four or five options give up their padding and may take two lines |
+| `.choice`, `.choice-row`, `.choice-tight` | A `fieldset` with a legend and a row of `<label><input type="radio"><span>…</span></label>`. The chosen one has an ink bar along its foot. Four or five options give up their padding at the sides and may take two lines, which makes the row 50 px tall and not 44 |
 | `.switch` | A `label` holding its name and `<input type="checkbox" role="switch">`. Switched on, an ink bar joins the end of the track to the thumb |
 | `.stepper`, `.stepper-count` | Back, Next and Play, then "Step 3 of 7" |
 | `.field`, `.control-help` | A line of text to type, 16 px so that an iPhone doesn't zoom in, and the line under it, which keeps its height when it is empty |
@@ -242,9 +246,9 @@ Controls and words:
 
 `button`, `select` and `input[type=range]` are styled as elements and need no class. Every one of them, each option in a `.choice` and the whole of a `.switch` is at least 44 px tall. A button goes yellow while it is pressed, and at no other time. One that is switched off has a dashed outline and soft ink, and an option that can't be chosen is struck through.
 
-Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area.
+Focus is a 3 px yellow ring with a 1.5 px ink outline, 2 px clear of whatever has it. On a slider or a switch the ring goes round the thumb. A handle is an HTML element laid over the drawing, so it has the same ring, drawn round its picture and not round its touch area. When Tab brings a control into the window it stops 52 px from the edge, so the ring isn't cut there, and a link to a figure leaves 24 px above it. Firefox leaves a control where it is while any part of it shows, so a tall one, such as a button over a part of a drawing, can still stand half outside the window there.
 
-A high-contrast mode replaces the colours of text and boxes and leaves an SVG alone. `--paper`, `--ink` and `--ink-soft` therefore become the mode's own two colours there, or a reader who chose the paper theme on a dark system would get navy lines on black. A print keeps its light plate.
+A high-contrast mode replaces the colours of text and boxes and leaves an SVG alone. `--paper`, `--ink` and `--ink-soft` therefore become the mode's own two colours there, or a reader who chose the paper theme on a dark system would get navy lines on black. A print keeps its light plate. The mode also drops gradients and shadows and paints whatever is transparent. Sliders and switches keep their own drawing for that reason, in the mode's ink and with the yellow thumb, which looks like a handle on the stage there too.
 
 ## The stage on phones
 
@@ -261,6 +265,8 @@ The placeholder is a simpler case. It has one layout, centred in a stage 300 px 
 The picture a link shows in a chat is a card of 600 by 315 px, photographed at two dots to the pixel, which gives the 1200 by 630 that chat apps ask for. Laid out at 1200 px, the 1.5 px lines and the grid would shrink to nothing once an app scales the picture down.
 
 It holds the signature figure at rest on the stage grid, in the paper theme, with the essay's title at the top left in `--type-share` and the site's name at the bottom left in `--type-figure`. The figure's own parts draw it, in `content/<slug>/share.tsx`, so the picture can't show something the figure doesn't. `npm run share` takes the photographs.
+
+The icon on an iPhone's home screen, `app/apple-icon.png`, is the mark from the browser tab on the paper colour, 180 by 180 px. It has no square drawn round it, because the phone cuts the tile's corners off and the tile's own edge does that job. `node scripts/touch-icon.mjs` draws it from `app/icon.svg`.
 
 ## Review against the generic defaults
 
@@ -305,6 +311,7 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 29. **In essay 4, donors whose group can't be used are small soft dots,** and only a donor of the right group who is ruled out or too far keeps the spec's dashed outline. Dashing them all would put 294 dashed rings on a phone.
 30. **On a handle with stops, Shift and an arrow go to the first or the last stop.** The spec has ten units for Shift, and no handle here has more than eight stops, so ten of them would always be the end anyway. A handle that moves freely or along a line keeps the spec's one and ten.
 31. **A bare figure has its caption straight under the drawing, ahead of the controls and readouts,** where the spec's wireframe puts it after them. It has no title line, so the caption is what tells the reader what to do.
+32. **A leader may end at a name and have no balloon.** The spec ends every leader in a number. Where nothing refers to the part by one, a number would send the reader looking for a key line that isn't there.
 
 ## Token reference
 
@@ -356,6 +363,7 @@ The rest are the same in both themes. Where the value on a phone differs, it fol
 | `--gutter` | `20px` | Between the two columns |
 | `--edge` | `16px` | Side padding under 700 px |
 | `--touch` | `44px` | Smallest touch target |
+| `--scroll-room` | `52px` | Between the edge of the window and a control that Tab has brought in: the height of a control and its ring |
 | `--theme-width` | `5.5rem` | Width of the theme select, so the header never moves |
 | `--control-least` | `230px` | Least width of a column of controls |
 | `--option` | `6.5rem` | Most that one of four or five options takes |
