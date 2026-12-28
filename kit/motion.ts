@@ -126,8 +126,9 @@ export function useSettling(thing: RefObject<Element | null>, { x, y }: Point) {
     if (time - from.time < STEADY) return run.current?.cancel()
     if (hand.down && from.resets === resets) return
     const px = box.current!.clientWidth / layout.width
-    // Where it is now, if it had not settled yet.
-    const { e, f } = new DOMMatrix(getComputedStyle(thing.current!).transform)
+    // Where it is now, if it had not settled yet. Only then is it worth asking, because the answer costs a layout.
+    const isMoving = run.current?.playState === 'running'
+    const { e, f } = isMoving ? new DOMMatrix(getComputedStyle(thing.current!).transform) : { e: 0, f: 0 }
     run.current = thing.current!.animate(
       { transform: [`translate(${(from.x - x) * px + e}px, ${(from.y - y) * px + f}px)`, 'none'] },
       timing('--t-move'),
