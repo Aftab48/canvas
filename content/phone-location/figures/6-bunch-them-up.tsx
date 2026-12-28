@@ -15,9 +15,12 @@ import { CONFIDENCE, LETTERS, NOISE, TONES } from './shared'
 
 const judge = (angles: readonly number[]) => judgeRing(angles, { sigma: NOISE, confidence: CONFIDENCE, seeds: SEEDS })
 const AT_FIRST = judge(START.angles).oval.radius
+const FIRST = length(AT_FIRST)
 
-/** The roomiest readouts and captions. */
-const LONGEST = { reach: length(67), times: 1.5, isMore: true }
+/** As long as they get, for the room that the captions and the readouts keep. */
+const LONGEST = { reach: length(67), first: FIRST, times: 1.5, isMore: true }
+/** Which caption takes the most lines depends on the width of the phone and on its fonts. */
+const CAPTION_ROOM = Object.values(words.caption).map((caption) => caption(LONGEST))
 
 /** On a ring an arrow key goes round it: Right and Down clockwise, 2 degrees at a time. */
 const TURNS: Record<string, number> = { ArrowRight: 2, ArrowDown: 2, ArrowLeft: -2, ArrowUp: -2 }
@@ -62,8 +65,8 @@ export default function BunchThemUp() {
     <Figure
       number={6}
       title={words.title}
-      caption={words.caption[ringCaption(grown, moved)]({ reach, ...grown })}
-      captionRoom={[words.caption.start(), words.caption.stretched(LONGEST)]}
+      caption={words.caption[ringCaption(grown, moved)]({ reach, first: FIRST, ...grown })}
+      captionRoom={CAPTION_ROOM}
       description={words.description(angles.map(hourOf), words.spokenDegrees(degrees), spokenReach)}
       onReset={() => dispatch({ type: 'reset' })}
       readouts={

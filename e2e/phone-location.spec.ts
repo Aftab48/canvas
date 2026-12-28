@@ -269,6 +269,9 @@ test.describe('figure 6, Bunch them up', () => {
   const { verdict, readouts, caption, satellite, at, degrees } = phoneLocationFigure6
   /** The numbers here are pinned in tests/gps/essay.test.ts. */
   const metres = (value: number) => `${value}\u00a0m`
+  /** The caption once the oval has stretched to so many metres. */
+  const stretched = (reach: number, times: number, isMore = true) =>
+    caption.stretched({ reach: metres(reach), first: metres(9), times, isMore })
   const covered = (figure: Locator) => readout(figure, readouts.covered)
   const reach = (figure: Locator) => readout(figure, readouts.reach)
   const handleOf = (figure: Locator, letter: string) => figure.getByRole('slider', { name: satellite(letter), exact: true })
@@ -310,7 +313,7 @@ test.describe('figure 6, Bunch them up', () => {
     await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
     await expect(covered(figure)).toHaveText(degrees(75))
     await expect(reach(figure)).toHaveText(metres(67))
-    await expect(captionOf(figure)).toHaveText(caption.stretched({ reach: metres(67), times: 7, isMore: true }))
+    await expect(captionOf(figure)).toHaveText(stretched(67, 7))
   }
 
   test('bunches all four up when satellite A is dragged round the ring, before it is let go', async ({ page }) => {
@@ -340,7 +343,7 @@ test.describe('figure 6, Bunch them up', () => {
     await expect(verdictOf(figure)).toHaveText(verdict.loose)
     await expect(covered(figure)).toHaveText(degrees(130))
     // Exactly 3 times 9, so not "more than".
-    await expect(captionOf(figure)).toHaveText(caption.stretched({ reach: metres(27), times: 3, isMore: false }))
+    await expect(captionOf(figure)).toHaveText(stretched(27, 3, false))
     await press(figure, 'A', 'Shift+ArrowDown', 2)
     await press(figure, 'A', 'ArrowRight', 8)
     await isBunched(figure)
@@ -404,27 +407,25 @@ test.describe('figure 6, Bunch them up', () => {
     }
   })
 
-  test('keeps its height in every state, and nothing scrolls sideways', async ({ page }) => {
-    const figure = await open(page, 6)
-    for (const width of [340, 360, 412, 430, 480, 760, 1280]) {
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
+    test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
-      await expect(figure.locator('.stage-layout')).toHaveClass(new RegExp(`stage-${width < 700 ? 'narrow' : 'wide'}`))
-      await reset(figure)
-      const heights = new Set<number>()
-      // Through all three captions, and the longest forms of the third.
+      const figure = await open(page, 6)
+      const seen = new Map<string, number>()
+      // Through all three captions and every form of the third, from the shortest readouts to the longest.
       for (let step = 0; step <= 10; step++) {
         if (step) await press(figure, 'A', 'Shift+ArrowRight')
         const { height, overflow } = await figure.evaluate((element) => ({
           height: Math.round(element.getBoundingClientRect().height),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }))
-        expect(overflow, `${width} px, step ${step}`).toBeLessThanOrEqual(0)
-        heights.add(height)
+        expect(overflow, `step ${step}`).toBeLessThanOrEqual(0)
+        seen.set((await captionOf(figure).textContent())!, height)
       }
       await expect(verdictOf(figure)).toHaveText(verdict.poor)
-      expect([...heights], `${width} px`).toHaveLength(1)
-    }
-  })
+      expect(seen.size).toBeGreaterThan(6)
+      expect(new Set(seen.values()).size, JSON.stringify([...seen])).toBe(1)
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })

@@ -108,12 +108,12 @@ describe('where the parts of figure 6 stand', () => {
       for (const layout of [{ name: 'narrow', px: 1 }, { name: 'wide', px: 620 / 880 }] as const) {
         const { reachValue, degrees, specks, balloons, reach } = placesOn(layout, reading, gps.ringArc(angles))
         const ring = RINGS[layout.name]
-        /** Half sizes in CSS pixels: 17 by 8 for a value with the paper behind it, 9 for a balloon. */
+        /** Half sizes in CSS pixels: 17 by 8 for a value with the paper behind it, 9 for a balloon. A reading keeps 8 more to its sides. */
         const isApart = (a: gps.Point, b: gps.Point, across: number, down: number) =>
           Math.abs(a.x - b.x) * layout.px >= across || Math.abs(a.y - b.y) * layout.px >= down
         const seen = `${layout.name}, ${angles}`
         expect(specks, seen).toHaveLength(20)
-        expect(specks.every((speck) => isApart(speck, reachValue, 17, 8)), seen).toBe(true)
+        expect(specks.every((speck) => isApart(speck, reachValue, 25, 8)), seen).toBe(true)
         expect(balloons.every((balloon) => isApart(balloon, reachValue, 26, 17)), seen).toBe(true)
         expect(isApart(degrees, reachValue, 34, 16), seen).toBe(true)
         expect(isApart(degrees, aroundAt(ring, 180 + Math.atan2(reach.to.y - ring.y, reach.to.x - ring.x) * (180 / Math.PI), reading.oval.radius * ring.scale), 17, 8), seen).toBe(true)

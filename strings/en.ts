@@ -524,6 +524,15 @@ export const phoneLocationFigure1 = {
 // phone-location figure 5: begin
 // phone-location figure 5: end
 // phone-location figure 6: begin
+interface RingInWords {
+  /** How far the oval reaches, and how far it reached at rest. */
+  reach: string
+  first: string
+  /** The one is this many times the other: 1.5 or a whole number from 2, and `isMore` when it is more than that. */
+  times: number
+  isMore: boolean
+}
+
 export const phoneLocationFigure6 = {
   title: 'Bunch them up',
   satellite,
@@ -534,17 +543,16 @@ export const phoneLocationFigure6 = {
   verdict: grades,
   caption: {
     start: () =>
-      'With satellites all round the phone, twenty readings land close together; with the satellites bunched up, the same timing noise would throw them much further.',
-    spread: ({ reach }: { reach: string }) =>
+      'With satellites all round, twenty readings lie close together; with all four in a bunch, the same timing noise would scatter them.',
+    spread: ({ reach }: RingInWords) =>
       `The satellites still cover about half the ring or more, so nearly all the readings stay within ${reach} of the phone.`,
-    /** `times` is 1.5 or a whole number from 2. */
-    stretched: ({ reach, times, isMore }: { reach: string; times: number; isMore: boolean }) =>
+    stretched: ({ reach, first, times, isMore }: RingInWords) =>
       `The timing noise hasn’t changed, but the oval now reaches ${reach}, ${isMore ? 'more than ' : ''}${
         times === 1.5 ? 'one and a half times' : times === 2 ? 'twice' : `${times} times`
-      } as far as when the satellites were spread out.`,
+      } the ${first} it started with.`,
   },
   key: [truePlace, 'The oval: 19\u00a0readings\u00a0in\u00a020 should land inside it'],
-  note: 'The ring shows the direction of each satellite, not its distance.',
+  note: 'Each dot is one reading. The ring shows direction, not distance.',
   description: (hours: readonly number[], covered: string, reach: string) =>
     `A ring with four satellites on it and the phone in its middle. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}, which covers ${covered} of the ring. Twenty small dots mark twenty position readings, and the oval round them reaches ${reach} from where the phone really is.`,
 }

@@ -44,9 +44,12 @@ export function placesOn({ name, px }: Pick<Layout, 'name' | 'px'>, { oval, read
     { x: ring.x + side * units(34), y: ring.y - units(34) },
     { x: edge.x - side * units(24), y: edge.y + units(24) },
   ] as const
-  // Half of "67 m" is 13 px wide and 8 high, and the paper behind it another 4 wider. A balloon takes 9 px more.
+  // Half of "67 m" is 13 px wide and 8 high, and the paper behind it another 4 wider. A balloon takes 9 px more. A reading
+  // right beside the value would look like the thing that it measures.
   const isFree = (at: Point) =>
-    [...specks, ...rim].every(isClear(at, units(17), units(9))) && balloons.every(isClear(at, units(27), units(18)))
+    specks.every(isClear(at, units(25), units(9))) &&
+    rim.every(isClear(at, units(17), units(9))) &&
+    balloons.every(isClear(at, units(27), units(18)))
 
   return {
     /** The angle of the oval. At rest it is a circle, whose angle is a rounding error that no two browsers agree on. */
