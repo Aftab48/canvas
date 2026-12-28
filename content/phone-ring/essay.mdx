@@ -1,11 +1,98 @@
+An app said it would ring if anything urgent came up, and in the morning you found its alert in your notifications, where it had sat all night without a sound. What does it take to make a locked phone ring?
+
 <Fig n={1} />
+
+You probably tried Do Not Disturb and the call went silent. It was the same call every time; only the phone’s state had changed, and the app has no control over that.
+
+The app is Pager, which I built to phone me when an urgent email arrives. Not every app may take over a locked screen like that. Since Android 14 it’s been meant only for apps that make calls or set alarms, and Google Play removes the permission from apps that do neither. Without it, and with Do Not Disturb off, a call gets a banner for 60 seconds, even on a locked phone.
+
+The figure leaves out vibrate and silent, which turn the ringtone off. Android’s pages on those speak only of sound and vibration, so the call screen should still light up. Battery Saver got a “should” too: the figure assumes you’ve exempted Pager from battery limits, and without that it’s up to the phone’s maker.
+
+These rules can change with each version, so take this as Android 17, checked in December 2026. The figures are a model built from its documentation and published code, and nobody has checked them against a real phone.
+
+So three parties have a say in whether you hear anything: the app’s own rules, the network that carries the call, and Android. But the email arrives on a server. How does that set off a phone in your pocket?
+
+## How the call reaches your phone
+
+Pager’s server checks for new email about every 30 seconds. When it finds one worth a call, it doesn’t contact your phone directly; the call goes through six stops. Step through them, then drag the break onto one of the five handovers in between.
 
 {/* FIGURE 2 */}
 
+A break on any of the five handovers stops the call, but what happens next depends on which one you broke. On the first, Pager doesn’t try again and leaves you a message in the app. On any of the others it tries once more, 3 minutes later.
+
+What travels through the second stop is a <Term definition="a small message that reaches an app on your phone through Google’s servers">push message</Term>. Pager’s carries a call ID and nothing else, so the email itself isn’t in it. It’s good for a minute, and if your phone is offline for longer than that, Google drops it. Nobody tells the server, which waits 2 min 20 s and then counts the call as missed.
+
+When the push does arrive, Android lets Pager start a <Term definition="a part of an Android app that can keep working while you’re not looking at the app, as long as it shows a notification">foreground service</Term>, and that puts the call on the screen. An app in the background normally can’t start one, but an urgent push is one of the exceptions.
+
+The voice at the last stop, the one that tells you about the email, was ready before any of this: the server gets it ready first and only then sends the push.
+
+Pager doesn’t go through all this for every email, though. When does it ring?
+
+## What Pager won’t ring for
+
+Say an urgent email comes in at two in the morning. It has to get past five of Pager’s rules before the phone rings, and they’re drawn here as doors. Move the time first, then try the other settings.
+
 {/* FIGURE 3 */}
+
+At 02:00 the second door was shut. Quiet hours run from 23:00 to 08:00 (over a third of the day), so dragging the time back before 23:00, or on to 08:00, was enough to make the phone ring. The email isn’t lost; it comes as a message at 08:00.
+
+The first shut door settles it, and Pager doesn’t ask about the ones behind it. An email more than 30 minutes old doesn’t ring, and nor does one in a thread that rang in the last 2 hours. After 5 calls in a day, unless you’ve changed the limit, the rest become messages.
+
+You also keep two lists of senders. Anyone on the never-call list stops at the first door, while the always-call list gets people past quiet hours only if you’ve switched on night calls as well. The other doors still apply to them.
+
+Some rules aren’t drawn: Pager is off until you turn it on, for one, and bulk mail goes to a daily digest. All this may seem odd for an app whose job is to ring, but you’d soon switch off one that rang for everything.
+
+Suppose all five doors are open and the push is on its way, but your phone has been lying on a table for hours. Is it listening?
+
+## When the phone is asleep
+
+Leave an Android phone still, unplugged and with its screen off, and after a while it goes to sleep. This one fell asleep at midnight. Its night is drawn twice, once for an ordinary alert and once for a call, and you can drag each to another time.
 
 {/* FIGURE 4 */}
 
+Send the ordinary alert at 03:18, just after one of the phone’s short wakings, and it waits nearly four hours. The call rings at once wherever you put it.
+
+Android calls this sleep <Term definition="the deep sleep Android puts a phone into once it has been still for a while, unplugged and with its screen off">Doze</Term>. Now and then a dozing phone opens a <Term definition="a short waking during Doze, when the phone picks up what has been waiting for it">maintenance window</Term> and picks up whatever has been waiting. Until then Google’s servers hold on to it, unless you pick the phone up first. By default Android 17 sleeps for 1 hour before the first window, then 2, then 4, then 6 at a time, and a window lasts 10 minutes at most.
+
+Pager sends its calls as urgent, so Google tries to deliver them at once, and they may wake the phone. But if an app keeps sending urgent pushes that show you nothing, Google may start treating them as ordinary. It looks at 7 days of behaviour; no page says how many is too many.
+
+The switch shows what happens then. If you haven’t exempted the app from battery limits, the call is usually lost, because a push that’s good for a minute can’t wait for a window.
+
+Some phone makers also add battery managers of their own, which can stop an app whatever the rules above say. This varies by maker. Pager asks you to look at one such setting yourself, because the phone won’t tell the app whether it’s on.
+
+Say the push does get through, and Pager is running. How long does it have?
+
+## Five seconds to show the call
+
+Android’s documentation gives an app five seconds to show its call, counted from the moment its foreground service starts. That’s about one slow breath, in and out, and Android can close an app that misses it. There’s a ringtone to start and a voice to connect as well, so try showing the call first, then last.
+
 {/* FIGURE 5 */}
 
+With the steps as you found them, the order alone decides it. Shown last, the call had to wait while the ringtone and the voice used up the time. Shown first, it was up before either of them began, and you could stretch the other two as far as they’d go.
+
+So Pager shows the call first and connects the voice while the phone rings, which it does for 40 seconds at most. It doesn’t even play the ringtone, because Android does that along with the notification. On Android 17, an app that plays its own ringtone with no screen showing and no foreground service running makes no sound, and it gets no error either.
+
+Pager also registers the call with Android’s own phone system, and if that’s slow it shows the call after 3 seconds anyway.
+
+So the phone rings, on time, and you’re in the shower. What now?
+
+## When nobody answers
+
+The last figure has the controls from all the others. Start with what you do when the phone rings, then pick another part under “What to change”. See if you can get a message without a ring you’d notice. There’s a way in every group except “You”.
+
 {/* FIGURE 6 */}
+
+Ignore both rings and the email becomes a message 4 min 20 s after the first one began, about as long as a song. Declining is an answer, so Pager doesn’t ring again and the message comes straight away.
+
+If you’re still looking for the silent ways: make the email 31 minutes old, or the time 02:00, or put the phone on Do Not Disturb, or show the call last.
+
+Try 22:58 too, if you can get the slider to stop there. Ignore the first ring and the second comes at 23:01, inside quiet hours, because Pager doesn’t go back to its rules for a second try.
+
+If a real app has let you down like this, there are two settings to look at: which apps you’ve let through Do Not Disturb, and whether you’ve exempted this one from battery limits.
+
+## What was left out
+
+- iPhones, which have their own way of doing this, and ordinary calls through your mobile network.
+- How the voice connection itself is set up.
+- Five seconds is what the documentation says. Android 17’s published code waits longer, and a phone maker can change it, so no app should count on the extra time.
+- How Pager judges whether an email is urgent. It gives most of that job to an AI model, and every email here had already passed.
