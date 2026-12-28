@@ -38,6 +38,13 @@ export const figures: Figures = {
   // phone-location: end
 
   // blood-donor: begin
+  'blood-donor/1': () => import('./blood-donor/figures/1-move-the-hospital'),
+  'blood-donor/2': () => import('./blood-donor/figures/2-who-can-give-to-whom'),
+  'blood-donor/3': () => import('./blood-donor/figures/3-mix-two-bloods'),
+  'blood-donor/4': () => import('./blood-donor/figures/4-count-the-rare-ones'),
+  'blood-donor/5': () => import('./blood-donor/figures/5-apply-the-rules'),
+  'blood-donor/6': () => import('./blood-donor/figures/6-widen-the-search'),
+  'blood-donor/7': () => import('./blood-donor/figures/7-run-the-whole-request'),
   // blood-donor: end
 
   // phone-ring: begin

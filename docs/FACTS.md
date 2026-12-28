@@ -239,15 +239,17 @@ On F12, GPS.gov calls any signal reflected off a wall "multipath", and the essay
 
 ## Essay 4: How a blood request finds a donor
 
-The matching rules were read from the public repository [Aftab48/Haemologix][hx] at commit `8a29de388513794cd9b0cc25e12dba7e2e678d00`, dated 22 December 2026.
+The matching rules were read from the public repository [Aftab48/Haemologix][hx] at commit `8a29de388513794cd9b0cc25e12dba7e2e678d00`, dated 22 December 2026. The files named in rows dated 28 December 2026 were read again at that commit on that day.
+
+The UK handbook, the WHO handbook, the CDSCO file, the 2024 guidelines, the Maharashtra order and the 2022 standards were opened again on 28 December 2026. All six are the same files, byte for byte, that were read on 25 December, and the pages cited in rows of that date were read again. Page numbers are the printed ones unless a row says PDF. Every number the essay prints that has no row here is worked out by `lib/blood` and pinned in `tests/blood/essay.test.ts`; it is true of the invented map and says nothing about real people.
 
 ### Verify before publishing
 
 | Item | What the essay may state | Status | Settled by | Checked |
 | --- | --- | --- | --- | --- |
-| V1. Share of each blood group | In a study of 9,686 blood donors from five Indian cities, 37.12% were group O, 32.26% B, 22.88% A and 7.74% AB; 94.61% were Rh positive and 5.39% Rh negative. Samples from July 2009 to June 2011, published in 2014. | confirmed; the eight combined shares are worked out here and labelled so | [ABO and Rh (D) group distribution and gene frequency; the first multicentric study in India][blood-india], Agrawal and others, Asian Journal of Transfusion Science, 2014, Table 4. | 25 Dec 2026 |
-| V2. National values for age, weight and haemoglobin | India's national rules ask for a donor between 18 and 65 (no older than 60 for a first donation), at least 45 kg for a 350 ml donation, haemoglobin of at least 12.5 g/dL, and a gap of 90 days for men and 120 days for women. Haemologix's matching is stricter in two places: it asks for 50 kg, and for 13.0 g/dL in men. The figure shows the Haemologix rules. As of December 2026. | confirmed | [Drugs and Cosmetics (Second Amendment) Rules, 2020, G.S.R. 166(E)][gsr166], Gazette of India, copy hosted by CDSCO, PDF pp. 64-65. [Guidelines for Voluntary Blood Donation][nbtc-2024], National Blood Transfusion Council, 2024, pp. 5-7 and 16. [Compliance order][fda-mh], Food and Drug Administration, Maharashtra, 6 August 2026, section 6.6. The [2017 donor selection guidelines][nbtc-2017], National Blood Transfusion Council, were read in the Internet Archive's copy. | 25 Dec 2026 |
-| V3. Platelets and storage life | Nothing beyond "Platelets follow different matching rules, and this essay leaves them out." | cut | The figures need neither. | 25 Dec 2026 |
+| V1. Share of each blood group | In a study of 9,686 blood donors from five Indian cities, 37.12% were group O, 32.26% B, 22.88% A and 7.74% AB; 94.61% were Rh positive and 5.39% Rh negative. Samples from July 2009 to June 2011, published in 2014. | confirmed; the eight combined shares are worked out here and labelled so | [ABO and Rh (D) group distribution and gene frequency; the first multicentric study in India][blood-india], Agrawal and others, Asian Journal of Transfusion Science, 2014, Table 4. `tests/blood/essay.test.ts`, "quotes the study as published". | 28 Dec 2026 |
+| V2. National values for age, weight and haemoglobin | India's national rules ask for a donor between 18 and 65 (no older than 60 for a first donation), at least 45 kg for a 350 ml donation, haemoglobin of at least 12.5 g/dL, and a gap of 90 days for men and 120 days for women. Haemologix's matching is stricter in two places: it asks for 50 kg, and for 13.0 g/dL in men. The figure shows the Haemologix rules. As of December 2026. | confirmed | [Drugs and Cosmetics (Second Amendment) Rules, 2020, G.S.R. 166(E)][gsr166], Gazette of India, copy hosted by CDSCO, PDF pp. 64-65. [Guidelines for Voluntary Blood Donation][nbtc-2024], National Blood Transfusion Council, 2024, pp. 5-7 and 16. [Compliance order][fda-mh], Food and Drug Administration, Maharashtra, 6 August 2026, section 6.6. The [2017 donor selection guidelines][nbtc-2017], National Blood Transfusion Council, were read in the Internet Archive's copy on 25 December only. | 28 Dec 2026 |
+| V3. Platelets and storage life | "Platelets follow different matching rules, and nothing here covers how a blood centre separates a donation into parts." Nothing about storage life. | cut, apart from that line | [National standards for blood centres][dghs-2022], 8.12.4 (PDF p. 60): platelets of any group may be given in a shortage. | 28 Dec 2026 |
 | V4. Read-through by a medical reviewer | Nothing. The page stays unlisted and marked "Draft, awaiting medical review". | open | Only a qualified person can settle this. | not done |
 
 On V1, these are donors at centres that agreed to take part, not a random sample of the population, so the essay says "among donors in one study". Shares also differ by region: group O runs from 29.43% in the north to 43.24% in the centre.
@@ -259,11 +261,13 @@ The study doesn't publish the eight combined groups. The table below multiplies 
 | O+ | 35.12% | 35 |
 | B+ | 30.52% | 31 |
 | A+ | 21.65% | 22 |
-| AB+ | 7.32% | 7 |
+| AB+ | 7.33% | 7 |
 | O- | 2.00% | 2 |
 | B- | 1.74% | 2 |
 | A- | 1.23% | 1 |
 | AB- | 0.42% | 0 |
+
+The shares are worked out from the study's counts, not from its rounded percentages, which would give 7.32% for AB positive. They are pinned in `tests/blood/donors.test.ts`, "combine into the eight worked out in the notes".
 
 AB negative gets no dot because at about 1 in 240 a crowd of 100 would usually contain nobody with it. The caption says so.
 
@@ -285,16 +289,28 @@ The CDSCO file prints the older criteria first; the rules in force are on its PD
 
 | Item | What the essay may state | Status | Settled by | Checked |
 | --- | --- | --- | --- | --- |
-| F1. Eight groups from two systems | A, B, AB or O, each positive or negative. The sign refers to the D marker only. | confirmed | [Handbook of Transfusion Medicine, 5th edition][uk-handbook], United Kingdom Blood Services, 2013, pp. 8-9, copy at the Infected Blood Inquiry. [Blood types][nhsbt-types], NHS Blood and Transplant. | 25 Dec 2026 |
-| F2. Who can give to whom | "For red cells, O negative can go to any of the eight groups, and an AB positive patient can take from any of them. Plasma turns the letters round: AB plasma can go to anyone, and an O patient can take plasma from anyone. The plus or minus does not matter for plasma." | red cells confirmed; plasma softened to the letter only | [Blood types][nhsbt-types], NHS Blood and Transplant, all eight pages. [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, p. 46. [Handbook of Transfusion Medicine][uk-handbook], p. 22. [National standards for blood centres][dghs-2022], Directorate General of Health Services, 2022, 7.6, 8.12.1 and 8.12.3. | 25 Dec 2026 |
-| F3. The gap between donations | The minimum gap between whole blood donations is 90 days for men and 120 days for women. | confirmed | [G.S.R. 166(E)][gsr166], Gazette of India, Gazette p. 19. Further reading: [The 90 vs 120-day trap][hx-article], Haemologix, 17 September 2026. | 25 Dec 2026 |
-| F4. The matching rules in the code | A donor must be approved, 18 to 65, at least 50 kg and past a gap that depends on sex, with haemoglobin at or above a floor and no result on file other than negative. | confirmed, with corrections below | [donorAgent.ts][hx-donor], Haemologix, lines 159-243. [donorScoring.ts][hx-scoring], Haemologix, lines 10-17. | 25 Dec 2026 |
-| F5. The 35 km radius | "When nobody has set a distance, Haemologix starts a request it rates high urgency at 35 km." | softened | [hospitalAgent.ts][hx-hospital], Haemologix, lines 135-148. | 25 Dec 2026 |
+| F1. Eight groups from two systems | A, B, AB or O, each positive or negative. The sign refers to the D marker only. | confirmed | [Handbook of Transfusion Medicine, 5th edition][uk-handbook], United Kingdom Blood Services, 2013, pp. 8-9, copy at the Infected Blood Inquiry. [Blood types][nhsbt-types], NHS Blood and Transplant. | 28 Dec 2026 |
+| F2. Who can give to whom | "For red cells, O negative can go to any of the eight groups, and an AB positive patient can take from any of them. Plasma turns the letters round: AB plasma can go to anyone, and an O patient can take plasma from anyone. The plus or minus does not matter for plasma." | red cells confirmed; plasma softened to the letter only | [Blood types][nhsbt-types], NHS Blood and Transplant, all eight pages (read on 25 December). [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, p. 46. [Handbook of Transfusion Medicine][uk-handbook], p. 22. [National standards for blood centres][dghs-2022], Directorate General of Health Services, 2022, 7.6, 8.12.1 and 8.12.3. | 28 Dec 2026 |
+| F3. The gap between donations | The minimum gap between whole blood donations is 90 days for men and 120 days for women. | confirmed | [G.S.R. 166(E)][gsr166], Gazette of India, Gazette p. 19 (PDF p. 64). Further reading: [The 90 vs 120-day trap][hx-article], Haemologix, 17 September 2026. | 28 Dec 2026 |
+| F4. The matching rules in the code | A donor must be approved, 18 to 65, at least 50 kg and past a gap that depends on sex, with haemoglobin at or above a floor and no result on file other than negative. | confirmed, with corrections below | [donorAgent.ts][hx-donor], Haemologix, lines 159-243. [donorScoring.ts][hx-scoring], Haemologix, lines 10-17. The limits are pinned in `tests/blood/essay.test.ts`, "prints these limits in the key". | 28 Dec 2026 |
+| F5. The 35 km radius | "When nobody has set a distance, Haemologix starts a request it rates high urgency at 35 km." "The form a hospital fills in starts at 10." | softened | [hospitalAgent.ts][hx-hospital], Haemologix, lines 135-148. [The hospital's form][hx-form], Haemologix, line 306. | 28 Dec 2026 |
 | F6. Distance | Distance is measured along the curve of the Earth (great-circle distance), rounded to one decimal of a kilometre. | confirmed | [donorAgent.ts][hx-distance], Haemologix, lines 115-136. | 25 Dec 2026 |
-| F7. Who each step alerts | "Each step alerts only people who have not been asked yet." | softened | [donorAgent.ts][hx-dedupe], Haemologix, lines 535-541. [donorNotifyPolicy.ts][hx-notify], Haemologix, line 99. | 25 Dec 2026 |
-| F8. Why a mismatch is attacked | "Your plasma carries antibodies against whichever of A and B your own cells lack. You have them from early infancy, without ever having had a transfusion. The D marker works differently: a D negative patient has no antibody to it at first, and usually makes one after meeting D positive blood." | softened | [Handbook of Transfusion Medicine][uk-handbook], pp. 7-9. [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, p. 47. | 25 Dec 2026 |
-| F9. Rare groups need more steps | "On this invented map, a common group is often covered in the first circle. A rare one can climb to the last circle and still come up short." To be checked against the finished figure, and cut if the figure does not show it. | softened | The 100 km ceiling: [escalationLadder.ts][hx-ladder], Haemologix. The rest describes our own simulation, not real cities. | 25 Dec 2026 |
-| F10. Why the wait protects donors | "The wait gives the body time to rebuild its iron, and women generally take longer to do it." | softened | [Why waiting 16 weeks is better for women][nhsbt-iron], NHS Blood and Transplant. | 25 Dec 2026 |
+| F7. Who each step alerts | "Each step asks only people who haven't been asked yet." | softened | [donorAgent.ts][hx-dedupe], Haemologix, lines 535-541. [donorNotifyPolicy.ts][hx-notify], Haemologix, line 99. | 28 Dec 2026 |
+| F8. Why a mismatch is attacked | "Your plasma carries antibodies against whichever of A and B your own cells lack. You have them from early infancy, without ever having had a transfusion. The D marker works differently: a D negative patient has no antibody to it at first, and usually makes one after meeting D positive blood." | softened | [Handbook of Transfusion Medicine][uk-handbook], pp. 7-9. [The Clinical Use of Blood: Handbook][who-handbook], World Health Organization, pp. 45 and 47. | 28 Dec 2026 |
+| F9. Rare groups need more steps | "For O negative the search asked 1 person, then 2, 1 and 1." A common group fills its first ten at once. Said only of this invented map, with the hospital in the city. | confirmed, of the figure only | `tests/blood/essay.test.ts`, "asks 1, 3, 4 and then 5 people for O negative" and "asks its first ten at once for a common group". The 100 km ceiling: [escalationLadder.ts][hx-ladder], Haemologix. | 28 Dec 2026 |
+| F10. Why the wait protects donors | "The UK's blood service puts its own wait down to iron: the body needs time to rebuild it after a donation, and women generally need longer." | softened | [Why waiting 16 weeks is better for women][nhsbt-iron], NHS Blood and Transplant. | 28 Dec 2026 |
+| F11. Emergency exceptions | "In an emergency a hospital may have to set the sign aside and give O positive red cells to somebody with a minus. It doesn't do that with the letters, because red cells with the wrong letter can kill." The essay does not say that every empty square has exceptions. | confirmed | [National standards for blood centres][dghs-2022], 8.12.1 (PDF p. 60) and 8.19.8.2 (PDF p. 65). [Handbook of Transfusion Medicine][uk-handbook], pp. 7, 8 and 10, which counts giving red cells of the wrong letter among the events that must never happen. | 28 Dec 2026 |
+| F12. What a mismatch does | "Inside a body that destroys the donor's cells, and it can be fatal." Said of A and B, where the antibodies are already there. The UK handbook says "often fatal"; the WHO handbook puts severe or fatal reactions at 10% or more of such mistakes, so the essay uses the wording both support. | confirmed | [Handbook of Transfusion Medicine][uk-handbook], section 2.4.1, p. 8. [The Clinical Use of Blood: Handbook][who-handbook], pp. 45 to 47. | 28 Dec 2026 |
+| F13. Why D positive blood is usually avoided for a D negative patient | "So nothing attacked the cells in that last mixture, but next time something could, which is why hospitals usually avoid it." | confirmed | [The Clinical Use of Blood: Handbook][who-handbook], pp. 45 and 47. [National standards for blood centres][dghs-2022], 8.12.1 (PDF p. 60). | 28 Dec 2026 |
+| F14. Why plasma ignores the sign | "Plasma ignores the sign because it has no red cells in it to carry D." With plasma it is the donor's antibodies that have to suit the patient's cells. | confirmed | [Handbook of Transfusion Medicine][uk-handbook], p. 22. [The Clinical Use of Blood: Handbook][who-handbook], p. 46. | 28 Dec 2026 |
+| F15. Other markers and rare groups | "Red cells carry hundreds of other markers, and some people have rare groups that the grid doesn't show." | confirmed | [Handbook of Transfusion Medicine][uk-handbook], p. 7 (more than 300 blood groups) and p. 64 (patients with rare groups). [The Clinical Use of Blood: Handbook][who-handbook], p. 47. The American Red Cross page used before refused the request on 28 December, so the essay no longer lists it. | 28 Dec 2026 |
+| F16. Tests on the patient's blood | "A lab also screens the patient's plasma for other antibodies and cross-matches it with the unit." | confirmed | [Handbook of Transfusion Medicine][uk-handbook], sections 2.7.1 and 2.7.2, p. 10. [National standards for blood centres][dghs-2022], 8.19.8.1 (PDF p. 65), which calls cross-matching routine. | 28 Dec 2026 |
+| F17. Checks on the day | "On the day the blood centre also checks things like blood pressure, recent illness and medicines, and under India's rules a first-time donor can't be older than 60." | confirmed | [G.S.R. 166(E)][gsr166], Gazette of India, Gazette pp. 19 to 22 (PDF pp. 64 to 67). | 28 Dec 2026 |
+| F18. Every unit is tested before use | "India's rules want every unit tested before anybody uses it." | confirmed | The same [CDSCO file][gsr166], Schedule F, Part XII-B, item K, PDF p. 33. | 28 Dec 2026 |
+| F19. How long a circle is given | "When a critical request finds only a few people in its first circle, five at most, Haemologix waits just ten minutes or so before widening it." With more than five it waits an hour, and at most ten people are asked at each step for two units. "Or so", because a timer that runs every few minutes does the widening. An empty circle is not waited on, so the essay says "a few". | confirmed | [donorNotifyPolicy.ts][hx-notify], Haemologix, lines 27 to 41 and 85 to 99. [escalationPolicy.ts][hx-policy], Haemologix, lines 32 to 44. [escalationLadder.ts][hx-ladder], Haemologix. `tests/blood/essay.test.ts`, "calls the first circle thin for the four Rh negative groups only, and up to 5 people". | 28 Dec 2026 |
+| F20. Stock comes first | "Haemologix looks for blood already in stock before it widens a search. Every figure here assumes there was none." | confirmed | [coordinatorAgent.ts][hx-coordinator], Haemologix, lines 455 to 473. | 28 Dec 2026 |
+| F21. The words it defines | Plasma: "the liquid part of blood, without the cells". Marker: "molecules on the surface of a red cell that an antibody can fit; doctors call them antigens". Antibody: "proteins in plasma, each kind shaped to lock on to one particular marker". D: "the marker behind the plus or minus in a blood group, also called RhD". Haemoglobin: "the protein in red cells that carries oxygen". Unit: "the blood from one donation; India's rules describe donations of 350 ml and 450 ml". | confirmed, in plain words | [Handbook of Transfusion Medicine][uk-handbook]: plasma, glossary, p. 157; markers, section 2.1, p. 7; antibodies, sections 2.2 to 2.4, pp. 7 and 8, with immunoglobulins named as plasma proteins on p. 157; D, section 2.5, p. 9. Haemoglobin: [Why waiting 16 weeks is better for women][nhsbt-iron], NHS Blood and Transplant. Unit: [G.S.R. 166(E)][gsr166], Gazette p. 19. | 28 Dec 2026 |
+| F22. The model's runs | "At 5%", 765 of 1,000 runs end with nobody for O negative and 134 for O positive; at 20%, about one O negative run in three. Five people to ask against up to 40. Always called this model's numbers, with the hospital in the city. | confirmed, worked out here | `tests/blood/essay.test.ts`, "ends with nobody in about a third of O negative runs at 20%, and gives a middle first yes at about 20 minutes" and "asks 1, 3, 4 and then 5 people for O negative, which is everyone who passes, and 40 for each positive group". | 28 Dec 2026 |
 
 On F10, no Indian document that was opened gives a reason for the 120 days. The essay credits the UK service and does not say India's rule was set for that reason. It also avoids "time to replace the iron", because the page's own figures work out at 100 to 250 days.
 
@@ -307,22 +323,26 @@ On F10, no Indian document that was opened gives a reason for the 120 days. The 
 - **35 km as the default.** It is only the starting distance for a high-urgency request with no distance set. Without one, a critical request starts at 20 km, a medium one at 50 and a low one at 75. The hospital's form always sends a distance and starts at 10 km.
 - **Alerting only the new ring.** A step alerts the best-placed donors not yet asked anywhere in the wider circle, up to a cap, so somebody nearer who missed the cap can be asked at the next step.
 - **Many more steps for rare groups.** By default the circle stops growing at 100 km. From 10 km it goes to 35, 70 and 100, so three widenings is the most any request from the form's starting distance can have.
-- **Two units within the hour.** Indian rules require every unit to be tested before use ([G.S.R. 166(E) with the earlier rules][gsr166], CDSCO copy, PDF p. 33), so a donor who walks in can't usually meet that. "A hospital needs two units of a rare group today" is safer. If the hour stays, it is an hour for finding people.
+- **Two units within the hour.** Indian rules require every unit to be tested before use ([G.S.R. 166(E) with the earlier rules][gsr166], CDSCO copy, PDF p. 33), so a donor who walks in can't usually meet that. The essay's message says "two units of O negative today" and names no hour.
 - **Where the radius steps live.** The brief points to `escalation.ts`. The arithmetic is in `escalationLadder.ts`.
 
 ### Still open
 
-- **The medical review.** The reviewer is asked to look at:
-  - the plasma grid, which ignores the sign and leaves out emergency choices;
+- **Left for the owner: the medical review.** The essay stays unlisted and marked as a draft until a qualified person has read it. The reviewer is asked to look at:
   - the outcomes in figure 3, above all D positive cells meeting a D negative patient for the first time;
-  - the time limit in the opening, given that units are tested before use;
-  - the iron explanation, which comes from the UK;
+  - what the essay says of emergencies, that hospitals may set the sign aside and not the letter;
+  - "can be fatal" and "can kill", said of red cells with the wrong letter;
+  - the plasma grid, which ignores the sign and leaves out the tested plasma of another letter that hospitals sometimes use;
+  - the caption for AB patients in figure 3;
   - the choice to show 50 kg and 13.0 g/dL when the national figures are 45 and 12.5;
-  - the word "compatible", which appears before the essay mentions antibody screening.
-- No reviewer is named on the published Haemologix article, so the essay does not mention one.
-- The official address of the 2017 guidelines (naco.gov.in) did not answer. Blogs describe a revised version from February 2025, but no official copy could be opened, so it is not cited.
-- The response rate in figure 7 is an assumption the reader sets. No published rate fit to cite was found.
-- F9 can be settled only once figure 6 is built.
+  - the opening, "today", given that units are tested before use;
+  - the iron explanation, which comes from the UK;
+  - the word "compatible", which appears before the essay mentions antibody screening;
+  - the six definitions.
+- Resolved: no reviewer is named on the published Haemologix article, so the essay does not mention one.
+- Resolved: the official address of the 2017 guidelines (naco.gov.in) did not answer. Blogs describe a revised version from February 2025, but no official copy could be opened, so it is not cited. The essay relies on the gazette and the 2024 guidelines.
+- Resolved: the response rate in figure 7 is an assumption the reader sets, and the essay says so. No published rate fit to cite was found.
+- Resolved: figure 6 is built and F9 is settled by its tests.
 
 ## Essay 5: How a phone decides to ring
 
@@ -510,6 +530,9 @@ Each rule about Android that the essay or a figure states cites at least one pag
 [hx-hospital]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/hospitalAgent.ts#L135
 [hx-notify]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/ml/policy/donorNotifyPolicy.ts#L99
 [hx-ladder]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/ml/policy/escalationLadder.ts
+[hx-policy]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/ml/policy/escalationPolicy.ts#L32
+[hx-coordinator]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/lib/agents/coordinatorAgent.ts#L455
+[hx-form]: https://github.com/Aftab48/Haemologix/blob/8a29de388513794cd9b0cc25e12dba7e2e678d00/app/hospital/%5B...id%5D/page.tsx#L306
 
 [pager]: https://github.com/Aftab48/Pager/tree/47d6f341346f406304a558d6bee39b742c254c71
 [pager-readme]: https://github.com/Aftab48/Pager/blob/47d6f341346f406304a558d6bee39b742c254c71/README.md

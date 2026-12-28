@@ -332,6 +332,8 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 31. **A bare figure has its caption straight under the drawing, ahead of the controls and readouts,** where the spec's wireframe puts it after them. It has no title line, so the caption is what tells the reader what to do.
 32. **A leader may end at a name and have no balloon.** The spec ends every leader in a number. Where nothing refers to the part by one, a number would send the reader looking for a key line that isn't there.
 33. **Things move.** The spec has no entrances and lets nothing move by itself. On 25 December 2026, after seeing the site, the owner asked: "at the end please add proper animations to all. i dont want it to look static and bland". So each figure is printed once when it is reached, an untouched handle shows twice that it can be moved, and pages and themes change with the same front. The spec's other rules on motion stand: the reader's hand drives every figure, nothing loops, nothing follows the scrollbar, and reduced motion switches all of it off.
+34. **Essay 4 has two lines under its byline.** "Draft, awaiting medical review" is in ink, because it changes how far to trust the page, and goes when the review is done. The line about blood banks is a note in soft ink and stays. The spec asks for both lines and doesn't say how they look.
+35. **A share image may cut its drawing off at the edge.** The spec asks for the signature figure. At the size of a chat, the whole of a map or a phone would be too small to read, so the card shows the part that says what the essay is about.
 
 ## Token reference
 

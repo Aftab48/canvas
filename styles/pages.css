@@ -114,6 +114,13 @@ h1 {
   color: var(--ink);
 }
 
+.essay-note {
+  max-inline-size: var(--column);
+  margin-block-start: var(--s1);
+  color: var(--ink-soft);
+  font: var(--type-note);
+}
+
 .essay-body {
   margin-block-start: var(--s4);
 }
