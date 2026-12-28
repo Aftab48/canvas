@@ -127,7 +127,7 @@ const TONES: Partial<Record<ring.PlayedVerdict, 'pass' | 'fault'>> = {
   handledSecond: 'pass',
   digest: 'fault',
   refused: 'fault',
-  noPush: 'fault',
+  neverRang: 'fault',
   missedTwice: 'fault',
   unnoticed: 'fault',
   failed: 'fault',
@@ -157,7 +157,7 @@ function describe(played: ring.PlayedOut) {
       time: duration(endMs - startMs, { spoken: true }),
     })),
     wait: duration(ring.TIMES.secondRingWaitMs, { spoken: true }),
-    ends: `${words.gets[ending.kind as keyof typeof words.gets]}, ${words.when[played.when.is](timeOf(played, true))}`,
+    ends: ending.kind === 'unknown' ? '' : `${words.gets[ending.kind as keyof typeof words.gets]}, ${words.when[played.when.is](timeOf(played, true))}`,
   })
 }
 
@@ -290,6 +290,7 @@ export default function MissTheCall() {
         label: ending.label,
       })}
       captionRoom={[words.caption['window-missed'](), words.caption.unknown()]}
+      sayCaption
       description={describe(played)}
       onReset={() => dispatch({ type: 'reset' })}
       controls={
@@ -342,7 +343,7 @@ export default function MissTheCall() {
               ))}
               {lost >= 0 && (
                 <Hatch name="lost" close>
-                  <rect x={fmt(links[lost]!.middle - hatch.width / 2)} y={row - hatch.height / 2} {...hatch} />
+                  <rect key={lost} x={fmt(links[lost]!.middle - hatch.width / 2)} y={row - hatch.height / 2} {...hatch} />
                 </Hatch>
               )}
               {ring.STOPS.map((id, i) => (

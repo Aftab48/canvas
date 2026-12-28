@@ -968,7 +968,7 @@ test.describe('figure 6, Miss the call', () => {
     await expect(captionOf(figure)).toHaveText(caption['first.decline']())
     // The ring that was cut short, and the message that comes of it.
     await expect(yellow(figure)).toHaveCount(2)
-    await expect(spokenBy(figure)).toHaveText(`${verdict.declined}. ${readouts.rings} 1. ${readouts.when} ${when.now()}.`)
+    await expect(spokenBy(figure)).toHaveText(`${verdict.declined}. ${readouts.rings} 1. ${readouts.when} ${when.now()}. ${caption['first.decline']()}`)
 
     await partOf(figure, 'phone').check()
     await option(figure, words.phoneState, words.phoneStates.dnd).check()
@@ -1002,9 +1002,9 @@ test.describe('figure 6, Miss the call', () => {
     const handle = slider(figure, words.break)
     await handle.focus()
     for (const [key, cut, says, at] of [
-      ['ArrowRight', 'send', 'noPush', when.now()],
-      ['ArrowRight', 'deliver', 'unnoticed', when.after('7\u00a0min 40\u00a0s')],
-      ['ArrowRight', 'start', 'failed', when.after('3\u00a0min')],
+      ['ArrowRight', 'send', 'neverRang', when.now()],
+      ['ArrowRight', 'deliver', 'neverRang', when.after('7\u00a0min 40\u00a0s')],
+      ['ArrowRight', 'start', 'neverRang', when.after('3\u00a0min')],
       ['ArrowRight', 'show', 'unnoticed', AFTER],
     ] as const) {
       await page.keyboard.press(key)
@@ -1072,7 +1072,7 @@ test.describe('figure 6, Miss the call', () => {
 
     await partOf(figure, 'startup').check()
     await option(figure, words.order, words.orders['connect-first']).check()
-    await expectEnd(figure, ['unnoticed', 0, 'message', when.after('7\u00a0min 40\u00a0s')])
+    await expectEnd(figure, ['neverRang', 0, 'message', when.after('7\u00a0min 40\u00a0s')])
     await expect(captionOf(figure)).toHaveText(caption['window-missed']())
     // 0.4, 0.9 and 3.7 seconds are the five that Android allows.
     await slider(figure, words.steps.voice).fill('3700')
