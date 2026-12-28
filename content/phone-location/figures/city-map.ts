@@ -1,5 +1,5 @@
 import { clamp, dimensionShape, pathOf, type Layout, type Rect } from '@/kit/geometry'
-import { onEdge, type Building, type CityReading, type Ellipse, type Point, type Signal } from '@/lib/gps'
+import type { Building, CityReading, Ellipse, Point, Signal } from '@/lib/gps'
 import { add, apart, barsAt, gapTo, inside, isClear, isCrossedBy, isIn, placesRound, takePlace, towards, WAYS, wordsAt, type Bar, type Frame, type Place, type Taken } from './city-balloons'
 import { CITY, ROUGH_REACH, SHEETS, START, STREET } from './city-state'
 import { toStage, type Sheet } from './shared'
@@ -170,14 +170,17 @@ export function mapOn(layout: Layout, { signals: received, rough, dot: found }: 
   }
   if (dot) put(1, placesRound(dot.at, name === 'wide' ? 6 : 4, px))
   if (late >= 0) put(2, placesAlong(signals[late]!.points as [Point, Point], name === 'wide' ? [1, -1] : [undefined], px))
-  put(3, crosses.flatMap((cross) => placesRound(cross, 4, px, 7)))
+  // A cross on the wall that the phone leans on comes last: its leader would start on the phone.
+  const isUnderPhone = (cross: Point) => apart(cross, phone) * px < 17 + 7
+  put(3, [...crosses].sort((a, b) => +isUnderPhone(a) - +isUnderPhone(b)).flatMap((cross) => placesRound(cross, 4, px, 7)))
   if (rough) {
     const [middle, reach] = [toStage(sheet, rough), ROUGH_REACH * sheet.scale]
     const ways = [6, 0, 4, 2, 7, 5, 3, 1].map((i) => WAYS[i]!)
     const places = [22, -22, 36].flatMap((away) => ways.map((way) => ({ at: add(middle, way, reach + away / px), to: add(middle, way, reach) })))
     // Where the oval runs beside the circle, a leader could be taken to point at either.
     const isPlain = ({ at, to }: Place) => oval.every((bar) => gapTo(to, bar) > 10 / px && !isCrossedBy(at, to, bar))
-    if (!put(4, places.filter(isPlain))) put(4, places)
+    // In a corner of the map there may be no room straight out or in from the circle.
+    if (!put(4, places.filter(isPlain)) && !put(4, places)) put(4, ways.flatMap((way) => placesRound(add(middle, way, reach), WAYS.indexOf(way), px)))
   }
   return { phone, signals, heads: headsOn(signals, px), detour: late < 0 ? null : { extra: received[late]!.extra, at: written }, dot, miss, balloons }
 }
@@ -202,8 +205,12 @@ const cornersOf = ({ x, y, width, height }: Rect): Point[] => [
   { x, y: y + height },
 ]
 
-/** The outline of an oval on a drawing, as points. */
-const ringOn = (sheet: Sheet, oval: Pick<Ellipse, 'semiMajor' | 'semiMinor' | 'angle'>, at: Point) =>
-  Array.from({ length: 24 }, (_, i) => toStage(sheet, onEdge(oval as Ellipse, at, i * 15)))
+/** The outline of an oval on a drawing, as 24 points, spread so that no stretch of a long and narrow one is left without any. */
+function ringOn(sheet: Sheet, { semiMajor, semiMinor, angle }: Pick<Ellipse, 'semiMajor' | 'semiMinor' | 'angle'>, at: Point) {
+  const turn = (angle * Math.PI) / 180
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  return ROUND.map(([x, y]) => toStage(sheet, { x: at.x + x * semiMajor * cos - y * semiMinor * sin, y: at.y + x * semiMajor * sin + y * semiMinor * cos }))
+}
+const ROUND = Array.from({ length: 24 }, (_, i) => [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)] as const)
 
 const barsRound = (ring: readonly Point[]): Bar[] => ring.map((from, i) => ({ from, to: ring[(i + 1) % ring.length]!, half: 0 }))

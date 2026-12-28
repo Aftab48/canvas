@@ -99,7 +99,18 @@ describe.each(LAYOUTS)('the $name drawing, with the phone at every fourth metre'
     expect(least.dot).toBeGreaterThan(9 + 6)
     expect(least.satellite).toBeGreaterThan(9 + 11)
     expect(least.cross).toBeGreaterThan(9 + 6)
-    expect(least.balloon).toBeGreaterThan(9 + 9)
+    // 10 px between two balloons, or they read as a pair. Places are rounded to sixty-fourths of a unit.
+    expect(least.balloon).toBeGreaterThan(9 + 9 + 9.9)
+  })
+
+  it('runs no leader over the phone or the dot on its way to another part', () => {
+    const over = maps.flatMap(({ map: { balloons, phone, dot } }) =>
+      balloons.filter(({ n, at, to }) => {
+        const leader = { from: at, to, half: 0 }
+        return n !== 1 && (gapTo(phone, leader) * px < 17 || (dot && gapTo(dot.at, leader) * px < 6))
+      }),
+    )
+    expect(over).toEqual([])
   })
 
   it('has every leader exactly level, upright or at 45 degrees, or the kit would bend it', () => {

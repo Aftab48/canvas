@@ -1212,8 +1212,8 @@ test.describe('figure 7, Walk into the city', () => {
     await send(figure, 200, 120)
     await reads(figure, 'no-fix-indoors', 0, readouts.none, readouts.none)
     await expect(captionOf(figure)).toHaveText(caption.indoors())
-    await expect(figure.locator('.stage-layout pattern')).toHaveCount(6)
-    await expect(figure.locator('.stage-layout .stage-mark.fault')).toHaveCount(6)
+    await expect(figure.locator('.stage-layout pattern + g path')).toHaveCount(6)
+    await expect(figure.locator('.stage-layout .mark.fault')).toHaveCount(6)
     await helpOf(figure).click()
     await reads(figure, 'off', 0, '24\u00a0m', '49\u00a0m')
     await expect(captionOf(figure)).toHaveText(caption['help-only']({ ...says, miss: '24\u00a0m' }))
@@ -1240,7 +1240,7 @@ test.describe('figure 7, Walk into the city', () => {
     await expect.poll(() => drawn(figure)).toBe(before)
   })
 
-  for (const width of [340, 360, 412, 430, 480, 760, 1280])
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
     test(`keeps its height in every state at ${width} px, and nothing scrolls sideways`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 })
       const figure = await open(page, 7)
@@ -1285,7 +1285,7 @@ test.describe('figure 7, Walk into the city', () => {
       await expect(stage.locator('.handle-look')).toHaveCount(1)
       await expect(stage.locator('.stage rect')).toHaveCount(4)
       await expect(stage.locator('ellipse')).toHaveCount(1)
-      await expect(stage.locator('.stage-mark.fault')).toHaveCount(2)
+      await expect(stage.locator('.mark.fault')).toHaveCount(2)
       await expect(verdictOf(figure)).toHaveText(verdict.jumped)
       await expect(captionOf(figure)).toHaveText(caption.start({ ...says, miss: '32\u00a0m' }))
       for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
