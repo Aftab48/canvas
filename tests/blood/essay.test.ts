@@ -605,6 +605,78 @@ describe('figure 6, Widen the search', () => {
   it('stops at 100 km, and then production asks facilities', () => {
     expect(blood.LADDER).toMatchObject({ maxDonorRadiusKm: 100, broadcastRadiusKm: 150 })
   })
+
+  /** How the 300 donors are drawn at a step. */
+  const drawnAt = (group: BloodGroup, step: number) => {
+    const found = search(group)
+    const { outcomes } = blood.match({ ...critical(group), radiusKm: found.steps[step]!.radiusKm }, DONORS, blood.CLOCK)
+    const parts = outcomes.map((outcome) => blood.searchPart(outcome, found, step))
+    return Object.fromEntries((['found', 'asked', 'waiting', 'out', 'wrong'] as const).map((part) => [part, parts.filter((one) => one === part).length]))
+  }
+
+  it('draws 1 person asked now, 5 dashed rings and 294 dots at the start, and everyone asked at the end', () => {
+    expect(drawnAt('O-', 0)).toEqual({ found: 1, asked: 0, waiting: 0, out: 5, wrong: 294 })
+    expect(drawnAt('O-', 1)).toEqual({ found: 2, asked: 1, waiting: 0, out: 3, wrong: 294 })
+    expect(drawnAt('O-', 3)).toEqual({ found: 1, asked: 4, waiting: 0, out: 1, wrong: 294 })
+    expect(drawnAt('O+', 0)).toEqual({ found: 10, asked: 0, waiting: 18, out: 83, wrong: 189 })
+  })
+
+  it('draws as many people asked now, asked earlier and not asked as the description says, at every step of every group', () => {
+    for (const group of BLOOD_GROUPS)
+      search(group).steps.forEach(({ alerted, alertedTotal, inCircle }, step) =>
+        expect(drawnAt(group, step)).toMatchObject({
+          found: alerted.length,
+          asked: alertedTotal - alerted.length,
+          waiting: inCircle - alertedTotal,
+        }),
+      )
+  })
+
+  it('leaves people in the circle who are not asked for the positive groups only: 18, 31, 28 and 24 for O positive', () => {
+    const waiting = (group: BloodGroup) => search(group).steps.map((step) => step.inCircle - step.alertedTotal)
+    for (const group of NEGATIVE) expect(waiting(group)).toEqual([0, 0, 0, 0])
+    expect(POSITIVE.map(waiting)).toEqual([[18, 31, 28, 24], [34, 58, 62, 64], [46, 82, 89, 94], [66, 122, 138, 150]])
+  })
+
+  it('picks a caption that is true at every step of every group', () => {
+    const captions = (group: BloodGroup) => search(group).steps.map((_, step) => blood.searchCaption(search(group), step))
+    for (const group of NEGATIVE) expect(captions(group)).toEqual(['thin', 'new', 'new', 'lastNew'])
+    expect(POSITIVE.map(captions)).toEqual([
+      ['full', 'mostlyOld', 'old', 'lastOld'],
+      ['full', 'old', 'old', 'lastOld'],
+      ['full', 'mostlyOld', 'old', 'lastOld'],
+      ['full', 'old', 'old', 'lastOld'],
+    ])
+    for (const group of BLOOD_GROUPS) {
+      const { steps } = search(group)
+      steps.forEach(({ alerted, inCircle }, step) => {
+        const old = step && alerted.filter((one) => one.distanceKm <= steps[step - 1]!.radiusKm).length
+        switch (blood.searchCaption(search(group), step)) {
+          case 'thin':
+            return expect(inCircle).toBeLessThanOrEqual(blood.THIN_MOST)
+          case 'full':
+            // "The first 10 get the request now", so there have to be more than ten.
+            return expect([inCircle > 10, alerted.length]).toEqual([true, 10])
+          case 'new':
+          case 'lastNew':
+            return expect(old).toBe(0)
+          case 'mostlyOld':
+            return expect([old > alerted.length / 2, old < alerted.length]).toEqual([true, true])
+          case 'old':
+          case 'lastOld':
+            return expect(old).toBe(alerted.length)
+        }
+      })
+    }
+  })
+
+  it('would wait an hour with one person more than its caption says', () => {
+    expect([blood.THIN_MOST, blood.THIN_MOST + 1].map((people) => blood.isThinPool('critical', people))).toEqual([true, false])
+  })
+
+  it('counts "so far" up to the last circle, and "in all" there', () => {
+    expect(search('O-').steps.map((_, step) => blood.searchVerdict(search('O-'), step))).toEqual(['soFar', 'soFar', 'soFar', 'inAll'])
+  })
 })
 
 describe('figure 7, Run the whole request', () => {
