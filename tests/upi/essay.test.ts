@@ -486,10 +486,11 @@ describe('figure 5, Break a hop', () => {
     expect(upi.stepAt(result, startMs + lengthMs)).toEqual({ index: 20, progress: 0 })
   })
 
-  it('shows "Paying" and two untouched strips while a break is set and not sent', () => {
+  it('shows the shop you are about to pay and two untouched strips while a break is set, and "Paying" once it is sent', () => {
     for (const { result, start } of OFFERED) {
-      const now = result.steps[start - 1]!
-      expect([now.id, now.appShows, ...strips(now)]).toEqual(['pin', 'waiting', '₹0', '₹0'])
+      const [set, sent] = [result.steps[start - 2]!, result.steps[start - 1]!]
+      expect([set.id, set.appShows, ...strips(set)]).toEqual(['nameReplyApp', 'payeeName', '₹0', '₹0'])
+      expect([sent.id, sent.appShows, ...strips(sent)]).toEqual(['pin', 'waiting', '₹0', '₹0'])
     }
   })
 
@@ -512,13 +513,13 @@ describe('figure 5, Break a hop', () => {
     expect([...new Set(doubles)].sort()).toEqual(['lateCredit: shopChangePaise, shopShows', 'lateReturn: shopChangePaise, shopShows'])
   })
 
-  it('goes from their bank past the request to your bank in two presses of Left, and fails at once there', () => {
+  it('is two presses of Left from their bank to your bank, where no money moves whichever way your bank breaks', () => {
     const stop = upi.BREAKS.indexOf('creditReply')
-    const past = upi.breakAt(upi.BREAKS[stop - 1]!, 'stall')
-    expect([upi.BREAKS[stop - 1], past]).toEqual(['creditRequest', { fault: 'bankUnreachable', kind: 'fail' }])
-    const there = upi.breakAt(upi.BREAKS[stop - 2]!, past.kind)
-    expect([upi.BREAKS[stop - 2], there]).toEqual(['debitReply', { fault: 'debitDeclined', kind: 'fail' }])
-    expect(send(there.fault).verdict).toBe('failed')
+    // The request between them can only fail. That is no choice of the reader's, so the next hop is silent again.
+    expect(upi.BREAKS.slice(stop - 2, stop)).toEqual(['debitReply', 'creditRequest'])
+    expect(upi.breakAt('creditRequest', 'stall')).toEqual({ fault: 'bankUnreachable', kind: 'fail' })
+    const there = (['stall', 'fail'] as const).map((kind) => upi.breakAt('debitReply', kind).fault)
+    expect(there.map((fault) => [fault, send(fault).verdict])).toEqual([['debitUnanswered', 'failed'], ['debitDeclined', 'failed']])
   })
 
   it('leaves out one ending of a silent debit and four of a silent credit', () => {

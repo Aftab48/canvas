@@ -9,6 +9,7 @@ import {
   breakCaption,
   BREAKS,
   breakVerdict,
+  brokenBy,
   brokenPayment,
   FAULTS,
   isSent,
@@ -16,6 +17,7 @@ import {
   REVERSAL_DAYS_SHOP,
   SAMPLE_PAYMENT,
   waitsBy,
+  type BreakHop,
   type BreakPhase,
   type FaultId,
   type LateEnding,
@@ -108,6 +110,20 @@ describe('the block of waits', () => {
 })
 
 describe('what the map marks', () => {
+  it('shows what the break has done only once the payment has got to it', () => {
+    for (const { fault, result, first, last } of PLAYED) {
+      const { hop, kind } = FAULTS[fault]
+      const seen = result.steps.map((_, at) => brokenBy(result, hop as BreakHop, at))
+      const at = result.steps.findIndex(({ id }) => id === hop)
+      expect(at, fault).toBeGreaterThanOrEqual(6)
+      expect(new Set(seen.slice(0, at)), fault).toEqual(new Set(['ok']))
+      // A bank out of reach "fails at once" for the reader, and on the map its line stays silent.
+      expect(new Set(seen.slice(at)), fault).toEqual(new Set([kind === 'fail' && fault !== 'bankUnreachable' ? 'refused' : 'silent']))
+      expect(first === 6 || at < first, fault).toBe(true)
+      expect(seen[last], fault).not.toBe('ok')
+    }
+  })
+
   it('draws no message for a silent bank, and one for what the switch did send', () => {
     const undrawn = PLAYED.flatMap(({ result }) => result.steps.filter((step) => step.message && !isSent(step)).map(({ id }) => id))
     expect(new Set(undrawn)).toEqual(new Set(['accountReply', 'debitReply', 'debitCheckReply', 'creditReply', 'creditCheckReply', 'creditUndoReply']))

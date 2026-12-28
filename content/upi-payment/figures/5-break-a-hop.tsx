@@ -16,6 +16,7 @@ import {
   breakAt,
   breakCaption,
   breakVerdict,
+  brokenBy,
   brokenPayment,
   changeOf,
   faultAt,
@@ -58,7 +59,8 @@ const TONES: Partial<Record<keyof typeof VERDICTS, 'pass' | 'fault'>> = {
 
 interface State {
   hop: BreakHop
-  kind: BreakKind
+  /** What the reader picked last. A hop that can only do the other thing does that, and leaves this as it was. */
+  wanted: BreakKind
   /** How the reader has let a pending payment end. */
   later: LateEnding | null
   phase: BreakPhase
@@ -77,16 +79,16 @@ type Action =
   | { type: 'stop' }
   | { type: 'reset' }
 
-const START: State = { hop: 'creditReply', kind: 'stall', later: null, phase: 'rest', at: 0, plays: 0 }
+const START: State = { hop: 'creditReply', wanted: 'stall', later: null, phase: 'rest', at: 0, plays: 0 }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'reset':
       return START
     case 'hop':
-      return { ...state, hop: action.hop, kind: breakAt(action.hop, state.kind).kind, later: null, phase: 'set' }
+      return { ...state, hop: action.hop, later: null, phase: 'set' }
     case 'kind':
-      return { ...state, kind: action.kind, later: null, phase: 'set' }
+      return { ...state, wanted: action.kind, later: null, phase: 'set' }
     case 'play':
       return { ...state, later: action.later, phase: 'sending', at: action.at, plays: state.plays + 1 }
     case 'tick':
@@ -109,12 +111,12 @@ function spokenWaits({ waits, none }: ReturnType<typeof waitsBy>) {
 }
 
 export default function BreakAHop() {
-  const [{ hop, kind, later, phase, at, plays }, dispatch] = useReducer(reduce, START)
+  const [{ hop, wanted, later, phase, at, plays }, dispatch] = useReducer(reduce, START)
   const isReduced = useReducedMotion()
   const figure = useRef<HTMLElement>(null)
   const envelope = useRef<(progress: number) => void>(null)
 
-  const { fault } = breakAt(hop, kind)
+  const { fault, kind } = breakAt(hop, wanted)
   const { result, first, last, startMs } = useMemo(() => brokenPayment(SAMPLE_PAYMENT, fault, later), [fault, later])
   const clock = useClock(
     figure,
@@ -129,14 +131,14 @@ export default function BreakAHop() {
   )
 
   const step = phase === 'sending' ? result.steps[at] : undefined
-  const seen = phase === 'set' ? first - 1 : step ? at - 1 : last
+  /** With nothing sent yet, that is the moment before the PIN: the phone shows whom you are about to pay. */
+  const seen = phase === 'set' ? first - 2 : step ? at - 1 : last
   const now = after(result, seen)
   /** Since the reader's press once it is over, and since the last hop while it is playing. */
   const before = phase === 'done' ? first - 1 : step && seen >= first ? seen - 1 : seen
   const map = { now, fresh: phase === 'rest' ? undefined : markBetween(after(result, before), now) }
   const verdict = breakVerdict(phase, result, later)
   const waits = waitsBy(result, step ? at : seen)
-  const { outcome } = result.steps.find(({ id }) => id === hop)!
 
   const isCut = step?.outcome === 'silent'
   const message = step && isSent(step)
@@ -238,7 +240,7 @@ export default function BreakAHop() {
                 atOnce={phase === 'sending'}
               />
               {isCut && message && <path className="line-context" d={pathOf(brokenWay(places, hop).slice(1))} />}
-              <BreakArt places={places} hop={hop} outcome={outcome} />
+              <BreakArt places={places} hop={hop} outcome={brokenBy(result, hop, step ? at : last)} />
             </>
           )
         }}

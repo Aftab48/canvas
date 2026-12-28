@@ -51,6 +51,10 @@ export function breakVerdict(phase: BreakPhase, { pendingAt, ending }: Run, late
 export const breakCaption = (phase: BreakPhase, fault: FaultId, later: LateEnding | null) =>
   phase === 'set' ? (`before ${fault}` as const) : phase === 'sending' ? 'sending' : (later ?? fault)
 
+/** What the break has done to its hop by a step: 'ok' until the payment gets there. */
+export const brokenBy = ({ steps }: Run, hop: BreakHop, at: number): Step['outcome'] =>
+  steps.slice(0, at + 1).find(({ id }) => id === hop)?.outcome ?? 'ok'
+
 /** How far the waits of a broken payment have got by a step: each silence with a published limit, or why there is none. */
 export function waitsBy({ steps }: Run, at: number) {
   const reached = steps.slice(0, at + 1)

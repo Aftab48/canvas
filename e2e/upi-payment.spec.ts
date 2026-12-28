@@ -280,8 +280,12 @@ test.describe('figure 5, Break a hop', () => {
     await expect(option(figure, words.kinds.stall)).toBeDisabled()
     await page.keyboard.press('ArrowLeft')
     await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.debitReply)
-    await expect(option(figure, words.kinds.fail)).toBeChecked()
+    // The hop in between has only the one, which was no choice of the reader's.
+    await expect(option(figure, words.kinds.stall)).toBeChecked()
+    await expect(captionOf(figure)).toHaveText(caption['before debitUnanswered'])
+    await option(figure, words.kinds.fail).check()
     await expect(verdictOf(figure)).toHaveText(verdict.set)
+    await expect(labels(figure).filter({ hasText: /^Meena\s?Stores$/ })).toBeVisible()
     await expect(captionOf(figure)).toHaveText(caption['before debitDeclined'])
     await expect(option(figure, words.later.creditedLate)).toBeDisabled()
 
@@ -353,6 +357,9 @@ test.describe('figure 5, Break a hop', () => {
     // The mouse only reaches what is on the screen.
     await figure.locator('.stage-layout:visible').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
     const from = await middle(figure)
+    await page.keyboard.press('ArrowLeft')
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.creditRequest)
+    const request = await middle(figure)
     await page.keyboard.press('Home')
     await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.accountReply)
     const first = await middle(figure)
@@ -364,7 +371,13 @@ test.describe('figure 5, Break a hop', () => {
     // It follows the finger, and says where it would stand before it is let go.
     await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.creditReply)
     await expect(verdictOf(figure)).toHaveText(verdict.set)
+    // Past the request to their bank, which can only fail, and back: that leaves the reader's choice alone.
+    await page.mouse.move(request.x, request.y, { steps: 4 })
+    await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.creditRequest)
+    await expect(option(figure, words.kinds.fail)).toBeChecked()
+    await page.mouse.move(from.x, from.y, { steps: 4 })
     await page.mouse.up()
+    await expect(option(figure, words.kinds.stall)).toBeChecked()
     await expect.poll(async () => Math.round((await middle(figure)).x)).toBe(Math.round(from.x))
 
     await page.mouse.click(first.x, first.y)
@@ -374,21 +387,22 @@ test.describe('figure 5, Break a hop', () => {
     await expect(marker(figure)).toHaveAttribute('aria-valuetext', words.stops.accountReply)
   })
 
-  test('draws no envelope for a silent bank, and stops a payment whose break is moved', async ({ page }) => {
+  test('hatches the line and draws no envelope once the bank is silent, and stops a payment whose break is moved', async ({ page }) => {
     const figure = await open(page, 5)
-    /** The number of envelopes on the drawing when the sender of a hop says this. */
+    /** The number of envelopes on the drawing when the sender of a hop says this, and of hatched parts. */
     const drawnWith = (said: string) =>
       figure.evaluate(async (element, [send, said]) => {
         ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === send)!.click()
         for (let frame = 0; frame < 600; frame++) {
           await new Promise(requestAnimationFrame)
           const isSaid = [...element.querySelectorAll('.label-large')].some(({ textContent }) => textContent!.endsWith(said!))
-          if (isSaid) return element.querySelectorAll('.stage-mark:not(.mark) > .mark').length
+          if (isSaid) return ['.stage-mark:not(.mark) > .mark', '.hatch-fault'].map((part) => element.querySelectorAll(part).length)
         }
-        return -1
+        return null
       }, [words.send, said])
-    expect(await drawnWith(words.map.says.creditRequest)).toBe(1)
-    expect(await drawnWith(words.map.says.silent)).toBe(0)
+    // The request still gets through, so its line isn't hatched until the answer fails to come.
+    expect(await drawnWith(words.map.says.creditRequest)).toEqual([1, 0])
+    expect(await drawnWith(words.map.says.silent)).toEqual([0, 1])
     await option(figure, words.kinds.fail).check()
     await expect(verdictOf(figure)).toHaveText(verdict.set)
     await page.waitForTimeout(700)
@@ -417,7 +431,9 @@ test.describe('figure 5, Break a hop', () => {
 
   test('Reset stops a payment on its way, puts everything back and moves the focus to the marker', async ({ page }) => {
     const figure = await open(page, 5)
-    const before = await drawn(figure)
+    // The hatching is drawn once more when the stage has been measured, a frame or two after the figure wakes.
+    let before = ''
+    await expect.poll(async () => before === (before = await drawn(figure))).toBe(true)
     await marker(figure).focus()
     await page.keyboard.press('Home')
     await button(figure, words.send).click()

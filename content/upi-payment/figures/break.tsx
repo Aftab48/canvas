@@ -36,12 +36,14 @@ export const breakGlyph: Record<BreakKind, string> = { fail: 'M-4 -4L4 4M4 -4L-4
 interface BreakArtProps {
   places: Places
   hop: BreakHop
+  /** 'ok' while a payment is on its way and hasn't got as far as the break. */
   outcome: Step['outcome']
 }
 
 /**
  * In `art`, over the map: a tick at each of the other places where a hop can be broken, and what the break does. Where a
- * party says no, the party is hatched. Where nothing arrives, the part of the line that it never crossed is.
+ * party says no, the party is hatched. Where nothing arrives, the part of the line that it never crossed is, with an edge
+ * along each side, because on a line that leans the way the hatching does the strokes alone look like loose slashes.
  */
 export function BreakArt({ places, hop, outcome }: BreakArtProps) {
   const { scale, parties, book } = places
@@ -51,10 +53,11 @@ export function BreakArt({ places, hop, outcome }: BreakArtProps) {
   const half = 5 * scale
   // Longer than the hatching is wide, because one of them can stand in it.
   const tick = 7 * scale
-  const band = [beside(at, way, 0, half), beside(to, way, -4, half), beside(to, way, -4, -half), beside(at, way, 0, -half)]
+  const side = (aside: number): [Point, Point] => [beside(at, way, 0, aside), beside(to, way, -4, aside)]
+  const [[a, b], [d, c]] = [side(half), side(-half)]
   return (
     <>
-      {outcome === 'refused' ? (
+      {outcome === 'refused' && (
         <>
           <Hatch name="refused" scale={scale}>
             <path transform={`translate(${parties[sender].x} ${parties[sender].y}) scale(${scale})`} d={bankWall} />
@@ -62,10 +65,14 @@ export function BreakArt({ places, hop, outcome }: BreakArtProps) {
           {/* It stands in front of its bank, and the hatching belongs to the bank. */}
           {sender === 'shopApp' && <AddressBook {...book} scale={scale} />}
         </>
-      ) : (
-        <Hatch name="silent" close>
-          <path d={`${pathOf(band)}Z`} />
-        </Hatch>
+      )}
+      {outcome === 'silent' && (
+        <>
+          <Hatch name="silent" close>
+            <path d={`${pathOf([a, b, c, d])}Z`} />
+          </Hatch>
+          <path className="line-detail fault" d={pathOf([a, b]) + pathOf([d, c])} />
+        </>
       )}
       <path
         className="line-detail"
@@ -113,7 +120,7 @@ export function breakUnder(places: Places, layout: Layout, point: Point): BreakH
 /** The block of waits: where its words and its lines start, and how many units a second takes. A minute has its own scale. */
 const WAITS = {
   narrow: { x: 16, heading: 374, first: 394, row: 20, atMost: { x: 72, second: 12 }, atLeast: { x: 104, second: 4 } },
-  wide: { x: 300, heading: 310, first: 336, row: 26, atMost: { x: 372, second: 14 }, atLeast: { x: 420, second: 3.5 } },
+  wide: { x: 300, heading: 310, first: 336, row: 26, atMost: { x: 372, second: 14 }, atLeast: { x: 420, second: 3 } },
 }
 
 /**
