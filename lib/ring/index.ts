@@ -52,6 +52,7 @@ export * from './relay'
 export * from './doors'
 // phone-ring figure 3: end
 // phone-ring figure 4: begin
+export * from './night'
 // phone-ring figure 4: end
 // phone-ring figure 5: begin
 // phone-ring figure 5: end
