@@ -54,7 +54,7 @@ describe('the night of figure 4', () => {
     }
   })
 
-  it('knows its longest wait, whose room the verdict keeps', () => {
+  it('knows its longest wait, whose room the readout keeps', () => {
     expect(Math.max(...PLACES.map((minute) => at({ ordinary: minute }).ordinary.waitMs))).toBe(ring.NIGHT.longestWaitMs)
   })
 

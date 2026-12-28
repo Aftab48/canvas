@@ -67,7 +67,10 @@ const PLACES = {
   },
 } as const
 
-/** From here on words beside a handle or an arrival stand at its left, so that they stay on the stage. */
+/**
+ * From here on words beside a handle or an arrival stand at its left, so that they stay on the stage. Words that change
+ * sides take a new key: a label that settled across would leave the stage on its way.
+ */
 const LATE = { sent: 270, arrives: 400 }
 
 /**
@@ -113,7 +116,7 @@ export default function WakeASleepingPhone() {
           <Readout value={words.verdict[call.ends]} tone={call.ends === 'rings' ? 'pass' : 'fault'} room={words.verdict.rings} />
           <Readout label={words.readouts.wait} value={wait(false)} spoken={wait(true)} room={duration(ring.NIGHT.longestWaitMs)} />
           <Readout label={words.readouts.arrives} value={words.at(arrives)} />
-          <Readout label={words.readouts.rings} value={call.ends === 'rings' ? words.at(clock(call.sent)) : words.never} room={words.at(clock(0))} />
+          <Readout label={words.readouts.call} value={call.ends === 'rings' ? words.rings(clock(call.sent)) : words.never} room={words.rings(clock(0))} />
         </>
       }
       keyItems={Object.values(words.parts).map((text, i) => ({ mark: i + 1, text }))}
@@ -171,6 +174,7 @@ export default function WakeASleepingPhone() {
           const lastWindow = { x: x((last.from + last.to) / 2), y: first.phone + 4 }
           const track = words.tracks[state.lowered ? 'lowered' : 'call']
           const isLate = call.sent > LATE.sent
+          const beyond = ordinary.arrives! > LATE.arrives ? 'start' : 'end'
           return (
             <>
               <Scale
@@ -227,9 +231,10 @@ export default function WakeASleepingPhone() {
                     <path className="line-detail" d={`M${sent.ordinary} ${first.servers}V${first.wait + 8}`} />
                   </Over>
                   <Dimension
+                    key={beyond}
                     from={{ x: sent.ordinary, y: first.wait }}
                     to={{ x: landed, y: first.wait }}
-                    beyond={ordinary.arrives! > LATE.arrives ? 'start' : 'end'}
+                    beyond={beyond}
                   >
                     {wait(false)}
                   </Dimension>
@@ -238,7 +243,12 @@ export default function WakeASleepingPhone() {
               {call.arrives === null ? (
                 <>
                   <Cross size={12} at={{ x: sent.call, y: second.servers + 58 }} />
-                  <Label at={{ x: sent.call, y: second.servers + 36 }} dx={isLate ? -14 : 14} anchor={isLate ? 'end' : 'start'}>
+                  <Label
+                    key={isLate ? 'left' : 'right'}
+                    at={{ x: sent.call, y: second.servers + 36 }}
+                    dx={isLate ? -14 : 14}
+                    anchor={isLate ? 'end' : 'start'}
+                  >
                     {words.dropped(duration(call.waitMs))}
                   </Label>
                 </>

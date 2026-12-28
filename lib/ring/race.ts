@@ -29,5 +29,6 @@ export function raceCaption({ brokenBy }: Pick<Budget, 'brokenBy'>, order: Start
   // Waking never counts, so it is never what broke the window.
   if (order === 'connect-first') return brokenBy ? (`last-${brokenBy as Exclude<StartupStep, 'wake'>}` as const) : 'last-fits'
   if (brokenBy) return 'first-late'
+  if (last === 'show') return 'show'
   return last === 'ringtone' || last === 'voice' ? 'free' : 'first'
 }

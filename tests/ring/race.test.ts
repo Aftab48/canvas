@@ -35,6 +35,7 @@ it('says the right thing in every state: verdict and caption agree with the race
             const caption = ring.raceCaption(now, order, last)
             expect(says === 'late').toBe(now.verdict === 'too-late')
             expect(says === 'exact').toBe(now.usedMs === 5_000)
+            if (caption === 'show') expect([now.steps.filter(({ counts }) => counts).length, says]).toEqual([1, expect.not.stringMatching('late')])
             if (caption === 'free') expect(now.steps.find(({ id }) => id === last)!.startMs).toBeGreaterThanOrEqual(now.steps[1]!.endMs)
             // Apart from waking, which changes nothing in the race, the caption says whether it was lost, and where.
             if (last !== 'wake') expect(/late|last-(?!fits)/.test(caption)).toBe(says === 'late')

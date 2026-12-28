@@ -1419,14 +1419,15 @@ export const phoneRingFigure4 = {
   },
   lower: 'Google treats this app’s calls as ordinary',
   dropped: (wait: string) => `Dropped after ${wait}`,
-  readouts: { wait: 'The alert waits', arrives: 'The alert arrives', rings: 'The call rings' },
+  readouts: { wait: 'The alert waits', arrives: 'The alert arrives', call: 'The call' },
   noWait: 'no time',
   at: (time: string) => `at ${time}`,
-  never: 'never',
+  rings: (time: string) => `rings at ${time}`,
+  never: 'never rings',
   verdict: { rings: 'The call rings at once', dropped: 'The call is dropped', 'no-right': 'The call can’t start' },
   caption: {
     start: () =>
-      'Both were sent at 01:30 to a phone asleep since midnight: the call rang at once, and the ordinary alert waited for the next maintenance window, a short waking at 03:05.',
+      'Both were sent at 01:30: the call rang at once, and the ordinary alert waited for the sleeping phone’s next maintenance window, at 03:05.',
     window: (sent: string, arrives: string) => `Sent at ${sent}, the alert waits on Google’s servers until a window opens at ${arrives}.`,
     open: (sent: string) => `A window happens to be open at ${sent}, so even an ordinary alert goes straight through.`,
     morning: () => 'No window opens before you pick the phone up at 08:00, so that’s when the alert arrives.',
@@ -1452,7 +1453,7 @@ export const phoneRingFigure4 = {
     return `A night from 00:00 to 08:00, drawn twice. The phone sleeps, except in short maintenance windows at 01:00, 03:05 and 07:15. In the first track an ordinary alert is sent at ${ordinary.sent}${ordinary.wait ? ',' : ''} ${goes}. In the second a call sent at ${call.sent} ${ends[call.ends]}.`
   },
   note: (android: number) =>
-    `The windows are Android ${android}’s default values at their longest, as its code stood on ${androidReadOn}. The phone sleeps from exactly midnight until you pick it up at 08:00, and each alert has a night of its own. The switch shows the rule for an app with no exemption from battery limits; Pager asks for one, and no page says what that changes while the phone sleeps.`,
+    `The phone sleeps from 00:00 to 08:00, one night for each alert. The windows are Android ${android}’s default values at their longest, read on ${androidReadOn}. The switch assumes an app with no battery exemption; Pager asks for one, and no page covers that.`,
 }
 // phone-ring figure 4: end
 // phone-ring figure 5: begin
@@ -1472,6 +1473,7 @@ export const phoneRingFigure5 = {
   caption: {
     first:
       'Once awake, an app has five seconds to show its call, and Pager does that first; the voice can take its time while the phone rings.',
+    show: 'Only this step runs against the five seconds, and the call made it onto the screen in time.',
     free: 'However long this step takes, it costs nothing, because the call was on the screen before it began.',
     wake: 'Waking the app moves the whole window along, because the clock starts only when the app’s call service does.',
     'first-late': 'Showing the call took too long by itself, and Android can close an app that misses the limit.',

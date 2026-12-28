@@ -4,7 +4,7 @@ import { useReducer } from 'react'
 import { Choice } from '@/kit/Choice'
 import { Dimension } from '@/kit/Dimension'
 import { Figure } from '@/kit/Figure'
-import { duration, fmt } from '@/kit/format'
+import { duration, fmt, measure } from '@/kit/format'
 import { Handle } from '@/kit/Handle'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
@@ -35,8 +35,11 @@ const START: State = { lengths: ring.EXAMPLE_STEPS, order: 'show-first', last: n
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
-    case 'stretch':
-      return { ...state, lengths: ring.stretch(state.lengths, action.step, action.ms), last: action.step }
+    case 'stretch': {
+      const lengths = ring.stretch(state.lengths, action.step, action.ms)
+      // A press on a grip changes nothing yet, and a drag asks for the same tenth many times over.
+      return lengths[action.step] === state.lengths[action.step] ? state : { ...state, lengths, last: action.step }
+    }
     case 'order':
       return { ...state, order: action.order, last: 'order' }
     case 'reset':
@@ -52,6 +55,10 @@ const PLACES = {
 
 /** The grip hangs off the end of its bar, in px, or it would hide the shortest ones. The names clear its focus ring too. */
 const GRIP = { width: 24, height: 24, dx: 13 }
+
+/** Always with its tenth, also past ten seconds, where duration() has none: the lengths, the time and the verdict have to add up. */
+const tenths = (ms: number) => measure((ms / 1000).toFixed(1), 's')
+const spoken = (ms: number) => measure(String(ms / 1000), 's', true)
 
 const second = (value: number) => (value % 2 ? null : value === SECONDS.at(-1) ? duration(value * 1000) : String(value))
 
@@ -72,7 +79,6 @@ export default function BeatTheDeadline() {
 
   const verdict = ring.raceVerdict(race)
   const spare = Math.abs(spareMs)
-  const spoken = (ms: number) => duration(ms, { spoken: true })
 
   return (
     <Figure
@@ -98,12 +104,12 @@ export default function BeatTheDeadline() {
       readouts={
         <>
           <Readout
-            value={words.verdict[verdict](duration(spare))}
+            value={words.verdict[verdict](tenths(spare))}
             spoken={words.verdict[verdict](spoken(spare))}
             tone={brokenBy ? 'fault' : 'pass'}
-            room={words.verdict.spare(duration(ring.EXAMPLE_STEPS.voice))}
+            room={words.verdict.spare(tenths(ring.WINDOW_MS))}
           />
-          <Readout label={words.shows} value={words.showsAfter(duration(usedMs))} spoken={words.showsAfter(spoken(usedMs))} />
+          <Readout label={words.shows} value={words.showsAfter(tenths(usedMs))} spoken={words.showsAfter(spoken(usedMs))} />
         </>
       }
       note={words.note(ring.MODEL.android)}
@@ -128,20 +134,26 @@ export default function BeatTheDeadline() {
               <path d={`M${close} ${top}V${over}`} />
               {bars.map(({ id, row, start, end, counts }) => {
                 const isLate = counts && end > window.endMs
-                const way = id === last ? 'live' : counts ? 'solid' : 'solid line-context'
                 // Yellow stops at the deadline: what runs past it is hatched and nothing else.
+                const inTime = (!isLate || start < window.endMs) && box(start, isLate ? window.endMs : end, row)
                 return (
                   <g key={id}>
                     {isLate && <path className="solid" d={box(Math.max(start, window.endMs), end, row)} />}
-                    {(!isLate || start < window.endMs) && (
-                      <path className={way} d={box(start, isLate ? window.endMs : end, row)} />
+                    {inTime && <path className={counts || id === last ? 'solid' : 'solid line-context'} d={inTime} />}
+                    {inTime && id === last && (
+                      <>
+                        <path className="live" stroke="none" d={inTime} />
+                        <path d={inTime} />
+                      </>
                     )}
                   </g>
                 )
               })}
               {late.length > 0 && (
                 <Hatch name="late" close>
-                  <path d={late.map(({ start, end, row }) => box(Math.max(start, window.endMs), end, row)).join('')} />
+                  {late.map(({ id, start, end, row }) => (
+                    <path key={id} d={box(Math.max(start, window.endMs), end, row)} />
+                  ))}
                 </Hatch>
               )}
             </>
@@ -158,7 +170,7 @@ export default function BeatTheDeadline() {
                 {words.allowed(duration(ring.WINDOW_MS))}
               </Dimension>
               {bars.map(({ id, row, end, counts }) => {
-                const time = duration(lengths[id], { tenths: true })
+                const time = tenths(lengths[id])
                 return isWide ? (
                   <span key={id}>
                     <Label at={{ x: left - 20, y: y(row) }} anchor="end" soft={!counts}>
