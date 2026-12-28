@@ -48,6 +48,7 @@ export * from './words'
 // phone-ring figure 2: begin
 // phone-ring figure 2: end
 // phone-ring figure 3: begin
+export * from './doors'
 // phone-ring figure 3: end
 // phone-ring figure 4: begin
 // phone-ring figure 4: end
