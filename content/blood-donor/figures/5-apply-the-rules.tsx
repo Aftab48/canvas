@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducer } from 'react'
+import { memo, useReducer } from 'react'
 import { Balloon } from '@/kit/Balloon'
 import { Figure } from '@/kit/Figure'
 import { list } from '@/kit/format'
@@ -48,6 +48,23 @@ const placeOf = (name: Layout['name'], i: number) => {
   return { x: x + (i % across) * apart, y: y + Math.floor(i / across) * apart }
 }
 
+interface HeldProps {
+  layout: Layout['name']
+  /** Whose circle it stands in. */
+  i: number
+  number: number
+  isBack: boolean
+}
+
+/** The number in one circle. A switch changes a few of the 47, and only those are drawn again. */
+const Held = memo(function Held({ layout, i, number, isBack }: HeldProps) {
+  return (
+    <Label at={placeOf(layout, i)} bare soft={!isBack} className={isBack ? 'on-signal' : ''}>
+      {number}
+    </Label>
+  )
+})
+
 /** What each rule asks. The limits are those Haemologix matches by. */
 const ASKS: Record<blood.Rule, string> = {
   approved: words.key.approved,
@@ -80,7 +97,7 @@ function captionOf({ on, last }: State, { eligible, donors, rules }: ReturnType<
     case 'all-on':
       return words.caption[key](eligible, donors.length, blood.ruleNumber('gap'))
     case 'all-off':
-      return words.caption[key](donors.length, rules.gap.breaks)
+      return words.caption[key](words.rules[last!], donors.length, rules.gap.breaks)
     case 'off':
       return words.caption[key](words.rules[last!], rules[last!].onlyThis, blood.ruleNumber(last!))
     case 'on':
@@ -150,11 +167,7 @@ export default function ApplyTheRules() {
         marks={({ name }) =>
           people.map(
             ({ state, number }, i) =>
-              state !== 'passes' && (
-                <Label key={i} at={placeOf(name, i)} bare soft={state === 'stopped'} className={state === 'back' ? 'on-signal' : ''}>
-                  {number}
-                </Label>
-              ),
+              state !== 'passes' && <Held key={i} layout={name} i={i} number={number} isBack={state === 'back'} />,
           )
         }
       />

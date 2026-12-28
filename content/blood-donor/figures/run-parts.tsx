@@ -3,7 +3,8 @@ import { fmt } from '@/kit/format'
 import { pathOf, type Layout, type Point } from '@/kit/geometry'
 import { Arrowhead, Mark } from '@/kit/Mark'
 import { useSettled } from '@/kit/motion'
-import { onSheet, SHEETS, type Sheet } from './map'
+import { Over } from '@/kit/Stage'
+import { onSheet, People, SHEETS, SIZES, type Person, type Sheet } from './map'
 
 /** In `art`: the last circle solid and the earlier ones dashed. After a press of a button the last one settles into its size. */
 export function Circles({ sheet, at, radii }: { sheet: Sheet; at: Point; radii: readonly number[] }) {
@@ -29,6 +30,22 @@ export const FirstYes = ({ at }: { at?: Point }) => (
     <path className="on-signal" d="M-3.6 .4L-1.2 3.2L3.6 -3.2" />
   </Mark>
 )
+
+/**
+ * In front of the pin's stem: whoever was asked and stands behind it, drawn once more, or it would split them in two. Anybody
+ * closer to the hospital would hide the dot at the exact place.
+ */
+export function AskedOnStem({ layout, people, at }: { layout: Layout; people: readonly Person[]; at: Point }) {
+  const { x, y } = onSheet(SHEETS[layout.name], at)
+  const { disc } = SIZES[layout.name]
+  const isOnStem = ({ part, at }: Person) =>
+    part === 'asked' && Math.abs(at.x - x) < disc && at.y < y && Math.hypot(at.x - x, at.y - y) > disc + 2
+  return (
+    <Over>
+      <People {...SIZES[layout.name]} people={people.filter(isOnStem)} />
+    </Over>
+  )
+}
 
 /** Between two places in km: on the drawing, and how many CSS pixels long in the smallest window that shows it. */
 function wayBetween({ name, px }: Layout, from: Point, to: Point) {
