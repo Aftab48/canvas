@@ -557,6 +557,49 @@ export const phoneLocationFigure3 = {
 }
 // phone-location figure 3: end
 // phone-location figure 4: begin
+interface ErrorInWords {
+  /** "500 billionths of a second" */
+  error: string
+  /** What radio covers in that time. */
+  distance: string
+  /** Football pitches, to the nearest half. 0 when the distance is no match for them. */
+  pitches: number
+}
+
+/** Half a pitch, one, and so on to three. */
+const pitchCounts = ['half a', 'one', 'one and a half', 'two', 'two and a half', 'three']
+const inPitches = (pitches: number, kind = '') => `${pitchCounts[pitches * 2 - 1]} ${kind}${pitches > 1 ? 'pitches' : 'pitch'}`
+
+export const phoneLocationFigure4 = {
+  title: 'Turn time into distance',
+  slider: 'Timing error',
+  unit: { one: 'billionth of a second', many: 'billionths of a second' },
+  /** On the drawing, where the slider has said already what they are billionths of. */
+  mark: { one: 'billionth', many: 'billionths' },
+  readout: 'Distance wrong by',
+  verdict: {
+    right: () => 'Right on the phone',
+    ruler: () => 'About a school ruler too far',
+    'part-car': () => 'Less than a car length too far',
+    cars: (cars: number) => (cars === 1 ? 'About one car length too far' : `About ${cars} car lengths too far`),
+    pitches: (pitches: number) => `About ${inPitches(pitches)} too far`,
+  },
+  caption: {
+    right: () => 'With the timing exactly right, the circle runs through the phone.',
+    'too-far': ({ error, distance }: ErrorInWords) => `An error of ${error} puts the phone ${distance} too far from the satellite.`,
+    pitches: ({ error, distance, pitches }: ErrorInWords) =>
+      `An error of ${error} puts the phone ${distance} too far from the satellite, about ${inPitches(pitches, 'football ')}.`,
+  },
+  key: ['The true distance', 'The distance the phone measures', 'Football pitches, 100\u00a0m\u00a0each'],
+  note: (short: string, long: string) => `Radio covers ${short} in a billionth of a second, and\u00a0${long}\u00a0in\u00a0a\u00a0millionth.`,
+  /** `error` is null when the timing is right. */
+  description: (error: Omit<ErrorInWords, 'pitches'> | null) =>
+    `A satellite and a phone, 300 metres apart. A circle round the satellite runs through the phone. ${
+      error
+        ? `With a timing error of ${error.error} the phone measures a distance ${error.distance} too long, and a second, larger circle passes that far beyond it.`
+        : 'The timing is right, so the distance that the phone measures gives the same circle.'
+    } Below, three football pitches lie end to end, starting straight under the phone.`,
+}
 // phone-location figure 4: end
 // phone-location figure 5: begin
 // phone-location figure 5: end

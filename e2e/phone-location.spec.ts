@@ -569,6 +569,150 @@ test.describe('figure 3, Three circles, one point', () => {
 })
 // phone-location figure 3: end
 // phone-location figure 4: begin
+import { phoneLocationFigure4 } from '@/strings/en'
+
+test.describe('figure 4, Turn time into distance', () => {
+  const { title, slider, readout: label, verdict, caption, description } = phoneLocationFigure4
+  /** The numbers here are pinned in tests/gps/essay.test.ts. */
+  const [m, cm] = ['\u00a0m', '\u00a0cm']
+  const sliderOf = (figure: Locator) => figure.getByRole('slider', { name: slider, exact: true })
+  const wrongBy = (figure: Locator) => readout(figure, label)
+  const drawing = (figure: Locator) => figure.locator('.stage-layout:visible')
+  /** The radius of the circle that the phone measures, in drawing units. The right one is dashed. */
+  const radius = (figure: Locator) =>
+    drawing(figure)
+      .locator('.stage circle:not(.line-past)')
+      .evaluate((circle) => Math.round(Number(circle.getAttribute('r'))))
+  /** Two arrowheads for each dimension line, and one for the signal. */
+  const arrowheads = (figure: Locator) => drawing(figure).locator('.mark.line-detail')
+  const say = (error: string, distance: string, pitches: number) => caption.pitches({ error: `${error} billionths of a second`, distance, pitches })
+
+  async function isAtRest(figure: Locator, isWide: boolean) {
+    await expect(verdictOf(figure)).toHaveText(verdict.pitches(1.5))
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(wrongBy(figure)).toHaveText(`150${m}`)
+    await expect(captionOf(figure)).toHaveText(say('500', `150${m}`, 1.5))
+    await expect(figure.locator('.figure-note')).toHaveText(`Radio covers 30${cm} in a billionth of a second, and 300${m} in a millionth.`)
+    await expect(drawing(figure).getByText(`150${m}`, { exact: true })).toBeVisible()
+    await expect(drawing(figure).getByText('500 billionths', { exact: true })).toHaveCount(isWide ? 1 : 0)
+    expect(await radius(figure)).toBe(isWide ? 405 : 225)
+  }
+
+  test('puts the phone three pitches too far while the slider is dragged to its end, before it is let go', async ({ page }) => {
+    const figure = await open(page, 4)
+    const isWide = layoutOf(page) === 'wide'
+    await isAtRest(figure, isWide)
+    // Nothing on the drawing can be grabbed, so nothing on it is yellow.
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(0)
+
+    const handle = sliderOf(figure)
+    await handle.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const { x, y, width, height } = (await handle.boundingBox())!
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width * 0.7, y + height / 2, { steps: 5 })
+    await expect(verdictOf(figure)).toHaveText(verdict.pitches(2))
+    await expect(wrongBy(figure)).toHaveText(/^2[01]\d\u00a0m$/)
+    await page.mouse.move(x + width + 10, y + height / 2, { steps: 5 })
+    await expect(verdictOf(figure)).toHaveText(verdict.pitches(3))
+    await expect(wrongBy(figure)).toHaveText(`300${m}`)
+    await expect(captionOf(figure)).toHaveText(say('1,000', `300${m}`, 3))
+    expect(await radius(figure)).toBe(isWide ? 540 : 300)
+    await expect(spokenBy(figure)).toBeEmpty()
+
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText('About three pitches too far. Distance wrong by 300 metres.')
+    await expect(figure.locator('.stage-layout .live')).toHaveCount(0)
+  })
+
+  test('gets to 300 m, to nothing and to a ruler with End, Home and an arrow', async ({ page }) => {
+    const figure = await open(page, 4)
+    const isWide = layoutOf(page) === 'wide'
+    const handle = sliderOf(figure)
+    await expect(handle).toHaveAttribute('aria-valuetext', '500\u00a0billionths of a second')
+    await handle.focus()
+
+    await page.keyboard.press('End')
+    await expect(wrongBy(figure)).toHaveText(`300${m}`)
+    await expect(verdictOf(figure)).toHaveText(verdict.pitches(3))
+    await expect(arrowheads(figure)).toHaveCount(isWide ? 5 : 3)
+
+    await page.keyboard.press('Home')
+    await expect(wrongBy(figure)).toHaveText(`0${m}`)
+    await expect(verdictOf(figure)).toHaveText(verdict.right())
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(captionOf(figure)).toHaveText(caption.right())
+    // The two circles are one, and there is no gap to measure.
+    expect(await radius(figure)).toBe(isWide ? 270 : 150)
+    await expect(arrowheads(figure)).toHaveCount(1)
+    await expect(figure.locator('.stage')).toHaveAccessibleName(description(null))
+
+    await page.keyboard.press('ArrowRight')
+    await expect(handle).toHaveAttribute('aria-valuetext', '1\u00a0billionth of a second')
+    await expect(wrongBy(figure)).toHaveText(`30${cm}`)
+    await expect(verdictOf(figure)).toHaveText(verdict.ruler())
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(captionOf(figure)).toHaveText(caption['too-far']({ error: '1 billionth of a second', distance: `30${cm}`, pitches: 0 }))
+    await expect(drawing(figure).getByText('1 billionth', { exact: true })).toHaveCount(isWide ? 1 : 0)
+    await expect(spokenBy(figure)).toHaveText('About a school ruler too far. Distance wrong by 30 centimetres.')
+  })
+
+  test('Reset puts everything back and moves the focus to the slider', async ({ page }) => {
+    const figure = await open(page, 4)
+    const before = await drawn(figure)
+    await sliderOf(figure).focus()
+    await page.keyboard.press('End')
+    expect(await drawn(figure)).not.toBe(before)
+    await reset(figure)
+    await expect(sliderOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+    await isAtRest(figure, layoutOf(page) === 'wide')
+  })
+
+  /** How far the measured circle passes from the nearest balloon that isn't its own, in drawing units. A balloon is 9 px in radius. */
+  const roomForBalloons = (figure: Locator) =>
+    drawing(figure).evaluate((stage) => {
+      const circle = stage.querySelector('.stage circle:not(.line-past)')!
+      const [x, y, r] = ['cx', 'cy', 'r'].map((name) => Number(circle.getAttribute(name))) as [number, number, number]
+      const others = [...stage.querySelectorAll<HTMLElement>('.stage-mark:has(.balloon)')].filter(({ textContent }) => textContent !== '2')
+      const place = (balloon: HTMLElement) => ['--x', '--y'].map((name) => Number(balloon.style.getPropertyValue(name))) as [number, number]
+      return Math.min(...others.map(place).map(([a, b]) => Math.abs(Math.hypot(a - x, b - y) - r)))
+    })
+
+  for (const width of [340, 360, 390, 412, 430, 480, 760, 1280])
+    test(`keeps its height all along the slider at ${width} px, scrolls nothing sideways and runs its circle behind no balloon`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      const figure = await open(page, 4)
+      const seen = new Map<number, number>()
+      // One place for each verdict, and the numbers with the most digits.
+      const places = [0, 1, 9, 20, 30, 166, 200, 288, 400, 500, 688, 888, 1000]
+      for (const place of places) {
+        await sliderOf(figure).fill(String(place))
+        await expect(sliderOf(figure)).toHaveAttribute('aria-valuetext', new RegExp(`^${place.toLocaleString('en')}\u00a0`))
+        const { height, overflow } = await figure.evaluate((element) => ({
+          height: Math.round(element.getBoundingClientRect().height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        }))
+        expect(overflow, `at ${place}`).toBeLessThanOrEqual(0)
+        expect(await roomForBalloons(figure), `at ${place}`).toBeGreaterThan(12)
+        seen.set(place, height)
+      }
+      expect(new Set(seen.values()).size, JSON.stringify([...seen])).toBe(1)
+    })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows both circles, the gap between them and the words, and no slider', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-4')
+      await expect(figure).toHaveAccessibleName(`${kit.figure(4)} ${title}`)
+      await expect(drawing(figure).locator('.stage circle')).toHaveCount(2)
+      await isAtRest(figure, layoutOf(page) === 'wide')
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-location figure 4: end
 // phone-location figure 5: begin
 // phone-location figure 5: end
