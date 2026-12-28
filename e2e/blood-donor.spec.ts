@@ -226,6 +226,156 @@ test.describe('without JavaScript', () => {
 // blood-donor figure 2: begin
 // blood-donor figure 2: end
 // blood-donor figure 3: begin
+import { bloodDonorFigure3 } from '@/strings/en'
+
+test.describe('figure 3, Mix two bloods', () => {
+  const { pickers, names, verdict, caption, groups, say, key } = bloodDonorFigure3
+  type Person = keyof typeof pickers
+  const letter = (figure: Locator, who: Person, name: string) =>
+    figure.getByRole('group', { name: pickers[who].label, exact: true }).getByRole('radio', { name, exact: true })
+  const sign = (figure: Locator, who: Person, name: '+' | '-') =>
+    figure.getByRole('radio', { name: pickers[who].signs[name].spoken, exact: true })
+  /** Picks both groups, by the names that lib/blood gives them. */
+  const mix = async (figure: Locator, donor: string, patient: string) => {
+    for (const [who, group] of [['donor', donor], ['patient', patient]] as const) {
+      await letter(figure, who, group.slice(0, -1)).check()
+      await sign(figure, who, group.slice(-1) as '+' | '-').check()
+    }
+  }
+  const stage = (figure: Locator) => figure.locator('.stage-layout:visible')
+  const crosses = (figure: Locator) => stage(figure).locator('.mark.fault')
+  /** Every antibody of one shape: in the patient's plasma, locked on to a cell and floating free. */
+  const antibodies = (figure: Locator, marker: 'A' | 'B') =>
+    stage(figure).locator(`svg.stage path[d^="${{ A: 'M-9 -4L', B: 'M-8 -2V' }[marker]}"]`)
+  const plate = (figure: Locator) => stage(figure).locator('.label-live')
+  const later = (figure: Locator) => figure.locator('.figure-key li').filter({ hasText: key.later })
+
+  test('attacks A cells in O plasma, lets O cells be, warns about D for a negative patient, and Reset starts over', async ({ page }) => {
+    const figure = await open(page, 3)
+    await expect(verdictOf(figure)).toHaveText('Not compatible')
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'fault')
+    await expect(captionOf(figure)).toHaveText(
+      'The donor’s cells carry A, which the patient’s own cells lack, so antibodies already in the plasma lock on to it.',
+    )
+    await expect(descriptionOf(figure)).toHaveText(
+      'The donor is A positive, and their red cells carry A and D markers. The patient is O positive: their own cells carry D, and their plasma holds antibodies shaped to fit A and B. In the mixture below, the antibodies to A have locked on to the donor’s cells, which are hatched and crossed.',
+    )
+    await expect(plate(figure)).toHaveCount(0)
+    const before = await drawn(figure)
+
+    await letter(figure, 'donor', 'O').check()
+    await expect(verdictOf(figure)).toHaveText('Compatible')
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(crosses(figure)).toHaveCount(0)
+    await expect(captionOf(figure)).toHaveText(caption['same-markers']())
+    await expect(plate(figure)).toHaveText(names.donor(groups['O+']))
+    await expect(later(figure)).toBeHidden()
+    await expect(spokenBy(figure)).toHaveText('Donor O positive, patient O positive. Compatible.')
+
+    await sign(figure, 'patient', '-').check()
+    await expect(verdictOf(figure)).toHaveText('No attack yet, but usually avoided')
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(crosses(figure)).toHaveCount(0)
+    await expect(captionOf(figure)).toHaveText(caption['d-is-new']())
+    await expect(plate(figure)).toHaveText(names.patient(groups['O-']))
+    await expect(later(figure)).toBeVisible()
+    await expect(descriptionOf(figure)).toContainText('A dashed outline stands for an antibody to D')
+    await expect(spokenBy(figure)).toHaveText(`${say(groups['O+'], groups['O-'])}. ${verdict.sensitises}.`)
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(verdictOf(figure)).toHaveText(verdict.attacked)
+    await expect(letter(figure, 'donor', 'A')).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('comes to the same three verdicts with the arrow keys, and says each pair that it passes', async ({ page }) => {
+    const figure = await open(page, 3)
+    await letter(figure, 'donor', 'A').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(letter(figure, 'donor', 'B')).toBeFocused()
+    // Another pair with the same verdict isn't silent.
+    await expect(spokenBy(figure)).toHaveText('Donor B positive, patient O positive. Not compatible.')
+    for (const name of ['AB', 'O']) {
+      await page.keyboard.press('ArrowRight')
+      await expect(letter(figure, 'donor', name)).toBeChecked()
+    }
+    await expect(verdictOf(figure)).toHaveText(verdict.clear)
+    await sign(figure, 'patient', '+').focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(sign(figure, 'patient', '-')).toBeChecked()
+    await expect(sign(figure, 'donor', '+')).toBeChecked()
+    await expect(verdictOf(figure)).toHaveText(verdict.sensitises)
+  })
+
+  test('locks an antibody on to each marker that one fits, and lets the others float', async ({ page }) => {
+    const figure = await open(page, 3)
+    const cells = page.viewportSize()!.width < 700 ? 2 : 3
+    const atRest = await stage(figure).locator('svg.stage').innerHTML()
+    /** One of each kind stands in the patient's plasma. The rest are in the mixture. */
+    const expectMixed = async (a: number, b: number) => {
+      await expect(antibodies(figure, 'A')).toHaveCount(a)
+      await expect(antibodies(figure, 'B')).toHaveCount(b)
+    }
+    await expectMixed(1 + 3 * cells, 1 + 4)
+    await expect(crosses(figure)).toHaveCount(cells)
+
+    await mix(figure, 'AB+', 'O-')
+    await expectMixed(1 + 2 * cells, 1 + 2 * cells)
+    await expect(crosses(figure)).toHaveCount(cells)
+    await expect(captionOf(figure)).toHaveText(caption['attacked-and-d']('A and B'))
+
+    await mix(figure, 'O-', 'O-')
+    await expectMixed(1 + 2, 1 + 2)
+    await expect(captionOf(figure)).toHaveText(caption['no-markers']())
+    await expect(stage(figure).getByText(names.bare, { exact: true })).toHaveCount(2)
+
+    await mix(figure, 'AB+', 'AB+')
+    await expectMixed(0, 0)
+    await expect(captionOf(figure)).toHaveText(caption['no-antibodies']())
+    await expect(stage(figure).getByText(names.noAntibodies)).toBeVisible()
+
+    // The antibodies have closed in on the markers after each of these picks, and end up exactly where they were.
+    await mix(figure, 'A+', 'O+')
+    await expect.poll(() => stage(figure).locator('svg.stage').innerHTML()).toBe(atRest)
+  })
+
+  test('keeps its height on a phone, with a verdict of one line, and nothing on the page scrolls sideways', async ({ page }) => {
+    const figure = await open(page, 3)
+    // The fonts of Linux and Android wrap a line elsewhere than those of Windows, so the widths on both sides count too.
+    for (const width of [340, 360, 412, 430, 480]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-narrow')).toBeVisible()
+      const seen = new Set<string>()
+      const measure = async () => {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        const lines = Math.round((await verdictOf(figure).boundingBox())!.height / 24)
+        seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${lines} line, ${Math.max(0, overflow)} over`)
+      }
+      await measure()
+      // One pair for each caption, and both markers under attack, which is the longest form of the first two.
+      for (const [donor, patient] of [['O+', 'O+'], ['AB+', 'O+'], ['O+', 'O-'], ['AB+', 'O-'], ['AB-', 'O-'], ['O-', 'O-'], ['O-', 'AB-']] as const) {
+        await mix(figure, donor, patient)
+        await expect(verdictOf(figure)).toBeVisible()
+        await measure()
+      }
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      expect([...seen], `${width} px`).toEqual([expect.stringMatching(/^\d+ high, 1 line, 0 over$/)])
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the attack, its words and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-3')
+      await expect(crosses(figure)).toHaveCount(page.viewportSize()!.width < 700 ? 2 : 3)
+      await expect(verdictOf(figure)).toHaveText('Not compatible')
+      await expect(captionOf(figure)).toHaveText(caption.attacked('A', false))
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // blood-donor figure 3: end
 // blood-donor figure 4: begin
 // blood-donor figure 4: end
