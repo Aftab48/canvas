@@ -1,7 +1,7 @@
-import { useRef, type ReactNode, type Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { fmt } from './format'
 import { degrees, pathOf, type Point } from './geometry'
-import { useSettling } from './motion'
+import { StandingMark } from './StandingMark'
 import { vars } from './style'
 
 /** Where something that keeps its size in pixels stands. `dx` and `dy` move it off its point, in CSS pixels. */
@@ -35,13 +35,8 @@ export interface MarkProps extends Place {
  */
 export const Mark = (props: MarkProps) => (props.at ? <StandingMark {...props} at={props.at} /> : <Drawn {...props} />)
 
-function StandingMark(props: MarkProps & { at: Point }) {
-  const mark = useRef<SVGSVGElement>(null)
-  useSettling(mark, props.at)
-  return <Drawn {...props} ref={mark} />
-}
-
-const Drawn = ({ width, height, units, turn, className = '', children, ref, ...place }: MarkProps & { ref?: Ref<SVGSVGElement> }) => (
+/** What a mark looks like. It has no hooks, because the small drawings of the contents page are made on the server. */
+export const Drawn = ({ width, height, units, turn, className = '', children, ref, ...place }: MarkProps & { ref?: Ref<SVGSVGElement> }) => (
   <svg
     ref={ref}
     className={`mark ${place.at ? 'stage-mark ' : ''}${units ? 'mark-units ' : ''}${className}`}
