@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Choice } from '@/kit/Choice'
 import { fmt } from '@/kit/format'
 import type { Layout, Point } from '@/kit/geometry'
@@ -38,11 +39,13 @@ interface HospitalProps {
   onMove: (to: Point) => void
   /** In km: the nearest person found, who is drawn once more in front of the stem, or it would split them in two. */
   nearest?: Point
+  /** Marks that lie in front of the stem and behind the head. */
+  children?: ReactNode
   words: { name: string; at: (place: Place['id'], km: number | null) => string }
 }
 
 /** In `marks`: the pin that a reader drags. A finger holds its head, which stands 26 px above the place. */
-export function Hospital({ layout, at, onMove, nearest, words }: HospitalProps) {
+export function Hospital({ layout, at, onMove, nearest, children, words }: HospitalProps) {
   const sheet = SHEETS[layout.name]
   const { place, km } = whereabouts(at)
   const [least, most] = [0, 1].map((end) => onSheet(sheet, { x: HOSPITAL_RANGE.x[end]!, y: HOSPITAL_RANGE.y[end]! })) as [Point, Point]
@@ -61,6 +64,7 @@ export function Hospital({ layout, at, onMove, nearest, words }: HospitalProps) 
           <circle className="live" cx={fmt(person.x)} cy={fmt(person.y)} r={disc} />
         </Over>
       )}
+      {children}
       <Handle
         name={words.name}
         value={words.at(place, km)}

@@ -562,6 +562,74 @@ export const bloodDonorFigure1 = {
 // blood-donor figure 6: begin
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
+/** What a caption of figure 7 needs. The rate, the kilometres and the name of the group come ready to print. */
+interface RunFacts {
+  group: string
+  rate: string
+  asked: number
+  widest: string
+  /** From the first yes to the hospital. */
+  away: string
+}
+/** What `whereabouts` in lib/blood gives. */
+interface Whereabouts {
+  place: keyof typeof places
+  km: number | null
+}
+const peopleAsked = (people: number) => `${people} ${people === 1 ? 'person' : 'people'}`
+const firstYesAfter = (minutes: number) => `after ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+
+export const bloodDonorFigure7 = {
+  title: 'Run the whole request',
+  groups: bloodGroups,
+  picker: groupPicker,
+  places,
+  hospital,
+  /** The rate is the reader's to set, because no published one is fit to cite. */
+  rate: 'People who say yes, your assumption',
+  again: 'Run it again',
+  /** What is set, read out before the verdict once any of it has changed. */
+  say: (where: string, group: string, rate: string) => `${where}, ${group}, ${rate} say yes`,
+  verdict: (minutes: number | null) => (minutes === null ? 'Nobody said yes' : `First yes ${firstYesAfter(minutes)}`),
+  readouts: {
+    widest: 'Widest circle',
+    runs: 'Runs with a yes',
+    found: (found: number, runs: number) => `${found} of ${runs}`,
+  },
+  sieve: {
+    donors: 'Donors on the map',
+    compatible: 'Right blood group',
+    eligible: 'Pass the rules',
+    inRadius: (km: string) => `Within ${km}`,
+    asked: 'Asked',
+    sayYes: 'Would say yes',
+    confirmed: 'First yes',
+  },
+  /** For a first yes whose distance rounds to nothing. */
+  under: (km: string) => `less than ${km}`,
+  caption: {
+    'first-yes': ({ group, rate, asked, away }: RunFacts) =>
+      `Assuming ${rate} of people say yes, this ${group} request asked ${peopleAsked(asked)} and got its first yes from ${away} away; another run can end differently.`,
+    nobody: ({ group, rate, asked, widest }: RunFacts) =>
+      `Assuming ${rate} of people say yes, this ${group} request widened to ${widest} and asked ${peopleAsked(asked)}, and none said yes; another run may find somebody.`,
+    'nobody-ever': ({ group, asked, widest }: RunFacts) =>
+      `If nobody ever says yes, this ${group} request still widens to ${widest}, asks ${peopleAsked(asked)} and finds nobody.`,
+  },
+  key: {
+    yes: 'First yes: a person, not yet a unit of blood',
+    asked: 'Asked',
+    waiting: 'Inside the circle, not asked',
+    out: 'Right group, but ruled out or too far',
+    wrong: 'Wrong group for this patient',
+  },
+  /** Only a screen reader says it, so its units are written out. `yes` is null for a run that ended with nobody. */
+  description: (at: Whereabouts, { group, rate, asked, widest, away }: RunFacts, yes: (Whereabouts & { minutes: number }) | null) =>
+    `The map from figure 1 with one run of a request drawn on it, for a patient who is ${group} and assuming ${rate} of people say yes when asked. The hospital stands ${whereIs(at.place, at.km)}. The search went out to ${widest} and asked ${peopleAsked(asked)}. ${
+      yes
+        ? `The first yes came ${firstYesAfter(yes.minutes)}, from somebody who lives ${whereIs(yes.place, yes.km)}, ${away} from the hospital.`
+        : 'Nobody said yes.'
+    }`,
+}
 // blood-donor figure 7: end
 // blood-donor: end
 
