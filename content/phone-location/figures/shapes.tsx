@@ -74,7 +74,7 @@ export const MapPhone = ({ way = 'subject', out, ...place }: Place & { way?: 'su
   <Mark width={26} height={26} {...place}>
     <rect className={way === 'past' ? 'line-past' : 'solid'} x={-5.25} y={-11.25} width={10.5} height={22.5} rx={2.5} />
     {way === 'subject' && <PhoneScreen />}
-    {out && <path className="line-context" d="M-9.2 -9.2L9.2 9.2" />}
+    {out && <path className="line-context drawn" pathLength={1} d="M-9.2 -9.2L9.2 9.2" />}
   </Mark>
 )
 
