@@ -11,6 +11,7 @@ import {
   leaderPoints,
   nearest,
   pathOf,
+  reachOnStage,
   snapTo,
   toDrawing,
   type Move,
@@ -128,6 +129,25 @@ describe('a handle with stops', () => {
   })
 })
 
+describe('the reach of a handle', () => {
+  const plain = { width: 24, height: 24 }
+
+  it('keeps half a touch area on the stage, wherever that stands beside the point', () => {
+    expect(reachOnStage(narrow, plain, plain)).toEqual({ x: [22, 338], y: [22, 278] })
+    expect(reachOnStage(narrow, plain, { width: 44, height: 44, dx: 13 })).toEqual({ x: [18.5, 325], y: [22, 278] })
+    const { x } = reachOnStage(wide, plain, plain)
+    expect(x[0] * wide.px).toBeCloseTo(22)
+    expect((880 - x[1]) * wide.px).toBeCloseTo(22)
+  })
+
+  it('keeps the focus ring there too, round a look that is larger than the touch area', () => {
+    expect(reachOnStage(narrow, { width: 49, height: 30 }, plain)).toEqual({ x: [31, 329], y: [22, 278] })
+    expect(reachOnStage(narrow, { width: 60, height: 20, dx: 10 }, plain).x).toEqual([26.5, 313.5])
+    // In units the look grows with the drawing, and its ring doesn't.
+    expect(reachOnStage(wide, { width: 100, height: 100, units: true }, plain).x[0]).toBeCloseTo(50 + 6.5 / wide.px)
+  })
+})
+
 describe('leaders', () => {
   it('run level and then at 45 degrees', () => {
     expect(leaderPoints(p(650, 180), p(400, 230))).toEqual([p(650, 180), p(450, 180), p(400, 230)])
@@ -184,6 +204,19 @@ describe('dimension lines', () => {
     expect(beyond.label.toX).toBe(1)
     const short = shape(10, '35 km', { reach: true })
     expect(short.heads).toEqual([{ at: p(110, 50), from: p(126, 50) }])
+  })
+
+  it('can have the value beyond an end when it would fit in the line, and keep their arrows inside', () => {
+    const { lines, heads, label } = shape(120, '35 km', { outside: true })
+    expect(lines).toEqual([[p(100, 50), p(220, 50)]])
+    expect(heads.map(({ at, from }) => [at.x, from.x])).toEqual([[100, 220], [220, 100]])
+    expect([label.at.x, label.toX]).toEqual([224, 1])
+    const before = shape(120, '35 km', { outside: true, beyond: 'start' }).label
+    expect([before.at.x, before.toX]).toEqual([96, -1])
+    // Too short for two arrowheads, whatever stands beside it.
+    expect(shape(20, '35 km', { outside: true })).toEqual(shape(20))
+    const reach = shape(120, '35 km', { outside: true, reach: true })
+    expect([reach.heads.length, reach.label.at.x]).toEqual([1, 224])
   })
 
   it('survive a gap of nothing', () => {

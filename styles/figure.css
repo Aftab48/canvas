@@ -3,10 +3,14 @@
  * docs/DESIGN.md lists every class here and what it promises. The kit builds on these names.
  */
 .figure {
+  /* So that a browser keeps what it painted for every other figure on the page. Without this Chromium goes through all of
+     their marks again each time one of them changes. */
+  isolation: isolate;
   padding-block: var(--s1) var(--s3);
   border-block-start: var(--rule-heavy);
   border-block-end: var(--rule);
-  scroll-margin-block-start: var(--s3);
+  /* A link to a figure leaves 24 px above it, not the room that a control gets. */
+  scroll-margin-block-start: calc(var(--s3) - var(--scroll-room));
 }
 
 .figure-head {
@@ -50,6 +54,14 @@
   background: none;
 }
 
+/* A high-contrast mode paints what is transparent, and the button would have two outlines. */
+@media (forced-colors: active) {
+  .figure-reset,
+  .figure-reset:is(:hover, :active) {
+    border-color: var(--paper);
+  }
+}
+
 .figure-reset:hover::before {
   border-color: var(--ink);
 }
@@ -59,7 +71,7 @@
 }
 
 .figure-reset:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 
@@ -125,6 +137,11 @@
   pointer-events: none;
 }
 
+/* A mark that lies under everything in `art`, and still over the paper and its grid. */
+.under-art {
+  z-index: -1;
+}
+
 .plate {
   position: absolute;
   inset: 0;
@@ -176,6 +193,11 @@
   fill: var(--ink);
   stroke: none;
   shape-rendering: crispEdges;
+}
+
+/* Beside it, for dark squares that are printed there and are not what the figure is about. */
+.dark-soft {
+  fill: var(--ink-soft);
 }
 
 .line-detail,
@@ -368,6 +390,11 @@
   display: grid;
 }
 
+/* The token of a route. In a line of text it would stand on the baseline, 2 px above the line it travels on. */
+.stage-mark:not(.stage-label) > .mark:only-child {
+  display: block;
+}
+
 /* A part of the drawing that a finger can use, over a picture of its own. */
 .stage-area {
   inline-size: max(var(--touch), var(--width) / var(--stage-width) * 100cqi);
@@ -449,7 +476,7 @@
 }
 
 .handle:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 
@@ -475,8 +502,10 @@
   }
 }
 
+/* The controls stand together at the top, however far down the readouts beside them reach. */
 .figure-controls {
   display: grid;
+  align-content: start;
   gap: var(--s2);
 }
 
@@ -541,9 +570,20 @@
   color: var(--ink);
   font: var(--type-readout);
   font-variant-numeric: tabular-nums;
+  /* One long word, such as a name that somebody has typed, breaks sooner than it leaves the column. */
+  overflow-wrap: anywhere;
   /* Tabular figures need unrounded glyph advances. Without this, Chromium on Linux rounds each digit's
      advance separately when it hints the font, and 1 comes out a pixel narrower than 8. */
   text-rendering: geometricPrecision;
+}
+
+/* The space between the two belongs to the name, so a value that goes on the next line starts at the edge like the name. */
+.readout-label {
+  margin-inline-end: calc(var(--s1) / 2);
+}
+
+.readout-label + output {
+  margin-inline-start: 0;
 }
 
 /* In the line with its name, so that the readouts beside it keep still too. */

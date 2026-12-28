@@ -131,7 +131,10 @@ h1 {
   margin-block: 0;
 }
 
-.essay-body > * + * {
+/* Every kind of block that an essay can hold is named, here and twice below. A rule that ended in + * instead would match
+   anything at all, and a browser would then work out the style of a whole stage again whenever one mark on it comes or
+   goes. A block of a new kind has to join the three lists, or it stands without the space above it. */
+.essay-body > * + :where(p, h2, h3, h4, ul, ol, dl, blockquote, pre, table, hr, .note, .figure-slot) {
   margin-block-start: var(--s3);
 }
 
@@ -142,11 +145,11 @@ h1 {
 
 .essay-body > * + h2,
 .essay-body > * + .figure-slot,
-.essay-body > .figure-slot + * {
+.essay-body > .figure-slot + :where(p, h2, h3, h4, ul, ol, dl, blockquote, pre, table, hr, .note, .figure-slot) {
   margin-block-start: var(--s6);
 }
 
-.essay-body > h2 + * {
+.essay-body > h2 + :where(p, h2, h3, h4, ul, ol, dl, blockquote, pre, table, hr, .note, .figure-slot) {
   margin-block-start: var(--s2);
 }
 
@@ -304,7 +307,7 @@ h2 {
 }
 
 .sources a:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 

@@ -29,6 +29,18 @@ const lines = [
 const hatches = ['fault', 'plain', 'ink'] as const
 const ways: Way[] = ['subject', 'context', 'past', 'live']
 
+/** A yellow card and a print, each with a leader that runs onto it from the page. */
+const grounds = {
+  wide: { card: { x: 690, y: 84, width: 72, height: 32 }, plate: { x: 690, y: 136, width: 72, height: 32 } },
+  narrow: { card: { x: 236, y: 24, width: 72, height: 32 }, plate: { x: 236, y: 96, width: 72, height: 32 } },
+}
+
+/** A dimension line with its value beyond the end, and one that lies under a disc of the drawing. */
+const lengths = {
+  wide: { outside: { x: 24, y: 176 }, under: { x: 24, y: 208 }, disc: { cx: 40, cy: 208 } },
+  narrow: { outside: { x: 256, y: 600 }, under: { x: 256, y: 628 }, disc: { cx: 272, cy: 628 } },
+}
+
 /** The foot of the sheet: kinds, words on dark and on yellow, a yellow line over print, letters in symbols. */
 const looks = {
   wide: { kinds: { x: 40, y: 440 }, run: { x: 270, y: 440 }, dark: { x: 440, y: 440 }, large: { x: 520, y: 452 }, changed: { x: 640, y: 452 }, hub: { x: 750, y: 452 } },
@@ -65,6 +77,7 @@ export default function ReadTheMarks() {
           const phones = isWide ? { x: 80, y: 290, gap: 80 } : { x: 60, y: 440, gap: 80 }
           const things = isWide ? { x: 420, y: 300 } : { x: 60, y: 560 }
           const { kinds, dark, run } = looks[name]
+          const { card, plate } = grounds[name]
           const stripe = `M${run.x + 12} ${run.y + 12}h96`
           return (
             <>
@@ -111,6 +124,13 @@ export default function ReadTheMarks() {
                 <rect className="dark" {...dark} width={24} height={24} />
               </g>
               <rect className="line-context" {...(isWide ? { x: 560, y: 24 } : { x: 244, y: 176 })} width={96} height={56} />
+              <circle className="solid" {...lengths[name].disc} r={8} />
+              <rect className="live" {...card} />
+              <g className="print">
+                <rect className="solid" {...plate} />
+                <path className="dark" d={`M${plate.x + 24} ${plate.y + 8}h12v16h-12z`} />
+                <path className="dark dark-soft" d={`M${plate.x + 48} ${plate.y + 8}h12v16h-12z`} />
+              </g>
             </>
           )
         }}
@@ -120,6 +140,8 @@ export default function ReadTheMarks() {
           const sizes = isWide ? { x: 300, y: 150 } : { x: 24, y: 300 }
           const box = isWide ? { x: 560, y: 24 } : { x: 244, y: 176 }
           const { kinds, dark, large, changed, hub } = looks[name]
+          const { card, plate } = grounds[name]
+          const { outside, under } = lengths[name]
           return (
             <>
               {lines.map(({ text }, i) => (
@@ -150,6 +172,12 @@ export default function ReadTheMarks() {
               <Dimension from={{ x: sizes.x + 200, y: sizes.y + 24 }} to={{ x: sizes.x + 200, y: sizes.y + 74 }} reach>
                 30 m short
               </Dimension>
+              <Dimension from={outside} to={{ x: outside.x + 56, y: outside.y }} outside>
+                8 m
+              </Dimension>
+              <Dimension from={under} to={{ x: under.x + 88, y: under.y }} className="under-art">
+                12 m
+              </Dimension>
               <Callout n={1} at={{ x: box.x - 28, y: box.y + 28 }} to={{ x: box.x, y: box.y + 28 }} />
               <Callout n={2} at={{ x: box.x + 60, y: box.y + 84 }} to={{ x: box.x + 32, y: box.y + 32 }} area />
               <Callout
@@ -163,6 +191,12 @@ export default function ReadTheMarks() {
               <Mark at={isWide ? { x: 834, y: 200 } : { x: 324, y: 400 }} width={12} height={12}>
                 <circle className="solid" r={5.25} />
               </Mark>
+              {isWide ? (
+                <Callout at={{ x: 790, y: 100 }} to={{ x: 702, y: 100 }} area signal={card} name="On yellow" />
+              ) : (
+                <Callout at={{ x: 272, y: 72 }} to={{ x: 272, y: 34 }} area signal={card} name="On yellow" />
+              )}
+              <Callout n={6} at={{ x: plate.x + 100, y: plate.y + 16 }} to={{ x: plate.x + 12, y: plate.y + 16 }} area casing plate={plate} name="Over print" />
               <Label at={isWide ? { x: 80, y: 382 } : { x: 60, y: 500 }}>Subject</Label>
               <Label at={isWide ? { x: 160, y: 382 } : { x: 140, y: 500 }} soft>
                 Context
