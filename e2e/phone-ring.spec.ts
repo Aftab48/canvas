@@ -434,6 +434,184 @@ test.describe('figure 2, Follow the ring', () => {
 })
 // phone-ring figure 2: end
 // phone-ring figure 3: begin
+import { phoneRingFigure3 } from '@/strings/en'
+
+test.describe('figure 3, Should it ring at all?', () => {
+  const words = phoneRingFigure3
+  const { verdict, readouts, gets, caption } = words
+  const time = (figure: Locator) => figure.getByRole('slider', { name: words.time, exact: true })
+  const senderIs = (figure: Locator, sender: keyof typeof words.senders) =>
+    figure.getByRole('radio', { name: words.senders[sender], exact: true })
+  const slider = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
+  const flip = (figure: Locator, name: string) => figure.getByRole('switch', { name, exact: true })
+  const QUIET = ['23:00', '08:00'] as const
+
+  async function press(page: Page, key: string, times = 1) {
+    for (let i = 0; i < times; i++) await page.keyboard.press(key)
+  }
+
+  /** What tests/ring/essay.test.ts pins: the verdict, what you get, Pager's words, and how many of the doors are open. */
+  async function expectAnswer(
+    figure: Locator,
+    [rule, get, outcome, passed]: readonly [rule: keyof typeof verdict, gets: string, outcome: string, passed: number],
+  ) {
+    await expect(verdictOf(figure)).toHaveText(verdict[rule])
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', passed === 5 ? 'pass' : 'fault')
+    await expect(readout(figure, readouts.gets)).toHaveText(get)
+    await expect(readout(figure, readouts.words)).toHaveText(outcome)
+    const stage = figure.locator('.stage-layout:visible')
+    await expect(stage.locator('.mark.pass')).toHaveCount(passed)
+    await expect(stage.locator('.mark.fault')).toHaveCount(passed === 5 ? 0 : 1)
+  }
+
+  const REST = ['quiet-hours', gets.held('08:00'), 'no call: quiet hours, held until 08:00', 1] as const
+  const RINGS = ['all-clear', gets.call(), 'call', 5] as const
+
+  test('rings once the time is dragged out of quiet hours', async ({ page }) => {
+    const figure = await open(page, 3)
+    await expectAnswer(figure, REST)
+    await expect(captionOf(figure)).toHaveText(caption.quiet('02:00', ...QUIET))
+    // Only the handle is yellow until something changes.
+    await expect(figure.locator('.stage .live')).toHaveCount(0)
+
+    const handle = time(figure)
+    await handle.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const stage = (await figure.locator('.stage-layout:visible').boundingBox())!
+    const { x, y, width, height } = (await handle.boundingBox())!
+    await page.mouse.move(x + width / 2, y + height / 2)
+    await page.mouse.down()
+    // A sixth of the day line back, which is about four hours.
+    await page.mouse.move(x + width / 2 - stage.width * 0.145, y + height / 2, { steps: 8 })
+    await expectAnswer(figure, RINGS)
+    await page.mouse.up()
+    await expect.poll(async () => (await handle.getAttribute('aria-valuetext'))!).toMatch(/^2[12]:/)
+    await expect(captionOf(figure)).toHaveText(caption.clear())
+    // The email, and the phone it got through to.
+    await expect(figure.locator('.stage .live')).toHaveCount(2)
+  })
+
+  test('gives every refusal its own words, from the keyboard alone', async ({ page }) => {
+    const figure = await open(page, 3)
+    await time(figure).focus()
+    await press(page, 'Shift+ArrowLeft', 4)
+    await expect(time(figure)).toHaveAttribute('aria-valuetext', '22:00')
+    await expectAnswer(figure, RINGS)
+    await expect(spokenBy(figure)).toHaveText(`${verdict['all-clear']}. ${readouts.gets} ${gets.call()}. ${readouts.words} call.`)
+    // One step short of quiet hours, and into them.
+    await press(page, 'Shift+ArrowRight')
+    await expectAnswer(figure, REST)
+    await press(page, 'ArrowLeft')
+    await expect(time(figure)).toHaveAttribute('aria-valuetext', '22:54')
+    await expectAnswer(figure, RINGS)
+
+    await flip(figure, words.thread).focus()
+    await press(page, 'Space')
+    await expectAnswer(figure, ['thread-rang', gets.message(), 'no call: this thread rang in the last 2 hours', 3])
+    // A thread that rang is a call that was made.
+    await expect(slider(figure, words.calls)).toHaveValue('1')
+
+    await slider(figure, words.age).focus()
+    await press(page, 'ArrowRight', 28)
+    await expect(slider(figure, words.age)).toHaveAttribute('aria-valuetext', '30 minutes')
+    await expectAnswer(figure, ['thread-rang', gets.message(), 'no call: this thread rang in the last 2 hours', 3])
+    await press(page, 'ArrowRight')
+    await expect(slider(figure, words.age)).toHaveAttribute('aria-valuetext', '31 minutes')
+    await expectAnswer(figure, ['too-old', gets.message(), 'no call: over 30 minutes old', 2])
+    await press(page, 'ArrowLeft')
+
+    await slider(figure, words.calls).focus()
+    await press(page, 'Home')
+    await expect(flip(figure, words.thread)).not.toBeChecked()
+    await expectAnswer(figure, RINGS)
+    await press(page, 'End')
+    await expectAnswer(figure, ['daily-limit', gets.message(), 'no call: reached 5 calls today', 4])
+
+    await senderIs(figure, 'none').focus()
+    await press(page, 'ArrowLeft')
+    await expectAnswer(figure, ['never-list', gets.digest('18:00'), 'digest', 0])
+    await expect(captionOf(figure)).toHaveText(caption['never-list']())
+  })
+
+  test('lets an always-call sender through at night only with night calls on, and holds what is refused then', async ({ page }) => {
+    const figure = await open(page, 3)
+    await senderIs(figure, 'always').check()
+    await expectAnswer(figure, REST)
+    await expect(captionOf(figure)).toHaveText(caption['quiet-always']('02:00', ...QUIET))
+    await flip(figure, words.night).click()
+    await expectAnswer(figure, RINGS)
+    await expect(captionOf(figure)).toHaveText(caption.waived())
+    await expect(figure.locator('.stage-layout:visible .stage-label').filter({ hasText: words.values.waived })).toHaveCount(1)
+    await flip(figure, words.thread).click()
+    const held = 'no call: this thread rang in the last 2 hours, held until 08:00'
+    await expectAnswer(figure, ['thread-rang', gets.held('08:00'), held, 3])
+    await expect(captionOf(figure)).toHaveText(caption['thread-rang-held']('02:00', ...QUIET))
+    await senderIs(figure, 'none').check()
+    await expect(captionOf(figure)).toHaveText(caption['quiet-night']('02:00', ...QUIET))
+  })
+
+  test('Reset puts everything back and moves the focus to the time', async ({ page }) => {
+    const figure = await open(page, 3)
+    // The kit corrects the pitch of the hatching once it has measured the stage, a moment after the figure is live.
+    await expect
+      .poll(() =>
+        figure.locator('.stage-layout:visible svg.stage').evaluate((svg: SVGSVGElement) => {
+          const [, scale] = svg.querySelector('pattern')!.getAttribute('patternTransform')!.match(/scale\(([\d.]+)/)!
+          return Math.abs(Number(scale) * svg.getScreenCTM()!.a - 1)
+        }),
+      )
+      .toBeLessThan(0.001)
+    const before = await drawn(figure)
+    await time(figure).press('End')
+    await senderIs(figure, 'always').check()
+    await flip(figure, words.thread).click()
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(time(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no answer moves the page under it or makes it scroll sideways', async ({ page }) => {
+    const figure = await open(page, 3)
+    const to = {
+      quiet: async () => figure.getByRole('button', { name: 'Reset' }).click(),
+      'never-list': async () => senderIs(figure, 'never').check(),
+      'quiet-always': async () => senderIs(figure, 'always').check(),
+      waived: async () => flip(figure, words.night).check(),
+      'thread-rang-held': async () => flip(figure, words.thread).check(),
+      'too-old-held': async () => slider(figure, words.age).fill('60'),
+      'too-old': async () => time(figure).press('Home'),
+      'thread-rang': async () => slider(figure, words.age).fill('0'),
+      'daily-limit': async () => {
+        await flip(figure, words.thread).uncheck()
+        await slider(figure, words.calls).fill('5')
+      },
+      clear: async () => slider(figure, words.calls).fill('4'),
+    } satisfies Partial<Record<keyof typeof caption, () => Promise<void>>>
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      const heights = new Set<number>()
+      for (const [key, go] of Object.entries(to) as [keyof typeof to, () => Promise<void>][]) {
+        await go()
+        await expect(captionOf(figure)).toHaveText(caption[key](key === 'quiet' ? '02:00' : '', ...QUIET))
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the email that quiet hours stopped, its words and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-3')
+      await expectAnswer(figure, REST)
+      await expect(captionOf(figure)).toHaveText(caption.quiet('02:00', ...QUIET))
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // phone-ring figure 3: end
 // phone-ring figure 4: begin
 // phone-ring figure 4: end

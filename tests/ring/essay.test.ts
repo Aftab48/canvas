@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { clock, duration } from '@/kit/format'
 import * as ring from '@/lib/ring'
-import { phoneRingFigure1 } from '@/strings/en'
+import { phoneRingFigure1, phoneRingFigure3 } from '@/strings/en'
 
 const MINUTE = 60_000
 
@@ -194,10 +194,12 @@ describe('figure 2, Follow the ring', () => {
 })
 
 describe('figure 3, Should it ring at all?', () => {
-  const START: ring.Controls = { list: 'none', minute: 120, ageMinutes: 2, callsToday: 1, threadRang: false, nightCalls: false }
+  const START: ring.Controls = { list: 'none', minute: 120, ageMinutes: 2, callsToday: 0, threadRang: false, nightCalls: false }
   const ask = (over: Partial<ring.Controls> = {}) => must(ring.decide(...ring.fromControls({ ...START, ...over })))
-  const DOORS = ['never-list', 'quiet-hours', 'too-old', 'thread-rang', 'daily-limit'] as const
+  const { DOORS } = ring
   const doors = ({ checks }: ring.Decided) => DOORS.map((id) => checks.find(({ rule }) => rule === id)!.status)
+  /** What the figure shows for these controls. */
+  const shows = (over: Partial<ring.Controls> = {}) => ring.atTheDoors({ ...START, ...over })!
   /** The places of the time handle: 12:00 to 11:54 the next day, every 6 minutes. */
   const HANDLE = range(0, 1434, 6).map((step) => (720 + step) % 1440)
 
@@ -212,12 +214,27 @@ describe('figure 3, Should it ring at all?', () => {
     expect(clock(ring.minuteOfDay(start.now))).toBe('02:00')
     expect(clock(ring.minuteOfDay(start.at))).toBe('08:00')
     expect(doors(start)).toEqual(['clear', 'decided', 'not-reached', 'not-reached', 'not-reached'])
+    const { rule, passed, gets, caption, doors: drawn } = shows()
+    expect([rule, passed, gets, caption]).toEqual(['quiet-hours', 1, 'held', 'quiet'])
+    expect(drawn.map(({ is }) => is)).toEqual(['open', 'shut', 'past', 'past', 'past'])
   })
 
   it('writes out these limits in its strings', () => {
     const { quietFrom, quietTo, callsPerDay, digestAt } = ring.DEFAULT_SETTINGS
     expect([quietFrom, quietTo, callsPerDay, digestAt]).toEqual(['23:00', '08:00', 5, '18:00'])
     expect(ring.GATE_LIMITS).toEqual({ oldestEventMs: 30 * MINUTE, sameThreadMs: 2 * 60 * MINUTE })
+    const { doors: names, thread, caption } = phoneRingFigure3
+    expect([names['too-old'], names['thread-rang'], names['daily-limit'], thread]).toEqual([
+      '30 minutes\nold at most',
+      'Thread silent\nfor 2 hours',
+      'Under 5\ncalls today',
+      'This thread rang in the last 2 hours',
+    ])
+    expect([caption['too-old'](), caption['thread-rang'](), caption['daily-limit']()].map((text) => text.match(/\d+ \w+/)![0])).toEqual([
+      '30 minutes',
+      '2 hours',
+      '5 calls',
+    ])
     // Nine quiet hours, over a third of the day.
     const quiet = range(0, 1439, 1).filter((minute) => ring.isQuiet(ring.atMinute(minute), ring.DEFAULT_SETTINGS)).length
     expect([quiet / 60, quiet / 1440]).toEqual([9, 0.375])
@@ -256,7 +273,8 @@ describe('figure 3, Should it ring at all?', () => {
     })
   })
 
-  it('cannot reach “1 so far” at 02:00 by its own rules: nothing rings between midnight and 08:00', () => {
+  it('starts with no calls made, because by its own rules nothing rings between midnight and 08:00', () => {
+    expect(START.callsToday).toBe(0)
     const rung = range(0, 474, 6).filter((minute) =>
       (['none', 'always', 'never'] as const).some((list) => ask({ list, minute, callsToday: 0 }).go === 'call'),
     )
@@ -277,7 +295,8 @@ describe('figure 3, Should it ring at all?', () => {
   // a call, so the reducer never lets the two contradict each other.
   it('keeps every promise of its captions for all 966,240 settings', () => {
     const wrong = new Set<string>()
-    const seen = { rules: new Set<string>(), goes: new Set<string>(), outcomes: new Set<string>() }
+    const seen = { rules: new Set<string>(), goes: new Set<string>(), outcomes: new Set<string>(), captions: new Set<string>() }
+    const LISTS = ['never', 'none', 'always'] as const
     let count = 0
     const check = (holds: boolean, promise: string) => void (holds || wrong.add(promise))
     for (const minute of HANDLE)
@@ -285,7 +304,7 @@ describe('figure 3, Should it ring at all?', () => {
         for (const callsToday of range(0, 5, 1))
           for (const threadRang of callsToday ? [false, true] : [false])
             for (const nightCalls of [false, true]) {
-              const answers = (['never', 'none', 'always'] as const).map((list) =>
+              const answers = LISTS.map((list) =>
                 ask({ list, minute, ageMinutes, callsToday, threadRang, nightCalls }),
               )
               const [never, none, always] = answers as [ring.Decided, ring.Decided, ring.Decided]
@@ -304,6 +323,30 @@ describe('figure 3, Should it ring at all?', () => {
                 check(ageMinutes <= 30 || go !== 'call', 'nothing rings over 30 minutes old')
                 check(!threadRang || go !== 'call', 'no second call for a thread')
                 check(!heldUntil || shown[1] === 'waived' || rule === 'quiet-hours', 'heldTail')
+                const picture = ring.atTheDoors({ list: LISTS[answers.indexOf(answer)]!, minute, ageMinutes, callsToday, threadRang, nightCalls })!
+                const { caption } = picture
+                check(picture.rule === rule && picture.passed === (shut === -1 ? 5 : shut), 'the email stops at the shut door')
+                check(picture.gets === (heldUntil ? 'held' : go), 'what you get')
+                check(
+                  caption ===
+                    (rule === 'never-list'
+                      ? 'never-list'
+                      : rule === 'quiet-hours'
+                        ? answer === always
+                          ? 'quiet-always'
+                          : nightCalls
+                            ? 'quiet-night'
+                            : 'quiet'
+                        : go === 'call'
+                          ? ring.isQuiet(now, ring.DEFAULT_SETTINGS)
+                            ? 'waived'
+                            : 'clear'
+                          : ring.isQuiet(now, ring.DEFAULT_SETTINGS)
+                            ? `${rule}-held`
+                            : rule),
+                  'the caption that fits',
+                )
+                seen.captions.add(caption)
                 const goes = at > now ? `${go} at ${clock(ring.minuteOfDay(at))}` : `${go} now`
                 seen.rules.add(rule)
                 seen.goes.add(goes)
@@ -314,9 +357,18 @@ describe('figure 3, Should it ring at all?', () => {
     expect([...wrong]).toEqual([])
     expect([...seen.rules].sort()).toEqual([...DOORS, 'all-clear'].sort())
     expect([...seen.goes].sort()).toEqual(['call now', 'digest at 18:00', 'message at 08:00', 'message now'])
+    expect([...seen.captions].sort()).toEqual(Object.keys(phoneRingFigure3.caption).sort())
     expect([...seen.outcomes].sort((a, b) => b.length - a.length)[0]).toBe(
       'no call: this thread rang in the last 2 hours, held until 08:00',
     )
+  })
+
+  it('never lets the thread and the count contradict each other', () => {
+    expect(ring.adjust(START, { threadRang: true })).toMatchObject({ threadRang: true, callsToday: 1 })
+    expect(ring.adjust({ ...START, callsToday: 4 }, { threadRang: true }).callsToday).toBe(4)
+    expect(ring.adjust({ ...START, callsToday: 2, threadRang: true }, { callsToday: 0 })).toMatchObject({ threadRang: false, callsToday: 0 })
+    expect(ring.adjust({ ...START, callsToday: 2, threadRang: true }, { minute: 630 })).toMatchObject({ threadRang: true, callsToday: 2 })
+    expect(ring.atTheDoors({ ...START, callsToday: -1 })).toBeNull()
   })
 
   it('puts quiet hours and the handle at these places on its day line', () => {
