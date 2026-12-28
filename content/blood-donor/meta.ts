@@ -7,10 +7,10 @@ export const meta: EssayMeta = {
   title: 'How a blood request finds a donor',
   promise: 'Who can give to whom, and why so few can be asked',
   note: 'This explains how matching works. Blood banks test every unit and decide eligibility at each donation.',
-  published: '2026-12-25',
+  published: '2026-12-28',
   updated: '2026-12-28',
   factsChecked: '2026-12-28',
-  // 1,566 words at 200 a minute, and 40 seconds for each of the seven figures.
+  // About 1,600 words at 200 a minute, and a little over half a minute for each of the seven figures.
   readingMinutes: 12,
   signatureFigure: 1,
   sources: [
@@ -53,11 +53,6 @@ export const meta: EssayMeta = {
       title: 'Blood types',
       publisher: 'NHS Blood and Transplant',
       url: 'https://www.blood.co.uk/why-give-blood/blood-types/',
-    },
-    {
-      title: 'Blood types (for the number of other markers)',
-      publisher: 'American Red Cross',
-      url: 'https://www.redcrossblood.org/donate-blood/blood-types.html',
     },
     {
       title: 'Why waiting 16 weeks is better for women',
