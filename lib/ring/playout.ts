@@ -34,7 +34,7 @@ export type PlayedVerdict =
   | 'handledFirst'
   | 'handledSecond'
   | 'snoozed'
-  | 'noPush'
+  | 'neverRang'
   | 'declined'
   | 'hungUp'
   | 'missedTwice'
@@ -84,11 +84,11 @@ function verdictOf({ attempts, ending, refusedBy }: Run, rings: number | null): 
   if (ending.kind === 'unknown') return 'unknown'
   if (ending.kind === 'handled') return attempts.length === 1 ? 'handledFirst' : 'handledSecond'
   if (ending.kind === 'snoozed') return 'snoozed'
+  if (!attempts.some(({ ring }) => ring)) return 'neverRang'
   const last = attempts.at(-1)!.recorded
-  if (last === 'no push') return 'noPush'
   if (last === 'declined') return 'declined'
   if (last === 'hung up') return 'hungUp'
-  // Both tries have the same breaks, so two misses were both noticed or neither was.
+  // Both tries have the same breaks, so two misses that rang were both noticed or neither was.
   if (attempts.every(({ recorded }) => recorded === 'missed')) return rings ? 'missedTwice' : 'unnoticed'
   return 'failed'
 }

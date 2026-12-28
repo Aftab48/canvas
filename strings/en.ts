@@ -1679,7 +1679,10 @@ export const phoneRingFigure1 = {
     `A model of Android ${android}, from its documentation and published code as they stood on ${androidReadOn}. It hasn’t been checked against a real phone.`,
 }
 // phone-ring figure 2: begin
-/** Which two stops a break stands between, by the handover it is on. */
+/** The six stops of the relay, in figures 2 and 6. */
+const relayStops = { server: 'Server', 'push-network': 'Push network', phone: 'Phone', app: 'App', screen: 'Screen', voice: 'Voice' }
+
+/** Which two of them a break stands between, by the handover it is on. */
 const relayGaps = {
   send: 'server and push network',
   deliver: 'push network and phone',
@@ -1690,7 +1693,7 @@ const relayGaps = {
 
 export const phoneRingFigure2 = {
   title: 'Follow the ring',
-  stops: { server: 'Server', 'push-network': 'Push network', phone: 'Phone', app: 'App', screen: 'Screen', voice: 'Voice' },
+  stops: relayStops,
   onYourPhone: 'On your phone',
   break: 'Break',
   breakAt: (handover: keyof typeof relayGaps | null) => (handover ? `Between ${relayGaps[handover]}` : 'Not in use'),
@@ -1924,15 +1927,9 @@ export const phoneRingFigure6 = {
   title: 'Miss the call',
   /** \n marks the line break of the narrow drawing; the wide one puts a space there. */
   rules: 'Pager’s\nrules',
-  stops: { server: 'Server', 'push-network': 'Push network', phone: 'Phone', app: 'App', screen: 'Screen', voice: 'Voice' },
+  stops: relayStops,
   break: 'Break',
-  gaps: {
-    send: 'server and push network',
-    deliver: 'push network and phone',
-    start: 'phone and app',
-    show: 'app and screen',
-    join: 'screen and voice',
-  },
+  gaps: relayGaps,
   breakAt: (gap: string | null) => (gap ? `Between ${gap}` : 'Not in use'),
   /** In the key, beside small drawings of the three. */
   email: 'An urgent email',
@@ -1960,13 +1957,13 @@ export const phoneRingFigure6 = {
   orders: { 'show-first': 'First', 'connect-first': 'Last' },
   steps: { wake: 'Wake', show: 'Show', ringtone: 'Ringtone', voice: 'Voice' },
   readouts: { rings: 'Rings you could notice', gets: 'You get', when: 'It comes' },
-  gets: { handled: 'the email, read out', message: 'a message', snoozed: 'a new call', digest: 'the digest', unknown: 'an unknown result' },
+  gets: { handled: 'the email, read out', message: 'a message', snoozed: 'a new call', digest: 'the digest', unknown: 'no page says what' },
   when: {
     now: () => 'straight away',
     after: (time: string) => `after ${time}`,
     in: (time: string) => `in ${time}`,
     at: (time: string) => `at ${time}`,
-    unknown: () => 'at an unknown time',
+    unknown: () => 'no page says when',
   },
   unknown: 'unknown',
   verdict: {
@@ -1976,7 +1973,7 @@ export const phoneRingFigure6 = {
     handledFirst: 'Heard on the first ring',
     handledSecond: 'Heard on the second ring',
     snoozed: 'Snoozed for 30 minutes',
-    noPush: 'Never rings',
+    neverRang: 'Never rings',
     declined: 'You declined the call',
     hungUp: 'You hung up too early',
     missedTwice: 'Missed twice',
@@ -2020,7 +2017,7 @@ export const phoneRingFigure6 = {
     'second.hear-it': () => 'You missed the first ring, but Pager tried once more 3 minutes later, and you heard the email.',
     'second.snooze': () => 'You missed the first ring and snoozed the second, so a new call comes in 30 minutes.',
   },
-  /** `lost` is the two stops that the call got lost between, and `ends` is what comes of it and when. */
+  /** `lost` is the two stops that the call got lost between, and `ends` is what comes of it and when, or nothing where no page says. */
   description: ({ sets, lost, tries, wait, ends }: { sets: 'refused' | 'answered' | 'unanswered' | 'lost' | 'unknown'; lost: string | null; tries: TryInWords[]; wait: string; ends: string }) => {
     const relay = {
       refused: 'Pager’s rules are a door, and it is shut, so none of the six stops behind it is ever reached: server, push network, phone, app, screen, voice.',
@@ -2036,7 +2033,7 @@ export const phoneRingFigure6 = {
       unknown: () => 'no page says what happens',
     }
     const clock = tries.map(({ is, time }) => what[is](time)).join(`; ${wait} later, `)
-    return `${relay[sets]} Below, on a clock of 8 minutes${clock ? `: ${clock}` : ', nothing rings'}. You get ${ends}.`
+    return `${relay[sets]} Below, on a clock of 8 minutes${clock ? `: ${clock}` : ', nothing rings'}.${ends && ` You get ${ends}.`}`
   },
   note: 'Your 8 seconds to respond are invented, and so is a relay that takes no time. What follows a missed start-up limit is inferred from Pager’s code; the real app shows its call after 3 seconds anyway. A ring in Battery Saver, or one Google treats as ordinary, is inferred too, with Pager exempt from battery limits.',
 }

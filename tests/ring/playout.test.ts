@@ -35,6 +35,13 @@ describe('playOut', () => {
     expect(play({ phone: 'dozing', lowered: true })).toMatchObject({ rings: null, landing: null, when: { is: 'unknown' } })
   })
 
+  it('tells a call that never rang from one that rang where nobody could know', () => {
+    for (const cut of ['send', 'deliver', 'start'] as const) expect(play({ cut }).verdict).toBe('neverRang')
+    expect(play({ order: 'connect-first' }).verdict).toBe('neverRang')
+    for (const hidden of [{ cut: 'show' }, { phone: 'dnd' }] as const) expect(play(hidden).verdict).toBe('unnoticed')
+    expect(play({ cut: 'join', first: 'hear-it' }).verdict).toBe('failed')
+  })
+
   it('says when, without printing the invented 8 seconds of a single try', () => {
     expect(play().when).toEqual({ is: 'after', ms: 260_000 })
     expect(play({ first: 'decline' }).when).toEqual({ is: 'now' })

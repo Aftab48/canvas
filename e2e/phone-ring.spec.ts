@@ -980,7 +980,7 @@ test.describe('figure 6, Miss the call', () => {
     await expect(captionOf(figure)).toHaveText(caption['first.decline']())
     // The ring that was cut short, and the message that comes of it.
     await expect(yellow(figure)).toHaveCount(2)
-    await expect(spokenBy(figure)).toHaveText(`${verdict.declined}. ${readouts.rings} 1. ${readouts.when} ${when.now()}.`)
+    await expect(spokenBy(figure)).toHaveText(`${verdict.declined}. ${readouts.rings} 1. ${readouts.when} ${when.now()}. ${caption['first.decline']()}`)
 
     await partOf(figure, 'phone').check()
     await option(figure, words.phoneState, words.phoneStates.dnd).check()
@@ -1014,9 +1014,9 @@ test.describe('figure 6, Miss the call', () => {
     const handle = slider(figure, words.break)
     await handle.focus()
     for (const [key, cut, says, at] of [
-      ['ArrowRight', 'send', 'noPush', when.now()],
-      ['ArrowRight', 'deliver', 'unnoticed', when.after('7\u00a0min 40\u00a0s')],
-      ['ArrowRight', 'start', 'failed', when.after('3\u00a0min')],
+      ['ArrowRight', 'send', 'neverRang', when.now()],
+      ['ArrowRight', 'deliver', 'neverRang', when.after('7\u00a0min 40\u00a0s')],
+      ['ArrowRight', 'start', 'neverRang', when.after('3\u00a0min')],
       ['ArrowRight', 'show', 'unnoticed', AFTER],
     ] as const) {
       await page.keyboard.press(key)
@@ -1084,7 +1084,7 @@ test.describe('figure 6, Miss the call', () => {
 
     await partOf(figure, 'startup').check()
     await option(figure, words.order, words.orders['connect-first']).check()
-    await expectEnd(figure, ['unnoticed', 0, 'message', when.after('7\u00a0min 40\u00a0s')])
+    await expectEnd(figure, ['neverRang', 0, 'message', when.after('7\u00a0min 40\u00a0s')])
     await expect(captionOf(figure)).toHaveText(caption['window-missed']())
     // 0.4, 0.9 and 3.7 seconds are the five that Android allows.
     await slider(figure, words.steps.voice).fill('3700')
@@ -1113,35 +1113,35 @@ test.describe('figure 6, Miss the call', () => {
     await expect.poll(() => drawn(figure)).toBe(before)
   })
 
-  test('nothing the reader sets in a part moves the page under it, or makes it scroll sideways', async ({ page }) => {
-    const figure = await open(page, 6)
-    // What each part can cause. Going to another part changes the controls, and so their height.
-    const sets: Record<keyof typeof words.parts, (() => Promise<unknown>)[]> = {
-      you: [
-        ...(['decline', 'hang-up-early', 'hear-it', 'snooze', 'ignore'] as const).map((to) => () => reply(figure, 'first', to).check()),
-        ...(['decline', 'hang-up-early', 'hear-it', 'snooze'] as const).map((to) => () => reply(figure, 'second', to).check()),
-        ...Array.from({ length: 5 }, () => () => slider(figure, words.break).press('ArrowRight')),
-      ],
-      email: [() => option(figure, words.sender, words.senders.never).check(), () => option(figure, words.sender, words.senders.none).check(), () => slider(figure, words.age).fill('60')],
-      day: [() => slider(figure, words.time).fill('658'), () => slider(figure, words.time).fill('900'), () => slider(figure, words.time).fill('1350'), () => flip(figure, words.thread).check(), () => flip(figure, words.thread).uncheck(), () => slider(figure, words.calls).fill('5')],
-      phone: [...(['in-use', 'dnd', 'saver', 'dozing'] as const).map((to) => () => option(figure, words.phoneState, words.phoneStates[to]).check()), () => flip(figure, words.lower).check()],
-      startup: [() => option(figure, words.order, words.orders['connect-first']).check(), () => slider(figure, words.steps.voice).fill('6000')],
-    }
-    for (const width of [340, 360, 412, 430, 457, 480, 645, 760, 1280]) {
-      await page.setViewportSize({ width, height: 740 })
-      for (const [part, changes] of Object.entries(sets) as [keyof typeof sets, (typeof sets)['you']][]) {
+  // What each part can cause. Going to another part changes the controls, and so their height.
+  const setsOf = (figure: Locator): Record<keyof typeof words.parts, (() => Promise<unknown>)[]> => ({
+    you: [
+      ...(['decline', 'hang-up-early', 'hear-it', 'snooze', 'ignore'] as const).map((to) => () => reply(figure, 'first', to).check()),
+      ...(['decline', 'hang-up-early', 'hear-it', 'snooze'] as const).map((to) => () => reply(figure, 'second', to).check()),
+      ...Array.from({ length: 5 }, () => () => slider(figure, words.break).press('ArrowRight')),
+    ],
+    email: [() => option(figure, words.sender, words.senders.never).check(), () => option(figure, words.sender, words.senders.none).check(), () => slider(figure, words.age).fill('60')],
+    day: [() => slider(figure, words.time).fill('658'), () => slider(figure, words.time).fill('900'), () => slider(figure, words.time).fill('1350'), () => flip(figure, words.thread).check(), () => flip(figure, words.thread).uncheck(), () => slider(figure, words.calls).fill('5')],
+    phone: [...(['in-use', 'dnd', 'saver', 'dozing'] as const).map((to) => () => option(figure, words.phoneState, words.phoneStates[to]).check()), () => flip(figure, words.lower).check()],
+    startup: [() => option(figure, words.order, words.orders['connect-first']).check(), () => slider(figure, words.steps.voice).fill('6000')],
+  })
+
+  for (const part of ['you', 'email', 'day', 'phone', 'startup'] as const)
+    test(`nothing the reader sets under “${words.parts[part]}” moves the page under it, or makes it scroll sideways`, async ({ page }) => {
+      const figure = await open(page, 6)
+      for (const width of [340, 360, 412, 430, 457, 480, 645, 760, 1280]) {
+        await page.setViewportSize({ width, height: 740 })
         await figure.getByRole('button', { name: 'Reset' }).click()
         await partOf(figure, part).check()
         const heights = new Set<number>()
-        for (const change of [async () => {}, ...changes]) {
+        for (const change of [async () => {}, ...setsOf(figure)[part]]) {
           await change()
           heights.add(Math.round((await figure.boundingBox())!.height))
-          expect(await overflow(page), `${part} at ${width} px`).toBeLessThanOrEqual(0)
+          expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
         }
-        expect([...heights], `${part} at ${width} px`).toHaveLength(1)
+        expect([...heights], `${width} px`).toHaveLength(1)
       }
-    }
-  })
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })
