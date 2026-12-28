@@ -120,4 +120,5 @@ export { matchCaption, whereabouts } from './words'
 // blood-donor figure 6: begin
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
+export { runCaption, runStages, type RunStage } from './run'
 // blood-donor figure 7: end
