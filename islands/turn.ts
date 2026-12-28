@@ -31,8 +31,13 @@ window.turnPage = (change) => {
   void finished.finally(() => delete root.dataset.turning)
 }
 
+// A browser skips the change of page when nobody can see it, and Firefox writes that down as an error unless it is heard.
+const mayBeSkipped = (transition: ViewTransition | null | undefined) => transition?.ready.catch(() => {})
+addEventListener('pageswap', ({ viewTransition }) => void mayBeSkipped(viewTransition))
+
 // From the contents page the essay's still has become the sheet of its first figure, which is therefore printed already.
 addEventListener('pagereveal', ({ viewTransition }) => {
+  void mayBeSkipped(viewTransition)
   const { from } = window.navigation?.activation ?? {}
   if (viewTransition && from?.url && new URL(from.url).pathname === '/') root.dataset.carried = ''
 })

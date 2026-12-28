@@ -210,7 +210,7 @@ test('a handle can hang beside its point, with a touch area and a key of its own
   })
   expect(ring).toEqual({ size: '24px', middle: 36 })
   // So does the kit's own disc, which takes its place from the same prop.
-  const disc = figure.locator('.handle-place').filter({ has: mark }).locator('circle')
+  const disc = figure.locator('.handle-place').filter({ has: mark }).locator('circle').first()
   expect((await middleOf(disc)).x).toBeCloseTo(point + 36, 0)
   await drag(page, await middleOf(mark), { x: 20, y: 30 })
   await expect.poll(async () => (await placeOf(mark)).x).toBe(place.x)
