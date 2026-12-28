@@ -1,9 +1,23 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { useStage } from './context'
 import { fmt } from './format'
-import { clamp, constrain, keyTarget, nearest, type Layout, type Move, type Point, type Rect } from './geometry'
+import {
+  clamp,
+  constrain,
+  keyTarget,
+  nearest,
+  reachOnStage,
+  wayFrom,
+  type Bounds,
+  type Box,
+  type Layout,
+  type Move,
+  type Point,
+  type Rect,
+} from './geometry'
 import { atOnce } from './hand'
 import { Disc } from './Mark'
+import { useSettling } from './motion'
 import { vars } from './style'
 
 /** How a handle came to its new place. */
@@ -19,14 +33,7 @@ export interface How {
   loose: Point
 }
 
-/** A size around the handle's point, in CSS pixels, or in drawing units with `units`. `dx` and `dy` move it off the point. */
-export interface Box {
-  width: number
-  height: number
-  dx?: number
-  dy?: number
-  units?: boolean
-}
+export type { Box }
 
 export interface HandleProps {
   /** A noun without an article: "Coin", "Satellite A". */
@@ -35,7 +42,8 @@ export interface HandleProps {
   value: string
   /** Where the figure's state puts it. A handle never moves by itself. */
   at: Point
-  move: Move
+  /** One of three ways. A free handle needs no bounds, or only one of the two, if it may go as far as the stage shows it whole. */
+  move: Move | (Omit<Extract<Move, { kind: 'free' }>, 'bounds'> & { bounds?: Partial<Bounds> })
   /** Where the reader wants it. The figure decides what to do with that and passes the result back in `at`. */
   onMove: (target: Point, how: How) => void
   /** Keys that mean something else here. Return a point to go there, null to do nothing, or undefined for the usual keys. */
@@ -56,9 +64,6 @@ export interface HandleProps {
   className?: string
 }
 
-/** Half a touch area, in CSS pixels. The middle of no touch area comes closer than this to the edge of the stage. */
-const EDGE = 22
-
 /** How far a finger goes sideways, in CSS pixels, before it is a rub and not the start of a scroll. */
 const RUB = 6
 
@@ -72,7 +77,7 @@ export function Handle({
   name,
   value,
   at,
-  move,
+  move: wanted,
   onMove,
   onKey,
   children,
@@ -84,25 +89,33 @@ export function Handle({
   className = '',
 }: HandleProps) {
   const { layout, toPoint } = useStage()
+  const stand = useRef<HTMLDivElement>(null)
   const grip = useRef<HTMLDivElement>(null)
   const drag = useRef<{ pointer: number; dx: number; dy: number; last: Point } | null>(null)
   const rub = useRef<{ pointer: number; clientX: number; clientY: number } | null>(null)
   const [held, setHeld] = useState(false)
   /** With stops, the handle follows the finger between them and settles when it is let go. */
   const [loose, setLoose] = useState<Point | null>(null)
+  /** As far as the stage shows its touch area and its focus ring whole. */
+  const reach = reachOnStage(layout, look, touch)
+  const move: Move = wanted.kind === 'free' ? { ...wanted, bounds: { ...reach, ...wanted.bounds } } : wanted
   const hasStops = move.kind === 'stops'
   const place = loose ?? at
+  const way = wayFrom(move, at)
+  useSettling(stand, place)
   /** From the handle's point to the middle of its touch area, in drawing units. */
   const unit = touch.units ? 1 : layout.px
   const grab = { x: (touch.dx ?? 0) / unit, y: (touch.dy ?? 0) / unit }
-  /** Between stops the finger may go anywhere that keeps the whole touch area on the stage. */
-  const edge = EDGE / layout.px
-  const onStage = ({ x, y }: Point) => ({
-    x: clamp(x, edge - grab.x, layout.width - edge - grab.x),
-    y: clamp(y, edge - grab.y, layout.height - edge - grab.y),
-  })
+  /** Between stops the finger may go anywhere in that reach, and to a stop that lies beyond it. */
+  const onStage = (point: Point) => {
+    const on = (axis: 'x' | 'y') => {
+      const places = [...reach[axis], ...(hasStops ? move.stops.map((stop) => stop[axis]) : [])]
+      return clamp(point[axis], Math.min(...places), Math.max(...places))
+    }
+    return { x: on('x'), y: on('y') }
+  }
 
-  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, move, at, layout, grab)
+  if (process.env.NODE_ENV !== 'production') warnNearEdge(name, move, at, layout, reach, grab)
 
   function send(phase: How['phase'], by: How['by'], points: Point[]) {
     const path = points.map((point) => (hasStops ? onStage(point) : constrain(move, point, at)))
@@ -122,6 +135,8 @@ export function Handle({
   function follow(event: PointerEvent) {
     const { current } = drag
     if (current?.pointer !== event.pointerId) return
+    // Nothing is pressed, so its release has got lost, which can happen outside the window.
+    if (event.buttons === 0) return letGo(event)
     const passed = event.nativeEvent.getCoalescedEvents?.() ?? []
     const points = (passed.length > 0 ? passed : [event]).map((one) => {
       const { x, y } = toPoint(one)
@@ -237,13 +252,13 @@ export function Handle({
       )}
       {area}
       <div
+        ref={stand}
         className={`handle-place ${className}`}
         data-held={held || undefined}
-        data-stops={hasStops || undefined}
         style={vars({ '--x': fmt(place.x), '--y': fmt(place.y), zIndex: order })}
       >
         {children !== null && (
-          <span className="handle-look" aria-hidden="true">
+          <span className="handle-look" style={vars({ '--way-x': fmt(way.x), '--way-y': fmt(way.y) })} aria-hidden="true">
             {children ?? <Disc dx={look.dx} dy={look.dy} />}
           </span>
         )}
@@ -282,22 +297,21 @@ export function Handle({
 
 const warned = new Set<string>()
 
-/** Development only: a touch area whose middle can come closer than 22 px to the stage's edge is cut off there. */
-function warnNearEdge(name: string, move: Move, at: Point, { width, height, px, name: layout }: Layout, grab: Point) {
-  const edge = EDGE / px - 0.5
+/** Development only: the stage's edge would cut off the touch area or the focus ring of a handle that can go too near it. */
+function warnNearEdge(name: string, move: Move, at: Point, { name: layout }: Layout, reach: Bounds, grab: Point) {
   const furthest =
     move.kind === 'stops'
       ? move.stops
       : move.kind === 'line'
         ? [move.from, move.to].map((end) => ({ ...at, [move.axis]: end }))
         : [0, 1].map((i) => ({ x: move.bounds.x[i]!, y: move.bounds.y[i]! }))
-  const near = furthest
-    .map(({ x, y }) => ({ x: x + grab.x, y: y + grab.y }))
-    .find(({ x, y }) => x < edge || x > width - edge || y < edge || y > height - edge)
+  const isOut = (value: number, [least, most]: readonly [number, number]) => value < least - 0.5 || value > most + 0.5
+  const near = furthest.find(({ x, y }) => isOut(x, reach.x) || isOut(y, reach.y))
   const key = `${layout} ${name}`
   if (!near || warned.has(key)) return
   warned.add(key)
+  const between = (ends: readonly [number, number]) => ends.map(fmt).join(' to ')
   console.warn(
-    `The middle of the touch area of the handle "${name}" can go to ${fmt(near.x)}, ${fmt(near.y)}, under ${Math.ceil(edge)} units from the edge of its ${layout} drawing.`,
+    `The middle of the touch area of the handle "${name}" can go to ${fmt(near.x + grab.x)}, ${fmt(near.y + grab.y)}, and the edge of its ${layout} drawing would cut it or its focus ring off. Keep the handle's point to ${between(reach.x)} across and ${between(reach.y)} down.`,
   )
 }

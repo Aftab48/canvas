@@ -157,7 +157,7 @@ What to notice in it:
 
 **Colour is never the only sign.** `fault` goes with hatching and a cross, `pass` with a tick, and a third kind of thing with a pattern, a letter or its place.
 
-**Nothing moves by itself.** Motion starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen or behind another tab, and obey reduced motion. Never call `setInterval` or write a CSS animation.
+**Nothing changes by itself.** The kit prints a figure once and lets its handle nudge, and neither changes the state. Everything else starts with the reader's action or the Play button. Use `Route`, `useSettled`, `useClock` or the Stepper, which stop off screen or behind another tab, and obey reduced motion. Never call `setInterval` or write a CSS animation.
 
 ## Stage
 
@@ -170,6 +170,7 @@ What to notice in it:
 | `wide`, `narrow` | `{ height, width? }` in drawing units. The width is 880 for wide and 360 for narrow unless you give another. It changes the scale of the drawing and not its size on the page: a wide stage of 620 units is meant for a `bare` figure, which is 620 px wide. A narrow drawing is at least 300 tall |
 | `art(layout)` | The SVG: shapes, lines, hatching, the shared objects |
 | `marks(layout)` | What lies over the SVG and keeps its size in pixels: labels, callouts, dimension lines, scales, routes, ticks, handles, buttons on the drawing |
+| `print` | What is printed here, for a drawing of which one action changes everything at once: a code at another level. When the value changes, the new drawing comes up over the old one, and what both have is seen to stay. Not under a finger, where the change is simply there |
 | `onTap(point, layout)` | A tap on the drawing, in drawing units. It never stops a swipe from scrolling. Give a tap only what a handle or a button can do too, because a keyboard can't tap |
 
 `layout` is `{ name, width, height, px }`. `px` is how many CSS pixels one unit takes in the smallest window that shows this layout: 1 for narrow and 0.70 for wide.
@@ -180,10 +181,10 @@ What each layout has to survive:
 
 - The wide drawing is shown at 880 px only from a window of 1100 px. From 700 to 1099 px it is 620 px wide, where a unit is 0.70 px and a 13 px label takes 1.4 times as many units. Check it there.
 - The narrow drawing grows to 480 px and then stands in the middle of its paper.
-- The middle of a handle's touch area stays 22 px inside the stage: 22 units when narrow, 31 when wide. The development server warns in the console when it can go further. Two handles in neighbouring rows are at least 52 units apart when narrow and 64 when wide.
+- The middle of a handle's touch area stays 22 px inside the stage: 22 units when narrow, 31 when wide. A handle that looks larger than 31 px keeps its focus ring inside too, and the kit works out from its `look` how much room that takes. A `free` handle without `bounds` keeps to all of this by itself. For one with bounds or stops of its own, the development server warns in the console when it can go too far, and gives the numbers that fit. Two handles in neighbouring rows are at least 52 units apart when narrow and 64 when wide.
 - Strokes, labels, balloons, marks and touch areas keep their pixel size at every scale. Everything else grows with the drawing.
 
-Paint order is the order you write things in, first at the bottom, and all of `marks` is above all of `art`. For lines that have to go over a mark, put SVG in `<Over>` inside `marks`.
+Paint order is the order you write things in, first at the bottom, and all of `marks` is above all of `art`. For lines that have to go over a mark, put SVG in `<Over>` inside `marks`. For a mark that has to go under the art, such as the radius of a circle full of dots, give it `className="under-art"`: a `Dimension`, a `Label`, a `Mark`, an `Arrowhead` or an `Over` takes it. Whatever is filled in `art` hides it, a `solid` shape too.
 
 Speed: a drag redraws the figure at every step, so keep a drawing to tens of elements. Many squares or dots are one path. A part that never changes can be a constant outside the component, and React then skips it.
 
@@ -245,7 +246,7 @@ Each figure has one live region. Once the reader has been still for half a secon
 
 The three ways to move:
 
-- `{ kind: 'free', step, bounds: { x: [from, to], y: [from, to] }, snap? }`. An arrow key moves it by `step`, and ten steps with Shift. With `snap` it keeps to multiples of the step, counted from the bounds.
+- `{ kind: 'free', step, bounds?: { x?: [from, to], y?: [from, to] }, snap? }`. An arrow key moves it by `step`, and ten steps with Shift. Leave `bounds` out, or one of the two, and it goes as far as the stage shows all of it. With `snap` it keeps to multiples of the step, counted from the bounds, so give those then.
 - `{ kind: 'line', axis: 'x' | 'y', step, from, to, snap? }`. Along one axis. Home goes to `from` and End to `to`.
 - `{ kind: 'stops', stops, up? }`. Between set places, in the order given. It follows the finger, reports the nearest place on every move, and settles when it is let go. Right and Down go on, Left and Up go back. Home and End go to the first and the last stop, and so does an arrow with Shift. `up: 'next'` turns Up and Down round, for a handle that climbs the page as it goes on.
 
@@ -253,24 +254,26 @@ The three ways to move:
 
 ## Under the stage
 
-Put the control that gives the first result first. The verdict is the first readout. A slider prints its own value, so don't give the same number a readout as well.
+Put the control that gives the first result first. Controls stand together at the top, 16 px apart, however tall the readouts beside them are, so a lone one needs no wrapper. The verdict is the first readout. A slider prints its own value, so don't give the same number a readout as well.
 
 | Component | Props |
 | --- | --- |
 | `Slider` | `label`, `value`, `min`, `max`, `step?`, `onChange(value)`, `format?(value)` for the printed text, `spoken?(value)`, `unit?`, `ticks?` (the number of spaces between ticks), `snap?` (values that hold a pointer, never a key), `name?` (below) |
 | `Stepper` | `count`, `step` (from 1), `onStep(step)`, `before?` (words for step 0, "17 steps", which also allows step 0), `reach?` (the last step that can be reached), `onPlay?(playing)`. Play goes on every 1.5 s and stops at the end, off screen, at Reset, and when you change the step yourself. To stop it with a change that leaves the step where it is, give the Stepper another `key` |
-| `Choice` | `label`, `options` (`{ value, text, label?, disabled? }`, two to five), `value` (or `null`), `onChange(value)`, `help?` (keeps its line when it is empty), `room?`, `name?` (below) |
+| `Choice` | `label`, `spoken?` (what a screen reader calls the group, if the label alone is too short), `options` (`{ value, text, label?, disabled? }`, two to five), `value` (or `null`), `onChange(value)`, `help?` (keeps its line when it is empty), `room?`, `name?` (below). An option may take two lines, and the whole row is then 50 px tall and not 44 |
 | `Switch` | `label` (can start with a `<Balloon>`), `on`, `onChange(on)`. Named by the thing, or by a statement that is true when it is on |
-| `Readout` | `label?`, `value`, `unit?` (one word or several), `tone?` (`'pass'` or `'fault'`), `mark?`, `spoken?`, `room?`. Without a label it is the figure's verdict. A tone brings its tick or cross with it |
+| `Readout` | `label?`, `value`, `unit?` (one word or several), `tone?` (`'pass'` or `'fault'`), `mark?`, `spoken?`, `room?`. Without a label it is the figure's verdict. A tone brings its tick or cross with it. A long value goes on under its name, and one long word, such as something that the reader has typed, breaks at the edge of the column |
 | `TextField` | `label`, `value`, `onChange(text)`, `hint?`, `error?`, `room?`, `maxLength?`, `inputMode?`, `name?` (below). It reports every letter. Clean the text in the reducer, store the clean text and draw it at once |
 
 `room` is the longest text that can stand there: a verdict or a value for a `Readout`, a help line for a `Choice`, a hint or an error for a `TextField`. Its height is kept, so nothing under it moves when the words change. A verdict of more than about 37 characters takes two lines on a phone, and a line of help or an error does at about 60. For a verdict that comes only at the last step, write the Readout from the start with `value=""` and its `room`.
 
-`name` is what the kit builds an id from, and it takes the label if you leave it out. Give one in two cases: the label changes while the figure is in use, or two controls of the figure have the same label. Two choices that are both called "Sign" would otherwise be one group of radio buttons, and picking in one would clear the other without any error.
+`name` is what the kit builds an id from, and it takes the label if you leave it out. Give one in two cases: the label changes while the figure is in use, or two controls of the figure have the same label. Two choices that are both called "Sign" would otherwise be one group of radio buttons, and picking in one would clear the other without any error. A screen reader would call both of them "Sign" as well, so give each a `spoken` that keeps the printed word in it, such as "Sign of the patient" and "Sign of the donor". The kit builds the id from that too, and then neither needs a `name`.
 
 Most phone keyboards compose, which means that they hold on to a word until it is finished and lose letters if somebody changes the field before that. `TextField` takes care of it. Until the word is done the field shows what was typed, and after that it shows your clean text; your figure hears every letter either way. It also keeps the caret where the reader is typing when your reducer drops or changes a character, such as the curly apostrophe a phone puts in by itself.
 
 A plain button is `<button type="button">`, straight in `controls` or in one of the classes below. The stylesheet does the rest, `disabled` included. The kit has no select.
+
+In a high-contrast mode every control of the kit keeps its shape, its state and one focus ring, in the colours of the mode. A control that you draw yourself has to be looked at there: a test can switch the mode on with `page.emulateMedia({ forcedColors: 'active' })` in Chromium.
 
 These classes arrange the controls:
 
@@ -284,21 +287,27 @@ These classes arrange the controls:
 
 ## Marks on the drawing
 
-These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing off its place in pixels.
+These go in `marks`. Places are drawing units, and `dx` and `dy` move a thing off its place in pixels. The `dy` of a `Label` grows with the reader's text size, as the words do, so what is clear of the drawing at 100% is still clear of it at 150%.
 
 | Component | What it draws |
 | --- | --- |
 | `Label` | Words, 13 px. `at`, `anchor?` (`start`, `middle`, `end`), `dx?`, `dy?`, `soft?` for a name beside its value or a number on a scale, `strong?` for weight 600, `large?` for the characters of a message at 17 px, `live?` for a yellow plate with an ink outline under words that the last action changed, `bare?` for no paper behind the words, `wrap?` in units. `\n` starts a new line. It can hold a `<Balloon>` |
-| `Callout` | A numbered pointer. `<Callout n at to? name? wrap? area? casing? plate? />` has its balloon at a fixed place, and the leader runs level or upright and then at 45 degrees. `<Callout n to offset={[24, -24]} gap? area? />` stands beside a target that moves and changes side at the stage's edge. `area` ends the leader in a dot; without it, end the leader at the edge of the object |
-| `Dimension` | How long something is. `from`, `to`, the value as text, `reach?` for a line that starts at a point with a mark of its own, `beyond?` for the end where the value goes if it doesn't fit. The arrows flip outside by themselves |
+| `Callout` | A numbered pointer. `<Callout n at to? name? wrap? area? casing? plate? signal? />` has its balloon at a fixed place, and the leader runs level or upright and then at 45 degrees. `<Callout n to offset={[24, -24]} gap? area? casing? signal? />` stands beside a target that moves and changes side at the stage's edge. `area` ends the leader in a dot; without it, end the leader at the edge of the object. More below |
+| `Dimension` | How long something is. `from`, `to`, the value as text, `reach?` for a line that starts at a point with a mark of its own, `beyond?` (`start` or `end`) for the end where the value goes if it doesn't fit, `outside?` to put it there even when it would fit. The arrows flip outside by themselves |
 | `Scale` | A line with ticks and numbers. `from`, `to`, `min`, `max`, `ticks`, `format?`, `line?` (`'object'` when a handle rides on it), `before?` for numbers above it or to its left |
-| `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child. Below |
+| `Route` | A line something travels along, with an arrowhead. `points`, `line?`, `heads?`, and the token as its child: one `Mark` or `Disc`, which stands with its middle on the line. `line` is `route`, `object` for a hop that is done, `detail`, `context` or `past`, and `heads` is `end`, `both` or `none`. Below |
 | `Tick`, `Cross` | `at`, `size?` (10 on or beside an object, 12 standing alone, 24 across an area), `casing?` over print or on hatching, where one arm would be lost among the lines. Without `at` they stand in a line of text |
 | `Arrowhead` | `at` its point, `from` the direction it comes from |
 | `Mark` | Your own small symbol around 0,0 that keeps its size: `at`, `width`, `height`, `turn?`. With `units` it grows with the drawing. Without `at` it can stand in the key. A letter in it is `<text>A</text>`, which the stylesheet sets at 13 px in the middle of its point; inside `<g className="on-signal">` it takes the ink for yellow. Don't put one in a mark with `units`, where it would shrink |
 | `Disc` | The yellow disc of a handle, with a glyph as its child. `size?`, and `dx?` and `dy?` to stand off the point |
 | `Spot` | A native button or radio button over a part of the drawing: `x`, `y` (its top left corner), `width`, `height` in units, never under 44 px. It is transparent, pressed or not, so draw the part in `art`. Radio buttons need `name={figureId(6, 'mask', layout.name)}`, and a `<div role="radiogroup" aria-label="...">` around their Spots. A `<fieldset>` would show the browser's border. Where areas stand edge to edge as far as the side of the stage, draw each part 2 px smaller than its area and give the button `className="ring-close"`, or the stage cuts off the focus ring |
 | `Over` | SVG in drawing units over the marks before it |
+
+All of these but `Scale`, `Route`, `Disc` and `Spot` take a `className`. Use it for `print` on a mark that lies on a printed plate, `on-signal` on one that lies on yellow, and `under-art`. An `Arrowhead` then needs its weight as well: `line-detail print`.
+
+A leader changes its ink with the ground it lies on, and the callout has to be told where that is. `plate` is the rectangle of a printed plate that the leader runs onto, and `casing` clears its way through the printed squares there. `signal` is the same for a yellow area: `signal={rect}` when the leader runs onto it from the page, or plain `signal` when all of it lies on yellow. In the blueprint theme the page's ink is pale and can't be seen there.
+
+Leave out `n` where no key, caption or sentence calls the part by a number: `<Callout at to name="Alarm channel" />` is a leader that ends at its name. Such a name shows in both drawings, since the key has nothing to take it over with, so write it only for the drawing that has room.
 
 `Balloon` is the number on its own. An essay's MDX can print one in a sentence with `import { Balloon } from '@/kit/Balloon'` and `<Balloon n={1} />`. Do that only if both drawings show that balloon.
 
@@ -310,14 +319,14 @@ These go in `art`:
 
 | Object | `x`, `y` | Its other props, in drawing units |
 | --- | --- | --- |
-| `Phone` | Its middle | `width`; it is twice as tall. `way?`. Children are drawn on the screen, around the middle. `phoneScreen(width)` is the screen for a clip path |
+| `Phone` | Its middle | `width`; it is twice as tall. `way?`. Children are drawn on the screen, around the middle, and the camera lies over them. `lit?` makes the screen yellow for something that has just come in, with the camera in the ink for yellow; what you draw on it takes `on-signal`. `phoneScreen(width)` is the screen for a clip path |
 | `Envelope` | Its middle | `width?` (24), two thirds of that tall. `way?` |
 | `Padlock` | The middle of its body, near enough | `scale?` (1 is 24 wide and 28 tall), `open?`, `way?` |
 | `SoundArcs` | The point where the sound leaves the object | `turn?` in degrees clockwise from the right, so -90 is up. `heights?` of the two arcs (10 and 18), `gaps?` between them and the point (4 and 8) |
 | `Sticker` | Its top left corner | `side` with the light margin, `size` in squares, `plate?` for a printed plate that holds more than the code. Children are drawn in squares, from the code's corner: `<path className="dark" d={darkPath(modules, size, keep?)}>` |
 | `breakStrokes` | 0,0 | Not a component but the `d` of a path: two slanted strokes, the glyph of a handle that breaks a link |
 
-`way` is one of `subject`, `context`, `past` and `live`.
+`way` is one of `subject`, `context`, `past` and `live`. For an object of your own that comes in the same four, `ways[way]` from `@/kit/objects/ways` holds the classes of its `outline` and of the lines `inside`.
 
 Classes for your own shapes:
 
@@ -336,9 +345,23 @@ Classes for your own shapes:
 | `casing` | The same path drawn first, wider, in the plate's colour, under a line that crosses print |
 | `print` | On a group or a mark: keeps the paper theme's colours, for a printed thing |
 | `dark` | Solid ink with no outline: the dark squares of a print. With `kind-1` beside it, in that colour |
+| `dark-soft` | Beside `dark`: soft ink, for squares that are printed there and are not the subject |
 | `on-dark` | Lines and words on a dark square. On a print the label is `<Label className="print on-dark">` |
 
 ## Motion
+
+Most of it comes without asking. The first time a reader reaches a figure its drawing is printed: a front of fine teeth crosses the sheet, first the lines of `art`, then the type of `marks`, and the yellow last. If nobody touches it, the first handle makes one small move along the way it can go. After that only what an action changed moves. A `Tick` or a `Cross` that comes is struck, each new shape in a `Hatch` is ruled in line by line, new yellow (`live`) is pulled into register, the digits of a labelled `Readout` turn, a label, mark or handle with a new place settles into it, and Reset runs the front backwards. A press or a key ends whatever is running. **Under a finger that is down nothing runs on:** the change shows in the same frame. With reduced motion, or with JavaScript off, none of this happens and everything is simply there.
+
+What to know when you draw:
+
+- Draw a yellow thing as two shapes, the fill (`className="live" stroke="none"`) and then its outline.
+- Give what can fail by itself a shape by itself in the `Hatch`, with a `key`.
+- A handle whose picture is in `art` has its shapes in `<g className="handle-art">`, or it can't make its small move.
+- A path that should be drawn like a pen stroke when it comes has the class `drawn` and `pathLength={1}`. `registers` is for a filled part that is laid on outlines that are there, `ruled` for a group whose hatching, frame and cross come together, and `laying` for a stroke in a mask that uncovers squares along a way.
+- Only a signature figure needs `<Sheet x y width height still={slug}>` from `@/kit/Stage`, written first in `marks`: a part of its drawing on a sheet of its own. `still` is the essay's slug, and the small drawing on the contents page then travels to that sheet when the reader opens the essay.
+- The tests see every figure printed already (`e2e/test.ts`). After an action the old drawing lies over the new one for a quarter of a second, as `.stage-old`, so look for parts in `.stage:not(.stage-old)`.
+
+For motion that shows the mechanism itself:
 
 | Hook or part | Use it for |
 | --- | --- |
@@ -357,7 +380,9 @@ For a replay on a clock, give the Route a `driver` ref in place of `run` and cal
 
 ## Numbers and words
 
-`kit/format.ts` has the only formatters a figure may use: `fmt`, `thousands`, `percent`, `plural`, `count` (a word up to nine, for the start of a sentence), `list`, `rupees` (takes paise), `length` (metres), `duration` (milliseconds) and `clock` (minutes after midnight). The last four that carry a unit take a flag for the spoken form. None of them uses `Intl`, whose output can differ between Node and a browser.
+`kit/format.ts` has the only formatters a figure may use: `fmt`, `thousands`, `percent`, `plural`, `count` (a word up to nine, for the start of a sentence), `list`, `rupees` (takes paise), `measure` (a number you have written yourself, with its unit), `length` (metres), `duration` (milliseconds) and `clock` (minutes after midnight). None of them uses `Intl`, whose output can differ between Node and a browser.
+
+`length` and `duration` choose the unit and the decimals by the size of the number, and 400 metres stay "400 m". `length(4.5, { fine: true })` goes down to centimetres and keeps a decimal under 10 m, and `duration(4000, { tenths: true })` prints "4.0 s" while a value is dragged. Where a figure needs another unit or another rounding, it says so with `measure('0.4', 'km')`. These two, `measure` and `rupees` can also write their units out for a screen reader: `length(4, { spoken: true })`, `duration(4000, { spoken: true })`, `measure('4', 'm', true)`, `rupees(10000, true)`.
 
 A unit follows its number after a no-break space, `\u00a0`, which the formatters write. In a readout the unit then gets its lighter weight by itself. Per cent and degree signs close up.
 
@@ -370,12 +395,41 @@ A unit follows its number after a no-break space, `\u00a0`, which the formatters
 Import `test` and `expect` from `e2e/test.ts`, which fails a test on any console error. Then:
 
 - Wait for `[data-figure="<slug>/<n>"][data-live="true"]` before you touch anything.
+- A test may reload the page or go to another one at any moment. Files that are cut off by that are not a failure, and the console stays clean.
 - Find a handle with `page.getByRole('slider', { name: 'Coin', exact: true })` and read its `aria-valuetext`. Its place in drawing units is in `--x` and `--y` on its parent element.
 - Move it with `press('ArrowRight')`, or with the mouse from the middle of its box.
 - After a mouse release, read places with `expect.poll`: a browser reports the release a moment later.
 - Make the figure's main gesture, then expect the verdict: `figure.locator('.verdict')`.
 
 `e2e/kit.spec.ts` tests the kit's own promises, so a figure's test needn't repeat them.
+
+### How fast it answers a finger
+
+The budget is 50 ms from the input to the paint that shows it, on a mid-range Android phone. `npm run paint` measures that in Chromium, in a window of 360 px, with touch input and the CPU slowed four times. It reads the lab build in `out/`, so run `npm run build:lab` first, and it serves that by itself.
+
+```
+npm run paint -- qr-code 4                          figure 4 of an essay, on its first control
+npm run paint -- lab/kit 1 --on Pin                 another control, by the name a screen reader gives it
+npm run paint -- http://127.0.0.1:4431/qr-code 4 --against http://127.0.0.1:4432/qr-code
+```
+
+A handle or a slider is dragged back and forth. Of buttons, switches and radio buttons it taps every one of the same kind in turn, or only the one you name. `--inputs` says how many moves or taps (40), `--loads` how often the page is loaded afresh (3), and `--trace <file>` keeps the last recording, which Chrome's Performance panel opens.
+
+It prints the median, the 95th percentile and the worst of the whole time and of each part of it:
+
+| Line | What it is |
+| --- | --- |
+| `delay` | From the event's own timestamp until the page hears of it |
+| `script` | The handler: your reducer, `lib/`, and React drawing the figure and changing the page |
+| `style`, `layout` | The browser's work on what changed. Chromium often works out the style of things on a stage during layout and counts it there |
+| `paint`, `composite` | Recording what the page looks like and handing it on |
+| `other` | Hit tests, the browser's own handling of a gesture, and waiting for the next frame |
+| `answer` | All of that without the delay. Compare this one |
+| `raster` | Filling in the pixels, after the total and on other threads. The slower CPU doesn't apply to it |
+
+Leave `delay` out of any judgement of a figure. No figure causes it: an empty page with one handler shows the same 13 ms at the median and 24 at the 95th percentile when a test touches it, and 1 ms when the test uses a mouse. How long a real phone takes there, nobody has measured.
+
+Other programs swing every number, by a factor of two on a busy machine. So never compare a run with one from an hour ago. To see what a change did, keep the old `out/`, serve both builds and use `--against`, which takes the two pages in turn within the same minutes. The first input after a load has a line of its own, because the browser compiles the code then.
 
 ## Checklist
 
@@ -386,9 +440,9 @@ A figure is finished when all of this is true.
 - [ ] Both drawings are done by hand and checked at 360, 620 (a window of 760) and 880 px, in both themes. No label touches another, or leaves the stage.
 - [ ] At rest only what can be grabbed is yellow, and Reset clears the rest.
 - [ ] Every failure has its cross or its hatching, and every colour a second sign.
-- [ ] Tab goes through the handles and controls in the order they matter, and arrows do everything a drag does.
+- [ ] Tab goes through the handles and controls in the order they matter, and arrows do everything a drag does. The page keeps 52 px between the edge of the window and whatever has the focus, so the figure needs no scroll margin of its own.
 - [ ] A drag changes the drawing and the readouts while the finger moves.
-- [ ] Handles stay 22 px inside the stage, and the development console is quiet.
+- [ ] Handles and their focus rings stay inside the stage, and the development console is quiet.
 - [ ] `captionRoom` holds the longest caption, and every verdict, help line or error that can wrap has its `room`, so the page doesn't jump.
 - [ ] The words come from `strings/en.ts`, a value that is spoken has its units written out, and the description fits the default state.
 - [ ] It has one end-to-end test of its main gesture and verdict, and it is within 40 kB.

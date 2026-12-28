@@ -15,6 +15,9 @@ html {
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Where a control stands once Tab has brought it into the window: clear of its edge, with the whole of its ring. It takes
+     the height of a control, because Firefox doesn't scroll for one while any part of it shows. */
+  scroll-padding-block: var(--scroll-room);
 }
 
 body {
@@ -138,11 +141,12 @@ button:is(:disabled, [aria-disabled='true']) {
   font: var(--type-control);
 }
 
+/* The space above and below holds its focus ring, so that the ring cuts neither the label nor the hint. */
 .field input {
   display: block;
   inline-size: 100%;
   min-block-size: var(--touch);
-  margin-block-start: calc(var(--s1) / 2);
+  margin-block: var(--s1);
   padding: 0 var(--s1);
   border: var(--line-detail) solid var(--ink-soft);
   border-radius: var(--radius);
@@ -215,9 +219,9 @@ input[type='range']:active::-moz-range-thumb {
   cursor: grabbing;
 }
 
-/* The ring goes round the thumb. The outline stays, invisible, because high-contrast modes paint it. */
+/* The ring goes round the thumb. */
 input[type='range']:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 
@@ -253,6 +257,11 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 .slider-scale {
+  position: relative;
+}
+
+/* The thumb lies on top of the tick that holds it. */
+.slider-scale > input {
   position: relative;
 }
 
@@ -318,7 +327,8 @@ input[type='range']:focus-visible::-moz-range-thumb {
   place-content: center;
   min-block-size: var(--touch);
   block-size: 100%;
-  padding: 0 var(--s2);
+  /* Above and below for two lines of words, which would otherwise stand on the bar of the chosen one. */
+  padding: calc(var(--s1) / 2) var(--s2);
   border: var(--line-detail) solid var(--ink-soft);
   color: var(--ink-soft);
   text-align: center;
@@ -451,12 +461,21 @@ input[type='range']:focus-visible::-moz-range-thumb {
 }
 
 .switch input:focus-visible {
-  outline-color: transparent;
+  outline: none;
   box-shadow: none;
 }
 
 .switch input:focus-visible::before {
   border-radius: 50%;
+}
+
+/* A high-contrast mode takes away every gradient and every shadow, which is what the track, its ticks, the bar of a switch
+   and the ring round a thumb are made of. These two keep their own drawing there. Its ink and its paper are the mode's. */
+@media (forced-colors: active) {
+  input[type='range'],
+  .switch input {
+    forced-color-adjust: none;
+  }
 }
 
 /* Header */
@@ -482,8 +501,11 @@ main {
 
 .site-header {
   display: flex;
+  /* With the browser's text at twice its size, the theme switch takes a line of its own on a phone. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s3);
+  justify-content: flex-end;
+  column-gap: var(--s3);
   min-block-size: var(--s8);
   border-block-end: var(--rule);
   font: var(--type-control);

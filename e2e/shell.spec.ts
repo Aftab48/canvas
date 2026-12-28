@@ -17,8 +17,9 @@ const figure = (page: Page, n: number) => {
   return {
     root,
     slot: page.locator('.figure-slot').filter({ has: root }),
-    stage: root.locator('svg.stage'),
-    dot: root.locator('.figure-dot'),
+    stage: root.locator('svg.stage:not(.stage-old)'),
+    // For a quarter of a second after a Reset the old drawing lies over the new one.
+    dot: root.locator('.stage:not(.stage-old) .figure-dot'),
     slider: root.getByRole('slider'),
     readout: root.locator('output'),
     reset: root.getByRole('button', { name: 'Reset' }),
@@ -91,7 +92,8 @@ test.describe('figures as islands', () => {
     const html = await (await request.get(ESSAY)).text()
     const body = html.replace(/<script.*?<\/script>/gs, '')
     expect(body.match(/<circle class="figure-dot" cx="360"/g)).toHaveLength(2)
-    expect(body.match(/<output[^>]*>40%<\/output>/g)).toHaveLength(2)
+    const values = [...body.matchAll(/<output[^>]*>(.*?)<\/output>/g)].map(([, value]) => value!.replace(/<[^>]+>/g, ''))
+    expect(values).toEqual(['40%', '40%'])
     // React parks content it means to move with a script in <div hidden id="S:0">.
     expect(body).not.toContain('id="S:')
     expect(body.indexOf(SECOND_TITLE)).toBeLessThan(body.indexOf('id="sources"'))
@@ -143,6 +145,19 @@ test.describe('figures as islands', () => {
     await expectLive(page, 2)
     expect(scripts.size).toBe(atLoad + 1)
     expect(await secondFigureLoaded()).toBe(true)
+  })
+
+  test('a figure in view from the start wakes in a browser that has drawn no frame yet', async ({ page }) => {
+    // An observer reports with a frame. This one stands for a browser that is slow to draw the first, so it says nothing.
+    await page.addInitScript(() => {
+      window.IntersectionObserver = class {
+        observe() {}
+        disconnect() {}
+      } as unknown as typeof IntersectionObserver
+    })
+    await page.goto(ESSAY)
+    await expectWorking(page, 1)
+    await expect(figure(page, 2).slot).not.toHaveAttribute('data-live')
   })
 
   test('hydration keeps the drawing that was there and shifts nothing', async ({ page }) => {
@@ -300,6 +315,34 @@ test.describe('figures as islands', () => {
     await page.goForward()
     await expect(figure(page, 2).root).toBeInViewport()
     await expectWorking(page, 2)
+  })
+
+  test('a page that is left while a figure’s files are on their way says nothing and asks for nothing more', async ({ page }) => {
+    // Safari and Firefox drop the files at once, and the old page stands until the next one answers. The console has to
+    // stay clean all that time, which e2e/test.ts checks.
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    let asked = 0
+    await page.route(/\/_islands\/(?!entry|react)/, async (route) => {
+      asked += 1
+      await released
+      // The old page's own requests are gone by now.
+      await route.continue().catch(() => {})
+    })
+    await page.goto(ESSAY)
+    const files = (await figure(page, 1).slot.getAttribute('data-needs'))!.split(' ').length
+    await expect.poll(() => asked).toBe(files)
+
+    let askedWhileLeaving = NaN
+    await page.route(`**${ESSAY}`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500))
+      askedWhileLeaving = asked - files
+      await route.continue()
+    })
+    await page.reload({ waitUntil: 'commit' })
+    expect(askedWhileLeaving).toBe(0)
+    release()
+    await expectWorking(page, 1)
   })
 
   test('Back and Forward leave a figure that has not loaded alone', async ({ page }) => {
@@ -549,7 +592,8 @@ test.describe('theme switch', () => {
       ['system', null],
     ] as const) {
       await control.selectOption(choice)
-      expect(await theme(page)).toBe(choice)
+      // The page turns to it as one sheet, a frame or two later. It is stored there and then.
+      await expect.poll(() => theme(page)).toBe(choice)
       expect(await stored(page)).toBe(inStorage)
       await page.reload()
       expect(await theme(page)).toBe(choice)
@@ -578,7 +622,7 @@ test.describe('theme switch', () => {
       .poll(() => page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]))
       .toEqual(['blueprint blueprint'])
     await control.selectOption('paper')
-    expect(await theme(page)).toBe('paper')
+    await expect.poll(() => theme(page)).toBe('paper')
     expect(await stored(page)).toBe('paper')
     const html = await (await page.request.get('/')).text()
     expect(html.indexOf('canvas-theme')).toBeGreaterThan(0)
@@ -612,15 +656,18 @@ test.describe('theme switch', () => {
 })
 
 for (const path of ['/', '/about', ESSAY]) {
-  test(`${path} does not scroll sideways at 360 px`, async ({ page }) => {
+  test(`${path} does not scroll sideways at 360 px, not even with its text at twice the size`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(path)
-    const { content, visible } = await page.evaluate(() => ({
-      content: document.documentElement.scrollWidth,
-      visible: document.documentElement.clientWidth,
-    }))
-    expect(visible).toBeLessThanOrEqual(360)
-    expect(content).toBeLessThanOrEqual(visible)
+    for (const size of ['100%', '200%']) {
+      const { content, visible } = await page.evaluate((fontSize) => {
+        const root = document.documentElement
+        root.style.fontSize = fontSize
+        return { content: root.scrollWidth, visible: root.clientWidth }
+      }, size)
+      expect(visible).toBeLessThanOrEqual(360)
+      expect(content, `text at ${size}`).toBeLessThanOrEqual(visible)
+    }
   })
 
   test(`the keyboard reaches every control on ${path}`, async ({ page, browserName }) => {

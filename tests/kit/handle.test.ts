@@ -24,3 +24,27 @@ it('warns about a touch area that the edge of the stage would cut, wherever the 
   expect(warning('Grip', 20, 500, { width: 44, height: 44, dx: 13 })).toBeNull()
   expect(warning('Grip at the end', 40, 590, { width: 44, height: 44, dx: 13 })).toContain('can go to 603, 100')
 })
+
+/** The numbers that a level handle can go from and to, as a screen reader gets them. */
+function range(props: Partial<HandleProps>) {
+  const marks = () =>
+    h(Handle, { name: 'Satellite', value: '', at: { x: 200, y: 100 }, move: { kind: 'free', step: 1 }, onMove: () => {}, ...props } as HandleProps)
+  const stage = h(Stage, { wide: { height: 300, width: 620 }, marks })
+  const html = renderToStaticMarkup(h(Figure, { number: 1, title: '', caption: '', description: '', onReset: () => {}, children: stage }))
+  return ['min', 'max'].map((end) => Number(new RegExp(`aria-value${end}="([\\d.]+)"`).exec(html)![1]))
+}
+
+it('lets a free handle without bounds go as far as the stage shows its touch area and its focus ring', () => {
+  expect(range({})).toEqual([22, 598])
+  expect(range({ look: { width: 49, height: 30 } })).toEqual([31, 589])
+  expect(range({ look: { width: 49, height: 30 }, move: { kind: 'free', step: 1, bounds: { y: [40, 90] } } })).toEqual([31, 589])
+  expect(range({ look: { width: 49, height: 30 }, move: { kind: 'free', step: 1, bounds: { x: [100, 200] } } })).toEqual([100, 200])
+})
+
+it('warns about a focus ring that the edge of the stage would cut, and says how far the handle can go', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  range({ name: 'Wide one', look: { width: 49, height: 30 }, move: { kind: 'free', step: 1, bounds: { x: [22, 598], y: [40, 90] } } })
+  expect(warn.mock.calls.map(([words]) => words)).toEqual([expect.stringContaining('"Wide one" can go to 22, 40')])
+  expect(warn.mock.calls[0]![0]).toContain('31 to 589 across')
+  warn.mockRestore()
+})

@@ -93,7 +93,10 @@ export const shareAlt: Record<string, string> = {
   // qr-code
   'qr-code': 'A QR code on a sticker, with a zigzag scratched through the middle by a yellow coin',
   // upi-payment
+  'upi-payment':
+    'A phone, three banks and a shop’s speaker round a switch, with a yellow envelope on its way there from your bank, which has taken out ₹180',
   // phone-location
+  'phone-location': 'A phone with four satellites round it and a dot inside a small oval on its screen',
   // blood-donor
   // phone-ring
   'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
@@ -464,9 +467,740 @@ export const qrCodeFigure7 = {
 // qr-code: end
 
 // upi-payment: begin
+/** What stands on the party map of figures 1, 3, 4 and 5. Each figure's export holds it as `map`. */
+const partyMap = {
+  /** Balloons 1 to 6, which keep their numbers all through the essay. */
+  parties: {
+    you: 'You',
+    app: 'Your app and its bank',
+    switch: 'The switch',
+    yourBank: 'Your bank',
+    theirBank: 'Their bank',
+    shopApp: 'The shop’s payment bank',
+  },
+  shop: { narrow: 'Shop', wide: 'The shop' },
+  /** On the phone, which has room for two short lines. */
+  screen: (shop: string, amount: string) => ({
+    ready: 'Scan',
+    lookingUp: 'Looking\nup',
+    payeeName: shop.replace(' ', '\n'),
+    waiting: 'Paying',
+    paid: `Paid\n${amount}`,
+    failed: 'Failed',
+    pending: 'Pending',
+    returned: 'Money\nback',
+  }),
+  /** On the strip under each bank. An amount taken out brings its own minus sign. */
+  strip: {
+    none: (amount: string) => amount,
+    taken: (amount: string) => amount,
+    added: (amount: string) => `+${amount}`,
+    unknown: () => '?',
+  },
+  /** The note of a figure that has those strips, because ₹0 under a bank looks like an empty account. */
+  stripNote: 'The amounts under the banks show how your account and the shop’s have changed, not what’s in them.',
+  /** The same for a description, with the amount written out and no sign. */
+  change: {
+    none: () => 'no change',
+    taken: (amount: string) => `${amount} less`,
+    added: (amount: string) => `${amount} more`,
+    unknown: () => 'nobody can say yet',
+  },
+  /** The lens of figures 3 and 4, which stands on one party: "2, your app and its bank". */
+  lens: {
+    name: 'Lens',
+    at: (number: number, party: string) => `${number}, ${party[0]!.toLowerCase()}${party.slice(1)}`,
+  },
+  /** What the sender of each hop says. Only a message is in quotes: a scan, a PIN and a screen aren't said to anybody. */
+  says: {
+    scan: 'You scan the code',
+    nameAsk: '“Who is this?”',
+    nameAskShop: '“Who is this?”',
+    nameReply: '“Here is the name”',
+    nameReplyApp: '“Here is the name”',
+    pin: 'You type the PIN',
+    payRequest: '“Please pay”',
+    accountAsk: '“Which account is this?”',
+    accountReply: '“This account”',
+    debitRequest: '“Take the money out”',
+    debitReply: '“Done, it’s out”',
+    creditRequest: '“Put the money in”',
+    creditReply: '“Done, it’s in”',
+    payResult: '“It’s paid”',
+    shopNotice: '“It’s paid”',
+    shopAck: '“Noted”',
+    paidScreen: 'Paid',
+    debitCheck: '“Did you take it?”',
+    debitCheckReply: '“We’ll look”',
+    creditCheck: '“Did you add it?”',
+    creditCheckReply: '“We’ll look”',
+    creditUndo: '“Then undo it”',
+    creditUndoReply: '“Undone”',
+    debitReversal: '“Put it back”',
+    debitReversalReply: '“It’s back”',
+    neverTaken: '“I never took it”',
+    payDeclined: '“It failed”',
+    shopDeclined: '“It failed”',
+    failedScreen: 'Not paid',
+    pendingResult: '“It’s pending”',
+    shopPending: '“It’s pending”',
+    pendingScreen: 'Pending',
+    appCheck: '“What happened?”',
+    appCheckReply: '“It was paid”',
+    lateCredit: '“The shop has it”',
+    lateReturn: '“Sending it back”',
+    updatedScreen: 'Paid',
+    moneyBack: 'Money back',
+    refused: '“No”',
+    silent: 'No answer',
+    unreachable: 'Can’t get through',
+    lost: 'Lost on the way',
+  },
+}
+
+export const upiPaymentFigure1 = {
+  title: 'Follow one payment',
+  map: partyMap,
+  send: 'Send payment',
+  steps: (count: number) => `${count} steps`,
+  readouts: {
+    messages: 'Messages',
+    of: (part: number, whole: number) => `${part} of ${whole}`,
+    /** The official name of the message on show. Not "Real name", which reads as the shop's while the shop's name is looked up. */
+    name: 'Officially',
+    names: {
+      notYet: () => 'nothing yet',
+      noMessage: () => 'not a message',
+      plain: (message: string) => message,
+      typed: (message: string, type: string) => `${message}, type ${type}`,
+    },
+  },
+  verdict: {
+    ready: 'Not sent yet',
+    lookingUp: 'Looking up the shop',
+    payeeName: 'Ready for your PIN',
+    yours: 'No money has moved yet',
+    taken: 'Taken from your account',
+    shops: 'In the shop’s account',
+    paid: 'Paid',
+  },
+  caption: ({ amount, messages, address, shop }: { amount: string; messages: number; address: string; shop: string }) => ({
+    start: `One ${amount} payment takes six parties and ${messages} messages, and every request to move the money goes through the switch in the middle.`,
+    replaying: 'Playing at an invented speed, because real timings for single steps aren’t published.',
+    replayed: `All ${messages} messages went by at an invented speed, with two seconds between the PIN leaving your phone and the shop’s side hearing.`,
+    scan: `The camera reads the shop’s address out of the code: ${address}.`,
+    nameAsk:
+      'Before it asks for your PIN, your app looks up whose address that is, by a route the public rules imply but don’t spell out.',
+    nameAskShop: 'As we read the rules, the question ends up with the shop’s payment bank, which keeps the address book.',
+    nameReply: `The answer is a name, ${shop}.`,
+    nameReplyApp: 'Your phone shows the name that came back, not the one printed in the code.',
+    pin: 'You type your PIN, and it’s locked before it leaves the phone.',
+    payRequest: `Now your app’s bank asks the switch to pay ${amount}.`,
+    accountAsk: 'An address isn’t an account, so the switch asks the shop’s payment bank which account it means.',
+    accountReply: 'The shop’s payment bank sends the account number to the switch.',
+    debitRequest: `The switch asks your bank to take out ${amount}, and sends the locked PIN along.`,
+    debitReply: `Your bank has checked the PIN and taken the money, so your account is ${amount} lower.`,
+    creditRequest: `The switch asks their bank to put ${amount} into the shop’s account.`,
+    creditReply: 'Their bank has added it, so both accounts have changed before you or the shop has heard a thing.',
+    payResult: 'The switch tells your app’s bank that it worked.',
+    shopNotice: 'The switch tells the shop’s side too, so now both sides have been told.',
+    shopAck: 'The shop’s payment bank says it heard.',
+    paidScreen: 'Your phone says paid, although the two banks haven’t settled up with each other yet, which is figure 6.',
+  }),
+  /** The phone, the speaker and the two accounts, as they stand at the step on show. */
+  description: (phone: string, isSounding: boolean, yours: string, shops: string) =>
+    `Six parties to a payment. On the left are your finger, a phone with your app’s bank behind it and, below them, your bank; on the right, the shop’s payment bank with an address book, a speaker that stands for the shop and, below them, the bank that holds the shop’s account. Lines join the phone and the three banks to the switch in the middle, and none of those four to another. The phone says “${phone}”, and the speaker ${isSounding ? 'is sounding' : 'is quiet'}. Your account: ${yours}. The shop’s account: ${shops}.`,
+}
+/** What is wrong with a link, for the verdict and under its field, where two of them say more. A verdict fits on one line of a phone. */
+const linkProblems = {
+  noAddress: 'The code needs an address',
+  badAddress: 'An address looks like name@provider',
+  noName: 'The code needs a name',
+  badText: 'That character can’t go in a link',
+  tooBig: 'The name won’t fit a code this small',
+  notANumber: 'An amount takes digits, not commas',
+  notPositive: 'The amount has to be more than ₹0',
+  tooManyDecimals: 'An amount has two decimals at most',
+}
+
+export const upiPaymentFigure2 = {
+  title: 'Read the shop’s code',
+  fields: { am: 'Amount in rupees, or leave it empty', pn: 'Shop’s name', pa: 'Shop’s address' },
+  hint: {
+    am: 'In digits, with two decimals at most',
+    pn: 'Up to 24 letters, fewer in Hindi or Bengali',
+    pa: 'English letters, digits, dots and hyphens, and one @',
+  },
+  verdict: { good: 'A link, with no money in it', ...linkProblems },
+  error: {
+    ...linkProblems,
+    badAddress: 'An address looks like name@provider, in English letters',
+    tooBig: 'Too long, as letters outside English take more room',
+  },
+  readouts: { link: 'Link', characters: 'characters', payer: 'Who sets the amount', fixed: 'the shop', open: 'the payer' },
+  squares: ['square', 'squares'] as const,
+  /** Under the sticker. */
+  warning: { invented: 'This shop does not exist', typed: 'Please don’t pay this code' },
+  /** The four pieces of the link, by their balloons. */
+  pieces: {
+    start: 'How a payment link starts',
+    pa: 'The shop’s address',
+    pn: 'The shop’s name (%20 is a space)',
+    am: 'The amount',
+  },
+  noAmount: 'No amount in this one',
+  caption: {
+    start: 'The code holds one short link: the shop’s address and name, no money, and normally no account number.',
+    amount: (amount: string) => `With ${amount} in the code the payer can’t change the amount; without one, they type it.`,
+    noAmount: 'With no amount in the code, the payer types one.',
+    pa: 'The address decides who gets paid, and the name printed above the code doesn’t.',
+    pn: 'A changed name wouldn’t fool a real app, which has to show the name fetched from the bank’s side.',
+    problem: 'The drawing still shows the last version that worked.',
+  },
+  note: 'Meena Stores and its address are invented. Please don’t pay this code, or any that you make from it.',
+  /** Read out after every change of the drawing. The rest would not tell one amount from another. */
+  say: (squares: string, amount: string | null) => `${squares} wide${amount ? `, asking for ${amount}` : ''}`,
+  description: (shop: string, squares: string, address: string, amount: string | null, warning: string) =>
+    `A shop’s payment sticker, with the name ${shop} above a QR code ${squares} wide. The link inside the code is written out in four parts: “upi colon slash slash pay”, the address ${address.replace('@', ' at ')}, the name ${shop}, and ${
+      amount ? `an amount of ${amount}` : 'a last part that says there is no amount'
+    }. ${warning}.`,
+}
+export const upiPaymentFigure3 = {
+  title: 'Look up the address',
+  map: partyMap,
+  /** The card under the lens: what its party can read about the shop. */
+  card: {
+    fields: { shopAddress: 'Address', shopName: 'Name', shopAccount: 'Account' },
+    says: {
+      reads: (text: string) => text,
+      unconfirmed: () => 'Not documented',
+      no: () => 'Not shown in full',
+    },
+  },
+  verdict: {
+    you: 'You see a name',
+    app: 'Doesn’t need the account number',
+    switch: 'Has been told the account number',
+    yourBank: 'Not documented',
+    theirBank: 'Holds the account',
+    shopApp: 'Turns the address into an account',
+  },
+  caption: (amount: string) => ({
+    start:
+      'The address is a nickname: your app can pay with it alone, and the shop’s payment bank turns it into an account number.',
+    you: 'You see the address and a name, and an app may show you at most the last four digits of the account number.',
+    app: 'Your app can pay with the address alone, and no public document says whether it’s ever told the account number.',
+    switch: 'The switch asked which account the address means, and the shop’s payment bank told it.',
+    yourBank: `Your bank is asked to take out ${amount}, and no public document says what it’s told about the shop.`,
+    theirBank:
+      'The switch gives their bank the account number; that it knows the shop’s name is inferred, since it holds the account.',
+    shopApp: 'This bank gave the shop its address and keeps the book that says which account the address means.',
+  }),
+  /** The arrow on the drawing. */
+  key: 'How the party under the lens was told',
+  /**
+   * The card for a screen reader, after every move and in the description. The sign in an address is spoken as a word, and an
+   * account number digit by digit.
+   */
+  aloud: (party: string, rows: string[][]) =>
+    `${party}. ${rows.map(([field, value]) => `${field}, ${value!.replace('@', ' at ').replace(/\d(?=\d)/g, '$& ')}.`).join(' ')}`,
+  /** `arrow` is the names of the two parties it runs between, if there is one. */
+  description: (card: string, arrow?: string[]) =>
+    `The six parties of figure 1, with a round lens over one of them and a card that lists what this party can read about the shop. Under the lens: ${card}${
+      arrow ? ` An arrow shows how it was told: ${arrow.map((party) => party[0]!.toLowerCase() + party.slice(1)).join(' to ')}.` : ''
+    }`,
+}
+export const upiPaymentFigure4 = {
+  title: 'Carry the PIN',
+  map: partyMap,
+  field: {
+    label: 'A made-up PIN, four or six digits',
+    /** By what the PIN still needs before it can be sent. The warning stays under the field whatever is typed. */
+    help: {
+      ready: 'Make one up. Don’t type your real PIN here.',
+      empty: 'Type four or six digits. Don’t type your real PIN here.',
+      length: 'A PIN has four or six digits. Don’t type your real PIN here.',
+      notDigits: 'Digits only. Don’t type your real PIN here.',
+    },
+  },
+  /** On the phone, one for each digit. */
+  dots: (digits: number) => '•'.repeat(digits),
+  /** Under your bank. */
+  checked: 'Checked here',
+  /** What the lens finds, on the card. `holder` is the balloon of the party with the key, or its name when it is read out. */
+  card: {
+    typedIt: () => 'You typed it.',
+    sealed: (holder: string) => `Locked. Only ${holder} has the key to this one.`,
+    opensAndRelocks: (holder: string) => `Opens it, then locks it again for ${holder}.`,
+    opensAndChecks: () => 'Opens it and checks it.',
+    no: () => 'The PIN isn’t sent here.',
+  },
+  holders: { switch: 'the switch', yourBank: 'your bank' },
+  verdict: {
+    typedIt: 'You know it',
+    sealed: 'Can’t read it',
+    opensAndRelocks: 'Can read it',
+    opensAndChecks: 'Can read it, and checks it',
+    no: 'Nothing to read',
+  },
+  caption: {
+    start:
+      'As NPCI’s published guidelines describe it, the PIN leaves your phone locked, the switch opens it and locks it again for your bank, and only your bank checks it.',
+    you: 'You type the PIN on NPCI’s own number pad, which sits inside your app, and the rules say the app must not be able to read it.',
+    app: 'Your app and its bank carry the PIN locked with the switch’s key, and they can’t open it.',
+    switch: 'The switch opens the PIN, locks it again with your bank’s key and passes it on, as NPCI’s published guidelines describe it.',
+    yourBank: 'Your bank opens the PIN, and only your bank decides whether it’s right.',
+    theirBank: 'Their bank only has to add the money, so the PIN isn’t sent to it.',
+    shopApp: 'The shop’s payment bank is asked which account to pay, and the PIN isn’t sent to it.',
+  },
+  /** The boxes on the card, for somebody who hears them: the digits a party can read, or how many it can't. */
+  boxes: {
+    read: (digits: string) => `The PIN is ${digits}.`,
+    locked: (count: string) => `${count} boxes stand empty.`,
+  },
+  key: 'A locked PIN, with the number of whoever has the key',
+  description: (party: string, card: string) =>
+    `The six parties of figure 1, and the way the PIN goes from your finger into the phone, on to the switch and from there to your bank. On the line to the switch is a padlock marked 3, the number of the switch. An open padlock stands inside the switch, and on the line to your bank is one marked 4, your bank’s number. Under your bank it says that the PIN is checked there. A lens lies over number ${party}, and a card says what that party can read. ${card}`,
+}
+export const upiPaymentFigure5 = {
+  title: 'Break a hop',
+  map: partyMap,
+  handle: 'Break',
+  /** Where the break is. It heads the choice of what the break does, and a screen reader hears it as the marker moves. */
+  stops: {
+    accountReply: `The answer to ${partyMap.says.accountAsk}`,
+    debitReply: `Your bank’s answer to ${partyMap.says.debitRequest}`,
+    creditRequest: `The request to their bank, ${partyMap.says.creditRequest}`,
+    creditReply: `Their bank’s answer to ${partyMap.says.creditRequest}`,
+    payResult: `The news to your app, ${partyMap.says.payResult}`,
+  },
+  kinds: { fail: 'Fails at once', stall: 'Goes silent' },
+  /** Why a hop has only one of the two, by the one it has. */
+  only: {
+    fail: 'If it went missing, it would look like no answer.',
+    stall: 'The payment is done, so its news can only get lost.',
+  },
+  send: 'Send payment',
+  later: { label: 'Later, if it’s pending, their bank', creditedLate: 'Adds the money', returnedLate: 'Sends it back' },
+  readouts: {
+    left: 'To put right',
+    nothing: 'nothing',
+    within: (amount: string, days: string) => `${amount}, within ${days}`,
+    days: ['day', 'days'] as const,
+  },
+  verdict: (amount: string) => ({
+    set: 'Not sent yet',
+    sending: 'On its way',
+    pending: 'Pending: out of your account, not confirmed at the shop',
+    failed: 'Not paid, and no money moved',
+    returned: 'Not paid: the money was taken and put back',
+    creditedLate: 'Paid, late',
+    returnedLate: `Not paid: ${amount} came back later`,
+    confirmedLate: 'Paid, though your app found out late',
+  }),
+  /** The block under the map. The limits are dated, because NPCI has changed them before. */
+  waits: {
+    heading: { atMost: 'Longest waits allowed, Sep 2026', atLeast: 'Shortest wait allowed, Sep 2026' },
+    names: {
+      debitReply: 'Answer',
+      debitCheckReply: 'Check',
+      creditReply: 'Answer',
+      creditCheckReply: 'Check',
+      creditUndoReply: 'Undo',
+      payResult: 'Before asking',
+    },
+    time: { atMost: (time: string) => time, atLeast: (time: string) => `${time} or more` },
+    none: {
+      refused: 'No waiting. The answer was no.',
+      silent: 'No published limit for this wait.',
+      unreachable: 'No waiting. Out of reach counts as a no.',
+    },
+  },
+  caption: (amount: string) => ({
+    'before addressRefused': 'Now the shop’s payment bank will refuse to say which account to pay.',
+    'before addressUnanswered': 'Now the shop’s payment bank won’t answer.',
+    'before debitDeclined': 'Now your bank will refuse to take the money out.',
+    'before debitUnanswered': 'Now your bank won’t answer.',
+    'before bankUnreachable': 'Now their bank will be out of reach.',
+    'before creditDeclined': 'Now their bank will refuse the money.',
+    'before creditUnanswered': 'Now their bank won’t answer.',
+    'before noticeLost': 'Now the result will get lost on its way to your app.',
+    sending: 'Playing at an invented speed, with any waiting cut short.',
+    addressRefused: 'The shop’s payment bank refused to say which account to pay, so the switch never asked your bank for anything.',
+    addressUnanswered: 'Nobody told the switch which account to pay, so it never asked your bank for anything.',
+    debitDeclined:
+      'Your bank said no, perhaps because the PIN was wrong or the balance too low, and their bank was never asked.',
+    debitUnanswered:
+      'Your bank went silent, so the switch checked once and then asked it to undo the debit, which gives back anything it had taken; here that was nothing.',
+    bankUnreachable: `The switch couldn’t reach their bank, so it asked yours to put the ${amount} back.`,
+    creditDeclined: `Their bank refused the money, so the switch asked yours to put the ${amount} back.`,
+    creditUnanswered: `Their bank went silent after your money was taken, so the payment is pending: ${amount} is out of your account, and the switch can’t tell whether it reached the shop’s.`,
+    creditedLate: `Later their bank went through its records and confirmed the credit, so the shop has its ${amount}.`,
+    returnedLate: `Later their bank sent the money back, and yours put ${amount} back into your account.`,
+    noticeLost:
+      'The shop was told but your app wasn’t, so after a minute or more your app’s bank asked the switch and learnt that the payment had worked.',
+  }),
+  /** What the speaker shows, for the description. */
+  speaker: {
+    waiting: 'is quiet',
+    paid: 'sounds',
+    failed: 'has a cross on it',
+    pending: 'has a question mark on it',
+  },
+  description: (now: { stop: string; kind: string; phone: string; speaker: string; yours: string; shops: string; waits: string }) =>
+    `The six parties to a payment, joined through the switch in the middle, with one hop broken. ${now.stop}: ${now.kind.toLowerCase()}. The phone says “${now.phone}”, and the speaker that stands for the shop ${now.speaker}. Your account: ${now.yours}. The shop’s account: ${now.shops}. ${now.waits}`.trim(),
+}
+export const upiPaymentFigure6 = {
+  title: 'Settle up',
+  banks: {
+    monsoon: 'Monsoon Bank',
+    lantern: 'Lantern Bank',
+    peepal: 'Peepal Bank',
+    jackfruit: 'Jackfruit Bank',
+  },
+  settle: 'Settle',
+  send: 'Send a day of payments',
+  /** Over the two sides of the axis. */
+  sent: 'Sent',
+  received: 'Received',
+  payments: ['payment', 'payments'],
+  time: {
+    name: 'Time of day',
+    at: {
+      start: () => 'Start of the day, nothing sent',
+      during: (time: string, payments: string) => `${time}, ${payments} sent`,
+      end: (_: string, payments: string) => `End of the day, ${payments} sent`,
+    },
+  },
+  /** What a bank does once its two sides are set against each other. */
+  due: {
+    pays: (amount: string) => `pays ${amount}`,
+    gets: (amount: string) => `gets ${amount}`,
+    even: () => 'owes nothing',
+  },
+  verdict: {
+    empty: () => 'Nothing sent yet',
+    owed: (sent: string) => `${sent} to sort out`,
+    settled: (_: string, moved: string) => `${moved} settles it all`,
+  },
+  readouts: {
+    payments: 'Payments',
+    sent: 'Sent in all',
+    moved: 'Moves between banks',
+    notYet: 'not settled',
+  },
+  /** One of the banks that pay, for the captions after settling. */
+  from: (amount: string, bank: string) => `${amount} from ${bank}`,
+  caption: {
+    day: (sent: string, payments: string, cancelled: string) =>
+      `On this invented day the customers of four banks sent each other ${sent} in ${payments}, and ${cancelled} of what the banks owe each other cancels out.`,
+    empty: (opens: string) => `Nothing has gone out yet, because the day starts at ${opens}, when the first of its ten settlement rounds opens.`,
+    sending: 'Each payment leaves one bank owing another: a bar on the left grows by its amount, and so does one on the right.',
+    soFar: (time: string, payments: string) => `By ${time}, ${payments} have gone out, and each one leaves one bank owing another.`,
+    settled: (amounts: string, payers: number, payments: string) =>
+      `${amounts} ${payers === 1 ? 'covers' : 'cover'} all ${payments}, and the money moves between the banks’ accounts at the central bank.`,
+    settledSoFar: (amounts: string, payers: number, payments: string) =>
+      `${amounts} ${payers === 1 ? 'covers' : 'cover'} all ${payments} so far.`,
+  },
+  key: [
+    'A line for each payment, taller for more money; payments in the same minute share one',
+    'The close of one of the day’s ten settlement rounds, as of September 2026',
+  ],
+  note: 'Real banks settle round by round, ten times a day. This figure settles everything sent so far in one go, and leaves out fees and corrections.',
+  /** For a screen reader, with the amounts written out. */
+  row: {
+    sent: (bank: string, sent: string, received: string) => `${bank} sent ${sent} and received ${received}`,
+    settled: (bank: string, due: string) => `${bank} ${due}`,
+  },
+  description: (place: string, rows: string, isSettled: boolean) =>
+    `A day of payments between four invented banks stands on a scale from 21:00 one evening to 21:00 the next, with a line for each payment, a mark at the close of each of ten settlement rounds and a handle for the time. ${place}. Under the scale each bank has a bar to the left for what its customers sent and a bar to the right for what they received. ${rows}. ${
+      isSettled ? 'Each pair of bars has shrunk to the difference between the two.' : 'Nothing has been settled yet.'
+    }`,
+}
 // upi-payment: end
 
 // phone-location: begin
+const satellite = (letter: string) => `Satellite ${letter}`
+
+/** The verdicts of figures 1 and 6. In every figure of this essay the same outcome has the same words. */
+const grades = { tight: 'Tight fix', loose: 'Loose fix', poor: 'Poor fix', 'no-fix': 'No useful fix' }
+
+/** The two numbers beside a dot and its oval. `none` stands in for both when there is no dot. */
+const dotReadouts = { miss: 'Dot off by', reach: 'Uncertainty', none: 'no fix' }
+
+const truePlace = 'The triangle: where the phone really is'
+
+interface LayoutInWords {
+  /** How far the dot is off, and how far the oval reaches. */
+  miss: string
+  reach: string
+  /** The widest part of the circle round the phone without a satellite, in degrees. */
+  gap: number
+  /** How far off the other place is, when two fit. */
+  other: string
+}
+
+export const phoneLocationFigure1 = {
+  title: 'Drag the satellites',
+  satellite,
+  at: (hour: number, distance: string) => `${hour} o’clock from the phone, ${distance} away`,
+  again: 'Measure again',
+  readouts: dotReadouts,
+  verdict: { ...grades, 'two-places': 'Two places fit' },
+  caption: {
+    start: ({ miss }: LayoutInWords) =>
+      `With satellites spread round the phone, the dot is ${miss} off; crowded to one side, they would stretch the oval.`,
+    again: ({ miss }: LayoutInWords) => `Same satellites, new timings: this time the dot is ${miss} off, and the oval is the same size.`,
+    tight: ({ miss, reach }: LayoutInWords) =>
+      `The satellites cover enough of the circle round the phone to hold the oval to ${reach}, and the dot is ${miss} off.`,
+    loose: ({ gap, reach }: LayoutInWords) => `With no satellite in ${gap}° of the circle round the phone, the oval stretches to ${reach}.`,
+    'poor-one-side': () => 'All four satellites stand on one side, so the phone knows its direction from them far better than its distance.',
+    'poor-two-groups': () => 'The satellites stand in two groups, which holds the phone in one direction and leaves it loose in the other.',
+    'two-places': ({ other }: LayoutInWords) =>
+      `A second place, ${other} away, fits these timings about as well, so the phone can’t tell which of the two it is in.`,
+    'no-fix': () => 'The satellites give the phone too few different directions to work out a place.',
+  },
+  key: ['The dot: where the phone says it is', 'The oval: the phone is inside it 19\u00a0times\u00a0in\u00a020', truePlace],
+  description: (hours: readonly number[], fix: { miss: string; reach: string } | null) =>
+    `A phone seen from the front, with a small map on its screen and four satellites round it. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}. ${
+      fix
+        ? `A dot on the map marks where the phone says it is, ${fix.miss} from where it really is, and an oval round the dot, reaching ${fix.reach}, shows how unsure it is.`
+        : 'The screen is hatched and crossed out, because the phone has no useful fix.'
+    }`,
+}
+export const phoneLocationFigure2 = {
+  title: 'One distance, one circle',
+  satellite: satellite('A'),
+  at: (distance: string) => `${distance} from the phone`,
+  verdict: 'Somewhere on this circle',
+  readouts: { time: 'Signal took', unit: 'billionths of\u00a0a\u00a0second', distance: 'Distance' },
+  caption: ({ time, distance }: { time: string; distance: string }) =>
+    `The signal took ${time} billionths of a second, so the phone is ${distance} from the satellite, and so is every other point on the circle.`,
+  key: ['The phone', 'Places that fit just as well'],
+  description: (distance: string) =>
+    `A satellite with a circle round it. The phone stands on the circle, ${distance} from the satellite. Dashed phones stand at other places on the same circle, at the same distance, and the timing of one signal can’t tell them apart from the real one.`,
+}
+export const phoneLocationFigure3 = {
+  title: 'Three circles, one point',
+  satellite,
+  phone: 'Phone',
+  fromPhone: (distance: string) => `${distance} from the phone`,
+  fromSatellites: ([a, b, c]: readonly string[]) => `${a} from A, ${b} from B, ${c} from C`,
+  miss: 'Circle C misses by',
+  verdict: { 'one-place': 'One place fits', 'two-places': 'Two places fit', touch: 'The circles only touch' },
+  caption: {
+    'one-place': (miss: string) => `Circles A and B cross in two places, but circle C misses the second one by ${miss}, which leaves one.`,
+    close: () => 'The phone is about in line with A and B, so their crossings lie close together and C has little to settle.',
+    'two-places': () => 'With the satellites in a line, circle C runs through both crossings, so the phone could be in either place.',
+    touch: () => 'With all four in line, the circles only graze each other, and a small error moves the answer a long way.',
+  },
+  key: ['The phone', 'Where circles A and B also\u00a0cross'],
+  description: {
+    'one-place': (away: string, miss: string) =>
+      `Three satellites, each in the middle of a circle that runs through the phone. The circles round A and B cross a second time, ${away} from the phone, but the circle round C misses that place by ${miss}. Only one place fits all three.`,
+    close: () =>
+      'Three satellites, each in the middle of a circle that runs through the phone. The circles round A and B cross a second time within 20 metres of it, because the phone is about in line with those two.',
+    'two-places': (away: string) =>
+      `Three satellites in a line, each in the middle of a circle that runs through the phone. All three circles cross a second time, ${away} from the phone, so two places fit.`,
+    touch: () => 'Three satellites and the phone, all in one line. The circles round the satellites touch at the phone, and no two of them cross.',
+  },
+}
+interface ErrorInWords {
+  /** "500 billionths of a second" */
+  error: string
+  /** What radio covers in that time. */
+  distance: string
+  /** Football pitches, to the nearest half. 0 when the distance is no match for them. */
+  pitches: number
+}
+
+/** Half a pitch, one, and so on to three. */
+const pitchCounts = ['half a', 'one', 'one and a half', 'two', 'two and a half', 'three']
+const inPitches = (pitches: number, kind = '') => `${pitchCounts[pitches * 2 - 1]} ${kind}${pitches > 1 ? 'pitches' : 'pitch'}`
+
+export const phoneLocationFigure4 = {
+  title: 'Turn time into distance',
+  slider: 'Timing error',
+  unit: { one: 'billionth of a second', many: 'billionths of a second' },
+  /** On the drawing, where the slider has said already what they are billionths of. */
+  mark: { one: 'billionth', many: 'billionths' },
+  readout: 'Distance wrong by',
+  verdict: {
+    right: () => 'Right on the phone',
+    ruler: () => 'About a school ruler too far',
+    'part-car': () => 'Less than a car length too far',
+    cars: (cars: number) => (cars === 1 ? 'About one car length too far' : `About ${cars} car lengths too far`),
+    pitches: (pitches: number) => `About ${inPitches(pitches)} too far`,
+  },
+  caption: {
+    right: () => 'With the timing exactly right, the circle runs through the phone.',
+    'too-far': ({ error, distance }: ErrorInWords) => `An error of ${error} puts the phone ${distance} too far from the satellite.`,
+    pitches: ({ error, distance, pitches }: ErrorInWords) =>
+      `An error of ${error} puts the phone ${distance} too far from the satellite, about ${inPitches(pitches, 'football ')}.`,
+  },
+  key: ['The true distance', 'The distance the phone measures', 'Football pitches, 100\u00a0m\u00a0each'],
+  note: (short: string, long: string) => `Radio covers ${short} in a billionth of a second, and\u00a0${long}\u00a0in\u00a0a\u00a0millionth.`,
+  /** `error` is null when the timing is right. */
+  description: (error: Omit<ErrorInWords, 'pitches'> | null) =>
+    `A satellite and a phone, 300 metres apart. A circle round the satellite runs through the phone. ${
+      error
+        ? `With a timing error of ${error.error} the phone measures a distance ${error.distance} too long, and a second, larger circle passes that far beyond it.`
+        : 'The timing is right, so the distance that the phone measures gives the same circle.'
+    } Below, three football pitches lie end to end, starting straight under the phone.`,
+}
+interface ClockInWords {
+  /** What the phone takes off every timing, in billionths of a second. */
+  off: string
+  /** How far every circle misses the phone. */
+  miss: string
+}
+
+export const phoneLocationFigure5 = {
+  title: 'Fix the phone’s clock',
+  /** Short, so that its value stays on the line beside it on the narrowest phones: the title names the clock. */
+  slider: { label: 'Correction', unit: 'billionths of a second' },
+  solve: 'Solve',
+  readout: 'Each circle',
+  miss: {
+    'too-big': (miss: string) => `${miss} too big`,
+    meet: () => 'just right',
+    'too-small': (miss: string) => `${miss} too small`,
+  },
+  verdict: { 'too-big': 'The circles are too big', meet: 'The circles meet', 'too-small': 'The circles are too small' },
+  caption: {
+    start: ({ miss }: ClockInWords) => `The phone’s clock is fast, so all three circles run past the phone by the same ${miss}.`,
+    'too-big': ({ off, miss }: ClockInWords) => `Taking ${off} billionths of a second off every timing leaves each circle ${miss} too big.`,
+    meet: ({ off }: ClockInWords) =>
+      `Two circles cross at many settings, but all three meet only at ${off} billionths of a second, the clock’s error.`,
+    'too-small': ({ off, miss }: ClockInWords) =>
+      `Taking off ${off} billionths of a second is too much, and every circle now stops ${miss} short of the phone.`,
+    guess: () => 'The phone starts from a guess of its own, with its clock uncorrected.',
+    'first-try': ({ off }: ClockInWords) =>
+      `First try: the phone takes off ${off} billionths of a second, which is too much, and moves its guess.`,
+    'next-try': ({ off }: ClockInWords) => `Second try: ${off} billionths, and the guess is almost there.`,
+    solved: ({ off }: ClockInWords) =>
+      `Three tries give both answers: where the phone is, and that its clock was ${off} billionths of a second fast.`,
+  },
+  /** Read out when the phone has finished, ahead of the readout. */
+  solved: (off: string) => `The circles meet. The clock was ${off} billionths of a second fast`,
+  key: ['The phone', 'How far each circle misses', 'The dot: the phone’s guess at where it is'],
+  /** `guess` is how far the dot stands from the phone, when there is one. */
+  description: (state: 'too-big' | 'meet' | 'too-small', miss: string, guess: string | null) =>
+    `Three satellites, A, B and C, in a wide triangle with the phone inside it. ${
+      state === 'meet'
+        ? 'The circle round each one runs right through the phone.'
+        : `The circle round each one is ${miss} ${state === 'too-big' ? 'too big and runs past the phone' : 'too small and stops short of the phone'}. The miss is the same for all three, because one clock caused it.`
+    }${guess === null ? '' : ` A dot marks the phone’s guess at where it is, ${guess} off.`}`,
+}
+interface RingInWords {
+  /** How far the oval reaches, and how far it reached at rest. */
+  reach: string
+  first: string
+  /** The one is this many times the other: 1.5 or a whole number from 2, and `isMore` when it is more than that. */
+  times: number
+  isMore: boolean
+}
+
+export const phoneLocationFigure6 = {
+  title: 'Bunch them up',
+  satellite,
+  at: (hour: number) => `${hour} o’clock from the phone`,
+  readouts: { covered: 'Directions covered', reach: dotReadouts.reach },
+  degrees: (value: number) => `${value}°`,
+  spokenDegrees: (value: number) => `${value} degrees`,
+  verdict: grades,
+  caption: {
+    start: () =>
+      'With satellites all round, twenty readings lie close together; with all four in a bunch, the same timing noise would scatter them.',
+    spread: ({ reach }: RingInWords) =>
+      `The satellites still cover about half the ring or more, so nearly all the readings stay within ${reach} of the phone.`,
+    stretched: ({ reach, first, times, isMore }: RingInWords) =>
+      `The timing noise hasn’t changed, but the oval now reaches ${reach}, ${isMore ? 'more than ' : ''}${
+        times === 1.5 ? 'one and a half times' : times === 2 ? 'twice' : `${times} times`
+      } the ${first} it started with.`,
+  },
+  key: [truePlace, 'The oval: 19\u00a0readings\u00a0in\u00a020 should land inside it'],
+  note: 'Each dot is one reading. The ring shows direction, not distance.',
+  description: (hours: readonly number[], covered: string, reach: string) =>
+    `A ring with four satellites on it and the phone in its middle. From the phone, satellite A stands at ${hours[0]} o’clock, B at ${hours[1]}, C at ${hours[2]} and D at ${hours[3]}, which covers ${covered} of the ring. Twenty small dots mark twenty position readings, and the oval round them reaches ${reach} from where the phone really is.`,
+}
+/** What the captions of figure 7 may need, as it is printed. */
+interface CityInWords {
+  /** How many signals the phone hears, out of how many, and how many of them are late or never come. */
+  heard: number
+  total: number
+  late: number
+  blocked: number
+  /** The first two again as words, for the start of a sentence: "Five". */
+  opening: { heard: string; late: string }
+  /** How far the dot is off, how far the oval reaches, and how far the dot of the satellites alone is off. */
+  miss: string
+  reach: string
+  alone: string
+}
+
+export const phoneLocationFigure7 = {
+  title: 'Walk into the city',
+  phone: {
+    name: 'Phone',
+    at: (heard: number, total: number, miss: string | null) => `${heard} of ${total} signals heard, ${miss ? `dot ${miss} off` : 'no dot'}`,
+  },
+  help: 'Wi-Fi and cell help',
+  reflections: 'Reflections from walls',
+  readouts: { ...dotReadouts, heard: 'Signals heard', of: (part: number, whole: number) => `${part} of ${whole}` },
+  verdict: {
+    'no-fix-indoors': 'No fix indoors',
+    'no-fix': 'No fix',
+    wrong: 'Wrong without knowing it',
+    close: 'The dot is close',
+    off: 'The dot is a little off',
+    jumped: 'The dot has jumped',
+  },
+  caption: {
+    start: ({ miss }: CityInWords) => `Buildings block two of the six signals and bounce another, so the dot is ${miss} off.`,
+    clear: ({ opening, miss }: CityInWords) => `${opening.heard} clear signals reach the phone here, and the dot is ${miss} off.`,
+    blocked: ({ blocked, total, reach }: CityInWords) =>
+      `Buildings block ${blocked} of the ${total} signals, so the phone is less sure and the oval reaches ${reach}.`,
+    late: ({ late, opening, miss }: CityInWords) =>
+      `${opening.late} ${late === 1 ? 'signal arrives late off a wall' : 'signals arrive late off walls'}, and the dot is ${miss} off.`,
+    shared: ({ opening, miss }: CityInWords) =>
+      `${opening.late} signals are late, but the phone mostly blames its clock, so the dot is only ${miss} off.`,
+    outside: ({ late, miss }: CityInWords) =>
+      `${late === 1 ? 'A late signal has' : 'Late signals have'} put the dot ${miss} away, in an oval that misses the phone.`,
+    'too-few': ({ heard, total }: CityInWords) =>
+      `${heard ? `Only ${heard}` : 'None'} of the ${total} signals ${heard === 2 ? 'get' : 'gets'} through here, and even on a flat map the phone needs 3.`,
+    indoors: () => 'Nothing gets through these walls, so the satellites are no use in here.',
+    'no-fix': () => 'The signals that get through come from too few different directions to work out a place.',
+    help: ({ miss, alone }: CityInWords) => `With the help the dot is ${miss} off, and without it ${alone}.`,
+    'help-same': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, the same as without it.`,
+    'help-needed': ({ miss }: CityInWords) => `With the help the dot is ${miss} off, and without it there would be no dot at all.`,
+    'help-only': ({ miss }: CityInWords) =>
+      `No signal gets through here, so the dot is the guess from Wi-Fi and cell towers, ${miss} off.`,
+  },
+  /** On the wall that a signal came off: how much further it went. */
+  detour: (length: string) => `+${length}`,
+  key: [
+    'The dot: where the phone says it is',
+    'A signal off a wall, and how much further it went',
+    'A blocked signal',
+    'Wi-Fi and cell help: the rough place it gives',
+  ],
+  /** Parts of one sentence of the description. `names` are letters: "B, C and D". */
+  signals: {
+    direct: (names: string, count: number) => `${count === 1 ? 'the one' : 'those'} from ${names} ${count === 1 ? 'arrives' : 'arrive'} straight`,
+    reflected: (names: string, count: number, detour: string) =>
+      count === 1
+        ? `the one from ${names} comes off a wall after going ${detour} further`
+        : `those from ${names} come off walls after going up to ${detour} further`,
+    blocked: (names: string, count: number) => `${count === 1 ? 'the one' : 'those'} from ${names} ${count === 1 ? 'is' : 'are'} stopped by buildings`,
+  },
+  description: (place: 'corner' | 'indoors' | 'outdoors', signals: string, miss: string | null, help: boolean) =>
+    `Seen from above, a street runs from open ground into a city of four buildings, with six satellites round the edge of the map. The phone stands ${
+      { corner: 'at the first corner', indoors: 'inside a building', outdoors: 'outdoors' }[place]
+    }. Of the six signals, ${signals}. ${miss ? `The dot is ${miss} from the phone.` : 'There is no dot, because the phone has no fix.'}${
+      help ? ' A circle marks the rough place from Wi-Fi and cell towers.' : ''
+    } This is a model: timing noise of 5 metres, a phone that allows for 20 metres of error in each signal, and a Wi-Fi and cell guess that is always 24 metres out, to the same side, with a spread of 20 metres.`,
+}
 // phone-location: end
 
 // blood-donor: begin

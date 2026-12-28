@@ -250,8 +250,8 @@ test.describe('figure 2, Find the parts', () => {
     await expect(captionOf(figure)).toHaveText(caption.none)
     // The spare squares are still printed, and nothing else is.
     const printed = figure.locator('.stage-layout:visible .stage .dark')
-    await expect(printed.last()).toHaveAttribute('d', '')
-    await expect(printed.first()).not.toHaveAttribute('d', '')
+    await expect(printed).toHaveCount(1)
+    await expect(printed).not.toHaveAttribute('d', '')
   })
 
   test('works from the keyboard: Tab to a switch, and Space', async ({ page }) => {
@@ -820,11 +820,11 @@ test.describe('figure 4, Corrupt a byte', () => {
     expect((await names(figure)).filter((name) => name?.endsWith(', wrong'))).toHaveLength(3)
   })
 
-  test('scrolls nowhere sideways and keeps its height in every state', async ({ page }) => {
-    const figure = await open(page, 4)
-    for (const width of [360, 412, 430, 700, 1100]) {
+  // One test for each width, because all of them in one take longer than a test has on a busy machine.
+  for (const width of [360, 412, 430, 700, 1100])
+    test(`scrolls nowhere sideways and keeps its height in every state at ${width} px`, async ({ page }) => {
+      const figure = await open(page, 4)
       await page.setViewportSize({ width, height: 740 })
-      await figure.getByRole('button', { name: 'Reset' }).click()
       const heights = new Set<number>()
       const measure = async () => {
         heights.add(Math.round((await figure.boundingBox())!.height))
@@ -840,8 +840,7 @@ test.describe('figure 4, Corrupt a byte', () => {
         await measure()
       }
       expect([...heights], `${width} px`).toHaveLength(1)
-    }
-  })
+    })
 
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false })
@@ -938,7 +937,10 @@ test.describe('figure 5, Spread the damage', () => {
   test('marks in yellow only what the last action added to a strip', async ({ page }) => {
     const figure = await open(page, 5)
     // The repair boxes are the last group of the drawing, and each box in a path begins with an M.
-    const added = () => figure.locator('.stage-layout .stage > g:last-child .live').evaluate((path) => path.getAttribute('d')!.split('M').length - 1)
+    const added = () =>
+      figure
+        .locator('.stage-layout .stage:not(.stage-old) > .key-plate > g:last-child .live')
+        .evaluateAll((paths) => paths.reduce((sum, path) => sum + path.getAttribute('d')!.split('M').length - 1, 0))
     expect(await added()).toBe(0)
     await shuffleOf(figure).setChecked(false)
     expect(await added()).toBe(0)
@@ -1032,7 +1034,7 @@ test.describe('figure 6, Pick a mask', () => {
     figure.getByRole('radio', { name: mark[rule], exact: true })
   /** The yellow bars, dots or frames on the code: one move of the pen for each. */
   const marksOn = async (figure: Locator) =>
-    ((await figure.locator('.stage-layout:visible .stage .line-live').getAttribute('d')) ?? '').split('M').length - 1
+    ((await figure.locator('.stage-layout:visible .stage:not(.stage-old) .line-live').getAttribute('d')) ?? '').split('M').length - 1
 
   async function expectMask(figure: Locator, mask: Known) {
     const { total, ...parts } = SCORES[mask]
@@ -1191,8 +1193,8 @@ test.describe('figure 7, Cover it with a logo', () => {
     await says(figure, verdict.scans, 'yes', 'yes', '8 of 13')
     await expect(captionOf(figure)).toHaveText(caption.scans(1, 49, '8 bytes', 8, 13))
     /** What is yellow besides the logo itself. */
-    const fresh = figure.locator('.stage-layout:visible .stage > path.live')
-    await expect(fresh).toHaveAttribute('d', '')
+    const fresh = figure.locator('.stage-layout:visible .stage:not(.stage-old) > .key-plate > g > path.live')
+    await expect(fresh).toHaveCount(0)
 
     await widthOf(figure).fill('34')
     await says(figure, verdict.scans, 'yes', 'yes', '11 of 13')

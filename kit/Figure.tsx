@@ -1,6 +1,7 @@
-import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { kit } from '@/strings/en'
 import { useAnnouncer, type Words } from './announce'
+import { watchArrivals } from './arrivals'
 import { Balloon } from './Balloon'
 import { FigureContext } from './context'
 import { atOnce } from './hand'
@@ -90,6 +91,8 @@ export function Figure({
   useLayoutEffect(() => {
     if (resets) firstControl(root.current!)?.focus({ preventScroll: byPointer.current })
   }, [resets])
+
+  useEffect(() => watchArrivals(root.current!), [])
 
   const reset = (
     <button

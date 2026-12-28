@@ -9,8 +9,8 @@ It lives at https://canvas.aftabalam.tech.
 | # | Essay | State |
 | --- | --- | --- |
 | 1 | [How a QR code survives damage](https://canvas.aftabalam.tech/qr-code) | Published |
-| 2 | How a UPI payment travels | Coming |
-| 3 | How your phone finds you | Coming |
+| 2 | [How a UPI payment travels](https://canvas.aftabalam.tech/upi-payment) | Published |
+| 3 | [How your phone finds you](https://canvas.aftabalam.tech/phone-location) | Published |
 | 4 | How a blood request finds a donor | Coming |
 | 5 | How a phone decides to ring | Coming |
 

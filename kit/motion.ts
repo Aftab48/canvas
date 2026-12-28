@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
-import { between } from './geometry'
+import { useFigure, useStage } from './context'
+import { frontPolygon } from './front'
+import { between, type Point } from './geometry'
 import { hand } from './hand'
-import { tokenMs } from './tokenMs'
+import { tokenMs, tokenOf } from './tokenMs'
 
 // Nothing here reads the browser while a figure draws. The first render takes it that motion is allowed and that
 // nothing is moving, which is what the server drew.
@@ -46,20 +48,25 @@ export function useOnScreen(element: RefObject<Element | null>) {
   return isOn
 }
 
+/** What element.animate() needs to run for the length of a motion token, on the site's easing or another one. */
+export const timing = (token: `--t-${string}`, ease: `--${string}` = '--ease') => ({
+  duration: tokenMs(token),
+  easing: tokenOf(ease),
+})
+
 /**
  * Runs for the length of a motion token with the site's easing, and reports every frame how far along it is, 0 to 1.
  * With reduced motion the length is 0 and the only report is 1, at once. Returns a way to stop it.
  */
 export function glide(token: `--t-${string}`, onFrame: (progress: number) => void, onEnd?: () => void) {
-  const length = tokenMs(token)
-  if (!length) {
+  const { duration, easing } = timing(token)
+  if (!duration) {
     onFrame(1)
     onEnd?.()
     return () => {}
   }
   // An animation of nothing: the browser works out the easing, and there is no second copy of the curve to keep.
-  const easing = getComputedStyle(document.documentElement).getPropertyValue('--ease').trim()
-  const timer = document.documentElement.animate(null, { duration: length, easing, fill: 'forwards' })
+  const timer = document.documentElement.animate(null, { duration, easing, fill: 'forwards' })
   let frame = requestAnimationFrame(function step() {
     const isOver = timer.playState === 'finished'
     onFrame(isOver ? 1 : (timer.effect!.getComputedTiming().progress ?? 0))
@@ -96,6 +103,83 @@ export function useSettled<T extends Record<string, number>>(target: T, now = fa
     return glide('--t-move', (progress) => show(progress < 1 ? (between(from, to, progress) as T) : null))
   }, [key, now])
   return passing ?? target
+}
+
+/**
+ * For a thing that stands on the stage at `--x` and `--y`: when its place changes it is there at once, and is seen
+ * settling into it over --t-move. Not during a drag, nor for a key that moves a free handle. After a Reset always.
+ */
+export function useSettling(thing: RefObject<Element | null>, { x, y }: Point) {
+  const { resets } = useFigure()
+  const { box, layout } = useStage()
+  const last = useRef({ x, y, resets, time: -Infinity })
+  const run = useRef<Animation>(undefined)
+  useLayoutEffect(() => {
+    const from = last.current
+    if (from.x === x && from.y === y) {
+      from.resets = resets
+      return
+    }
+    const time = performance.now()
+    last.current = { x, y, resets, time }
+    // Something else moves it, frame by frame: a clock, useSettled, a key that is held down.
+    if (time - from.time < STEADY) return run.current?.cancel()
+    if (hand.down && from.resets === resets) return
+    const px = box.current!.clientWidth / layout.width
+    // Where it is now, if it had not settled yet. Only then is it worth asking, because the answer costs a layout.
+    const isMoving = run.current?.playState === 'running'
+    const { e, f } = isMoving ? new DOMMatrix(getComputedStyle(thing.current!).transform) : { e: 0, f: 0 }
+    run.current = thing.current!.animate(
+      { transform: [`translate(${(from.x - x) * px + e}px, ${(from.y - y) * px + f}px)`, 'none'] },
+      timing('--t-move'),
+    )
+  }, [x, y, resets, thing, box, layout])
+}
+
+/** Two changes of place that are nearer to each other than this, in milliseconds, belong to one movement. */
+const STEADY = 80
+
+const nothing = () => {}
+/** Ends the change of print that is running, if there is one. */
+let endPull = nothing
+
+/**
+ * Keeps the art of a drawing as it is now, for as long as the new one takes to come up over it. Call it before the change.
+ * What it returns lays the old art over the new and runs the front across both. What the two have in common is seen to stay
+ * as it is, so only the difference moves. With `back` the front runs home: the old print is lifted off the one below.
+ *
+ * Null with reduced motion, and while another print is still being changed: whoever presses again is not made to wait.
+ */
+export function keepPrint(box: HTMLElement) {
+  if (endPull !== nothing) {
+    endPull()
+    return null
+  }
+  const time = timing('--t-move', '--ease-pass')
+  if (!time.duration) return null
+  const prints = [...box.querySelectorAll<SVGElement>(':scope > .stage')].map((print) => [print, print.cloneNode(true) as SVGElement] as const)
+  return (back: boolean) => {
+    const sheet = box.getBoundingClientRect()
+    const shift = ({ left, top }: DOMRect) => [left - sheet.left, top - sheet.top] as const
+    const runs = prints.flatMap(([print, old]) => {
+      const place = shift(print.getBoundingClientRect())
+      const clipPath = (ahead: boolean) => [frontPolygon(sheet, back ? 1 : 0, ahead, ...place), frontPolygon(sheet, back ? 0 : 1, ahead, ...place)]
+      old.classList.add('stage-old')
+      old.setAttribute('aria-hidden', 'true')
+      print.after(old)
+      return [print.animate({ clipPath: clipPath(back) }, time), old.animate({ clipPath: clipPath(!back) }, time)]
+    })
+    const listening = new AbortController()
+    endPull = () => {
+      endPull = nothing
+      listening.abort()
+      for (const run of runs) run.cancel()
+      for (const [, old] of prints) old.remove()
+    }
+    runs[0]?.addEventListener('finish', () => endPull())
+    // The reader is already on to the next thing, and has to see it.
+    for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => endPull(), { capture: true, signal: listening.signal })
+  }
 }
 
 export interface Clock {

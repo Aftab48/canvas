@@ -90,12 +90,7 @@ export default function SpreadTheDamage() {
       sayCaption
       description={words.description(shuffled, worst.limit, lostBytes(findings), words.verdict[verdict])}
       onReset={() => dispatch({ type: 'reset' })}
-      controls={
-        // Alone among the controls it would stretch to the height of the readouts, and stand beside the middle one.
-        <div>
-          <Switch label={words.shuffle} on={shuffled} onChange={(on) => dispatch({ type: 'shuffle', on })} />
-        </div>
-      }
+      controls={<Switch label={words.shuffle} on={shuffled} onChange={(on) => dispatch({ type: 'shuffle', on })} />}
       readouts={
         <>
           <Readout value={words.verdict[verdict]} tone={verdict === 'scans' ? 'pass' : 'fault'} />
@@ -119,8 +114,10 @@ export default function SpreadTheDamage() {
       <Stage
         wide={{ height: 420 }}
         narrow={{ height: 392 }}
+        print={shuffled}
         art={(layout) => {
           const { plate, strips } = PLACES[layout.name]
+          const scratch = outlinePath(squaresUnder(centre), size)
           return (
             <>
               <Sticker {...plate} size={size}>
@@ -142,7 +139,10 @@ export default function SpreadTheDamage() {
                     <path className="line-past" d={HOME} />
                   </>
                 )}
-                <path className="live" d={outlinePath(squaresUnder(centre), size)} />
+                <g className="handle-art">
+                  <path className="live" stroke="none" d={scratch} />
+                  <path d={scratch} />
+                </g>
               </Sticker>
               <SwatchedBoxes layout={layout} top={strips} blocks={blocks} before={before} />
             </>

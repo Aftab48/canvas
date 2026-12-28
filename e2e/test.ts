@@ -8,8 +8,25 @@ export { expect } from '@playwright/test'
  */
 const HELD_BACK = /^The resource \S+\/_islands\/\S+ was preloaded using link preload but not used/
 
-/** Playwright's test, except that any console error, warning or uncaught exception on the page fails it. */
-export const test = base.extend<{ cleanConsole: void }>({
+/**
+ * Playwright's test, with two differences. Any console error, warning or uncaught exception on the page fails it. And the
+ * figures are there from the start: neither their first print nor the small moves of an untouched handle can get between a
+ * test and what it measures. A test of those asks for them with `test.use({ entrance: true })`.
+ */
+export const test = base.extend<{ cleanConsole: void; entrance: boolean; printed: void }>({
+  entrance: [false, { option: true }],
+  printed: [
+    async ({ page, entrance }, run) => {
+      if (!entrance)
+        await page.addInitScript(() =>
+          addEventListener('DOMContentLoaded', () => {
+            for (const slot of document.querySelectorAll<HTMLElement>('[data-figure]')) Object.assign(slot.dataset, { print: 'printed', touched: '' })
+          }),
+        )
+      await run()
+    },
+    { auto: true },
+  ],
   cleanConsole: [
     async ({ page }, run) => {
       const problems: string[] = []

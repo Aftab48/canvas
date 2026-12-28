@@ -6,6 +6,7 @@ import { Figure } from '@/kit/Figure'
 import { fmt, thousands } from '@/kit/format'
 import { pathOf, type Point } from '@/kit/geometry'
 import { Hatch } from '@/kit/Hatch'
+import { figureId } from '@/kit/ids'
 import { Label } from '@/kit/Label'
 import { Arrowhead } from '@/kit/Mark'
 import { darkPath, Sticker } from '@/kit/objects/Sticker'
@@ -32,7 +33,6 @@ import {
 } from '@/lib/qr'
 import { qrCodeFigure3 as words } from '@/strings/en'
 import { outlinePath, trackOf } from './outline'
-import { SOFT } from './print'
 
 interface State extends Spelling {
   /** Where the last action started from, or null at rest. */
@@ -155,6 +155,8 @@ export default function SpellItInSquares() {
   /** What a reader makes of the squares as they stand, which is nothing before the last step. */
   const read = decode(grid)
   const track = trackOf(rest, SIZE)
+  /** The way that the bits of the last action take, which is the way they are seen to come. */
+  const laying = pathOf(trackOf(PATH.filter((square) => fresh.has(square)), SIZE))
   const digits = first && [first.start, first.start + 4].map((start) => bits.subarray(start, start + 4).join('')).join(' ')
   /** Whether the squares that are drawn large still stand on the grid like that. */
   const isOnGrid = !isFinished && (first !== undefined || step < 3)
@@ -195,8 +197,8 @@ export default function SpellItInSquares() {
       }
       readouts={
         <>
-          {/* Seventeen wide letters without a space would run out of the column, and two spaces would print as one. */}
-          <div style={{ flexBasis: '100%', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
+          {/* Two spaces would print as one. */}
+          <div style={{ flexBasis: '100%', whiteSpace: 'pre-wrap' }}>
             <Readout
               value={read.ok ? words.verdict.reads(read.text) : words.verdict.unfinished}
               tone={read.ok && read.text === text ? 'pass' : undefined}
@@ -223,6 +225,7 @@ export default function SpellItInSquares() {
       <Stage
         wide={{ height: 400 }}
         narrow={{ height: 304 }}
+        print={isFinished}
         art={({ name }) => {
           const { cells, plate, block } = PLACES[name]
           const [whole, onPlate] = detailLines(PLACES[name])
@@ -251,15 +254,21 @@ export default function SpellItInSquares() {
                   <path className="dark" d={darkPath(grid, SIZE)} />
                 ) : (
                   <>
-                    <path className="dark" style={SOFT} d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
+                    <path className="dark dark-soft" d={darkPath(grid, SIZE, (square) => !DATA.has(square))} />
                     <path className="line-context" d={outlinePath(new Set(rest), SIZE)} />
-                    <path className="live" d={outlinePath(fresh, SIZE)} />
-                    {step === 4 && (
-                      <Hatch name="check" kind="plain" scale={fmt(plate.side / (SIZE + 8))}>
-                        <path d={outlinePath(added, SIZE)} />
-                      </Hatch>
-                    )}
-                    <path className="dark" d={darkPath(grid, SIZE, (square) => DATA.has(square))} />
+                    <path className="dark" d={darkPath(grid, SIZE, (square) => DATA.has(square) && !fresh.has(square))} />
+                    <mask id={figureId(3, 'laying', name)} maskUnits="userSpaceOnUse" x={0} y={0} width={SIZE} height={SIZE} style={{ maskType: 'alpha' }}>
+                      <path key={`${text} ${step}`} className="laying" strokeWidth={2} pathLength={1} d={laying} />
+                    </mask>
+                    <g mask={fresh.size ? `url(#${figureId(3, 'laying', name)})` : undefined}>
+                      <path className="live" d={outlinePath(fresh, SIZE)} />
+                      {step === 4 && (
+                        <Hatch name="check" kind="plain" scale={fmt(plate.side / (SIZE + 8))}>
+                          <path d={outlinePath(added, SIZE)} />
+                        </Hatch>
+                      )}
+                      <path className="dark" d={darkPath(grid, SIZE, (square) => fresh.has(square))} />
+                    </g>
                     <path className="line-detail" d={outlinePath(laid, SIZE) + outlinePath(new Set(HEADER), SIZE)} />
                     <path d={outlinePath(added, SIZE) + (isOnGrid ? outlinePath(new Set(FIRST), SIZE) : '')} />
                     <path className="line-route" d={pathOf(track)} />

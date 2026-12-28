@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { fmt } from './format'
-import { degrees, type Point } from './geometry'
+import { degrees, pathOf, type Point } from './geometry'
+import { StandingMark } from './StandingMark'
 import { vars } from './style'
 
 /** Where something that keeps its size in pixels stands. `dx` and `dy` move it off its point, in CSS pixels. */
@@ -32,8 +33,12 @@ export interface MarkProps extends Place {
  * A small drawing around the point 0,0, for a symbol that keeps its size on every screen: a satellite, a pin, a tick.
  * With `at` it stands on the stage. Without, it stands in a line of text or in the key.
  */
-export const Mark = ({ width, height, units, turn, className = '', children, ...place }: MarkProps) => (
+export const Mark = (props: MarkProps) => (props.at ? <StandingMark {...props} at={props.at} /> : <Drawn {...props} />)
+
+/** What a mark looks like. It has no hooks, because the small drawings of the contents page are made on the server. */
+export const Drawn = ({ width, height, units, turn, className = '', children, ref, ...place }: MarkProps & { ref?: Ref<SVGSVGElement> }) => (
   <svg
+    ref={ref}
     className={`mark ${place.at ? 'stage-mark ' : ''}${units ? 'mark-units ' : ''}${className}`}
     viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`}
     {...(!units && { width, height })}
@@ -52,22 +57,25 @@ export interface SignProps extends Place {
   className?: string
 }
 
-const sign = (path: string, kind: string) =>
+/** One or two strokes, in the order the pen makes them, in a square of 10. A sign that comes is drawn. */
+const sign = (strokes: readonly (readonly (readonly [number, number])[])[], kind: string) =>
   function Sign({ size = 10, casing, className = '', ...place }: SignProps) {
+    // The strokes are worked out at their size. A group with a scale would spoil the dashes that draw them.
+    const paths = strokes.map((points) => pathOf(points.map(([x, y]) => ({ x: (x * size) / 10, y: (y * size) / 10 }))))
     return (
       <Mark width={size} height={size} className={`${kind} ${className}`} {...place}>
-        <g transform={`scale(${size / 10})`}>
-          {casing && <path className="casing" d={path} />}
-          <path d={path} />
-        </g>
+        {casing && <path className="casing" d={paths.join('')} />}
+        {paths.map((path) => (
+          <path key={path} className="drawn" pathLength={1} d={path} />
+        ))}
       </Mark>
     )
   }
 
 /** It worked. */
-export const Tick = sign('M-4.5 .5L-1.5 4L4.5 -4', 'pass')
+export const Tick = sign([[[-4.5, 0.5], [-1.5, 4], [4.5, -4]]], 'pass')
 /** It failed, was refused, or was lost. */
-export const Cross = sign('M-4 -4L4 4M4 -4L-4 4', 'fault')
+export const Cross = sign([[[-4, -4], [4, 4]], [[4, -4], [-4, 4]]], 'fault')
 
 /** The open arrowhead: two strokes of 6 px, with its point at `at`, on a line that comes from `from`. */
 export const Arrowhead = ({ at, from, className = 'line-detail' }: { at: Point; from: Point; className?: string }) => (
@@ -87,7 +95,9 @@ export interface DiscProps {
 /** The yellow disc that says "you can drag this". Its children are a glyph around 0,0, drawn in the ink for yellow. */
 export const Disc = ({ size = 24, dx = 0, dy = 0, children }: DiscProps) => (
   <Mark width={size} height={size}>
-    <circle className="live" cx={dx} cy={dy} r={size / 2 - 0.75} />
+    {/* The yellow is a plate of its own, and its outline is on the one before it. */}
+    <circle className="live" stroke="none" cx={dx} cy={dy} r={size / 2 - 0.75} />
+    <circle cx={dx} cy={dy} r={size / 2 - 0.75} />
     <g className="on-signal" transform={dx || dy ? `translate(${dx} ${dy})` : undefined}>
       {children}
     </g>

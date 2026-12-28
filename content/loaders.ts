@@ -19,9 +19,22 @@ export const figures: Figures = {
   // qr-code: end
 
   // upi-payment: begin
+  'upi-payment/1': () => import('./upi-payment/figures/1-follow-one-payment'),
+  'upi-payment/2': () => import('./upi-payment/figures/2-read-the-shops-code'),
+  'upi-payment/3': () => import('./upi-payment/figures/3-look-up-the-address'),
+  'upi-payment/4': () => import('./upi-payment/figures/4-carry-the-pin'),
+  'upi-payment/5': () => import('./upi-payment/figures/5-break-a-hop'),
+  'upi-payment/6': () => import('./upi-payment/figures/6-settle-up'),
   // upi-payment: end
 
   // phone-location: begin
+  'phone-location/1': () => import('./phone-location/figures/1-drag-the-satellites'),
+  'phone-location/2': () => import('./phone-location/figures/2-one-distance-one-circle'),
+  'phone-location/3': () => import('./phone-location/figures/3-three-circles-one-point'),
+  'phone-location/4': () => import('./phone-location/figures/4-turn-time-into-distance'),
+  'phone-location/5': () => import('./phone-location/figures/5-fix-the-phones-clock'),
+  'phone-location/6': () => import('./phone-location/figures/6-bunch-them-up'),
+  'phone-location/7': () => import('./phone-location/figures/7-walk-into-the-city'),
   // phone-location: end
 
   // blood-donor: begin

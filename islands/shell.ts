@@ -1,5 +1,6 @@
 import './early'
-import { ensure, persist } from './files'
+import './turn'
+import { ensure, persist, staying } from './files'
 
 // scripts/islands.mjs writes this inline into <head>, with the names of the shell's files in data-needs, the entry
 // first. It starts the entry, in place of a <script type="module" src>.
@@ -13,7 +14,8 @@ const files = document.currentScript!.dataset.needs!.split(' ')
 const parsed = new Promise((resolve) => addEventListener('DOMContentLoaded', resolve))
 
 // What a reader without JavaScript sees: the drawings and captions, and no control that would do nothing. The page looks
-// like this from the first failure until the entry runs, or once the files have been on their way for ten seconds.
+// like this from a second after the first failure until the entry runs, or once the files have been on their way for ten
+// seconds. On a page that is being left it would only make everything jump.
 const still = document.createElement('style')
 still.textContent = '[data-figure]:not([data-live]) .needs-js{display:none!important}'
 const showStill = () => document.head.append(still)
@@ -28,7 +30,8 @@ void Promise.all([parsed, ...files.map((file) => persist((firstTry) => ensure(fi
       still.remove()
     },
     // The files are here and will not start, which another download cannot change.
-    (error) => {
+    async (error) => {
+      await staying()
       showStill()
       throw error
     },
