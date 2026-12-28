@@ -656,15 +656,18 @@ test.describe('theme switch', () => {
 })
 
 for (const path of ['/', '/about', ESSAY]) {
-  test(`${path} does not scroll sideways at 360 px`, async ({ page }) => {
+  test(`${path} does not scroll sideways at 360 px, not even with its text at twice the size`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
     await page.goto(path)
-    const { content, visible } = await page.evaluate(() => ({
-      content: document.documentElement.scrollWidth,
-      visible: document.documentElement.clientWidth,
-    }))
-    expect(visible).toBeLessThanOrEqual(360)
-    expect(content).toBeLessThanOrEqual(visible)
+    for (const size of ['100%', '200%']) {
+      const { content, visible } = await page.evaluate((fontSize) => {
+        const root = document.documentElement
+        root.style.fontSize = fontSize
+        return { content: root.scrollWidth, visible: root.clientWidth }
+      }, size)
+      expect(visible).toBeLessThanOrEqual(360)
+      expect(content, `text at ${size}`).toBeLessThanOrEqual(visible)
+    }
   })
 
   test(`the keyboard reaches every control on ${path}`, async ({ page, browserName }) => {

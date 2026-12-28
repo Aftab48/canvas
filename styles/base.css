@@ -501,8 +501,11 @@ main {
 
 .site-header {
   display: flex;
+  /* With the browser's text at twice its size, the theme switch takes a line of its own on a phone. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s3);
+  justify-content: flex-end;
+  column-gap: var(--s3);
   min-block-size: var(--s8);
   border-block-end: var(--rule);
   font: var(--type-control);
