@@ -232,6 +232,168 @@ test.describe('without JavaScript', () => {
 // blood-donor figure 5: begin
 // blood-donor figure 5: end
 // blood-donor figure 6: begin
+import { bloodDonorFigure6 } from '@/strings/en'
+
+test.describe('figure 6, Widen the search', () => {
+  const { handle, verdict, readouts, caption, groups, say, picker, note } = bloodDonorFigure6
+  const edgeOf = (figure: Locator) => handleOf(figure, handle)
+  const minutes = (figure: Locator) => readout(figure, readouts.minute)
+  const inCircle = (figure: Locator) => readout(figure, readouts.inCircle)
+  /** The step that is on, as the time axis prints it. */
+  const onAxis = (figure: Locator) => figure.locator('.stage-layout:visible .label-strong')
+  /** Beside the map the axis is upright and has the units in its rows. Under the map they are in the names of the rows. */
+  const axis = (page: Page, km: number, minute: number, asked: number) =>
+    page.viewportSize()!.width < 700 ? [`${km}`, `${minute}`, `${asked}`] : [`${minute}\u00a0min`, `${km}\u00a0km, ${asked} asked`]
+  /** What tests/blood/essay.test.ts pins for a group at a step. */
+  const at = (group: keyof typeof groups, minute: number, km: number, asked: number, found: string, wait = 10) => ({
+    group: groups[group],
+    minute,
+    km: `${km}\u00a0km`,
+    asked,
+    inCircle: found,
+    more: asked === 1 ? '1 more person' : `${asked} more people`,
+    wait,
+    thin: 5,
+  })
+
+  /** Takes the edge of the circle and pulls it this many kilometres away from the hospital. */
+  async function pullEdge(page: Page, figure: Locator, km: number, { release = true } = {}) {
+    await figure.locator('.figure-stage').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const stage = (await figure.locator('.stage-layout:visible').boundingBox())!
+    const box = (await edgeOf(figure).boundingBox())!
+    const perKm = page.viewportSize()!.width < 700 ? (stage.width * 2.5) / 360 : (stage.width * 4.4) / 880
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + 0.9 * km * perKm, y - 0.436 * km * perKm, { steps: 10 })
+    if (release) await page.mouse.up()
+  }
+
+  test('asks 3 people once the circle is pulled out to 35 km, 5 in all by the last one, and 40 with the other sign', async ({ page }) => {
+    const figure = await open(page, 6)
+    await expect(verdictOf(figure)).toHaveText('1 person asked so far')
+    await expect(minutes(figure)).toHaveText('0\u00a0min')
+    await expect(inCircle(figure)).toHaveText('1\u00a0person')
+    await expect(captionOf(figure)).toHaveText(caption.thin(at('O-', 0, 10, 1, '1 person')))
+    await expect(onAxis(figure)).toHaveText(axis(page, 10, 0, 1))
+    await expect.poll(() => found(figure)).toBe(1)
+    const before = await drawn(figure)
+
+    await pullEdge(page, figure, 25, { release: false })
+    await expect(edgeOf(figure)).toHaveAttribute('aria-valuetext', '35 kilometres')
+    await expect(verdictOf(figure)).toHaveText('3 people asked so far')
+    await expect.poll(() => found(figure)).toBe(2)
+    await expect(figure.getByText('Step 2 of 4')).toBeVisible()
+    await expect(spokenBy(figure)).toBeEmpty()
+    await page.mouse.up()
+    await expect(spokenBy(figure)).toHaveText(
+      `${say('O negative', '35 kilometres')}. Step 2 of 4. 3 people asked so far. Since the request 10 minutes. Found in the circle 3 people.`,
+    )
+    await expect(captionOf(figure)).toHaveText(caption.new(at('O-', 10, 35, 2, '3 people')))
+    await expect(onAxis(figure)).toHaveText(axis(page, 35, 10, 2))
+
+    const next = figure.getByRole('button', { name: 'Next' })
+    await next.click()
+    await expect(captionOf(figure)).toHaveText(caption.new(at('O-', 20, 70, 1, '4 people')))
+    await next.click()
+    await expect(verdictOf(figure)).toHaveText('5 people asked in all')
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(edgeOf(figure)).toHaveAttribute('aria-valuetext', '100 kilometres')
+    await expect(captionOf(figure)).toHaveText(caption.lastNew(at('O-', 30, 100, 1, '5 people')))
+    await expect.poll(() => found(figure)).toBe(1)
+
+    // Another patient keeps the circle.
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('40 people asked in all')
+    await expect(minutes(figure)).toHaveText('80\u00a0min')
+    await expect(inCircle(figure)).toHaveText('64\u00a0people')
+    await expect(captionOf(figure)).toHaveText(caption.lastOld(at('O+', 80, 100, 10, '64 people')))
+    await expect.poll(() => found(figure)).toBe(10)
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(verdictOf(figure)).toHaveText('1 person asked so far')
+    await expect(edgeOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('steps from circle to circle with the arrow keys, where up and right mean wider', async ({ page }) => {
+    const figure = await open(page, 6)
+    await edgeOf(figure).focus()
+    for (const [key, km, asked] of [
+      ['ArrowUp', 35, 3],
+      ['ArrowRight', 70, 4],
+      ['ArrowDown', 35, 3],
+      ['ArrowLeft', 10, 1],
+      ['Shift+ArrowUp', 100, 5],
+      ['Home', 10, 1],
+      ['End', 100, 5],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(edgeOf(figure)).toHaveAttribute('aria-valuetext', `${km} kilometres`)
+      await expect(verdictOf(figure)).toHaveText(verdict[km === 100 ? 'inAll' : 'soFar'](asked === 1 ? '1 person' : `${asked} people`))
+    }
+    await expect(descriptionOf(figure)).toHaveText(
+      'A map of an invented region, 140 by 100 kilometres, with a city, three towns and 300 donors. The hospital stands in the city, in the middle of four search circles with radii of 10, 35, 70 and 100 kilometres, and a time axis starts them at 0, 10, 20 and 30 minutes. The search for a patient who is O negative has reached the circle with a radius of 100 kilometres, which holds 5 people who can be asked. Asked now: 1. Asked earlier: 4. Not asked: 0.',
+    )
+  })
+
+  test('waits an hour with 28 people in the first circle, and then asks people it had already circled', async ({ page }) => {
+    const figure = await open(page, 6)
+    await pick(figure, picker.signs['+'].spoken)
+    await expect(verdictOf(figure)).toHaveText('10 people asked so far')
+    await expect(captionOf(figure)).toHaveText(caption.full(at('O+', 0, 10, 10, '28 people', 60)))
+    await expect(descriptionOf(figure)).toContainText('Asked now: 10. Asked earlier: 0. Not asked: 18.')
+    const next = figure.getByRole('button', { name: 'Next' })
+    await next.click()
+    await expect(minutes(figure)).toHaveText('60\u00a0min')
+    await expect(inCircle(figure)).toHaveText('51\u00a0people')
+    await expect(captionOf(figure)).toHaveText(caption.mostlyOld(at('O+', 60, 35, 10, '51 people')))
+    await expect(onAxis(figure)).toHaveText(axis(page, 35, 60, 10))
+    await next.click()
+    await expect(captionOf(figure)).toHaveText(caption.old(at('O+', 70, 70, 10, '58 people')))
+    await expect.poll(() => found(figure)).toBe(10)
+  })
+
+  // One test for each width, because 32 states take a while.
+  for (const width of [340, 360, 412, 430, 480])
+    test(`keeps its height at ${width} px, at every step of every group, and scrolls nowhere sideways`, async ({ page }) => {
+      const figure = await open(page, 6)
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('.stage-narrow')).toBeVisible()
+      const seen = new Set<string>()
+      for (const letter of ['O', 'A', 'B', 'AB'])
+        for (const sign of [picker.signs['-'].spoken, picker.signs['+'].spoken]) {
+          await pick(figure, letter)
+          await pick(figure, sign)
+          await edgeOf(figure).press('Home')
+          for (const step of [1, 2, 3, 4]) {
+            await expect(figure.getByText(`Step ${step} of 4`)).toBeVisible()
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+            seen.add(`${Math.round((await figure.boundingBox())!.height)} high, ${Math.max(0, overflow)} over`)
+            await edgeOf(figure).press('ArrowUp')
+          }
+        }
+      expect([...seen]).toEqual([expect.stringMatching(/^\d+ high, 0 over$/)])
+    })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the first circle, all four on the time axis, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-6')
+      await expect.poll(() => found(figure)).toBe(1)
+      await expect(figure.locator('.stage-layout:visible .handle-look')).toBeVisible()
+      await expect(onAxis(figure)).toHaveText(axis(page, 10, 0, 1))
+      await expect(verdictOf(figure)).toHaveText('1 person asked so far')
+      await expect(captionOf(figure)).toHaveText(
+        'Within 10\u00a0km of the hospital only 1 person can be asked for O negative, so the search widens after 10 minutes; with more than 5 it would wait an hour.',
+      )
+      await expect(figure.getByText(note(10), { exact: true })).toBeVisible()
+      for (const control of await figure.locator('button, input, [role=slider]').all()) await expect(control).toBeHidden()
+    })
+  })
+})
 // blood-donor figure 6: end
 // blood-donor figure 7: begin
 // blood-donor figure 7: end
