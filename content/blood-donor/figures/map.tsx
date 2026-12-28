@@ -68,6 +68,8 @@ export const SIZES: Record<Layout['name'], { ring: number; disc: number }> = {
 }
 
 const circle = ({ x, y }: Point, r: number) => `M${fmt(x - r)} ${fmt(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
+/** One person's ring in a path of figure 5, where whoever can be asked has a heavier outline than anybody on the map. */
+export { circle as ringPath }
 
 /**
  * Sorts discs into layers in which none touches another, each above every earlier one that it overlaps. A layer can then be
