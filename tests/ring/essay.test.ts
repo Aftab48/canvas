@@ -546,70 +546,24 @@ describe('figure 5, Beat the deadline', () => {
 })
 
 describe('figure 6, Miss the call', () => {
-  const REPLIES = ['ignore', 'decline', 'hang-up-early', 'hear-it', 'snooze'] as const
-  type Reply = (typeof REPLIES)[number]
-  interface State {
-    first: Reply
-    second: Reply
-    cut: ring.HandoverId | null
-    rules: Partial<ring.Controls>
-    phone: ring.PhoneState
-    lowered: boolean
-    order: ring.StartupOrder
-  }
+  const { REPLIES } = ring
+  type Reply = ring.Reply
+  type State = Omit<ring.Choices, 'rules' | 'lengths'> & { rules: Partial<ring.Controls> }
   const DAY: ring.Controls = { list: 'none', minute: 630, ageMinutes: 2, callsToday: 1, threadRang: false, nightCalls: false }
   const START: State = { first: 'ignore', second: 'ignore', cut: null, rules: {}, phone: 'locked', lowered: false, order: 'show-first' }
 
+  /** What the figure shows, worked out by the function it calls. */
   const play = (over: Partial<State> = {}) => {
     const state = { ...START, ...over }
-    const decision = must(ring.decide(...ring.fromControls({ ...DAY, ...state.rules })))
-    const shown = ring.present(state.phone, 'call', { downgraded: state.lowered })
-    const fault = [state.cut && ring.CUTS[state.cut], must(ring.budget(ring.EXAMPLE_STEPS, state.order)).fault]
-    const run = must(
-      ring.run({ decision, phone: shown, first: { fault, response: state.first }, second: { fault, response: state.second } }),
-    )
-    return { state, decision, shown, ...run }
+    const played = ring.playOut({ ...state, rules: { ...DAY, ...state.rules }, lengths: ring.EXAMPLE_STEPS })!
+    return { ...played, state, decision: played.decided, shown: ring.present(state.phone, 'call', { downgraded: state.lowered }) }
   }
   type Played = ReturnType<typeof play>
   const noticed = ({ attempts }: Played) => attempts.filter(({ ring: rang }) => rang?.noticed).length
   const recorded = ({ attempts }: Played) => attempts.map((attempt) => attempt.recorded)
-
-  /** The moment of the second ring, when it falls in quiet hours and the first did not. */
-  const nightClock = ({ attempts, decision }: Played) => {
-    const at = decision.now + (attempts[1]?.startMs ?? 0)
-    const quiet = (now: number) => ring.isQuiet(now, ring.DEFAULT_SETTINGS)
-    return attempts[1] && quiet(at) && !quiet(decision.now) ? clock(ring.minuteOfDay(at)) : null
-  }
-
-  /** The verdict table of the plan, 6.7: first match. */
-  function verdict(played: Played) {
-    const { ending, refusedBy, attempts } = played
-    const words = recorded(played)
-    if (ending.kind === 'digest') return 'digest'
-    if (refusedBy) return 'refused'
-    if (ending.kind === 'unknown') return 'unknown'
-    if (ending.kind === 'handled') return attempts.length === 1 ? 'handledFirst' : 'handledSecond'
-    if (ending.kind === 'snoozed') return 'snoozed'
-    if (words.at(-1) === 'no push') return 'noPush'
-    if (words.at(-1) === 'declined') return 'declined'
-    if (words.at(-1) === 'hung up') return 'hungUp'
-    if (words.every((word) => word === 'missed')) return noticed(played) === 2 ? 'missedTwice' : noticed(played) === 0 ? 'unnoticed' : '?'
-    return 'failed'
-  }
-
-  /** The caption table of the plan, 6.7: first match. */
-  function caption(played: Played) {
-    const { ending, refusedBy, attempts, state } = played
-    if (ending.kind === 'digest') return 'digest'
-    if (refusedBy) return 'refused'
-    if (ending.kind === 'unknown') return 'unknown'
-    const [first, second] = attempts.map(({ fault }) => fault)
-    if (first === 'not-noticed') return state.phone === 'dnd' ? 'dnd' : 'hidden'
-    if (first) return first
-    if (nightClock(played)) return 'night'
-    if (second === 'cannot-join') return 'cannotJoinSecond'
-    return second === undefined ? `first.${state.first}` : `second.${state.second}`
-  }
+  const nightClock = ({ nightMinute }: Played) => nightMinute && clock(nightMinute)
+  const verdict = (played: Played) => played.verdict
+  const caption = (played: Played) => played.caption
 
   it('starts with rings from 0:00 to 0:40 and 3:40 to 4:20, and then the message', () => {
     const start = play()

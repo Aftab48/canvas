@@ -1496,5 +1496,132 @@ export const phoneRingFigure5 = {
 }
 // phone-ring figure 5: end
 // phone-ring figure 6: begin
+/** What one try looks like on the clock of figure 6, for its description. */
+interface TryInWords {
+  /** `hidden` rang, but nothing showed or sounded. */
+  is: 'rings' | 'hidden' | 'silent' | 'unknown'
+  time: string
+}
+
+export const phoneRingFigure6 = {
+  title: 'Miss the call',
+  /** \n marks the line break of the narrow drawing; the wide one puts a space there. */
+  rules: 'Pager’s\nrules',
+  stops: { server: 'Server', 'push-network': 'Push network', phone: 'Phone', app: 'App', screen: 'Screen', voice: 'Voice' },
+  break: 'Break',
+  gaps: {
+    send: 'server and push network',
+    deliver: 'push network and phone',
+    start: 'phone and app',
+    show: 'app and screen',
+    join: 'screen and voice',
+  },
+  breakAt: (gap: string | null) => (gap ? `Between ${gap}` : 'Not in use'),
+  /** In the key, beside small drawings of the three. */
+  email: 'An urgent email',
+  ringing: 'The phone rings',
+  message: 'The message in the app',
+  minutes: (n: number, isLast: boolean) => (isLast ? `${n}\u00a0min` : String(n)),
+  notDocumented: 'Not documented',
+  unsure: '?',
+  part: 'What to change',
+  parts: { you: 'You', email: 'Email', day: 'Day', phone: 'Phone', startup: 'Start-up' },
+  first: 'First ring',
+  second: 'If it rings again',
+  replies: { ignore: 'Ignore', decline: 'Decline', 'hang-up-early': 'Hang up', 'hear-it': 'Hear it', snooze: 'Snooze' },
+  sender: 'The sender',
+  senders: { never: 'Never call', none: 'On no list', always: 'Always call' },
+  age: 'Age of the email',
+  night: 'Night calls for always-call senders',
+  time: 'Time of day',
+  calls: 'Calls already made today',
+  thread: 'This thread rang in the last 2 hours',
+  phoneState: 'Phone state',
+  phoneStates: { ...phoneStates, dozing: 'Asleep' },
+  lower: 'Google treats Pager’s calls as ordinary',
+  order: 'When to show the call',
+  orders: { 'show-first': 'First', 'connect-first': 'Last' },
+  steps: { wake: 'Wake', show: 'Show', ringtone: 'Ringtone', voice: 'Voice' },
+  readouts: { rings: 'Rings you could notice', gets: 'You get', when: 'It comes' },
+  gets: { handled: 'the email, read out', message: 'a message', snoozed: 'a new call', digest: 'the digest', unknown: 'an unknown result' },
+  when: {
+    now: () => 'straight away',
+    after: (time: string) => `after ${time}`,
+    in: (time: string) => `in ${time}`,
+    at: (time: string) => `at ${time}`,
+    unknown: () => 'at an unknown time',
+  },
+  unknown: 'unknown',
+  verdict: {
+    digest: 'No call for this sender',
+    refused: 'Pager refuses to call',
+    unknown: 'Not documented',
+    handledFirst: 'Heard on the first ring',
+    handledSecond: 'Heard on the second ring',
+    snoozed: 'Snoozed for 30 minutes',
+    noPush: 'Never rings',
+    declined: 'You declined the call',
+    hungUp: 'You hung up too early',
+    missedTwice: 'Missed twice',
+    unnoticed: 'Never noticed',
+    failed: 'Never reached the voice',
+  },
+  /** Why Pager refused, by the rule that did. */
+  because: {
+    'quiet-hours': 'it’s quiet hours',
+    'too-old': 'the email is over 30 minutes old',
+    'thread-rang': 'this thread rang in the last 2 hours',
+    'daily-limit': 'it has made its 5 calls for the day',
+  },
+  caption: {
+    digest: () => 'The sender is on your never-call list, so the call never sets out and the email waits for the daily digest.',
+    refused: ({ because, until }: { because: string; until: string | null }) =>
+      `Pager refused before the call set out, because ${because}; the message comes ${until ? `at ${until}` : 'straight away'}.`,
+    unknown: () =>
+      'No official page says whether a call treated as ordinary still gets through to a sleeping phone when you’ve exempted the app from battery limits, as here.',
+    'send-failed': () =>
+      'Google’s push network never took the push, and in that case Pager skips the second try and leaves a message in the app.',
+    'phone-offline': () =>
+      'The phone was offline both times, so the server heard nothing and gave up after 2\u00a0min 20\u00a0s, twice.',
+    'start-refused': () => 'Android refused to start the call service, so the app reported a failure, and 3 minutes later the same thing happened again.',
+    'window-missed': () =>
+      'The call missed the five seconds Android allows; if Android then closes the app, nobody tells the server, which waits 2\u00a0min 20\u00a0s each time.',
+    'cannot-join': () => 'You answered, but the phone couldn’t join the voice; Pager counts that as a failure, which earns one more ring.',
+    cannotJoinSecond: () => 'You answered the second ring, but the phone couldn’t join the voice, and Pager stops at two.',
+    dnd: () => 'Do Not Disturb hid both rings, because you haven’t let Pager through, so what you chose to do never mattered.',
+    hidden: () => 'The call never showed or sounded, so both tries passed without you.',
+    night: ({ night }: { night: string }) =>
+      `The second ring came at ${night}, inside quiet hours, because Pager doesn’t ask its rules again.`,
+    'first.decline': () => 'Declining is an answer, so Pager doesn’t ring again; the email becomes a message straight away.',
+    'first.hang-up-early': () => 'You hung up before hearing the email, so it becomes a message, and there’s no second ring.',
+    'first.hear-it': () => 'You heard the email, so there’s nothing left for Pager to do.',
+    'first.snooze': () => 'You asked for more time, so a new call comes in 30 minutes, and that one can ring twice as well.',
+    'second.ignore': ({ label }: { label: string | null }) =>
+      `You missed both rings, so 4\u00a0min 20\u00a0s after the first one began the email becomes a message marked “${label}”.`,
+    'second.decline': () => 'You missed the first ring and declined the second, so the email becomes a message.',
+    'second.hang-up-early': () => 'You missed the first ring and hung up on the second before hearing the email, so it becomes a message.',
+    'second.hear-it': () => 'You missed the first ring, but Pager tried once more 3 minutes later, and you heard the email.',
+    'second.snooze': () => 'You missed the first ring and snoozed the second, so a new call comes in 30 minutes.',
+  },
+  /** `lost` is the two stops that the call got lost between, and `ends` is what comes of it and when. */
+  description: ({ sets, lost, tries, wait, ends }: { sets: 'refused' | 'answered' | 'unanswered' | 'lost' | 'unknown'; lost: string | null; tries: TryInWords[]; wait: string; ends: string }) => {
+    const relay = {
+      refused: 'Pager’s rules are a door, and it is shut, so none of the six stops behind it is ever reached: server, push network, phone, app, screen, voice.',
+      answered: 'An email passes Pager’s rules and travels through the server, push network, phone, app and screen to the voice.',
+      unanswered: 'An email passes Pager’s rules and travels through the server, push network, phone and app to the screen. Nobody answers, so it doesn’t reach the voice.',
+      lost: `An email passes Pager’s rules and sets out through six stops: server, push network, phone, app, screen, voice. It is lost between ${lost}.`,
+      unknown: 'An email passes Pager’s rules and travels through the server to the push network. A question mark stands between that and the phone.',
+    }
+    const what = {
+      rings: (time: string) => `the phone rings for ${time}`,
+      hidden: (time: string) => `the call goes on for ${time} without showing or sounding`,
+      silent: (time: string) => `nothing rings, and the try ends after ${time}`,
+      unknown: () => 'no page says what happens',
+    }
+    const clock = tries.map(({ is, time }) => what[is](time)).join(`; ${wait} later, `)
+    return `${relay[sets]} Below, on a clock of 8 minutes${clock ? `: ${clock}` : ', nothing rings'}. You get ${ends}.`
+  },
+  note: 'Your 8 seconds to respond are invented, and so is a relay that takes no time. What follows a missed start-up limit is inferred from Pager’s code; the real app shows its call after 3 seconds anyway. A ring in Battery Saver, or one Google treats as ordinary, is inferred too, with Pager exempt from battery limits.',
+}
 // phone-ring figure 6: end
 // phone-ring: end

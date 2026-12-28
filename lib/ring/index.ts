@@ -58,4 +58,5 @@ export * from './night'
 export * from './race'
 // phone-ring figure 5: end
 // phone-ring figure 6: begin
+export * from './playout'
 // phone-ring figure 6: end
