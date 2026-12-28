@@ -27,7 +27,7 @@ const pick = (figure: Locator, name: string) => figure.getByRole('radio', { name
 /** How many people are drawn in yellow. Several share a path. */
 const found = (figure: Locator) =>
   figure
-    .locator('.stage-layout:visible svg.stage path.live')
+    .locator('.stage-layout:visible svg.stage:not(.stage-old) path.live')
     .evaluateAll((paths) => paths.reduce((sum, path) => sum + path.getAttribute('d')!.split('M').length - 1, 0))
 
 /** Takes the hospital by its head and moves it this many kilometres over the map, which figures 1, 6 and 7 draw at one scale. */
