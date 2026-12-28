@@ -2,34 +2,16 @@ import { memo } from 'react'
 
 /**
  * A printed value. Its unit is set lighter, whether it is given apart or a formatter joined it on, as in "4 m". With `turns`
- * its figures sit on wheels, like those of a numbering machine, and a figure that changes is turned to.
+ * a figure that changes is turned to, as on a numbering machine: kit/arrivals.ts draws that over the text, which stays one
+ * piece, because a screen reader stops at every element that a number is cut into.
  */
 export const Value = memo(({ text, unit, turns }: { text: string; unit?: string; turns?: boolean }) => (
   <>
-    {text
-      .split(/(\u00a0[^\d\s]+)/)
-      .map((part, i) => (i % 2 ? <span key={i} className="unit">{part}</span> : turns ? <Wheels key={i} text={part} /> : part))}
+    {text.split(/(\u00a0[^\d\s]+)/).map((part, i) => {
+      if (i % 2) return <span key={i} className="unit">{part}</span>
+      return turns && /\d/.test(part) ? <span key={i} className="wheels">{part}</span> : part
+    })}
     {unit && <span className="unit">{`\u00a0${unit}`}</span>}
   </>
 ))
 Value.displayName = 'Value'
-
-/** Counted from the right, so that 99 and 100 have the same wheel for their ones. */
-const Wheels = ({ text }: { text: string }) =>
-  text.split(/(\d[\d,.]*)/).map((part, i) =>
-    i % 2 ? (
-      <span key={i} className="wheels">
-        {Array.from(part, (figure, at) =>
-          figure >= '0' ? (
-            <span key={part.length - at} className="wheel">
-              {figure}
-            </span>
-          ) : (
-            figure
-          ),
-        )}
-      </span>
-    ) : (
-      part
-    ),
-  )

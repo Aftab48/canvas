@@ -14,8 +14,8 @@ it('the README names every component of the kit', () => {
   const names = readdirSync('kit')
     .filter((file) => file.endsWith('.tsx'))
     .map((file) => file.replace('.tsx', ''))
-  // One is for pages that hold figures, the other prints a value for the controls.
-  const inside = ['FigureSlot', 'Value']
+  // One is for pages that hold figures, one prints a value for the controls, and one is a Mark that has a place.
+  const inside = ['FigureSlot', 'StandingMark', 'Value']
   for (const name of names.filter((one) => !inside.includes(one))) expect(readme, name).toMatch(new RegExp(`\`<?${name}\\b`))
 })
 

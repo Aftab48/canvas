@@ -72,6 +72,22 @@ test('a handle that was touched makes no more small moves', async ({ page }) => 
   expect(await seen(page)).not.toContain('inviting')
 })
 
+test('a number that turns stays one piece of text, and is as it was when it has turned', async ({ page }) => {
+  await page.goto(ESSAY)
+  const slot = slotOf(page, 4)
+  await slot.scrollIntoViewIfNeeded()
+  await expect(slot).toHaveAttribute('data-live', 'true')
+  const output = slot.locator('.readout:not(.verdict) output').first()
+  const wheels = output.locator('.wheels')
+  const before = await output.textContent()
+  await slot.getByRole('button', { name: /^Byte 5 of / }).press('Enter')
+  await expect(output).not.toHaveText(before!)
+  await expect(wheels).toHaveCount(1)
+  await expect(wheels).not.toHaveAttribute('data-turning')
+  // One text, with nothing left over it.
+  expect(await wheels.evaluate((element) => [element.childNodes.length, element.firstChild!.nodeType])).toEqual([1, 3])
+})
+
 test('nothing moves for a reader who asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(ESSAY)
