@@ -358,7 +358,7 @@ What to know when you draw:
 - Give what can fail by itself a shape by itself in the `Hatch`, with a `key`.
 - A handle whose picture is in `art` has its shapes in `<g className="handle-art">`, or it can't make its small move.
 - A path that should be drawn like a pen stroke when it comes has the class `drawn` and `pathLength={1}`. `registers` is for a filled part that is laid on outlines that are there, `ruled` for a group whose hatching, frame and cross come together, and `laying` for a stroke in a mask that uncovers squares along a way.
-- A test that takes a picture or compares two drawings waits until `document.getAnimations()` is empty, or asks for reduced motion.
+- The tests see every figure printed already (`e2e/test.ts`). After an action the old drawing lies over the new one for a quarter of a second, as `.stage-old`, so look for parts in `.stage:not(.stage-old)`.
 
 For motion that shows the mechanism itself:
 

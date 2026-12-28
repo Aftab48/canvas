@@ -8,6 +8,8 @@ import { expect, test } from './test'
  */
 const ESSAY = '/qr-code'
 
+test.use({ entrance: true })
+
 const slotOf = (page: Page, n: number) => page.locator(`[data-figure="qr-code/${n}"]`)
 const handleOf = (page: Page, n: number) => slotOf(page, n).getByRole('slider').first()
 
