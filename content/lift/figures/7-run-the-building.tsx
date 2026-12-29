@@ -7,7 +7,7 @@ import { duration, measure } from '@/kit/format'
 import type { Layout, Point } from '@/kit/geometry'
 import { Handle } from '@/kit/Handle'
 import { Label } from '@/kit/Label'
-import { Arrowhead } from '@/kit/Mark'
+import { Arrowhead, Mark } from '@/kit/Mark'
 import { Readout } from '@/kit/Readout'
 import { Scale } from '@/kit/Scale'
 import { Stage } from '@/kit/Stage'
@@ -253,12 +253,14 @@ export default function RunTheBuilding() {
   const run = runOf(settings, perMinute)
   const wait = run.averageWait
   const key = lift.tellBuilding(run)
+  const isAlone = settings.lifts === 1
   useCurves([settings, before])
 
   const figure = useRef<HTMLElement>(null)
   const time = useTime(START.at)
   const clock = useRun(figure, time, state, lift.PACE.building, (now) => dispatch({ type: 'stand', at: now }))
-  const { stop } = clock
+  const { stop, pause, seek } = clock
+  const hold = useCallback(() => running && pause(), [running, pause])
   const openPart = useCallback((value: State['part']) => dispatch({ type: 'part', part: value }), [])
   const set = useCallback(
     (change: Change) => {
@@ -286,7 +288,7 @@ export default function RunTheBuilding() {
       caption={captionFor(state, run)}
       captionRoom={[words.caption.start]}
       description={describe(lifts, whens[settings.when], words.crowdAt(perMinute), rules[settings.rule], parks[settings.park], waitFor(wait, true))}
-      say={isStop ? words.say(spokenTime(at), String(waiting), String(inside)) : undefined}
+      say={isStop ? words.say(spokenTime(at), String(waiting), String(inside), isAlone) : undefined}
       hold={running}
       onReset={() => {
         stop()
@@ -298,19 +300,20 @@ export default function RunTheBuilding() {
             running={running}
             nextName={words.next.minute}
             onPlay={play}
-            onPause={clock.pause}
-            onNext={() => clock.seek(lift.nextTime(STOPS, time.now))}
+            onPause={pause}
+            onNext={() => seek(lift.nextTime(STOPS, time.now))}
           />
           <Controls settings={settings} part={part} onPart={openPart} onSet={set} />
         </>
       }
       readouts={
         <>
-          <Readout value={words.verdict[key]} tone={key === 'swamped' ? 'fault' : undefined} room={words.verdict.slow} />
+          <Readout value={words[isAlone ? 'verdictAlone' : 'verdict'][key]} tone={key === 'swamped' ? 'fault' : undefined} room={words.verdict.slow} />
           <Readout label={words.readouts.average} value={waitFor(wait)} spoken={waitFor(wait, true)} room={WIDEST} />
           <Readout label={words.readouts.longest} value={waitFor(run.longestWait)} spoken={waitFor(run.longestWait, true)} room={WIDEST} />
         </>
       }
+      keyItems={[{ mark: dashed, text: words.key, gone: !before }]}
       note={words.note}
     >
       <Stage
@@ -361,8 +364,8 @@ export default function RunTheBuilding() {
           const point = { x: xOfCrowd(curve, perMinute), y: yOfWait(curve, wait) }
           return (
             <>
-              {/* Written first, because it is the first thing to try, and gets the small move and the focus after Reset. Painted over what follows. */}
-              <Scale from={{ x: curve.from, y: curve.y }} to={{ x: curve.to, y: curve.y }} min={2} max={16} ticks={curve.ticks} line="object" />
+              <Paper curve={curve} crowd={crowd} isWide={isWide} />
+              {/* Written before the clock's, because it is the first thing to try, and gets the small move and the focus after Reset. */}
               <Handle
                 order={1}
                 name={words.crowd}
@@ -375,17 +378,6 @@ export default function RunTheBuilding() {
                   dispatch({ type: 'crowd', perMinute: PEOPLE[Math.round((x - curve.from) / step)]!, at: time.now })
                 }}
               />
-              <Label at={{ x: crowd, y: curve.y }} anchor={isWide ? 'end' : 'start'} soft>
-                {words.crowdShort}
-              </Label>
-              {[0, 60, CURVE_TOP].map((value) => (
-                <Label key={value} at={{ x: curve.from, y: yOfWait(curve, value) }} dx={-8} anchor="end" soft bare>
-                  {value === CURVE_TOP ? measure(String(value), 's') : value}
-                </Label>
-              ))}
-              <Label at={{ x: curve.from, y: curve.top }} dy={isWide ? -30 : -12} anchor="start">
-                {words.curve}
-              </Label>
               {wait > CURVE_TOP && <Arrowhead at={point} from={{ x: point.x, y: curve.y }} className="line-detail" />}
               <Label {...valueAt(curve, point, perMinute, wait, runsOf(settings)[1]?.averageWait ?? wait, px)} strong>
                 {waitFor(wait)}
@@ -402,8 +394,8 @@ export default function RunTheBuilding() {
                 name={words.time}
                 spoken={spokenTime}
                 top={roofOf(house)}
-                onSeek={clock.seek}
-                onHold={() => running && clock.pause()}
+                onSeek={seek}
+                onHold={hold}
               />
             </>
           )
@@ -412,6 +404,33 @@ export default function RunTheBuilding() {
     </Figure>
   )
 }
+
+/** The sign for the curve as it was. */
+const dashed = (
+  <Mark width={18} height={10}>
+    <path className="line-past" d="M-9 0H9" />
+  </Mark>
+)
+
+/** The two scales of the curve and their names, which no change of the reader's touches. */
+const Paper = memo(function Paper({ curve, crowd, isWide }: { curve: Curve; crowd: number; isWide: boolean }) {
+  return (
+    <>
+      <Scale from={{ x: curve.from, y: curve.y }} to={{ x: curve.to, y: curve.y }} min={2} max={16} ticks={curve.ticks} line="object" />
+      <Label at={{ x: crowd, y: curve.y }} anchor={isWide ? 'end' : 'start'} soft>
+        {words.crowdShort}
+      </Label>
+      {[0, 60, CURVE_TOP].map((value) => (
+        <Label key={value} at={{ x: curve.from, y: yOfWait(curve, value) }} dx={-8} anchor="end" soft bare>
+          {value === CURVE_TOP ? measure(String(value), 's') : value}
+        </Label>
+      ))}
+      <Label at={{ x: curve.from, y: curve.top }} dy={isWide ? -30 : -12} anchor="start">
+        {words.curve}
+      </Label>
+    </>
+  )
+})
 
 /** "+40" at the wall of a landing, for the people of a queue that is longer than the drawing. */
 function Rest({ house, run, time }: { house: House; run: lift.Run; time: Time }) {
@@ -425,7 +444,7 @@ function Rest({ house, run, time }: { house: House; run: lift.Run; time: Time })
   return rest.split(',').map(
     (count, floor) =>
       count !== '0' && (
-        <Label key={floor} at={{ x: house.left, y: yOf(house, floor) }} dx={4} dy={-9} anchor="start" strong>
+        <Label key={floor} at={{ x: house.left, y: yOf(house, floor) }} dx={6} dy={-9} anchor="start" strong>
           {words.more(Number(count))}
         </Label>
       ),

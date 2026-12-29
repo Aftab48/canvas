@@ -2120,7 +2120,7 @@ const liftSettings = {
 }
 
 /** What is read out where Next stops, for a run that has too many moments to go through. `when` is "70 seconds". */
-const liftCount = (when: string, waiting: string, inside: string) => `${when}. ${waiting} waiting, ${inside} in the lifts.`
+const liftCount = (when: string, waiting: string, inside: string, isAlone = false) => `${when}. ${waiting} waiting, ${inside} in the ${isAlone ? 'lift' : 'lifts'}.`
 
 export const liftFigure6 = {
   ...liftClock,
@@ -2187,6 +2187,8 @@ export const liftFigure7 = {
   parks: { stay: 'Where it is', ground: 'On the ground', middle: 'On floor 5' },
   readouts: { average: 'Average wait', longest: 'Longest wait' },
   verdict: { 'keeps-up': 'The lifts keep up', slow: 'The lifts are slow to come', swamped: 'The lifts can’t keep up' },
+  /** For a building with one lift. */
+  verdictAlone: { 'keeps-up': 'The lift keeps up', slow: 'The lift is slow to come', swamped: 'The lift can’t keep up' },
   caption: {
     start:
       'On a morning when 8 people come every minute, three lifts keep the average wait to 16\u00a0seconds, and the line shows how suddenly that ends.',
@@ -2220,6 +2222,8 @@ export const liftFigure7 = {
     },
   },
   say: liftCount,
+  /** The dashed line. */
+  key: 'Average wait before the last change of a setting',
   note: 'An invented crowd, the same every time. Where the lifts can’t keep up, a run longer than these 20 minutes gives longer waits.',
 }
 // lift figure 7: end
