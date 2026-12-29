@@ -324,6 +324,10 @@ describe('figure 5, Two number ones', () => {
       if (key === 'theirs') expect([quota, tickets(tap.before)[you], tickets(tap.after)[you]]).toEqual(['GN', 'WL 1', 'WL 1'])
       if (key.startsWith('yours')) expect([quota, tickets(tap.before)[you], status(tap.before, vikram) === 'WL']).toEqual(['PQ', 'WL 1', key === 'yours'])
       if (key === 'goes') expect(status(tap.before, you)).toBe('CNF')
+      // "Nobody left in that queue fits it", whether or not anybody is left.
+      if (key === 'nobody')
+        for (const id of rail.queueOf(tap.after, quota))
+          expect(rail.fits(tap.after, tap.before.passengers[by]!.place!, tap.after.passengers[id]!.trip)).toBe(false)
     }
   })
 

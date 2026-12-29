@@ -486,6 +486,153 @@ test.describe('figure 4, Two to a berth', () => {
 })
 // train-ticket figure 4: end
 // train-ticket figure 5: begin
+import { trainTicketFigure5 } from '@/strings/en'
+
+test.describe('figure 5, Two number ones', () => {
+  const { names, stations, status, verdict, readouts, caption, start, cancel, cancelled, trip, quotas, drawing, hint } = trainTicketFigure5
+  const [ARJUN, LEELA, SALIM, MARIA, VIKRAM, YOU, NISHA, DEV] = names as [string, string, string, string, string, string, string, string]
+  const [ARKHEDA, BELMOTI, CHITVAN, DUMRELI, , FULPETH] = stations as [string, string, string, string, string, string]
+  const told = { by: '', other: '', ahead: 0, number: 1 }
+  const GENERAL = { ...told, quota: quotas.GN }
+  const POOLED = { ...told, quota: quotas.PQ }
+  /** A trip as a button says it, with the quota of the berth. */
+  const TRIPS: Record<string, string> = {
+    [ARJUN]: drawing.ofQuota(trip(ARKHEDA, FULPETH), quotas.GN),
+    [LEELA]: drawing.ofQuota(trip(ARKHEDA, FULPETH), quotas.GN),
+    [SALIM]: drawing.ofQuota(trip(BELMOTI, FULPETH), quotas.PQ),
+    [MARIA]: drawing.ofQuota(trip(CHITVAN, FULPETH), quotas.PQ),
+    [VIKRAM]: drawing.ofQuota(trip(ARKHEDA, FULPETH), quotas.GN),
+  }
+  const ticketOf = (figure: Locator, name: string) => figure.getByRole('button', { name: cancel(name, TRIPS[name]!), exact: true })
+  const reset = (figure: Locator) => figure.getByRole('button', { name: 'Reset' })
+
+  async function expectNow(figure: Locator, says: string, isIn: boolean, moved: number) {
+    await expect(captionOf(figure)).toHaveText(says)
+    await expect(verdictOf(figure)).toHaveText(isIn ? verdict.CNF : verdict.WL)
+    if (isIn) await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    else await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 1))
+    await expect(readout(figure, readouts.current)).toHaveText(isIn ? 'CNF' : status('WL', 1))
+    await expect(yellow(figure)).toHaveCount(moved)
+  }
+
+  test('a general berth goes to the other number one, and a pooled one to you', async ({ page }) => {
+    const figure = await open(page, 5)
+    await expectNow(figure, start, false, 0)
+    await expect(figure.getByText(hint)).toBeVisible()
+
+    await ticketOf(figure, ARJUN).click()
+    const theirs = caption.theirs({ ...GENERAL, by: ARJUN, other: VIKRAM })
+    await expectNow(figure, theirs, false, 1)
+    await expect(figure.getByText(hint)).toHaveCount(0)
+    await expect(spokenBy(figure)).toHaveText(`${verdict.WL}. ${theirs}`)
+    // Nisha has moved up in one queue, and in the other nobody.
+    await expect(figure.getByRole('img')).toHaveAccessibleName(
+      new RegExp(`WL\\s1, general: ${NISHA} from ${ARKHEDA} to ${DUMRELI}\\. WL\\s1, pooled: ${YOU} from ${CHITVAN} to ${FULPETH}\\. WL\\s2, pooled: ${DEV} from ${DUMRELI} to ${FULPETH}\\.$`),
+    )
+
+    await ticketOf(figure, SALIM).click()
+    await expectNow(figure, caption['yours-only']({ ...POOLED, by: SALIM }), true, 1)
+    await ticketOf(figure, MARIA).click()
+    await expectNow(figure, caption.goes({ ...POOLED, by: MARIA, other: DEV }), true, 1)
+
+    await reset(figure).click()
+    await expectNow(figure, start, false, 0)
+    await ticketOf(figure, SALIM).click()
+    await expectNow(figure, caption.yours({ ...POOLED, by: SALIM }), true, 1)
+  })
+
+  test('each queue has the name of its quota over its number one, and each berth says it to a screen reader', async ({ page }) => {
+    const figure = await open(page, 5)
+    const rows = await figure.locator('.stage-label').evaluateAll((labels) =>
+      labels
+        .filter(({ textContent }) => /^(General|Pooled|WL\s1)$/.test(textContent!))
+        .map((label) => ({ text: label.textContent!.replace(/\s/, ' '), top: label.getBoundingClientRect().top }))
+        .sort((a, b) => a.top - b.top)
+        .map(({ text }) => text),
+    )
+    expect(rows).toEqual([quotas.GN, quotas.GN, 'WL 1', quotas.PQ, quotas.PQ, 'WL 1'])
+    for (const name of [ARJUN, LEELA, SALIM, MARIA]) await expect(ticketOf(figure, name)).toBeVisible()
+  })
+
+  test('is worked with the keyboard, and Reset puts everything back and moves the focus to the first ticket', async ({ page }) => {
+    const figure = await open(page, 5)
+    const before = await drawn(figure)
+    await reset(figure).focus()
+    for (const name of [ARJUN, LEELA, SALIM]) {
+      await page.keyboard.press('Tab')
+      await expect(ticketOf(figure, name)).toBeFocused()
+    }
+    await page.keyboard.press('Enter')
+    await expectNow(figure, caption.yours({ ...POOLED, by: SALIM }), true, 1)
+    await expect(figure.getByRole('button', { name: cancelled(SALIM), exact: true })).toBeFocused()
+    // Past you, who can't be cancelled.
+    await page.keyboard.press('Tab')
+    await expect(ticketOf(figure, MARIA)).toBeFocused()
+    await reset(figure).press('Enter')
+    await expect(ticketOf(figure, ARJUN)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('somebody who cancels while another is on the way up leaves no name behind', async ({ page }) => {
+    const figure = await open(page, 5)
+    const before = await drawn(figure)
+    await figure.evaluate(async (element, second) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      while (!element.querySelector('.on-top')) await new Promise(requestAnimationFrame)
+      element.querySelector<HTMLElement>(`button[aria-label="${second}"]`)!.click()
+    }, cancel(SALIM, TRIPS[SALIM]!))
+    await expectNow(figure, caption['yours-only']({ ...POOLED, by: SALIM }), true, 1)
+    await expect
+      .poll(async () => (await figure.locator('.stage-label.label-bare').allTextContents()).sort())
+      .toEqual([LEELA, MARIA, VIKRAM, YOU, NISHA, DEV].sort())
+    await reset(figure).click()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no cancellation moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    // At 370 px the longest caption is one that needs two cancellations.
+    for (const width of [340, 360, 370, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      for (const [name, says] of [
+        [LEELA, caption.theirs({ ...GENERAL, by: LEELA, other: VIKRAM })],
+        [VIKRAM, caption.theirs({ ...GENERAL, by: VIKRAM, other: NISHA })],
+        [MARIA, caption['yours-only']({ ...POOLED, by: MARIA })],
+      ] as const) {
+        await ticketOf(figure, name).click()
+        await expect(captionOf(figure)).toHaveText(says)
+        await measure()
+      }
+      await reset(figure).click()
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows both queues at rest with the caption, and nothing that would need a tap', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      await expect(captionOf(figure)).toHaveText(start)
+      await expect(verdictOf(figure)).toHaveText(verdict.WL)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      await expect(layout.locator('svg.stage')).toBeVisible()
+      for (const name of names) await expect(layout.getByText(name, { exact: true })).toBeVisible()
+      await expect(layout.getByText(hint)).toBeHidden()
+      for (const spot of await layout.locator('.stage-spot').all()) await expect(spot).toBeHidden()
+    })
+  })
+})
 // train-ticket figure 5: end
 // train-ticket figure 6: begin
 // train-ticket figure 6: end

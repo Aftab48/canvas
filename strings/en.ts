@@ -2125,6 +2125,29 @@ export const trainTicketFigure4 = {
 }
 // train-ticket figure 4: end
 // train-ticket figure 5: begin
+/** What figure 5's captions are told besides: whose berth it was, "General" or "Pooled". */
+type CancelledIn = Cancelled & { quota: string }
+const belongs = ({ by, quota }: CancelledIn) => `${by}’s berth belongs to the ${quota.toLowerCase()} quota`
+
+export const trainTicketFigure5 = {
+  ...ticketWords,
+  title: 'Two number ones',
+  names: ['Arjun', 'Leela', 'Salim', 'Maria', 'Vikram', 'You', 'Nisha', 'Dev'],
+  drawing: {
+    ...ticketWords.drawing,
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths of the general quota with their own queue, and below a line two berths of the pooled quota with theirs.',
+    ofQuota: (row: string, quota: string) => `${row}, ${quota.toLowerCase()}`,
+  },
+  start: `You’re ${ticketWords.status('WL', 1)} and so is Vikram, but each of you is first in a queue for different berths.`,
+  caption: {
+    theirs: (news: CancelledIn) => `${belongs(news)}, so it goes to ${news.other}, and your ${ticketWords.status('WL', news.number)} stays where it is.`,
+    yours: (news: CancelledIn) => `${belongs(news)}, so it goes to you and not to Vikram.`,
+    'yours-only': (news: CancelledIn) => `${belongs(news)}, so it goes to you, the first in that queue.`,
+    goes: (news: CancelledIn) => `${belongs(news)}, so it goes to ${news.other}.`,
+    nobody: (news: CancelledIn) => `${belongs(news)}, and nobody left in that queue fits it.`,
+  },
+  note: 'Here a cancelled berth stays in its quota until the chart is made. No official page we found says so for every quota.',
+}
 // train-ticket figure 5: end
 // train-ticket figure 6: begin
 // train-ticket figure 6: end
