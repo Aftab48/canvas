@@ -2107,6 +2107,34 @@ export const liftFigure1 = {
 // lift figure 3: begin
 // lift figure 3: end
 // lift figure 4: begin
+export const liftFigure4 = {
+  ...liftClock,
+  title: 'Count what a stop costs',
+  you: 'you',
+  panel: 'Buttons in the lift',
+  floor: (n: number) => `Floor ${n}`,
+  speed: 'Speed of the lift',
+  unit: (speed: number) => (speed === 1 ? 'metre a second' : 'metres a second'),
+  readouts: { trip: 'Ground to floor 10', stop: 'One stop costs', worth: 'Enough to ride', floors: 'floors' },
+  verdict: { none: 'No stops, only riding', ride: 'More riding than stopping', stops: 'More stopping than riding' },
+  /** `stops` is "Four stops". The seconds are numbers. */
+  caption: {
+    start:
+      'Four stops add 44 seconds to a trip that takes 25 without them, and in the time of one stop the lift could ride five and a half floors.',
+    none: (seconds: number) => `Without a stop the lift is on the tenth floor in ${seconds} seconds.`,
+    one: (lost: number, direct: number) =>
+      `One stop adds ${lost} seconds to a trip that takes ${direct} without it, and most of that goes on the doors.`,
+    some: (stops: string, lost: number, direct: number) => `${stops} add ${lost} seconds to a trip that takes ${direct} without them.`,
+    speed: (metres: string, seconds: number, usual: number) => `At ${metres} this trip takes ${seconds} seconds, and at 1.5 it takes ${usual}.`,
+    'speed-same': (metres: string, seconds: number) => `At ${metres} this trip takes ${seconds} seconds, the same as at 1.5.`,
+  },
+  stops: ['stop', 'stops'],
+  key: 'The same trip without a stop',
+  description: (floors: string, seconds: number, direct: number) =>
+    `A chart of a lift’s floor against time, on its way from the ground to floor 10 with you inside. ${floors ? `It stops on ${floors} and gets there after ${seconds} seconds. A dashed line for the same trip without a stop gets there after ${direct}.` : `It gets there without a stop after ${seconds} seconds.`} Beside the chart are the buttons in the lift.`,
+  descriptionStops: (floors: string, alone: boolean) => `${alone ? 'floor' : 'floors'} ${floors}`,
+  note: 'In this model the doors take 8 seconds of every stop, and slowing down and starting again take the rest.',
+}
 // lift figure 4: end
 // lift figure 5: begin
 // lift figure 5: end

@@ -322,6 +322,159 @@ test.describe('without JavaScript', () => {
 // lift figure 3: begin
 // lift figure 3: end
 // lift figure 4: begin
+import { liftFigure4 } from '@/strings/en'
+
+test.describe('figure 4, Count what a stop costs', () => {
+  const { verdict, caption, readouts, next, floor, speed, unit, description } = liftFigure4
+  const S = '\u00a0s'
+  const FLOORS = `\u00a0${readouts.floors}`
+  const slider = (figure: Locator) => figure.getByRole('slider', { name: speed, exact: true })
+  const label = (figure: Locator, text: string) => figure.locator('.stage-layout:visible .stage-label').getByText(text, { exact: true })
+
+  async function expectTrip(figure: Locator, seconds: number, stop: string, worth: string, says: keyof typeof verdict) {
+    await expect(verdictOf(figure)).toHaveText(verdict[says])
+    await expect(readout(figure, readouts.trip)).toHaveText(`${seconds}${S}`)
+    await expect(readout(figure, readouts.stop)).toHaveText(`${stop}${S}`)
+    await expect(readout(figure, readouts.worth)).toHaveText(`${worth}${FLOORS}`)
+    // The clock stands at the end of the trip.
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${seconds} seconds`)
+  }
+
+  test('a stop less takes 11 seconds off, and twice the speed takes 2', async ({ page }) => {
+    const figure = await open(page, 4)
+    await expectTrip(figure, 69, '11', '5.5', 'stops')
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    await expect(label(figure, `44${S}`)).toBeVisible()
+    // Nothing but what the reader can take hold of.
+    await expect(yellow(figure)).toHaveCount(1)
+    const eight = button(figure, floor(8))
+    await expect(eight).toHaveAttribute('aria-pressed', 'true')
+
+    await eight.click()
+    await expect(eight).toHaveAttribute('aria-pressed', 'false')
+    await expectTrip(figure, 58, '11', '5.5', 'stops')
+    await expect(captionOf(figure)).toHaveText(caption.some('Three stops', 33, 25))
+    await expect(label(figure, `33${S}`)).toBeVisible()
+    await expect(yellow(figure)).toHaveCount(1)
+
+    await eight.click()
+    await expectTrip(figure, 69, '11', '5.5', 'stops')
+    // The handle, the button, and the step that it makes in the line.
+    await expect(yellow(figure)).toHaveCount(3)
+
+    await slider(figure).press('End')
+    await expectTrip(figure, 67, '12.9', '12.9', 'stops')
+    await expect(captionOf(figure)).toHaveText(caption.speed(`3 ${unit(3)}`, 67, 69))
+    await expect(slider(figure)).toHaveAttribute('aria-valuetext', '3 metres a second')
+  })
+
+  test('says something else for one stop, for none, and for as many as there are', async ({ page }) => {
+    const figure = await open(page, 4)
+    for (const stop of [2, 4, 6]) await button(figure, floor(stop)).click()
+    await expectTrip(figure, 36, '11', '5.5', 'ride')
+    await expect(captionOf(figure)).toHaveText(caption.one(11, 25))
+    await button(figure, floor(8)).click()
+    await expectTrip(figure, 25, '11', '5.5', 'none')
+    await expect(captionOf(figure)).toHaveText(caption.none(25))
+    await expect(figure.getByRole('img')).toHaveAccessibleName(description('', 25, 25))
+    await expect(figure.locator('.stage:visible .line-past')).toHaveCount(0)
+    for (let stop = 1; stop < 10; stop++) await button(figure, floor(stop)).click()
+    await expectTrip(figure, 124, '11', '5.5', 'stops')
+    await slider(figure).press('End')
+    await expect(captionOf(figure)).toHaveText(caption['speed-same'](`3 ${unit(3)}`, 124))
+    // The slowest trip there is, whose end is still on the axis.
+    await slider(figure).press('Home')
+    await expectTrip(figure, 128, '10.4', '3.5', 'stops')
+    await expect(slider(figure)).toHaveAttribute('aria-valuetext', '1 metre a second')
+  })
+
+  test('is worked with the keys alone, and reads out each stop', async ({ page }) => {
+    const figure = await open(page, 4)
+    await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(`9 seconds. The doors open on floor 2. ${verdict.stops}.`)
+    for (const at of [24, 39, 54]) {
+      await button(figure, next.moment).press('Enter')
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
+    }
+    for (const [key, at] of [['ArrowRight', 55], ['Shift+ArrowLeft', 45], ['Home', 0], ['End', 69]] as const) {
+      await knobOf(figure).press(key)
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
+    }
+    await button(figure, floor(8)).press('Space')
+    await expectTrip(figure, 58, '11', '5.5', 'stops')
+    await expect(spokenBy(figure)).toHaveText(`${verdict.stops}. ${readouts.trip} 58 seconds.`)
+  })
+
+  test('runs from the ground, and a button pressed on the way stops it and shows the new trip whole', async ({ page }) => {
+    const figure = await open(page, 4)
+    await holdClock(page)
+    await button(figure, 'Play').click()
+    // Eight times faster than life.
+    await page.clock.fastForward(3000)
+    await expect(figure.locator('.stage-layout:visible .label-large')).toHaveText(/^2[345]\u00a0s$/)
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await button(figure, floor(5)).click()
+    await expect(button(figure, 'Play')).toBeVisible()
+    await page.clock.fastForward(1000)
+    await expectTrip(figure, 80, '11', '5.5', 'stops')
+    await button(figure, 'Play').click()
+    await page.clock.fastForward(11_000)
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '80 seconds')
+  })
+
+  test('Reset puts everything back and moves the focus to the first control', async ({ page }) => {
+    const figure = await open(page, 4)
+    const before = await drawn(figure)
+    await button(figure, floor(3)).click()
+    await slider(figure).press('End')
+    await button(figure, next.moment).click()
+    expect(await drawn(figure)).not.toBe(before)
+    await button(figure, 'Reset').click()
+    await expect(knobOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 4)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 357, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      await button(figure, 'Reset').click()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      for (const stop of [2, 4, 6, 8]) {
+        await button(figure, floor(stop)).click()
+        await measure()
+      }
+      for (let stop = 1; stop < 10; stop++) await button(figure, floor(stop)).click()
+      await slider(figure).press('ArrowRight')
+      await measure()
+      await slider(figure).press('Home')
+      await measure()
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the four steps, the line without them, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-4')
+      await expect(label(figure, `44${S}`)).toBeVisible()
+      await expect(figure.locator('.stage:visible .line-past')).toHaveCount(1)
+      await expect(captionOf(figure)).toHaveText(caption.start)
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+    })
+  })
+})
 // lift figure 4: end
 // lift figure 5: begin
 // lift figure 5: end

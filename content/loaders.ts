@@ -66,6 +66,7 @@ export const figures: Figures = {
   // lift figure 3: begin
   // lift figure 3: end
   // lift figure 4: begin
+  'lift/4': () => import('./lift/figures/4-count-what-a-stop-costs'),
   // lift figure 4: end
   // lift figure 5: begin
   // lift figure 5: end
