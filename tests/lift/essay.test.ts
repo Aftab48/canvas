@@ -545,6 +545,30 @@ describe('figure 7: run the building', () => {
     expect(longest).toBe(222)
   })
 
+  it('has a caption for the start, for a new crowd and for a new setting', () => {
+    expect(lift.sayBuilding(null, run(8), null)).toBe('start')
+    expect([8, 12, 14].map((perMinute) => lift.sayBuilding('crowd', run(perMinute), run(perMinute, 4)))).toEqual(['keeps-up', 'slow', 'swamped'])
+    expect(lift.sayBuilding('setting', run(14, 4), run(14))).toBe('changed')
+    expect(lift.sayBuilding('setting', run(4, 4), run(4))).toBe('same')
+  })
+
+  it('counts the queues that it draws', () => {
+    for (const { run } of GRID) {
+      for (const time of [600, 1200]) {
+        const queues = lift.queuesAt(run, lift.look(run, time))
+        const doorway = lift.look(run, time).people.filter(({ stage, through }) => stage === 'entering' && !through).length
+        expect(queues).toHaveLength(11)
+        expect(queues.reduce((a, b) => a + b)).toBe(lift.waitingAt(run, time) + doorway)
+      }
+    }
+    expect(lift.queuesAt(run(14), lift.look(run(14), 600))).toEqual([19, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('has Next stop at every minute, and says who is where at the eleventh', () => {
+    expect(lift.stepsTo(1260, 60)).toEqual(range(0, 1260, 60))
+    expect([660, 1260].map((time) => lift.peopleAt(run(8), time))).toEqual([{ waiting: 2, inside: 4 }, { waiting: 0, inside: 1 }])
+  })
+
   it('has saying your floor make the wait longer at four a minute', () => {
     expect([wait(4), wait(4, 3, null, 'morning', 'grouped')]).toEqual([11, 14])
   })
