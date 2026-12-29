@@ -6,13 +6,13 @@ import { Figure } from '@/kit/Figure'
 import { measure } from '@/kit/format'
 import type { Layout } from '@/kit/geometry'
 import { Label } from '@/kit/Label'
-import { Mark } from '@/kit/Mark'
 import { Readout } from '@/kit/Readout'
 import { Sheet, Stage } from '@/kit/Stage'
 import * as lift from '@/lib/lift'
 import { liftFigure1 as words } from '@/strings/en'
-import { doorOf, traceOf, Walls, xOf, yOf, type Axis, type House } from './building'
+import { traceOf, Walls, xOf, yOf, type Axis, type House } from './building'
 import { ClockWords, FloorNumbers, Pen, RunButtons, TimeAxis, Trace } from './chart'
+import { LiveDot, Name } from './marks'
 import { Lamps, Moving, While } from './moving'
 import { HEIGHTS, PEN_TOP, PLACES } from './places'
 import { sayMoment } from './say'
@@ -206,10 +206,14 @@ export default function PressTheButton() {
               </Sheet>
               <FloorNumbers house={house} x={numbers} />
               <While time={time} until={you.steppedIn}>
-                <Name house={house} floor={FROM} />
+                <Name house={house} floor={FROM} strong>
+                  {words.you}
+                </Name>
               </While>
               <While time={time} from={last}>
-                <Name house={house} floor={you.to} place={outBefore} />
+                <Name house={house} floor={you.to} place={outBefore} strong>
+                  {words.you}
+                </Name>
               </While>
               {isIdle ? (
                 // Beside the lift, where the line will start. Without JavaScript none ever will.
@@ -226,10 +230,7 @@ export default function PressTheButton() {
                   </While>
                   <While time={time} from={you.home}>
                     <Label {...outAt(name, axis, house, you)}>{words.out(seconds(you.home))}</Label>
-                    <Mark at={{ x: xOf(axis, you.home), y: yOf(house, you.to) }} width={12} height={12}>
-                      <circle className="live" stroke="none" r={4.5} />
-                      <circle r={4.5} />
-                    </Mark>
+                    <LiveDot at={{ x: xOf(axis, you.home), y: yOf(house, you.to) }} />
                   </While>
                 </>
               )}
@@ -253,13 +254,6 @@ export default function PressTheButton() {
 }
 
 const seconds = (time: number, spoken = false) => measure(String(time), 's', spoken)
-
-/** "You", at the left of the reader for as long as they stand on a landing. `place` counts those who stand nearer to the doors. */
-const Name = ({ house, floor, place = 0 }: { house: House; floor: number; place?: number }) => (
-  <Label at={{ x: doorOf(house) - house.stand - place * house.gap - 0.19 * house.person, y: yOf(house, floor) }} dx={-6} dy={-12} anchor="end" bare strong>
-    {words.you}
-  </Label>
-)
 
 /** Where the words for getting out stand: over the end of the line, or over the ground beside it, where the narrow chart is short of room. */
 function outAt(name: Layout['name'], axis: Axis, house: House, { home, to }: lift.Traveller) {
