@@ -255,6 +255,14 @@ describe('figure 4: count what a stop costs', () => {
     expect(lift.sayTrip('speed', range(1, 9), 3)).toBe('speed-same')
   })
 
+  it('prints these for one stop at each speed: what it costs, and the floors the lift could ride in that time', () => {
+    const prices = SPEEDS.map((speed) => lift.ride(four, speed)).map(({ speed, stop, worth }) => [speed, stop, worth])
+    expect(prices).toEqual([
+      [1, 10.4, 3.5], [1.25, 10.7, 4.5], [1.5, 11, 5.5], [1.75, 11.3, 6.6], [2, 11.6, 7.8],
+      [2.25, 11.9, 9], [2.5, 12.3, 10.2], [2.75, 12.6, 11.5], [3, 12.9, 12.9],
+    ])
+  })
+
   it('opens its doors at the stops and at the end', () => {
     expect(lift.tripMoments(trip(0, 10, four)).map(Math.round)).toEqual([9, 24, 39, 54, 69])
   })
