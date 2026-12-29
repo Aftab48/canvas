@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Rect } from '@/kit/geometry'
 import { Label } from '@/kit/Label'
 import { Spot } from '@/kit/Stage'
@@ -33,7 +34,13 @@ interface PanelProps {
 const buttonsOf = ({ x, y, across, down, columns }: Panel, first: number) =>
   Array.from({ length: 10 }, (_, i) => ({ floor: first + i, x: x + (i % columns) * across, y: y + Math.floor(i / columns) * down }))
 
-/** In `art`: the plate and its round buttons. A pressed one is filled with ink, and the last one with yellow. */
+/** From the edge of a lit button to the ring inside it. */
+const RING = 4
+
+/**
+ * In `art`: the plate and its round buttons. A lit one has a ring inside its edge and is filled with ink, or with yellow if
+ * the reader pressed it last. The ring says that it is lit, because the yellow is so light that only its colour would.
+ */
 export const PanelArt = ({ panel, first, lit, fresh, here }: PanelProps) => (
   <>
     <rect className="line-detail" {...panel.plate} />
@@ -41,7 +48,8 @@ export const PanelArt = ({ panel, first, lit, fresh, here }: PanelProps) => (
       const isLit = lit.includes(floor)
       const isFresh = isLit && floor === fresh
       return (
-        <g key={floor}>
+        // A new picture when it goes on or off, so that nothing of the other one's style is left on it.
+        <g key={`${floor} ${isLit}`}>
           {isFresh && <circle className="live" stroke="none" cx={x} cy={y} r={panel.radius} />}
           <circle
             className={floor === here ? 'line-past' : isFresh ? undefined : 'solid'}
@@ -50,6 +58,7 @@ export const PanelArt = ({ panel, first, lit, fresh, here }: PanelProps) => (
             cy={y}
             r={panel.radius}
           />
+          {isLit && <circle className={`line-detail ${isFresh ? 'on-signal' : 'on-dark'}`} cx={x} cy={y} r={panel.radius - RING} />}
         </g>
       )
     })}
@@ -57,6 +66,8 @@ export const PanelArt = ({ panel, first, lit, fresh, here }: PanelProps) => (
 )
 
 interface PanelButtonsProps extends PanelProps {
+  /** What stands on the upper edge of the plate: whose buttons these are. */
+  title: string
   /** What a button is called: "Floor 4". */
   name: (floor: number) => string
   /** A floor whose button does nothing, because the lift goes there in any case. */
@@ -64,18 +75,33 @@ interface PanelButtonsProps extends PanelProps {
   onPress: (floor: number) => void
 }
 
-/** In `marks`: the numbers, and a native button over each picture of one. */
-export const PanelButtons = ({ panel, first, lit, fresh, here, name, fixed, onPress }: PanelButtonsProps) =>
-  buttonsOf(panel, first).flatMap(({ floor, x, y }) => {
-    const isLit = lit.includes(floor)
-    return [
-      <Label key={`number ${floor}`} at={{ x, y }} bare strong className={isLit ? (floor === fresh ? 'on-signal' : 'on-dark') : ''}>
-        {floor}
-      </Label>,
-      floor !== fixed && (
-        <Spot key={floor} x={x - panel.spot / 2} y={y - panel.spot / 2} width={panel.spot} height={panel.spot}>
-          <button type="button" className="ring-close" aria-label={name(floor)} aria-pressed={isLit} disabled={floor === here} onClick={() => onPress(floor)} />
-        </Spot>
-      ),
-    ]
-  })
+/** In `marks`: whose they are, the numbers, and a native button over each picture of one. */
+export const PanelButtons = ({ panel, title, first, lit, fresh, here, name, fixed, onPress }: PanelButtonsProps) => (
+  <>
+    <Label at={panel.plate} dx={12} anchor="start" strong>
+      {title}
+    </Label>
+    {buttonsOf(panel, first).map(({ floor, x, y }) => {
+      const isLit = lit.includes(floor)
+      return (
+        <Fragment key={floor}>
+          <Label at={{ x, y }} bare strong className={isLit ? (floor === fresh ? 'on-signal' : 'on-dark') : ''}>
+            {floor}
+          </Label>
+          {floor !== fixed && (
+            <Spot x={x - panel.spot / 2} y={y - panel.spot / 2} width={panel.spot} height={panel.spot}>
+              <button
+                type="button"
+                className="ring-close"
+                aria-label={name(floor)}
+                aria-pressed={isLit}
+                disabled={floor === here}
+                onClick={() => onPress(floor)}
+              />
+            </Spot>
+          )}
+        </Fragment>
+      )
+    })}
+  </>
+)
