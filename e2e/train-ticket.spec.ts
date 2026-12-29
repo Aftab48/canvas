@@ -324,6 +324,151 @@ test.describe('figure 1, Cancel somebody', () => {
 // train-ticket figure 5: begin
 // train-ticket figure 5: end
 // train-ticket figure 6: begin
+import { trainTicketFigure6 } from '@/strings/en'
+
+test.describe('figure 6, Make the chart', () => {
+  const { captions, names, open: opened, readouts, status, verdict, title } = trainTicketFigure6
+  /** What tests/rail/essay.test.ts pins for the six steps. */
+  const TICKETS = [status('WL', 5), status('WL', 4), status('WL', 3), status('WL', 3), status('CNF', null), status('CNF', null)]
+  const YELLOW = [0, 2, 0, 2, 1, 0]
+  const button = (figure: Locator, name: string) => figure.getByRole('button', { name, exact: true })
+  const nameOf = (figure: Locator, name: string) => figure.locator('.stage-label').filter({ hasText: new RegExp(`^${name}\\b`) })
+
+  async function expectStep(figure: Locator, step: number, yellowNow = YELLOW[step - 1]!) {
+    await expect(figure.getByText(`Step ${step} of 6`, { exact: true })).toBeVisible()
+    await expect(captionOf(figure)).toHaveText(captions[step - 1]!)
+    await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 5))
+    await expect(readout(figure, readouts.current)).toHaveText(TICKETS[step - 1]!)
+    await expect(verdictOf(figure)).toHaveText(step < 5 ? verdict.WL : verdict.CNF)
+    await expect(figure.locator('.stage:not(.stage-old) .live, .stage-over .live')).toHaveCount(yellowNow)
+  }
+
+  test('five steps get you berth 4 past two people, and leave them on the platform', async ({ page }) => {
+    const figure = await open(page, 6)
+    await expect(figure.getByRole('heading')).toContainText(title)
+    await expectStep(figure, 1)
+    for (let step = 2; step <= 6; step++) {
+      await button(figure, 'Next').click()
+      await expectStep(figure, step)
+      await expect(figure.getByText(opened, { exact: true })).toHaveCount(step === 4 ? 2 : 0)
+      // Gita and Paul, and Asif from the other queue.
+      await expect(figure.locator('.stage-mark.fault')).toHaveCount(step === 6 ? 3 : 0)
+      if (step === 5) await expect(spokenBy(figure)).toHaveText(`Step 5 of 6. ${verdict.CNF}. ${readouts.current} CNF. ${captions[4]}`)
+    }
+    await expect(button(figure, 'Next')).toHaveAttribute('aria-disabled', 'true')
+    await expect(figure.getByRole('img')).toHaveAccessibleName(/The two quotas are now one pool\. .* Berth 4: You from Arkheda to Chitvan, Tenzin .* Gita, Paul and Asif are dropped\.$/)
+
+    // Back shows the step before as it was, and nothing on it has just changed.
+    await button(figure, 'Back').click()
+    await expectStep(figure, 5, 0)
+    await button(figure, 'Back').click()
+    await expectStep(figure, 4, 0)
+  })
+
+  test('Play runs to the end by itself, and a step fits into its beat', async ({ page }) => {
+    const figure = await open(page, 6)
+    await button(figure, 'Play').click()
+    for (let step = 2; step <= 6; step++) {
+      await expect(figure.getByText(`Step ${step} of 6`, { exact: true })).toBeVisible()
+      await expect(readout(figure, readouts.current)).toHaveText(TICKETS[step - 1]!)
+      await expect(figure.getByText(`Step ${step} of 6`, { exact: true })).toBeVisible({ timeout: 1 })
+    }
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expectStep(figure, 6)
+  })
+
+  test('you rise past Paul and Gita, over everybody else', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const figure = await open(page, 6)
+    for (let step = 2; step <= 4; step++) {
+      await button(figure, 'Next').click()
+      await expectStep(figure, step)
+    }
+    const { from, to, way, isOnTop } = await figure.evaluate(async (element, [gita, paul]) => {
+      const middle = (text: string) => {
+        const { top, height } = [...element.querySelectorAll('.stage-label')].find(({ textContent }) => textContent === text)!.getBoundingClientRect()
+        return top + height / 2
+      }
+      const past = [middle(gita!), middle(paul!)]
+      const from = middle('You')
+      ;[...element.querySelectorAll('button')].find(({ textContent }) => textContent === 'Next')!.click()
+      const way: number[] = []
+      let isOnTop = false
+      for (const began = performance.now(); performance.now() - began < 700; ) {
+        await new Promise(requestAnimationFrame)
+        way.push(middle('You'))
+        isOnTop ||= element.querySelectorAll('.on-top').length === 2
+      }
+      return { from: past.filter((y) => y < from).length, to: past.filter((y) => y > way.at(-1)!).length, way, isOnTop }
+    }, [names[10]!, names[11]!])
+    // Both are above you before, and both below you after. You only ever go up.
+    expect([from, to, isOnTop]).toEqual([2, 2, true])
+    expect(way.every((y, i) => i === 0 || y <= way[i - 1]! + 0.5)).toBe(true)
+    expect(new Set(way.map(Math.round)).size).toBeGreaterThan(3)
+  })
+
+  test('is worked with the keyboard, and steps taken while tickets move leave nothing behind', async ({ page }) => {
+    const figure = await open(page, 6)
+    const before = await drawn(figure)
+    await button(figure, 'Next').focus()
+    await page.keyboard.press('Enter')
+    await expect(figure.locator('.on-top').first()).toBeAttached()
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Enter')
+    await expect(button(figure, 'Next')).toBeFocused()
+    await expectStep(figure, 6)
+    // Sana and Noor have gone, and everybody else is named once.
+    for (const [id, name] of names.entries()) await expect(nameOf(figure, name)).toHaveCount(id === 1 || id === 9 ? 0 : 1)
+    await button(figure, 'Reset').click()
+    await expect(button(figure, 'Next')).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('shows Sana go before anybody moves up, and leaving the screen is the end', async ({ page }) => {
+    await standStill(page)
+    const figure = await open(page, 6)
+    await button(figure, 'Next').click()
+    await expect(figure.locator('.stage:not(.stage-old) .line-past')).toHaveCount(1)
+    await expect(readout(figure, readouts.current)).toHaveText(status('WL', 5))
+    // The same drawing stands in the other layout.
+    const { width, height } = page.viewportSize()!
+    await page.setViewportSize({ width: width < 700 ? 1000 : 500, height: 800 })
+    await expect(figure.locator('.stage:not(.stage-old) .line-past')).toHaveCount(1)
+    await page.setViewportSize({ width, height })
+    await figure.evaluate((element) => (element.style.translate = '0 300vh'))
+    await expectStep(figure, 2)
+  })
+
+  test('no step moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 6)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      for (let step = 1; step <= 6; step++) {
+        await expectStep(figure, step)
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+        await button(figure, step < 6 ? 'Next' : 'Reset').click()
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the first step with its caption', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-6')
+      await expect(captionOf(figure)).toHaveText(captions[0]!)
+      await expect(verdictOf(figure)).toHaveText(verdict.WL)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      for (const name of names) await expect(layout.locator('.stage-label').filter({ hasText: new RegExp(`^${name}\\b`) })).toBeVisible()
+      await expect(figure.locator('.figure-controls')).toBeHidden()
+    })
+  })
+})
 // train-ticket figure 6: end
 // train-ticket figure 7: begin
 // train-ticket figure 7: end

@@ -2103,6 +2103,30 @@ export const trainTicketFigure1 = {
 // train-ticket figure 5: begin
 // train-ticket figure 5: end
 // train-ticket figure 6: begin
+export const trainTicketFigure6 = {
+  ...ticketWords,
+  title: 'Make the chart',
+  names: ['Omkar', 'Sana', 'Bina', 'Kiran', 'Tenzin', 'Lata', 'Ravi', 'Mina', 'Ajay', 'Noor', 'Gita', 'Paul', 'You', 'Asif'],
+  /** One for each step. */
+  captions: [
+    'You’re WL\u00a05 for a short trip, and berth 4 could take you, but until the chart is made it belongs to the other quota.',
+    'Sana cancels, so Ravi gets a whole berth, Ajay gets Ravi’s seat, and you’re WL\u00a04.',
+    'Noor gives up waiting, which moves you to WL\u00a03 and frees nothing.',
+    'The chart is being made, so the pooled quota’s empty stretches are now open to everybody.',
+    'Berth 4 was empty from Arkheda to Chitvan: enough for you, and too short for Gita and Paul, who were ahead of you.',
+    'Gita, Paul and Asif are dropped and, if they booked online, refunded less a small charge; Mina and Ajay share a berth and travel.',
+  ],
+  /** On a stretch that the chart has just opened to everybody. */
+  open: 'Open',
+  rows: {
+    apart: 'Berths 1 to 3 and the shared berth belong to the general quota, and berths 4 and 5 to the pooled one.',
+    together: 'The two quotas are now one pool.',
+    withSeat: (name: string, status: string) => `${name} with ${status}`,
+    inQueue: (quota: string, status: string) => `${quota} queue, ${status}`,
+    dropped: (names: string) => `${names} are dropped.`,
+  },
+  note: oursToSkip,
+}
 // train-ticket figure 6: end
 // train-ticket figure 7: begin
 // train-ticket figure 7: end
