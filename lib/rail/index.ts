@@ -33,6 +33,7 @@
  *
  * Which caption a state gets is in news.ts: `cancelNews`, `shareNews`, `seatNews`, `quotaNews` and `runNews`. `replay` turns
  * the steps of a cancellation into the drawings between the press and its end, and `seen` reads a ticket in one of them.
+ * rows.ts reads one row of the drawing: who holds which stretch of a berth, what is empty, and who gave it up.
  *
  * Speed, median in Node on the build machine: `run` 0.7 ms with 20 cancellations, `makeCrowd` 0.6 ms, everything else
  * 0.02 ms or less. All of them can run on every pointer move.
@@ -43,3 +44,4 @@ export * from './trains'
 export * from './run'
 export * from './replay'
 export * from './news'
+export * from './rows'

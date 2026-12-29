@@ -4,7 +4,7 @@
  * figure, and a figure shows it until something has happened.
  */
 import type { Run } from './run'
-import { book, findBerth, findSeat, fits, freeLegs, standing, statusOf, type Place, type Train, type Trip } from './train'
+import { book, findBerth, findSeat, fits, freeLegs, standing, statusOf, type Place, type Train } from './train'
 import { SHARE_ONE_BERTH } from './trains'
 
 /** What a cancellation did, as the captions of figures 1, 4 and 5 tell it. */
@@ -137,10 +137,3 @@ export function runNews({ booked, waiting, charted, steps }: Run, you: number): 
   if (end!.status === 'RAC') return 'seat'
   return last!.status === 'RAC' ? 'seat-to-berth' : 'berth'
 }
-
-/** The stretches on which nobody holds a berth or seat, in order. For the descriptions, which say what is empty. */
-export const gaps = (train: Train, place: Place): Trip[] =>
-  freeLegs(train, place).reduce<Trip[]>((all, leg) => {
-    const last = all.at(-1)
-    return last?.to === leg ? [...all.slice(0, -1), { from: last.from, to: leg + 1 }] : [...all, { from: leg, to: leg + 1 }]
-  }, [])
