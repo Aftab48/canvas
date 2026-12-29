@@ -39,6 +39,9 @@ export function moments(run: Run): Moment[] {
 /** When the doors are fully open on each floor of a trip, the last one included. The times are not whole. */
 export const tripMoments = ({ track }: Trip) => track.filter(({ phase }) => phase === 'opening').map(({ end }) => end)
 
+/** Where Next goes from a time: to the first of these times after it, and from the last one round to the first. */
+export const nextTime = (times: readonly number[], now: number) => times.find((time) => time > now) ?? times[0] ?? 0
+
 /** The second in which the last person has gone through the doors. A clock can stop there. */
 export const lastOut = ({ people }: Run) => Math.max(0, ...people.map(({ steppedOut }) => steppedOut + 1))
 

@@ -22,7 +22,8 @@
  *
  * Which words a state gets is in tell.ts, one function a figure.
  *
- * To draw any run, call `look(run, time)` with the figure's one clock. For a trip, `placeAt(track, 0, time)`.
+ * To draw any run, call `look(run, time)` with the figure's one clock. For a trip, `placeAt(track, 0, time)`. Which place
+ * people take in a lift and in a queue is in places.ts.
  *
  * Speed, in Node on the build machine while it was busy: 200 people take 1 ms, and 6 ms under 'grouped'. The slowest
  * case the figures can reach, three lifts swamped by 400 people under 'grouped', takes 22 ms. `look` takes 0.02 ms.
@@ -32,6 +33,7 @@ export * from './compare'
 export * from './crowd'
 export * from './load'
 export * from './look'
+export * from './places'
 export { simulate } from './simulate'
 export type * from './simulate'
 export * from './tell'
