@@ -178,12 +178,14 @@ export default function PressTheButton() {
     >
       <Stage
         {...HEIGHTS}
-        print={`${to} ${way}`}
+        print={isIdle ? 'rest' : way}
         marks={({ name }) => {
           const { house, chart, numbers, clock: corner } = PLACES[name]
           const axis = AXES[name]
           const { track, floor } = run.lifts[0]!
           const first = moments[0]!
+          /** On one line these words would reach over the next level step, where the lift does stop, and name that. */
+          const isShort = first.kind === 'pass' && name === 'narrow'
           return (
             <>
               {/* On a sheet of its own, which the small drawing on the contents page turns into. */}
@@ -193,6 +195,9 @@ export default function PressTheButton() {
                 {!isIdle && (
                   <>
                     <Trace d={LINES[name][way]} time={time} axis={axis} ahead={done[way]} />
+                    <While time={time} from={first.at}>
+                      <path className="leader-dot" d={`M${xOf(axis, first.at)} ${yOf(house, FROM)}h.01`} />
+                    </While>
                     <Pen house={house} axis={axis} time={time} track={track} floor={floor} top={PEN_TOP} until={you.home} />
                     <Lamps house={house} run={run} time={time} own={to === UP ? 1 : -1} />
                   </>
@@ -209,8 +214,9 @@ export default function PressTheButton() {
               {!isIdle && (
                 <>
                   <While time={time} from={first.at}>
-                    <Label at={{ x: xOf(axis, first.at), y: yOf(house, FROM) }} dx={9} dy={-10} anchor="start">
-                      {words.first[first.kind](seconds(first.at))}
+                    {/* With `wrap` its lines start at one edge. */}
+                    <Label at={{ x: xOf(axis, first.at), y: yOf(house, FROM) }} dx={9} dy={isShort ? -18 : -10} anchor="start" wrap={isShort ? 120 : undefined}>
+                      {isShort ? words.passShort(seconds(first.at)) : words.first[first.kind](seconds(first.at))}
                     </Label>
                   </While>
                   <While time={time} from={you.home}>
@@ -245,7 +251,7 @@ const seconds = (time: number, spoken = false) => measure(String(time), 's', spo
 
 /** "You", at the left of the reader for as long as they stand on a landing. `place` counts those who stand nearer to the doors. */
 const Name = ({ house, floor, place = 0 }: { house: House; floor: number; place?: number }) => (
-  <Label at={{ x: doorOf(house) - house.stand - place * house.gap, y: yOf(house, floor) }} dx={-10} dy={-12} anchor="end" bare strong>
+  <Label at={{ x: doorOf(house) - house.stand - place * house.gap - 0.19 * house.person, y: yOf(house, floor) }} dx={-6} dy={-12} anchor="end" bare strong>
     {words.you}
   </Label>
 )

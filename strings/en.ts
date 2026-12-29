@@ -2066,6 +2066,8 @@ export const liftFigure1 = {
   /** For what is read out: you, and whoever is in the lift already. */
   people: ['you', 'the other passenger'],
   first: { pass: (time: string) => `Passes you, ${time}`, open: (time: string) => `Stops, ${time}` },
+  /** The same on two lines. */
+  passShort: (time: string) => `Passes you,\n${time}`,
   out: (time: string) => `You get out, ${time}`,
   readouts: { you: 'You get there', other: 'The other passenger', after: (time: string) => `after ${time}`, notYet: 'not yet' },
   verdict: {
@@ -2082,7 +2084,7 @@ export const liftFigure1 = {
     passed:
       'It went past you with room to spare, because it was going down and you wanted up, and it had you on the seventh floor after 57 seconds.',
     stopped: 'It opened its doors for you after 15 seconds, took you down to the ground first, and had you on the seventh floor after 57 seconds.',
-    same: 'Stopping for you got you in 23 seconds sooner and got you there no sooner at all; the other passenger got out 11 seconds later.',
+    same: 'When it stopped for you, you got in 23 seconds sooner and got there no sooner, and the other passenger got out 11 seconds later.',
     down: 'You were going the lift’s way, so it stopped for you, and both of you were on the ground after 32 seconds.',
   },
   description: {
@@ -2096,6 +2098,6 @@ export const liftFigure1 = {
     same: 'Two lines on a chart of floor against time. One goes past floor 3 to the ground and comes back for you, the other stops on floor 3 first. They meet on floor 7 at 57 seconds.',
     down: 'A chart of the lift’s floor against time. It stops for you on floor 3 and brings you and the other passenger to the ground at 32 seconds.',
   },
-  note: 'One stop takes 11 seconds here. Pressing Up means you want the seventh floor, and Down the ground.',
+  note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
 }
 // lift: end

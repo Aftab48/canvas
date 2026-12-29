@@ -5,7 +5,10 @@ import * as lift from '@/lib/lift'
 import { Body, doorOf, frosted, ink, leavesOf, legsOf, roofOf, yOf, type House } from './building'
 import { usePaint, useRead, type Time } from './time'
 
-/** SVG attributes under React's names. A name that is there at one time has to be there at every time. */
+/**
+ * SVG attributes of one word, and `className`: the clock writes them without React, which would turn `strokeWidth` into
+ * stroke-width. A name that is there at one time has to be there at every time.
+ */
 type Attributes = Record<string, string | number | undefined>
 
 interface MovedProps extends Omit<SVGAttributes<SVGElement>, 'children'> {
@@ -153,6 +156,8 @@ function Crowd({ house, run, time, sight, room }: PeopleProps & { room: number }
 }
 
 const WHEEL = 8
+/** How far over a car its cable ends, at the yoke that the car hangs from. */
+const YOKE = 5
 
 /** The wheel on the roof that a lift hangs from. It turns as far as the cable runs over it, on the side of the cable. */
 const Wheel = ({ time, x, y, turn }: { time: Time; x: number; y: number; turn: (now: number) => number }) => (
@@ -177,7 +182,7 @@ export interface MovingProps {
   without?: number
   /** Draws a crowd by its numbers and not one by one, at most this many to a landing. */
   room?: number
-  /** A wheel over each shaft. */
+  /** A wheel over each shaft, and a yoke on each car. */
   wheels?: boolean
   /** The second in which everything in this run stops, however far the clock goes. */
   until?: number
@@ -196,7 +201,7 @@ export const Moving = memo(function Moving({ house, run, time, wheels, room, unt
         return (
           <g key={i}>
             {wheels && <Wheel time={time} x={x + WHEEL} y={top} turn={(now) => ((ground - footOf(i, now)) / WHEEL / Math.PI) * 180} />}
-            <Moved as="path" time={time} className="line-context" at={(now) => ({ d: `M${x} ${top}V${fmt(footOf(i, now) - car.height)}` })} />
+            <Moved as="path" time={time} className="line-context" at={(now) => ({ d: `M${x} ${top}V${fmt(footOf(i, now) - car.height - (wheels ? YOKE : 0))}` })} />
             <Moved
               as="rect"
               time={time}
@@ -220,6 +225,7 @@ export const Moving = memo(function Moving({ house, run, time, wheels, room, unt
           {[0, 1].map((side) => (
             <Moved key={side} as="rect" time={time} {...frosted} at={(now) => ({ ...leavesOf(car, sight(now).lifts[i]!.doors)[side]! })} />
           ))}
+          {wheels && <path className="line-detail" d={`M${-YOKE} ${-car.height}L0 ${-car.height - YOKE}L${YOKE} ${-car.height}`} />}
           <rect x={-car.width / 2} y={-car.height} width={car.width} height={car.height} />
         </Moved>
       ))}

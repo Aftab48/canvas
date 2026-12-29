@@ -14,7 +14,7 @@ interface Places {
 }
 
 /** The heights of the two drawings. */
-export const HEIGHTS = { narrow: { height: 440 }, wide: { height: 456 } }
+export const HEIGHTS = { narrow: { height: 448 }, wide: { height: 456 } }
 
 /** How far up the hairline of the pen goes: past the highest floor, and short of the edge. */
 export const PEN_TOP = 34
@@ -28,7 +28,7 @@ export const PLACES: Record<Layout['name'], Places> = {
     clock: { x: 26, y: 409 },
   },
   wide: {
-    house: { top: 8, ground: 376, pitch: 38, left: 48, shafts: [236], car: { width: 44, height: 32 }, person: 26, stand: 21, gap: 18 },
+    house: { top: 8, ground: 376, pitch: 38, left: 48, shafts: [236], car: { width: 44, height: 32 }, person: 26, stand: 25, gap: 18 },
     chart: [298, 836],
     axis: { from: 304, to: 836, y: 406 },
     numbers: 28,
