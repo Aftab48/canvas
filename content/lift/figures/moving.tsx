@@ -1,0 +1,272 @@
+import { memo, useMemo, useRef, type ReactNode, type SVGAttributes } from 'react'
+import { fmt } from '@/kit/format'
+import { moveTo } from '@/kit/objects/ways'
+import * as lift from '@/lib/lift'
+import { Body, doorOf, frosted, ink, leavesOf, legsOf, roofOf, yOf, type House } from './building'
+import { usePaint, useRead, type Time } from './time'
+
+/** SVG attributes under React's names. A name that is there at one time has to be there at every time. */
+type Look = Record<string, string | number | undefined>
+
+interface MovedProps extends Omit<SVGAttributes<SVGElement>, 'children'> {
+  as: 'g' | 'path' | 'rect' | 'svg'
+  time: Time
+  /** What the element looks like at a time. React writes it into the page once, and the clock from then on. */
+  at: (now: number) => Look
+  children?: ReactNode
+}
+
+/** An element that a figure's clock moves. */
+export function Moved({ as: Tag, time, at, ...props }: MovedProps) {
+  const element = useRef<SVGElement>(null)
+  usePaint(time, () => {
+    for (const [name, value] of Object.entries(at(time.now))) {
+      const attribute = name === 'className' ? 'class' : name
+      if (value === undefined) element.current!.removeAttribute(attribute)
+      // Most people stand still most of the time.
+      else if (element.current!.getAttribute(attribute) !== String(value)) element.current!.setAttribute(attribute, String(value))
+    }
+  })
+  return <Tag ref={element as never} {...props} {...at(time.now)} />
+}
+
+/** For something that is there only from one time to another: a name, a mark. */
+export const While = ({ time, from = -Infinity, until = Infinity, children }: { time: Time; from?: number; until?: number; children: ReactNode }) =>
+  useRead(time, (now) => from <= now && now < until) && children
+
+/** Remembers the last answer, because many elements ask for the same moment. */
+function once<T>(work: (now: number) => T) {
+  let last: { now: number; value: T } | undefined
+  return (now: number) => (last?.now === now ? last : (last = { now, value: work(now) })).value
+}
+
+/** The places of up to three people in a car, from its middle and in widths of it. A fuller one has eight in a row. */
+const ROOMY = [-0.2, 0.2, 0]
+/** Steps on the way through a doorway. Somebody who walks off takes one in so much of their own height. */
+const STEPS = 3
+const STEP = 0.5
+/** How much of their height somebody rises with each step, and how much of it they walk in a second. */
+const RISE = 0.05
+const WALK = 0.8
+
+type Sight = (now: number) => ReturnType<typeof lift.look>
+
+/** Where everybody is at a time: on a landing, on the way through a doorway, or in a lift. */
+function placesOf(house: House, run: lift.Run, sight: Sight, stay: boolean) {
+  const { car, gap, left, person: height, shafts, stand } = house
+  const seats = lift.seatsOf(run)
+  const earlier = lift.outBefore(run)
+  const isRoomy = run.fullest <= ROOMY.length
+  const first = doorOf(house) - stand
+  const seatOf = (id: number) => (isRoomy ? ROOMY[seats[id]!]! : (seats[id]! - 3.5) / 8.4) * car.width + shafts[run.people[id]!.lift]!
+
+  return once((now) => {
+    const { lifts, people } = sight(now)
+    const queue = lift.queueOf(run, sight(now))
+    return people.map(({ stage, through }, id) => {
+      const { from, lift: which, steppedOut, to } = run.people[id]!
+      const isInside = stage === 'riding'
+      const isOut = stage === 'leaving' || stage === 'home'
+      /** Seconds since they were through the doors, for somebody who walks off. */
+      const off = stage === 'home' && !stay ? now - steppedOut - 1 : 0
+      const landing = first - (isOut ? (stay ? earlier[id]! * gap : 0) + off * WALK * height : (queue[id] ?? 0) * gap)
+      const x = landing + (seatOf(id) - landing) * through
+      const y = isInside ? house.ground - lifts[which]!.floor * house.pitch : yOf(house, isOut ? to : from)
+      const stride = isInside ? 0 : Math.abs(Math.sin((off ? (off * WALK) / STEP : through * STEPS) * Math.PI))
+      return {
+        isHidden: stage === 'away' || (off > 0 && x < left + height / 4),
+        isOff: off > 0,
+        stride,
+        transform: moveTo(x, y - stride * RISE * height),
+      }
+    })
+  })
+}
+
+interface PeopleProps {
+  house: House
+  run: lift.Run
+  time: Time
+  sight: Sight
+}
+
+/** Everybody, one by one. */
+function Each({ house, run, time, sight, inked, stay = false, without }: PeopleProps & Pick<MovingProps, 'inked' | 'stay' | 'without'>) {
+  const places = useMemo(() => placesOf(house, run, sight, stay), [house, run, sight, stay])
+  return run.people.map(
+    ({ id }) =>
+      id !== without && (
+        <Moved
+          key={id}
+          as="g"
+          time={time}
+          at={(now) => {
+            const { isHidden, isOff, transform } = places(now)[id]!
+            return { transform, display: isHidden ? 'none' : undefined, className: isOff ? 'line-context' : undefined }
+          }}
+        >
+          <Body
+            height={house.person}
+            inked={id === inked}
+            legs={<Moved as="path" time={time} at={(now) => ({ d: legsOf(house.person, places(now)[id]!.stride) })} />}
+          />
+        </Moved>
+      ),
+  )
+}
+
+/** A row of people that small has no legs. The first stands at `x`, and the rest `step` further along each. */
+function rowOf(count: number, x: number, y: number, step: number, height: number) {
+  const [half, head] = [fmt(0.19 * height), fmt(0.14 * height)]
+  return Array.from({ length: count }, (_, i) => {
+    const middle = x + i * step
+    return (
+      `M${fmt(middle - half)} ${fmt(y)}v${fmt(-0.52 * height)}a${half} ${half} 0 0 1 ${fmt(2 * half)} 0v${fmt(0.52 * height)}Z` +
+      `M${fmt(middle - head)} ${fmt(y - 0.84 * height)}a${head} ${head} 0 1 0 ${fmt(2 * head)} 0a${head} ${head} 0 1 0 ${fmt(-2 * head)} 0`
+    )
+  }).join('')
+}
+
+/** A crowd that is too large to be drawn one by one: a path for each landing and each lift, drawn again when a count changes. */
+function Crowd({ house, run, time, sight, room }: PeopleProps & { room: number }) {
+  const { car, gap, ground, person: height, pitch, shafts, stand, top } = house
+  const isOutside = ({ stage, through }: ReturnType<Sight>['people'][number]) => stage === 'waiting' || (stage === 'entering' && !through)
+  const counts = useRead(time, (now) => {
+    const { lifts, people } = sight(now)
+    const waiting = Array.from({ length: top + 1 }, () => 0)
+    people.forEach((person, id) => (waiting[run.people[id]!.from]! += Number(isOutside(person))))
+    return [...waiting, ...lifts.map(({ riders }) => riders.filter((id) => !isOutside(people[id]!)).length)].join()
+  })
+    .split(',')
+    .map(Number)
+  const first = doorOf(house) - stand
+  return (
+    <g className="line-detail">
+      <path className="solid" d={counts.slice(0, top + 1).map((count, floor) => rowOf(Math.min(count, room), first, yOf(house, floor), -gap, height)).join('')} />
+      {counts.slice(top + 1).map((count, i) => (
+        <Moved key={i} as="g" time={time} at={(now) => ({ transform: moveTo(shafts[i], ground - sight(now).lifts[i]!.floor * pitch) })}>
+          <path className="solid" d={rowOf(count, (-3.5 * car.width) / 8.4, 0, car.width / 8.4, height)} />
+        </Moved>
+      ))}
+    </g>
+  )
+}
+
+const WHEEL = 8
+
+/** The wheel on the roof that a lift hangs from. It turns as far as the cable runs over it, on the side of the cable. */
+const Wheel = ({ time, x, y, turn }: { time: Time; x: number; y: number; turn: (now: number) => number }) => (
+  <g transform={moveTo(x, y)}>
+    <path className="line-context" d="M-12 12L-6 5M12 12L6 5" />
+    <circle className="solid" r={WHEEL} />
+    <Moved as="g" time={time} at={(now) => ({ transform: `rotate(${fmt(turn(now))})` })}>
+      <path className="line-detail" d={`M${-WHEEL} 0H${WHEEL}M0 ${-WHEEL}V${WHEEL}`} />
+    </Moved>
+  </g>
+)
+
+export interface MovingProps {
+  house: House
+  run: lift.Run
+  time: Time
+  /** Who is filled with ink: the reader, or the one person that the figure is about. */
+  inked?: number
+  /** Whoever gets out stays on the landing. Otherwise they walk off to the left, in softer ink, and are gone at the wall. */
+  stay?: boolean
+  /** Somebody whom the figure draws itself. */
+  without?: number
+  /** Draws a crowd by its numbers and not one by one, at most this many to a landing. */
+  room?: number
+  /** A wheel over each shaft. */
+  wheels?: boolean
+  /** The second in which everything in this run stops, however far the clock goes. */
+  until?: number
+}
+
+/** The lifts of a run and everybody in it: cars, cables, doors that let through who is inside, people who walk. */
+export const Moving = memo(function Moving({ house, run, time, wheels, room, until = Infinity, ...people }: MovingProps) {
+  const sight = useMemo(() => once((now) => lift.look(run, Math.min(now, until))), [run, until])
+  const { car, ground, pitch, shafts } = house
+  const top = wheels ? roofOf(house) - 12 : roofOf(house)
+  const footOf = (i: number, now: number) => ground - sight(now).lifts[i]!.floor * pitch
+  return (
+    <>
+      {run.lifts.map((_, i) => {
+        const x = shafts[i]!
+        return (
+          <g key={i}>
+            {wheels && <Wheel time={time} x={x + WHEEL} y={top} turn={(now) => ((ground - footOf(i, now)) / WHEEL / Math.PI) * 180} />}
+            <Moved as="path" time={time} className="line-context" at={(now) => ({ d: `M${x} ${top}V${fmt(footOf(i, now) - car.height)}` })} />
+            <Moved
+              as="rect"
+              time={time}
+              className="solid"
+              stroke="none"
+              x={x - car.width / 2}
+              width={car.width}
+              height={car.height}
+              at={(now) => ({ y: fmt(footOf(i, now) - car.height) })}
+            />
+          </g>
+        )
+      })}
+      {room === undefined ? (
+        <Each {...people} house={house} run={run} time={time} sight={sight} />
+      ) : (
+        <Crowd house={house} run={run} time={time} sight={sight} room={room} />
+      )}
+      {run.lifts.map((_, i) => (
+        <Moved key={i} as="g" time={time} at={(now) => ({ transform: moveTo(shafts[i], footOf(i, now)) })}>
+          {[0, 1].map((side) => (
+            <Moved key={side} as="rect" time={time} {...frosted} at={(now) => ({ ...leavesOf(car, sight(now).lifts[i]!.doors)[side]! })} />
+          ))}
+          <rect x={-car.width / 2} y={-car.height} width={car.width} height={car.height} />
+        </Moved>
+      ))}
+    </>
+  )
+})
+
+/** The floors pressed inside each lift: a square in its shaft at every one, half a floor up, which the car covers as it gets there. */
+export const Pressed = memo(function Pressed({ house, run, time }: { house: House; run: lift.Run; time: Time }) {
+  const { ground, pitch, shafts } = house
+  return run.lifts.map((_, i) => (
+    <Moved
+      key={i}
+      as="path"
+      time={time}
+      className="dark"
+      at={(now) => ({
+        d: lift.look(run, now).lifts[i]!.pressed.map((floor) => `M${fmt(shafts[i]! - 2.5)} ${fmt(ground - (floor + 0.5) * pitch - 2.5)}h5v5h-5z`).join(''),
+      })}
+    />
+  ))
+})
+
+/**
+ * The lit buttons on the landings: a triangle that points the way somebody wants to go, or a dot where a landing has one
+ * button for both. Dark buttons aren't drawn.
+ */
+export const Lamps = memo(function Lamps({ house, run, time, own }: { house: House; run: lift.Run; time: Time; own?: 1 | -1 }) {
+  const lit = useRead(time, (now) => run.lamps.flatMap(({ since, until }, i) => (since <= now && now < until ? i : [])).join())
+  const size = 0.19 * house.person
+  // Halfway between the first in the queue and the wall of the shaft.
+  const x = doorOf(house) - (house.stand - 0.19 * house.person) / 2
+  if (!lit) return null
+  return lit.split(',').map((i) => {
+    const { floor, going } = run.lamps[Number(i)]!
+    const way = own ?? going
+    const shape = way ? (
+      <path d={`M${fmt(-size)} ${fmt(0.75 * size * way)}H${fmt(size)}L0 ${fmt(-0.95 * size * way)}Z`} />
+    ) : (
+      <circle r={fmt(0.8 * size)} />
+    )
+    return (
+      <g key={i} transform={moveTo(x, yOf(house, floor) - 0.62 * house.person)}>
+        {/* The yellow is a plate of its own, under the outline. */}
+        {own && <g className="live" stroke="none">{shape}</g>}
+        <g style={own ? undefined : ink}>{shape}</g>
+      </g>
+    )
+  })
+})

@@ -101,6 +101,8 @@ export const shareAlt: Record<string, string> = {
   'blood-donor': 'A map with a circle round a hospital in a city, and three people picked out in yellow among hundreds of dots',
   // phone-ring
   'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
+  // lift
+  lift: 'A building with one lift, and beside it two lines of the lift’s floor against time: one goes past you and one stops, and both end on the seventh floor after 57 seconds',
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
@@ -2034,4 +2036,66 @@ export const phoneRingFigure6 = {
 // train-ticket: end
 
 // lift: begin
+/** The clock that the figures of this essay run on. */
+const liftClock = {
+  time: 'Time',
+  pace: (times: number) => `${times} times real speed`,
+  /** The same on two lines. */
+  paceShort: (times: number) => `${times} times\nreal speed`,
+  /** How far the button Next goes. */
+  next: { moment: 'Next moment', minute: 'Next minute', tenSeconds: 'Next ten seconds' },
+  /** What is read out at a moment. `when` is "38 seconds", and the other two are "Asha gets" or nothing. */
+  say: {
+    open: (when: string, floor: number, out: string, into: string) =>
+      `${when}. The doors open on ${floor ? `floor ${floor}` : 'the ground floor'}.${out && ` ${out} out.`}${into && ` ${into} in.`}`,
+    pass: (when: string, whom: string) => `${when}. The lift goes past ${whom}.`,
+    get: (names: string, alone: boolean) => `${names.charAt(0).toUpperCase()}${names.slice(1)} ${alone ? 'gets' : 'get'}`,
+  },
+}
+
+export const liftFigure1 = {
+  ...liftClock,
+  title: 'Press the button',
+  up: 'Up',
+  down: 'Down',
+  pressUp: 'Press the up button',
+  pressDown: 'Press the down button',
+  does: 'If you aren’t going its way',
+  rules: { collective: 'It goes past', nearest: 'It stops' },
+  you: 'You',
+  /** For what is read out: you, and whoever is in the lift already. */
+  people: ['you', 'the other passenger'],
+  first: { pass: (time: string) => `Passes you, ${time}`, open: (time: string) => `Stops, ${time}` },
+  out: (time: string) => `You get out, ${time}`,
+  readouts: { you: 'You get there', other: 'The other passenger', after: (time: string) => `after ${time}`, notYet: 'not yet' },
+  verdict: {
+    start: 'Nobody has pressed yet',
+    running: 'On its way',
+    passed: 'It went past you',
+    stopped: 'It stopped for you',
+    same: 'The same second either way',
+    down: 'It was going your way',
+  },
+  caption: {
+    start: 'A lift finishes one direction before it starts the other, so whether this one stops for you depends on which button you press.',
+    running: 'While the clock runs, the pen draws which floor the lift is on.',
+    passed:
+      'It went past you with room to spare, because it was going down and you wanted up, and it had you on the seventh floor after 57 seconds.',
+    stopped: 'It opened its doors for you after 15 seconds, took you down to the ground first, and had you on the seventh floor after 57 seconds.',
+    same: 'Stopping for you got you in 23 seconds sooner and got you there no sooner at all; the other passenger got out 11 seconds later.',
+    down: 'You were going the lift’s way, so it stopped for you, and both of you were on the ground after 32 seconds.',
+  },
+  description: {
+    start:
+      'A building with floors 0 to 8 and one lift. The lift is on floor 8 with one passenger, who wants the ground. You stand on floor 3. An empty chart beside the building has the same floors and a time axis of 60 seconds.',
+    running: 'You have pressed a button on floor 3, and the lift has set off from floor 8. A line on the chart shows which floor it is on at each second.',
+    passed:
+      'A chart of the lift’s floor against time. It starts on floor 8, goes past you on floor 3 at 12 seconds, reaches the ground, comes back to floor 3 and brings you to floor 7 at 57 seconds.',
+    stopped:
+      'A chart of the lift’s floor against time. It starts on floor 8, stops for you on floor 3, goes to the ground, and brings you to floor 7 at 57 seconds.',
+    same: 'Two lines on a chart of floor against time. One goes past floor 3 to the ground and comes back for you, the other stops on floor 3 first. They meet on floor 7 at 57 seconds.',
+    down: 'A chart of the lift’s floor against time. It stops for you on floor 3 and brings you and the other passenger to the ground at 32 seconds.',
+  },
+  note: 'One stop takes 11 seconds here. Pressing Up means you want the seventh floor, and Down the ground.',
+}
 // lift: end

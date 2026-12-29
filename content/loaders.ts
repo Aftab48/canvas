@@ -60,5 +60,6 @@ export const figures: Figures = {
   // train-ticket: end
 
   // lift: begin
+  'lift/1': () => import('./lift/figures/1-press-the-button'),
   // lift: end
 }
