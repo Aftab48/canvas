@@ -444,7 +444,8 @@ test.describe('figure 4, Count what a stop costs', () => {
       await button(figure, 'Reset').click()
       const heights = new Set<number>()
       const measure = async () => {
-        heights.add(Math.round((await figure.boundingBox())!.height))
+        // In tenths, because some heights end in half a pixel, which rounds either way.
+        heights.add(Math.round((await figure.boundingBox())!.height * 10) / 10)
         expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
       }
       await measure()
@@ -643,7 +644,8 @@ test.describe('figure 5, Which lift should answer?', () => {
       await button(figure, 'Reset').click()
       const heights = new Set<number>()
       const measure = async () => {
-        heights.add(Math.round((await figure.boundingBox())!.height))
+        // In tenths, because some heights end in half a pixel, which rounds either way.
+        heights.add(Math.round((await figure.boundingBox())!.height * 10) / 10)
         expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
       }
       await measure()
