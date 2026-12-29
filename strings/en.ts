@@ -2095,6 +2095,39 @@ export const trainTicketFigure1 = {
   note: oursToSkip,
 }
 // train-ticket figure 2: begin
+/** Whoever a caption of figure 2 is about: their name, a berth and their trip. */
+interface Sharing {
+  name: string
+  berth: number
+  from: string
+  to: string
+}
+
+export const trainTicketFigure2 = {
+  ...ticketWords,
+  title: 'Share one berth',
+  names: ['Asha', 'Gopal', 'Rukhsar', 'Peter', 'Manju', 'Yusuf'],
+  /** The value of a ticket for a screen reader: where it is, then its trip. */
+  standing: (place: string, trip: string) => `${place}, ${trip}`,
+  waiting: 'Waiting',
+  nobody: 'Nobody has a berth yet',
+  people: ['person', 'people'] as const,
+  on: (people: string, berths: number) => `${people} on ${berths === 1 ? 'one berth' : 'two berths'}`,
+  caption: {
+    start: () => 'None of these six people is going the whole way, so more than two of them can share two berths.',
+    placed: ({ name, berth, from, to }: Sharing) =>
+      `${name} has berth ${berth} from ${from} to ${to}, and the rest of the way it can be somebody else’s.`,
+    shared: ({ name, berth, from, to }: Sharing) =>
+      `${name} can have berth ${berth} too, because nobody else on it needs it from ${from} to ${to}.`,
+    off: ({ name }: Sharing) => `${name} is off again, and that stretch of the berth is empty.`,
+    refused: ({ name, berth, from, to }: Sharing) =>
+      `Berth ${berth} isn’t empty all the way from ${from} to ${to}, so ${name} can’t have it.`,
+    stuck: () => 'Nobody else fits this way round, though five of the six can, so take somebody off and try again.',
+    full: ({ name }: Sharing) => `Every stretch of both berths is sold, and ${name} is the only one left without a place.`,
+    five: ({ name }: Sharing) => `Five people share two berths, and no gap that’s left is long enough for ${name}.`,
+  },
+  line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths, and under those the tickets of whoever has no berth. Each ticket is as long as its trip.',
+}
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
 // train-ticket figure 3: end
