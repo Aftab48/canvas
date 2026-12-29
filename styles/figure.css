@@ -153,6 +153,11 @@
   z-index: -1;
 }
 
+/* A mark that lies over all the others wherever it is written, for one that crosses them on its way. */
+.on-top {
+  z-index: 1;
+}
+
 .plate {
   position: absolute;
   inset: 0;

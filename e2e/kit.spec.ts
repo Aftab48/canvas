@@ -1119,6 +1119,24 @@ test('a dimension line can lie under the art and still over the grid', async ({ 
   await expect(figure.locator('.stage-label', { hasText: '8 m' })).toBeVisible()
 })
 
+test('a mark can lie over the ones that are written after it', async ({ page }) => {
+  const figure = await open(page, 6)
+  await figure.locator('.stage-label').first().scrollIntoViewIfNeeded()
+  const inFront = await figure.locator('.stage-label').evaluateAll((labels) => {
+    const [first, last] = [labels[0] as HTMLElement, labels.at(-1) as HTMLElement]
+    // Both on one spot, where the page can be asked which of them is in front.
+    const { left, top, width, height } = first.getBoundingClientRect()
+    const from = last.getBoundingClientRect()
+    last.style.transform = `translate(${left - from.left}px, ${top - from.top}px)`
+    for (const label of [first, last]) label.style.pointerEvents = 'auto'
+    return ['', 'on-top'].map((name) => {
+      if (name) first.classList.add(name)
+      return [first, last].indexOf(document.elementFromPoint(left + width / 2, top + height / 2) as HTMLElement)
+    })
+  })
+  expect(inFront).toEqual([1, 0])
+})
+
 test.describe('two layouts', () => {
   test('only the one on show stays in the page, and crossing 700 px keeps the state', async ({ page }) => {
     const figure = await open(page, 1)
