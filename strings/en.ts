@@ -2103,6 +2103,36 @@ export const liftFigure1 = {
   note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
 }
 // lift figure 2: begin
+const threeCallers =
+  'A building with floors 0 to 8 and one lift, which starts on floor 4. Asha waits on floor 6, Bilal on 2 and Chitra on 8, and all three want the ground floor. Beside it is a chart of the lift’s floor against time.'
+
+export const liftFigure2 = {
+  ...liftClock,
+  title: 'Three rules, three callers',
+  /** In the order in which they press. */
+  names: ['Asha', 'Bilal', 'Chitra'],
+  rule: 'Which call comes next',
+  rules: { first: 'Oldest', nearest: 'Nearest', collective: 'Next ahead' },
+  step: (name: string, wait: string) => `${name}, ${wait}`,
+  pass: 'Passes Asha',
+  /** The same on two lines. */
+  passShort: 'Passes\nAsha',
+  waits: (name: string) => `${name} waits`,
+  verdict: (home: number) => `All down after ${home} seconds`,
+  caption: {
+    first:
+      'Taking the calls in the order they came sends the lift up to Asha, down to Bilal and up again to Chitra, so nobody is down before 78 seconds.',
+    nearest: 'With the nearest call first everybody is down after 62 seconds, and for these three callers no rule here is quicker.',
+    collective:
+      'The lift goes past Asha, who pressed first, because Chitra is waiting further up, and all three are down 16 seconds sooner than with the oldest call first.',
+  },
+  description: {
+    first: `${threeCallers} The lift takes the oldest call first. It stops on floors 6, 2 and 8, and has all three on the ground after 78 seconds.`,
+    nearest: `${threeCallers} The lift takes the nearest call first. It stops on floors 6, 8 and 2, and has all three on the ground after 62 seconds.`,
+    collective: `${threeCallers} The lift takes the next call ahead of it. It goes past Asha on floor 6 after 6 seconds, stops on floors 8, 6 and 2, and has all three on the ground after 62 seconds.`,
+  },
+  note: 'Asha pressed first, then Bilal and then Chitra, a second apart. All three are going down to the ground floor.',
+}
 // lift figure 2: end
 // lift figure 3: begin
 // lift figure 3: end

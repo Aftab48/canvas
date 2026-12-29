@@ -110,6 +110,13 @@ describe('figure 2: three rules, three callers', () => {
     expect(lift.moments(by('collective'))[0]).toMatchObject({ who: [0] })
   })
 
+  it('starts at second 3, when all three have pressed and the lift has set off the same way under every rule', () => {
+    const [first, ...rest] = RULES.map((rule) => lift.look(by(rule), 3))
+    expect(first!.lamps).toHaveLength(3)
+    expect(first!.lifts[0]).toMatchObject({ phase: 'moving', riders: [] })
+    for (const { lifts } of rest) expect(lifts[0]!.floor).toBe(first!.lifts[0]!.floor)
+  })
+
   it('is over within an axis of 84 seconds, and not within one of 80', () => {
     expect(RULES.map((rule) => lift.lastOut(by(rule)))).toEqual([81, 65, 65])
     expect(lengths(by('first'), lift.PACE.callers)).toBe(10.1)

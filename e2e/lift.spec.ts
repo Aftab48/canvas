@@ -318,6 +318,146 @@ test.describe('without JavaScript', () => {
 })
 
 // lift figure 2: begin
+import { liftFigure2 } from '@/strings/en'
+
+test.describe('figure 2, Three rules, three callers', () => {
+  const { verdict, caption, description, names, waits, rules, step, pass, passShort, next } = liftFigure2
+  const S = '\u00a0s'
+  const ruleOf = (figure: Locator, rule: keyof typeof rules) => figure.getByRole('radio', { name: rules[rule], exact: true })
+  const labels = (figure: Locator) => figure.locator('.stage-layout:visible .stage-label')
+  /** What tests/lift/essay.test.ts pins for each rule. */
+  const PINNED = {
+    first: { home: 78, last: 81, waits: [9, 27, 49], moments: [9, 28, 51, 78] },
+    nearest: { home: 62, last: 65, waits: [9, 46, 22], moments: [9, 24, 47, 62] },
+    collective: { home: 62, last: 65, waits: [28, 46, 11], moments: [6, 13, 28, 47, 62] },
+  }
+
+  async function expectRule(figure: Locator, rule: keyof typeof PINNED) {
+    const pinned = PINNED[rule]
+    await expect(ruleOf(figure, rule)).toBeChecked()
+    await expect(verdictOf(figure)).toHaveText(verdict(pinned.home))
+    await expect(captionOf(figure)).toHaveText(caption[rule])
+    await expect(figure.getByRole('img')).toHaveAccessibleName(description[rule])
+    await expect(labels(figure).getByText(`${pinned.home}${S}`, { exact: true })).toBeVisible()
+    for (const [i, name] of names.entries()) {
+      await expect(readout(figure, waits(name))).toHaveText(`${pinned.waits[i]}${S}`)
+      await expect(labels(figure).getByText(step(name, `${pinned.waits[i]}${S}`), { exact: true })).toBeVisible()
+    }
+    await expect(labels(figure).getByText(/^Passes\sAsha$/)).toHaveCount(rule === 'collective' ? 1 : 0)
+  }
+
+  test('goes past the one who pressed first, and has all three down 16 seconds sooner', async ({ page }) => {
+    const figure = await open(page, 2)
+    await expectRule(figure, 'first')
+    // The handle alone.
+    await expect(yellow(figure)).toHaveCount(1)
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '3 seconds')
+    await expect(figure.locator('.stage:not(.stage-old):visible .line-past')).toHaveCount(0)
+
+    await ruleOf(figure, 'collective').check()
+    await expectRule(figure, 'collective')
+    // The way it went before is dashed, and where the new one ends is yellow.
+    await expect(figure.locator('.stage:not(.stage-old):visible .line-past')).toHaveCount(1)
+    await expect(yellow(figure)).toHaveCount(2)
+    await button(figure, next.moment).click()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '6 seconds')
+    await expect(spokenBy(figure)).toHaveText(/^6 seconds\. The lift goes past Asha\./)
+    await expect(labels(figure).getByText(page.viewportSize()!.width < 700 ? passShort : pass)).toBeVisible()
+
+    await ruleOf(figure, 'nearest').check()
+    await expectRule(figure, 'nearest')
+  })
+
+  test('is worked with the keys alone, and stops at each moment of each rule', async ({ page }) => {
+    const figure = await open(page, 2)
+    await ruleOf(figure, 'first').focus()
+    for (const rule of ['nearest', 'collective', 'first'] as const) {
+      await page.keyboard.press('ArrowRight')
+      await expectRule(figure, rule)
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '3 seconds')
+      const { moments, last } = PINNED[rule]
+      // From the last one it goes round to the first.
+      for (const at of [...moments, moments[0]]) {
+        await button(figure, next.moment).press('Enter')
+        await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
+      }
+      await knobOf(figure).press('End')
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${last} seconds`)
+      await ruleOf(figure, rule).focus()
+    }
+    await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(/^9 seconds\. The doors open on floor 6\. Asha gets in\./)
+  })
+
+  test('runs until all three are out, with their names beside them for as long as they wait', async ({ page }) => {
+    const figure = await open(page, 2)
+    await holdClock(page)
+    const words = figure.locator('.stage-layout:visible .label-large')
+    const name = (who: string) => labels(figure).getByText(who, { exact: true })
+    await button(figure, 'Play').click()
+    // Eight times faster than life, from second 3: Asha is in, and the lift is on its way down to Bilal.
+    await page.clock.fastForward(2000)
+    await expect(words).toHaveText(/^(?:19|20)\u00a0s$/)
+    await expect(name(names[0]!)).toHaveCount(0)
+    await expect(name(names[1]!)).toBeVisible()
+    await expect(name(names[2]!)).toBeVisible()
+    // Another rule stops it, and everybody is back.
+    await ruleOf(figure, 'collective').check()
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(name(names[0]!)).toBeVisible()
+    await expect(words).toHaveText(`3${S}`)
+    await button(figure, 'Play').click()
+    await page.clock.fastForward(9000)
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '65 seconds')
+    for (const who of names) await expect(name(who)).toHaveCount(0)
+    await expectRule(figure, 'collective')
+  })
+
+  test('Reset puts everything back, in the middle of a run too, and moves the focus to the clock', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    await ruleOf(figure, 'nearest').check()
+    await button(figure, 'Play').click()
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await button(figure, 'Reset').click()
+    await expect(knobOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no rule moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 2)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      // The other drawing comes in a moment later.
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
+      const heights = new Set<number>()
+      for (const rule of ['first', 'nearest', 'collective'] as const) {
+        await ruleOf(figure, rule).check()
+        await expect(captionOf(figure)).toHaveText(caption[rule])
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the three who wait and the whole way of the first rule', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      for (const who of names) await expect(labels(figure).getByText(who, { exact: true })).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.first)
+      await expect(verdictOf(figure)).toHaveText(verdict(78))
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+    })
+  })
+})
 // lift figure 2: end
 // lift figure 3: begin
 // lift figure 3: end
