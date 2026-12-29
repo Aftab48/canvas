@@ -24,8 +24,9 @@ export const FloorNumbers = memo(function FloorNumbers({ house, x, every = 1 }: 
 export const Trace = ({ d, time, axis, ahead }: { d: string; time: Time; axis: Axis; ahead?: boolean }) => (
   <>
     {ahead && <path className="line-context" d={d} />}
-    {/* A window over the line, as wide as the time. Unlike a clip path it needs no id, which an old print would share with the new one. */}
-    <Moved as="svg" time={time} height={axis.y} at={(now) => ({ width: xOf(axis, now) })}>
+    {/* A window over the line, as wide as the time. Unlike a clip path it needs no id, which an old print would share
+        with the new one. A browser may take it for a second picture inside the first, so it is hidden from screen readers. */}
+    <Moved as="svg" aria-hidden="true" time={time} height={axis.y} at={(now) => ({ width: xOf(axis, now) })}>
       <path d={d} />
     </Moved>
   </>
