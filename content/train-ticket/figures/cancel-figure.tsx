@@ -169,8 +169,6 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
   const { passengers } = shot.train
   const tripOf = (id: number) => words.trip(words.stations[passengers[id]!.trip.from]!, words.stations[passengers[id]!.trip.to]!)
   const lastToGo = left.at(-1)
-  // Not once more for every frame of a glide.
-  const description = useMemo(() => describe(words, places.wide, train), [words, places, train])
 
   return (
     <Figure
@@ -181,7 +179,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
       captionRoom={captionRoom}
       sayCaption
       hold={isMoving(state)}
-      description={description}
+      description={describe(words, places.wide, train)}
       onReset={() => {
         dispatch({ type: 'reset' })
         setResets(resets + 1)
