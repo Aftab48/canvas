@@ -1,4 +1,4 @@
-import { Fragment, memo, useMemo, useState, type Dispatch, type ReactNode } from 'react'
+import { Fragment, memo, useMemo, useState, type Dispatch, type MouseEvent, type ReactNode } from 'react'
 import { Figure } from '@/kit/Figure'
 import type { Layout } from '@/kit/geometry'
 import { Label } from '@/kit/Label'
@@ -47,30 +47,25 @@ const LAYOUTS = ['narrow', 'wide'] as const
 const berthAt = (index: number): rail.Place => ({ on: 'berth', index })
 const seatAt = (index: number): rail.Place => ({ on: 'seat', index })
 
-/** The height of somebody's row in a shot. Null for whoever has no ticket any more. */
-export function heightOf({ berths, seats, queues }: Rows, shot: rail.Shot, id: number): number | null {
-  const { place, quota } = shot.train.passengers[id]!
+/**
+ * The height of somebody's row in a shot. Whoever has cancelled keeps the one they had. Without it the record that settles
+ * would be another one at every tap, and the figure would be drawn for the length of a glide in which nobody moves.
+ */
+function heightOf({ berths, seats, queues }: Rows, shot: rail.Shot, left: readonly rail.Leaver[], id: number) {
+  const passenger = shot.train.passengers[id]!
+  const place = passenger.place ?? left.find((leaver) => leaver.passenger === id)?.place
   if (place) return (place.on === 'berth' ? berths : seats!.at)[place.index]!
-  const { status, number } = rail.seen(shot, id)
-  return status === 'WL' ? queues[quota]![number! - 1]! : null
+  return queues[passenger.quota]![rail.seen(shot, id).number! - 1]!
 }
 
 /** Everybody's height in both drawings, settling from shot to shot. */
-function useHeights(places: Props<string>['places'], shot: rail.Shot) {
+function useHeights(places: Props<string>['places'], shot: rail.Shot, left: readonly rail.Leaver[]) {
   const heights = useMemo(
-    () =>
-      Object.fromEntries(
-        LAYOUTS.flatMap((name) =>
-          shot.train.passengers.flatMap((_, id) => {
-            const height = heightOf(places[name], shot, id)
-            return height === null ? [] : [[`${name} ${id}`, height]]
-          }),
-        ),
-      ) as Record<string, number>,
-    [places, shot],
+    () => Object.fromEntries(LAYOUTS.flatMap((name) => shot.train.passengers.map((_, id) => [`${name} ${id}`, heightOf(places[name], shot, left, id)]))) as Record<string, number>,
+    [places, shot, left],
   )
   const settled = useSettled(heights)
-  return (name: Layout['name'], id: number) => settled[`${name} ${id}`]
+  return (name: Layout['name'], id: number) => settled[`${name} ${id}`]!
 }
 
 /** What never moves, under everything. */
@@ -125,9 +120,11 @@ interface PressProps {
 const Press = memo(function Press({ frame, trip, y, id, name, gone, dispatch }: PressProps) {
   const { tall, leg } = frame
   const width = widthOf(frame, trip)
+  // The second half of a double click lands on whoever has just moved in there, when nothing is replayed.
+  const cancel = ({ detail }: MouseEvent) => detail < 2 && dispatch({ type: 'cancel', id })
   return (
     <Spot x={xOf(frame, trip.from)} y={y - tall / 2 - 6} width={(trip.to - trip.from) * leg} height={tall + 12}>
-      <button type="button" className="part-button" aria-label={name} aria-disabled={gone} onClick={gone ? undefined : () => dispatch({ type: 'cancel', id })}>
+      <button type="button" className="part-button" aria-label={name} aria-disabled={gone} onClick={gone ? undefined : cancel}>
         <Mark units width={width} height={tall}>
           <path d={ticketPath(width, tall)} />
         </Mark>
@@ -167,11 +164,13 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
   const now = rail.seen(shot, you)
   const status = now.status as keyof typeof words.verdict
   const ticket = ({ status: code, number: n }: rail.Standing) => words.status(code, n)
-  const heightIn = useHeights(places, shot)
+  const heightIn = useHeights(places, shot, left)
   const { names } = words
   const { passengers } = shot.train
   const tripOf = (id: number) => words.trip(words.stations[passengers[id]!.trip.from]!, words.stations[passengers[id]!.trip.to]!)
   const lastToGo = left.at(-1)
+  // Not once more for every frame of a glide.
+  const description = useMemo(() => describe(words, places.wide, train), [words, places, train])
 
   return (
     <Figure
@@ -182,7 +181,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
       captionRoom={captionRoom}
       sayCaption
       hold={isMoving(state)}
-      description={describe(words, places.wide, train)}
+      description={description}
       onReset={() => {
         dispatch({ type: 'reset' })
         setResets(resets + 1)
@@ -208,10 +207,9 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
               {rail.traces(shot.queue, left).map(({ passenger, place, stretch }) => (
                 <Ticket key={`${passenger} ${stretch.from}`} frame={rows.frame} trip={stretch} y={rows.berths[place.index]!} way="past" />
               ))}
-              {passengers.map(({ trip, place }, id) => {
-                const y = heightIn(name, id)
-                if (y === undefined || shot.placed.includes(id)) return null
-                return <Ticket key={id} frame={rows.frame} trip={trip} y={y} tall={place?.on === 'seat' ? rows.seats!.tall : undefined} you={id === you} />
+              {passengers.map(({ trip, place, gone }, id) => {
+                if (gone || shot.placed.includes(id)) return null
+                return <Ticket key={id} frame={rows.frame} trip={trip} y={heightIn(name, id)} tall={place?.on === 'seat' ? rows.seats!.tall : undefined} you={id === you} />
               })}
             </>
           )
@@ -227,7 +225,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
            */
           const person = (id: number, button?: ReactNode) => {
             const { trip, place } = passengers[id]!
-            const y = heightIn(name, id)!
+            const y = heightIn(name, id)
             const isLive = shot.placed.includes(id)
             const onTop = shot.lift === id ? 'on-top' : ''
             return (
@@ -256,7 +254,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
             />
           )
           /** What is left of a person who cancelled: the same button, in the same place among its neighbours. */
-          const gone = (id: number, index: number) => (
+          const leaver = (id: number, index: number) => (
             <Fragment key={id}>
               {false}
               {press(id, index, true)}
@@ -282,10 +280,10 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
                     ),
                 )}
                 {[
-                  ...passengers.flatMap(({ place }, id) => (place?.on === 'berth' || heightIn(name, id) === undefined ? [] : [person(id)])),
+                  ...passengers.flatMap(({ place, gone }, id) => (gone || place?.on === 'berth' ? [] : [person(id)])),
                   ...rows.berths.flatMap((_, index) => [
                     // Under the button of whoever has moved in, so that a finger reaches that one.
-                    ...(lastToGo?.place.index === index ? [gone(lastToGo.passenger, index)] : []),
+                    ...(lastToGo?.place.index === index ? [leaver(lastToGo.passenger, index)] : []),
                     ...rail
                       .rowOf(shot.train, berthAt(index))
                       .flatMap(({ passenger: id }) => (id === null ? [] : [person(id, id === you ? undefined : press(id, index))])),

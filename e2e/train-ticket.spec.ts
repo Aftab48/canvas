@@ -210,6 +210,32 @@ test.describe('figure 1, Cancel somebody', () => {
     await expect(figure.locator('.on-top')).toHaveCount(0)
   })
 
+  test('somebody who cancels while another is on the way up leaves no name behind', async ({ page }) => {
+    const figure = await open(page, 1)
+    const before = await drawn(figure)
+    await figure.evaluate(async (element, second) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      while (!element.querySelector('.on-top')) await new Promise(requestAnimationFrame)
+      element.querySelector<HTMLElement>(`button[aria-label="${second}"]`)!.click()
+    }, cancel(FARHAN, trip(ARKHEDA, FULPETH)))
+    await expect(captionOf(figure)).toHaveText(say('had-other', { by: FARHAN, other: ROHAN }))
+    const here = names.filter((name) => name !== MEERA && name !== FARHAN)
+    // Every ticket has its name on it once, and nobody who has gone is named.
+    await expect.poll(async () => (await figure.locator('.stage-label.label-bare').allTextContents()).sort()).toEqual([...here].sort())
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('a double click cancels one person, also when somebody else is there at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 1)
+    await ticketOf(figure, FARHAN).dblclick()
+    await expectAfter(figure, FARHAN)
+    // A click of its own on the same place takes the next one.
+    await button(figure, ROHAN, ARKHEDA, FULPETH).click()
+    await expect(captionOf(figure)).toHaveText(say('up', { by: ROHAN, other: LATIKA, number: 1 }))
+  })
+
   test('a replay goes on when the window crosses 700 px, and Reset ends it', async ({ page }) => {
     await standStill(page)
     const figure = await open(page, 1)
