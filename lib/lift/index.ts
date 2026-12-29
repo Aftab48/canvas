@@ -12,12 +12,15 @@
  *    'collective' for a lift that passes and 'nearest' for one that stops for you. `to` is 7 for up and 0 for down.
  *    The same second at home holds for 6, 7 and 8, not for 4 and 5.
  * 2. Three rules, three callers. One lift on 4 and calls from 6, 2 and 8 at 0, 1 and 2 s, all to the ground, under
- *    'first', 'nearest' and 'collective'. Step through `events`.
+ *    'first', 'nearest' and 'collective'. Step through `moments`.
  * 3. Wait on the eighth floor. Somebody on 8 at 1 s, and `stream(every, 600)`. `every` is what the reader changes.
  * 4. Count what a stop costs. `trip(0, 10, stops, speed)`.
- * 5. Which lift should answer? `assign(lifts, floor, going)`, and `simulate` with the same lifts to watch it.
+ * 5. Which lift should answer? `assign(lifts, floor, going)`, and `simulate` with one lift alone to watch it come.
+ *    `pressFloor` and `moveLift` change the lifts.
  * 6. Say your floor first. One `crowd` under 'collective' and 'grouped', and `compare` for who gains and who loses.
  * 7. Run the building. `crowd` and `simulate` with everything open to the reader.
+ *
+ * Which words a state gets is in tell.ts, one function a figure.
  *
  * To draw any run, call `look(run, time)` with the figure's one clock. For a trip, `placeAt(track, 0, time)`.
  *
@@ -27,9 +30,11 @@
 export * from './assign'
 export * from './compare'
 export * from './crowd'
+export * from './load'
 export * from './look'
 export { simulate } from './simulate'
 export type * from './simulate'
+export * from './tell'
 export { DOORS, FLOOR_METRES, FULL, PER_FLOOR, SPEED, START_STOP, runSeconds, travelled, type Shape } from './time'
 export * from './track'
 export * from './trip'
