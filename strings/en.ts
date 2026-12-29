@@ -2130,6 +2130,28 @@ export const trainTicketFigure2 = {
 }
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
+/** Your trip in figure 3, and the berth that is empty for all of it. */
+interface Travelling {
+  berth: number
+  from: string
+  to: string
+}
+
+export const trainTicketFigure3 = {
+  ...ticketWords,
+  title: 'Find one berth all the way',
+  names: ['Hamid', 'Ritu', 'Tashi', 'Geeta', 'You'],
+  /** The two knobs on the route line. */
+  ends: { from: 'Boarding station', to: 'Destination' },
+  readouts: { trip: 'Your trip', empty: 'Stretches with an empty berth' },
+  of: (part: number, whole: number) => `${part} of ${whole}`,
+  caption: {
+    split: ({ from, to }: Travelling) =>
+      `Every stretch from ${from} to ${to} has an empty berth, but no berth is empty the whole way, so you wait.`,
+    free: ({ berth, from, to }: Travelling) => `Berth ${berth} is empty all the way from ${from} to ${to}, so you’re confirmed.`,
+  },
+  note: 'That a ticket keeps one berth for the whole trip is this model’s rule. No official page we found says it in so many words.',
+}
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
 // train-ticket figure 4: end

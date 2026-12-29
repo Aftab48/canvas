@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { meta } from '@/content/train-ticket/meta'
-import { trainTicketFigure1, trainTicketFigure2 } from '@/strings/en'
+import { trainTicketFigure1, trainTicketFigure2, trainTicketFigure3 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/train-ticket'
@@ -479,6 +479,135 @@ test.describe('figure 2, Share one berth', () => {
 })
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
+test.describe('figure 3, Find one berth all the way', () => {
+  const { names, stations, caption, verdict, readouts, ends, trip, of, status, berth, drawing } = trainTicketFigure3
+  const [ARKHEDA, , CHITVAN, DUMRELI, EKPALI, FULPETH] = stations as [string, string, string, string, string, string]
+  const YOU = names.at(-1)!
+  const knob = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
+  const stage = (figure: Locator) => figure.locator('.stage-layout')
+  const lit = (figure: Locator) => figure.locator('.stage:not(.stage-old) .live')
+  const hatched = (figure: Locator) => stage(figure).locator('.hatched > path')
+  /** The berth your ticket lies on, from 1, or 0 in the queue: how high up the drawing your name stands. */
+  const liesOn = async (figure: Locator, page: Page) => {
+    const y = await stage(figure).locator('.stage-label.on-top').evaluate((label) => Number(label.style.getPropertyValue('--y')))
+    return (page.viewportSize()!.width < 700 ? [268, 97, 146, 195] : [306, 107, 169, 231]).indexOf(y)
+  }
+
+  async function expectTrip(figure: Locator, from: string, to: string, legs: number, isIn: number) {
+    await expect(readout(figure, readouts.trip)).toHaveText(trip(from, to))
+    await expect(readout(figure, readouts.empty)).toHaveText(of(legs, legs))
+    await expect(verdictOf(figure)).toHaveText(isIn ? verdict.CNF : verdict.WL)
+    await expect(captionOf(figure)).toHaveText(caption[isIn ? 'free' : 'split']({ berth: isIn, from, to }))
+    await expect(stage(figure).locator('.pass')).toHaveCount(isIn ? 1 : 0)
+    await expect(stage(figure).locator('.fault')).toHaveCount(isIn ? 2 : 3)
+    if (isIn) await expect(hatched(figure)).toHaveCount(0)
+    else await expect(hatched(figure)).not.toHaveCount(0)
+  }
+
+  test('the whole way has to wait, and a shorter trip has a berth, from either end', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await drawn(figure)
+    await expectTrip(figure, ARKHEDA, FULPETH, 5, 0)
+    await expect(yellow(figure).locator('visible=true')).toHaveCount(2)
+    expect(await liesOn(figure, page)).toBe(0)
+
+    const destination = knob(figure, ends.to)
+    await destination.press('ArrowLeft')
+    await expectTrip(figure, ARKHEDA, EKPALI, 4, 0)
+    await destination.press('ArrowLeft')
+    await expectTrip(figure, ARKHEDA, DUMRELI, 3, 0)
+    await destination.press('ArrowLeft')
+    await expectTrip(figure, ARKHEDA, CHITVAN, 2, 1)
+    await expect.poll(() => liesOn(figure, page)).toBe(1)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict.CNF}. ${readouts.trip} ${trip(ARKHEDA, CHITVAN)}. ${readouts.empty} ${of(2, 2)}. ${caption.free({ berth: 1, from: ARKHEDA, to: CHITVAN })}`,
+    )
+    await expect(figure.getByRole('img')).toHaveAccessibleName(new RegExp(`${berth(1)}: ${YOU} from ${ARKHEDA} to ${CHITVAN}, .*${drawing.noQueue}$`))
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(knob(figure, ends.from)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+
+    for (let i = 0; i < 3; i++) await knob(figure, ends.from).press('ArrowRight')
+    await expectTrip(figure, DUMRELI, FULPETH, 2, 3)
+    await expect.poll(() => liesOn(figure, page)).toBe(3)
+  })
+
+  test('the berth that fits lights up under the finger, and your ticket goes up when it lets go', async ({ page }) => {
+    const figure = await open(page, 3)
+    const box = (await knob(figure, ends.to).boundingBox())!
+    const leg = (await figure.locator('.figure-stage .stage-layout').boundingBox())!.width / (page.viewportSize()!.width < 700 ? 360 / 56 : 880 / 140)
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 3 * leg, y + 4, { steps: 8 })
+    await expectTrip(figure, ARKHEDA, CHITVAN, 2, 1)
+    // The berth in the drawing is lit, and the ticket still waits.
+    await expect(lit(figure)).toHaveCount(1)
+    expect(await liesOn(figure, page)).toBe(0)
+    // One station back, and it goes out.
+    await page.mouse.move(x - 2 * leg, y + 4, { steps: 3 })
+    await expect(lit(figure)).toHaveCount(0)
+    await expectTrip(figure, ARKHEDA, DUMRELI, 3, 0)
+    await page.mouse.move(x - 3 * leg, y + 4, { steps: 3 })
+    // Every height it is drawn at from the release on.
+    const heights = figure.locator('.stage-layout').evaluate(async (element) => {
+      const seen = new Set<number>()
+      for (const began = performance.now(); performance.now() - began < 1000; await new Promise(requestAnimationFrame))
+        seen.add(Number(element.querySelector<HTMLElement>('.stage-label.on-top')!.style.getPropertyValue('--y')))
+      return seen.size
+    })
+    await page.mouse.up()
+    expect(await heights).toBeGreaterThan(4)
+    expect(await liesOn(figure, page)).toBe(1)
+    await expect(lit(figure)).toHaveCount(0)
+  })
+
+  test('Home and End send a knob as far as the other one lets it, and a tap changes nothing', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await drawn(figure)
+    await knob(figure, ends.to).click()
+    await expect(captionOf(figure)).toHaveText(caption.split({ berth: 0, from: ARKHEDA, to: FULPETH }))
+    await expect(yellow(figure)).toHaveCount(2)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect.poll(() => drawn(figure)).toBe(before)
+    await knob(figure, ends.from).press('End')
+    await expectTrip(figure, EKPALI, FULPETH, 1, 1 + 2)
+    await expect(knob(figure, ends.from)).toHaveAttribute('aria-valuetext', EKPALI)
+    await expect(knob(figure, ends.to)).toHaveAttribute('aria-valuetext', FULPETH)
+  })
+
+  test('no trip changes the figure’s height or makes the page scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 3)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      for (const key of ['End', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
+        await knob(figure, ends.to).press(key)
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+      await figure.getByRole('button', { name: 'Reset' }).click()
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows you waiting under three berths with a gap each, and says why', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-3')
+      await expect(captionOf(figure)).toHaveText(caption.split({ berth: 0, from: ARKHEDA, to: FULPETH }))
+      await expect(verdictOf(figure)).toHaveText(verdict.WL)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      for (const name of [...names, status('WL', 1)]) await expect(layout.getByText(name, { exact: true })).toBeVisible()
+      await expect(layout.locator('.fault')).toHaveCount(3)
+    })
+  })
+})
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
 // train-ticket figure 4: end
