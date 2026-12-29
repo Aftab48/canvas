@@ -2094,6 +2094,18 @@ export const trainTicketFigure1 = {
   },
   note: oursToSkip,
 }
+// train-ticket figure 2: begin
+// train-ticket figure 2: end
+// train-ticket figure 3: begin
+// train-ticket figure 3: end
+// train-ticket figure 4: begin
+// train-ticket figure 4: end
+// train-ticket figure 5: begin
+// train-ticket figure 5: end
+// train-ticket figure 6: begin
+// train-ticket figure 6: end
+// train-ticket figure 7: begin
+// train-ticket figure 7: end
 // train-ticket: end
 
 // lift: begin
