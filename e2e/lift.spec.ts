@@ -326,6 +326,165 @@ test.describe('without JavaScript', () => {
 // lift figure 5: begin
 // lift figure 5: end
 // lift figure 6: begin
+import { liftFigure6 } from '@/strings/en'
+
+test.describe('figure 6, Say your floor first', () => {
+  const { verdict, caption, readouts, rules, times, next, say } = liftFigure6
+  const pick = (figure: Locator, name: string) => figure.getByRole('radio', { name, exact: true })
+  const last = (figure: Locator) => figure.locator('.readout').filter({ hasText: readouts.both }).locator('output')
+  const drawing = (figure: Locator) => figure.locator('.stage-layout:visible > .stage:not(.stage-old) .key-plate')
+  /** Everybody who can be seen: each has one head. */
+  const people = (figure: Locator) => drawing(figure).locator('circle').filter({ visible: true })
+  /** One path for each shaft, with a square for each floor. */
+  const wanted = (figure: Locator) =>
+    drawing(figure)
+      .locator('path.dark')
+      .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')!.split('M').length - 1))
+
+  /** What tests/lift/essay.test.ts pins for each state. */
+  async function expectQueue(figure: Locator, key: keyof typeof verdict, doors: number, both: string) {
+    await expect(verdictOf(figure)).toHaveText(verdict[key])
+    await expect(readout(figure, readouts.doors)).toHaveText(readouts.times(doors))
+    await expect(last(figure)).toHaveText(both)
+    await expect(captionOf(figure)).toHaveText(caption[key])
+  }
+
+  test('says your floor in the morning and at lunch, and keeps the clock where it was', async ({ page }) => {
+    const figure = await open(page, 6)
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '60 seconds')
+    // Fifteen on the ground floor, three further up, three in the lifts.
+    await expect(people(figure)).toHaveCount(21)
+    // Only the handle of the clock.
+    await expect(yellow(figure)).toHaveCount(1)
+
+    await pick(figure, rules.grouped).check()
+    await expectQueue(figure, 'morning-floors', 23, readouts.of.grouped(9, 24))
+    await expect(figure.getByRole('img')).toHaveAccessibleName(/told which lift to take\. The doors open 23 times, the average wait is 33 seconds and the average trip 63 seconds\.$/)
+    await expect(spokenBy(figure)).toContainText(`${verdict['morning-floors']}. ${readouts.doors} 23 times.`)
+    await pick(figure, times.lunch).check()
+    await expectQueue(figure, 'lunch-floors', 24, readouts.of.grouped(3, 24))
+    await pick(figure, rules.collective).check()
+    await expectQueue(figure, 'lunch-buttons', 24, readouts.of.collective(3, 24))
+    await pick(figure, times.morning).check()
+    await expectQueue(figure, 'morning-buttons', 25, readouts.of.collective(9, 24))
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '60 seconds')
+  })
+
+  test('is worked with the keys alone, and says who is where every ten seconds', async ({ page }) => {
+    const figure = await open(page, 6)
+    await button(figure, next.tenSeconds).press('Enter')
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '70 seconds')
+    await expect(captionOf(figure)).toHaveText(caption['morning-buttons'])
+    await expect(spokenBy(figure)).toHaveText(`${say('70 seconds', '2', '16')} ${verdict['morning-buttons']}.`)
+    await button(figure, next.tenSeconds).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(`${say('80 seconds', '2', '15')} ${verdict['morning-buttons']}.`)
+    // Seven floors in one shaft, and never more than three in any once people have said them.
+    expect(Math.max(...(await wanted(figure)))).toBe(7)
+    await pick(figure, rules.collective).press('ArrowRight')
+    await expectQueue(figure, 'morning-floors', 23, readouts.of.grouped(9, 24))
+    expect(Math.max(...(await wanted(figure)))).toBe(3)
+
+    const knob = knobOf(figure)
+    for (const [key, at] of [['ArrowRight', 81], ['Shift+ArrowRight', 91], ['Home', 0], ['End', 145]] as const) {
+      await knob.press(key)
+      await expect(knob).toHaveAttribute('aria-valuetext', `${at} seconds`)
+    }
+    // Round again from the end. Some are on their way to the lifts, in softer ink.
+    await button(figure, next.tenSeconds).press('Enter')
+    await expect(knob).toHaveAttribute('aria-valuetext', '0 seconds')
+    await expect(drawing(figure).locator('.line-context circle').filter({ visible: true }).first()).toBeVisible()
+  })
+
+  test('runs on from where it stands, stops when a setting changes, and never stands past the end of the other run', async ({ page }) => {
+    const figure = await open(page, 6)
+    const words = figure.locator('.stage-layout:visible .label-large')
+    await holdClock(page)
+    await button(figure, 'Play').click()
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await page.clock.fastForward(1000)
+    // Twelve times faster than life.
+    await expect(words).toHaveText(/^7[1-4]\u00a0s$/)
+    await expect(spokenBy(figure)).toHaveText('')
+    await pick(figure, rules.grouped).check()
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', /^7[1-4] seconds$/)
+
+    await pick(figure, rules.collective).check()
+    await button(figure, 'Play').click()
+    await page.clock.fastForward(10_000)
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '178 seconds')
+    await pick(figure, rules.grouped).check()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '145 seconds')
+    // From the start again.
+    await button(figure, 'Play').click()
+    await page.clock.fastForward(500)
+    await expect(words).toHaveText(/^[5-8]\u00a0s$/)
+  })
+
+  test('with reduced motion Play goes to the end at once, and Next steps through the run', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 6)
+    await button(figure, 'Play').click()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '178 seconds')
+    await button(figure, next.tenSeconds).click()
+    await button(figure, next.tenSeconds).click()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '10 seconds')
+  })
+
+  test('Reset puts everything back and moves the focus to the clock', async ({ page }) => {
+    const figure = await open(page, 6)
+    const before = await drawn(figure)
+    await pick(figure, rules.grouped).check()
+    await pick(figure, times.lunch).check()
+    await button(figure, 'Play').click()
+    await button(figure, 'Reset').click()
+    await expect(knobOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
+    const figure = await open(page, 6)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      await button(figure, 'Reset').click()
+      const heights = new Set<number>()
+      const measure = async (key: keyof typeof caption) => {
+        await expect(captionOf(figure)).toHaveText(caption[key])
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure('start')
+      await pick(figure, rules.grouped).check()
+      await measure('morning-floors')
+      await pick(figure, times.lunch).check()
+      await measure('lunch-floors')
+      await pick(figure, rules.collective).check()
+      await measure('lunch-buttons')
+      await pick(figure, times.morning).check()
+      await measure('morning-buttons')
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the queue at 60 seconds and both bars, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-6')
+      await expect(people(figure)).toHaveCount(21)
+      const labels = figure.locator('.stage-layout:visible .stage-label')
+      for (const text of ['60\u00a0s', '75\u00a0s', '63\u00a0s']) await expect(labels.getByText(text, { exact: true })).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.start)
+      await expect(verdictOf(figure)).toHaveText(verdict['morning-buttons'])
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+    })
+  })
+})
 // lift figure 6: end
 // lift figure 7: begin
 // lift figure 7: end

@@ -2111,6 +2111,62 @@ export const liftFigure1 = {
 // lift figure 5: begin
 // lift figure 5: end
 // lift figure 6: begin
+/** Two settings that figures 6 and 7 have in common. */
+const liftSettings = {
+  when: 'Time of day',
+  times: { morning: 'Morning', lunch: 'Lunch', evening: 'Evening' },
+  landing: 'On the landing',
+  rules: { collective: 'Up and down buttons', grouped: 'Say your floor' },
+}
+
+/** What is read out where Next stops, for a run that has too many moments to go through. `when` is "70 seconds". */
+const liftCount = (when: string, waiting: string, inside: string) => `${when}. ${waiting} waiting, ${inside} in the lifts.`
+
+export const liftFigure6 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Say your floor first',
+  /** Over the bars, and their names. */
+  trip: 'Average trip',
+  tripShort: 'average trip',
+  bars: { collective: 'Buttons', grouped: 'Say your floor' },
+  wait: 'wait',
+  ride: 'ride',
+  readouts: {
+    doors: 'Doors open',
+    times: (count: number) => `${count} times`,
+    both: 'Wait longer, get there sooner',
+    /** With the buttons it is what saying the floor would do. */
+    of: { collective: (some: number, all: number) => `${some} of ${all} would`, grouped: (some: number, all: number) => `${some} of ${all}` },
+  },
+  verdict: {
+    'morning-buttons': 'Trips average 75 seconds',
+    'morning-floors': 'Longer wait, shorter trip',
+    'lunch-buttons': 'Trips average 74 seconds',
+    'lunch-floors': 'A smaller gain at lunch',
+  },
+  caption: {
+    start: 'Fifteen people wait on the ground floor, and all that two buttons can tell the lifts is that somebody wants to go up.',
+    'morning-buttons': 'Eight people got into one lift and wanted seven different floors, so its doors opened nearly all the way up.',
+    'morning-floors':
+      'When people say their floor, no lift leaves the ground with more than three to visit, and the average trip is 12 seconds shorter after a wait that’s 4 seconds longer.',
+    'lunch-buttons': 'At lunch people go both ways, so there’s less of a queue on the ground floor to sort out.',
+    'lunch-floors':
+      'At lunch the doors open 24 times either way, and saying your floor takes 7 seconds off the average trip, where in the morning it took off 12.',
+  },
+  description: {
+    is: (when: string, rule: string, doors: string, wait: string, trip: string) =>
+      `A building with floors 0 to 10 and three lifts, ${when}. Twenty-four people come within a minute. ${rule} The doors open ${doors}, the average wait is ${wait} and the average trip ${trip}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch' },
+    rule: {
+      collective: 'They press an up or a down button, and their floor once they are in.',
+      grouped: 'They say their floor on the landing and are told which lift to take.',
+    },
+  },
+  say: liftCount,
+  key: 'Where the lift will let somebody out',
+  note: 'The same 24 invented people under both rules. A lift is full with eight.',
+}
 // lift figure 6: end
 // lift figure 7: begin
 // lift figure 7: end
