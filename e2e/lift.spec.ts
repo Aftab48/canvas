@@ -144,6 +144,12 @@ test.describe('figure 1, Press the button', () => {
       const { x, y, width, height } = (await knob.boundingBox())!
       return [x + width / 2, y + height / 2] as const
     }
+    /** The second on the drawing, which is also what the handle says when the clock stands between two of them. */
+    const second = async () => {
+      const printed = parseInt(await words.innerText())
+      await expect(knob).toHaveAttribute('aria-valuetext', `${printed} seconds`)
+      return printed
+    }
     await holdClock(page)
     await button(figure, pressUp).click()
     const [start, y] = await middle()
@@ -156,8 +162,8 @@ test.describe('figure 1, Press the button', () => {
     const axis = (held - start) * 5
     await page.mouse.move(held, y)
     await page.mouse.down()
-    await expect(knob).toHaveAttribute('aria-valuetext', '12 seconds')
     await expect(button(figure, 'Play')).toBeVisible()
+    expect(await second()).toBeGreaterThan(10)
     await page.mouse.move(held + axis / 6, y, { steps: 5 })
     await expect(words).toHaveText(/^2[123]\u00a0s$/)
     await page.mouse.up()
@@ -165,13 +171,23 @@ test.describe('figure 1, Press the button', () => {
     await button(figure, 'Play').click()
     await page.clock.fastForward(1000)
     await expect(words).toHaveText(/^2[789]\u00a0s$/)
-    // A key while it runs starts from where the clock is, too.
+    // A key while it runs starts from where the clock is, too, and goes to the next whole second.
+    const before = parseInt(await words.innerText())
     await knob.press('ArrowRight')
-    await expect(knob).toHaveAttribute('aria-valuetext', /^(?:29|30) seconds$/)
+    expect(await second()).toBe(before + 1)
 
     // A tap on the chart brings the clock there.
     await page.mouse.click(start + axis / 2, y - 150)
     await expect(knob).toHaveAttribute('aria-valuetext', /^(?:29|30|31) seconds$/)
+
+    // As far as it goes is the very end, with you outside.
+    const [last] = await middle()
+    await page.mouse.move(last, y)
+    await page.mouse.down()
+    await page.mouse.move(start + axis * 1.2, y, { steps: 5 })
+    await page.mouse.up()
+    expect(await second()).toBe(58)
+    await expect(label(figure, liftFigure1.you)).toBeVisible()
   })
 
   test('counts a way as seen once you have got there, even if the next one is chosen before the run is over', async ({ page }) => {
@@ -244,7 +260,7 @@ test.describe('figure 1, Press the button', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 1)
     const { height } = page.viewportSize()!
-    for (const width of [330, 340, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+    for (const width of [330, 340, 357, 360, 412, 430, 480, 645, 699, 760, 1280]) {
       await page.setViewportSize({ width, height })
       await button(figure, 'Reset').click()
       const heights = new Set<number>()

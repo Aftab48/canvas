@@ -68,7 +68,8 @@ export function useRun(figure: RefObject<HTMLElement | null>, time: Time, { at, 
   const settle = (to: number) => atOnce(() => stand(to))
   const clock = useClock(
     figure,
-    (elapsed) => time.set((elapsed * pace) / 1000),
+    // In whole thousandths, or a run could end a hair before its last second.
+    (elapsed) => time.set(Math.round(elapsed * pace) / 1000),
     () => settle(time.now),
   )
   const seek = (to: number) => {

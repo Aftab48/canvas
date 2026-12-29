@@ -69,7 +69,8 @@ const Line = memo(function Line({ axis: { from, to, y, end, ticks, format } }: {
   return <Scale from={{ x: from, y }} to={{ x: to, y }} min={0} max={end} ticks={ticks} format={format ?? inSeconds} line="object" />
 })
 
-const seconds = (time: number) => measure(String(Math.round(time)), 's', true)
+/** The second that has come, which is also the one that the clock prints. */
+const seconds = (time: number) => measure(String(Math.floor(time)), 's', true)
 
 interface TimeAxisProps {
   axis: Axis
@@ -133,8 +134,9 @@ export function TimeAxis({ axis, time, at, last, step = 1, name, spoken = second
           move={{ kind: 'line', axis: 'x', step: ((to - from) * step) / end, from, to: xOf(axis, last) }}
           catches={{ x: from, y: top, width: xOf(axis, last) - from, height: y - top }}
           onMove={({ x }, { by }) => {
-            const wanted = ((x - from) / (to - from)) * end
-            onSeek(by === 'key' ? Math.min(Math.round(wanted / step) * step, last) : wanted)
+            // To a tenth of a second. The place of the handle is rounded, so at the end of its way it would stand just short of it.
+            const wanted = Math.round(((x - from) / (to - from)) * end * 10) / 10
+            onSeek(Math.min(by === 'key' ? Math.floor(wanted / step) * step : wanted, last))
           }}
         />
       )}
