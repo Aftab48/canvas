@@ -2102,4 +2102,16 @@ export const liftFigure1 = {
   },
   note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
 }
+// lift figure 2: begin
+// lift figure 2: end
+// lift figure 3: begin
+// lift figure 3: end
+// lift figure 4: begin
+// lift figure 4: end
+// lift figure 5: begin
+// lift figure 5: end
+// lift figure 6: begin
+// lift figure 6: end
+// lift figure 7: begin
+// lift figure 7: end
 // lift: end

@@ -316,3 +316,16 @@ test.describe('without JavaScript', () => {
     expect(await overflow(page)).toBeLessThanOrEqual(0)
   })
 })
+
+// lift figure 2: begin
+// lift figure 2: end
+// lift figure 3: begin
+// lift figure 3: end
+// lift figure 4: begin
+// lift figure 4: end
+// lift figure 5: begin
+// lift figure 5: end
+// lift figure 6: begin
+// lift figure 6: end
+// lift figure 7: begin
+// lift figure 7: end
