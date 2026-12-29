@@ -94,7 +94,7 @@ interface TimeAxisProps {
 const KEYS = /^(?:Arrow|Home|End)/
 
 /** The line of time under a chart, and the handle that goes along it with the clock and takes the clock along with the hand. */
-export function TimeAxis({ axis, time, at, last, step = 1, name, spoken = seconds, top, onSeek, onHold }: TimeAxisProps) {
+export const TimeAxis = memo(function TimeAxis({ axis, time, at, last, step = 1, name, spoken = seconds, top, onSeek, onHold }: TimeAxisProps) {
   const { box, layout } = useStage()
   const { from, to, y, end } = axis
   // React hears of the time only when the clock stands. In between the handle is moved here, in units of the stage's own width,
@@ -142,7 +142,7 @@ export function TimeAxis({ axis, time, at, last, step = 1, name, spoken = second
       )}
     </>
   )
-}
+})
 
 interface ClockWordsProps {
   time: Time
