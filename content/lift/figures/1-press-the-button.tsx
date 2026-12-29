@@ -211,7 +211,12 @@ export default function PressTheButton() {
               <While time={time} from={last}>
                 <Name house={house} floor={you.to} place={outBefore} />
               </While>
-              {!isIdle && (
+              {isIdle ? (
+                // Beside the lift, where the line will start. Without JavaScript none ever will.
+                <Label at={{ x: axis.from, y: yOf(house, house.top) }} dy={-10} anchor="start" soft className="needs-js">
+                  {words.empty}
+                </Label>
+              ) : (
                 <>
                   <While time={time} from={first.at}>
                     {/* With `wrap` its lines start at one edge. */}

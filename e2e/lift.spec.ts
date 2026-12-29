@@ -44,7 +44,7 @@ async function holdClock(page: Page) {
 }
 
 test.describe('figure 1, Press the button', () => {
-  const { verdict, caption, readouts, rules, first, description, pressUp, pressDown, next } = liftFigure1
+  const { verdict, caption, readouts, rules, first, empty, description, pressUp, pressDown, next } = liftFigure1
   const S = '\u00a0s'
   const ruleOf = (figure: Locator, rule: keyof typeof rules) => figure.getByRole('radio', { name: rules[rule], exact: true })
   const label = (figure: Locator, text: string) => figure.locator('.stage-layout:visible .stage-label').getByText(text, { exact: true })
@@ -63,8 +63,10 @@ test.describe('figure 1, Press the button', () => {
     await expect(verdictOf(figure)).toHaveText(verdict.start)
     await expect(yellow(figure)).toHaveCount(0)
     await expect(button(figure, next.moment)).toBeDisabled()
+    await expect(label(figure, empty)).toBeVisible()
 
     await button(figure, pressUp).click()
+    await expect(label(figure, empty)).toHaveCount(0)
     // The button on the landing and the handle of the clock.
     await expect(yellow(figure)).toHaveCount(2)
     for (const [at, other] of [[12, readouts.notYet], [21, readouts.after(`21${S}`)], [38, readouts.after(`21${S}`)]] as const) {
@@ -306,6 +308,7 @@ test.describe('without JavaScript', () => {
     const figure = page.locator('#figure-1')
     await expect(figure.locator('.stage-layout:visible .stage-sheet')).toBeVisible()
     await expect(figure.locator('.stage-layout:visible .stage-label').getByText(liftFigure1.you, { exact: true })).toBeVisible()
+    await expect(figure.locator('.stage-layout:visible .stage-label').getByText(liftFigure1.empty, { exact: true })).toBeHidden()
     await expect(figure.locator('.live')).toHaveCount(0)
     await expect(captionOf(figure)).toHaveText(liftFigure1.caption.start)
     await expect(verdictOf(figure)).toHaveText(liftFigure1.verdict.start)

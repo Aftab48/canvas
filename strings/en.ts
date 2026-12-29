@@ -2065,6 +2065,8 @@ export const liftFigure1 = {
   you: 'You',
   /** For what is read out: you, and whoever is in the lift already. */
   people: ['you', 'the other passenger'],
+  /** On the chart until somebody presses. */
+  empty: 'The lift draws its line here',
   first: { pass: (time: string) => `Passes you, ${time}`, open: (time: string) => `Stops, ${time}` },
   /** The same on two lines. */
   passShort: (time: string) => `Passes you,\n${time}`,
