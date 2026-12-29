@@ -320,6 +320,170 @@ test.describe('figure 1, Cancel somebody', () => {
 // train-ticket figure 3: begin
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
+import { trainTicketFigure4 } from '@/strings/en'
+
+test.describe('figure 4, Two to a berth', () => {
+  const { names, stations, status, verdict, readouts, caption, start, cancel, cancelled, trip, onSeat, hint } = trainTicketFigure4
+  const [POOJA, ANAND, ZOYA, BASHIR, DIVYA, YOU] = names as [string, string, string, string, string, string]
+  const [ARKHEDA, BELMOTI, , , EKPALI, FULPETH] = stations as [string, string, string, string, string, string]
+  const told = { by: '', other: '', ahead: 0, number: null }
+  /** Everybody who can be cancelled at some moment, and their trip. */
+  const TRIPS: Record<string, string> = {
+    [POOJA]: trip(ARKHEDA, FULPETH),
+    [ANAND]: trip(ARKHEDA, BELMOTI),
+    [ZOYA]: trip(BELMOTI, FULPETH),
+    [BASHIR]: trip(ARKHEDA, FULPETH),
+    [DIVYA]: trip(BELMOTI, FULPETH),
+  }
+  /** What tests/rail/essay.test.ts pins for a tap at rest. */
+  const TAPS = [
+    { name: POOJA, says: caption.chain({ ...told, by: POOJA, other: BASHIR }), seated: true },
+    { name: ZOYA, says: caption['chain-second']({ ...told, by: ZOYA, other: DIVYA }), seated: true },
+    { name: ANAND, says: caption.nobody({ ...told, by: ANAND }), seated: false },
+  ]
+  const ticketOf = (figure: Locator, name: string) => figure.getByRole('button', { name: cancel(name, TRIPS[name]!), exact: true })
+  const onTickets = async (figure: Locator) => (await figure.locator('.stage-label.label-bare').allTextContents()).sort()
+
+  async function expectAtRest(figure: Locator) {
+    await expect(captionOf(figure)).toHaveText(start)
+    await expect(verdictOf(figure)).toHaveText(verdict.WL)
+    await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 1))
+    await expect(readout(figure, readouts.current)).toHaveText(status('WL', 1))
+    await expect(yellow(figure)).toHaveCount(0)
+  }
+  async function expectAfter(figure: Locator, { says, seated }: (typeof TAPS)[number]) {
+    await expect(captionOf(figure)).toHaveText(says)
+    await expect(verdictOf(figure)).toHaveText(seated ? verdict.RAC : verdict.WL)
+    await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 1))
+    await expect(readout(figure, readouts.current)).toHaveText(seated ? status('RAC', 2) : status('WL', 1))
+    await expect(yellow(figure)).toHaveCount(seated ? 2 : 0)
+  }
+
+  test('one cancellation moves three people, another two of them, and a third nobody', async ({ page }) => {
+    const figure = await open(page, 4)
+    await expectAtRest(figure)
+    await expect(figure.getByText(hint)).toBeVisible()
+    for (const tap of TAPS) {
+      await ticketOf(figure, tap.name).click()
+      await expectAfter(figure, tap)
+      await expect(figure.getByText(hint)).toHaveCount(0)
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      await expectAtRest(figure)
+    }
+  })
+
+  test('shows the one with a seat go up first and then you, and reads out what became of both', async ({ page }) => {
+    const figure = await open(page, 4)
+    const counts = await figure.evaluate(async (element) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      const counts: number[] = []
+      for (const began = performance.now(); performance.now() - began < 3000 && counts.at(-1) !== 2; ) {
+        await new Promise(requestAnimationFrame)
+        const now = element.querySelectorAll('.live').length
+        if (now !== counts.at(-1)) counts.push(now)
+      }
+      return counts
+    })
+    expect(counts).toEqual([0, 1, 2])
+    await expectAfter(figure, TAPS[0]!)
+    await expect(spokenBy(figure)).toHaveText(`${verdict.RAC}. ${readouts.current} ${status('RAC', 2)}. ${TAPS[0]!.says}`)
+    expect(await onTickets(figure)).toEqual([ANAND, BASHIR, ZOYA, onSeat(DIVYA, status('RAC', 1)), onSeat(YOU, status('RAC', 2))].sort())
+    await expect(figure.getByRole('img')).toHaveAccessibleName(
+      new RegExp(`On the shared berth, RAC\\s1: ${DIVYA} from ${BELMOTI} to ${FULPETH}\\. On the shared berth, RAC\\s2: ${YOU} from ${ARKHEDA} to ${EKPALI}\\. Nobody is waiting\\.$`),
+    )
+  })
+
+  test('from your seat you go up a number, and then to a berth of your own', async ({ page }) => {
+    const figure = await open(page, 4)
+    await ticketOf(figure, POOJA).click()
+    await expectAfter(figure, TAPS[0]!)
+    await ticketOf(figure, ZOYA).click()
+    await expect(captionOf(figure)).toHaveText(caption.up({ ...told, by: ZOYA, other: DIVYA, number: 1 }))
+    await expect(readout(figure, readouts.current)).toHaveText(status('RAC', 1))
+    await ticketOf(figure, BASHIR).click()
+    await expect(captionOf(figure)).toHaveText(caption.in({ ...told, by: BASHIR }))
+    await expect(verdictOf(figure)).toHaveText(verdict.CNF)
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(readout(figure, readouts.current)).toHaveText('CNF')
+    await expect(figure.getByRole('img')).toHaveAccessibleName(/Nobody is on the shared berth\./)
+    await ticketOf(figure, DIVYA).click()
+    await expect(captionOf(figure)).toHaveText(caption.had())
+  })
+
+  test('is worked with the keyboard, and Reset puts everything back and moves the focus to the first ticket', async ({ page }) => {
+    const figure = await open(page, 4)
+    const before = await drawn(figure)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(ticketOf(figure, POOJA)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expectAfter(figure, TAPS[0]!)
+    await expect(figure.getByRole('button', { name: cancelled(POOJA), exact: true })).toBeFocused()
+    // On past Bashir, who has moved in, to the second berth. Nobody on the shared one can be cancelled.
+    for (const name of [BASHIR, ANAND, ZOYA]) {
+      await page.keyboard.press('Tab')
+      await expect(ticketOf(figure, name)).toBeFocused()
+    }
+    await expect(figure.locator('.stage-spot button')).toHaveCount(4)
+    await figure.getByRole('button', { name: 'Reset' }).press('Enter')
+    await expect(ticketOf(figure, POOJA)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('somebody who cancels while another is on the way up leaves no name behind', async ({ page }) => {
+    const figure = await open(page, 4)
+    const before = await drawn(figure)
+    await figure.evaluate(async (element, second) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      while (!element.querySelector('.on-top')) await new Promise(requestAnimationFrame)
+      element.querySelector<HTMLElement>(`button[aria-label="${second}"]`)!.click()
+    }, cancel(ZOYA, TRIPS[ZOYA]!))
+    await expect(captionOf(figure)).toHaveText(caption.up({ ...told, by: ZOYA, other: DIVYA, number: 1 }))
+    await expect.poll(() => onTickets(figure)).toEqual([ANAND, BASHIR, DIVYA, onSeat(YOU, status('RAC', 1))].sort())
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no cancellation moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 4)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      for (const tap of TAPS) {
+        await ticketOf(figure, tap.name).click()
+        await expectAfter(figure, tap)
+        await measure()
+        await figure.getByRole('button', { name: 'Reset' }).click()
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the train at rest with its caption, and nothing that would need a tap', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-4')
+      await expect(captionOf(figure)).toHaveText(start)
+      await expect(verdictOf(figure)).toHaveText(verdict.WL)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      await expect(layout.locator('svg.stage')).toBeVisible()
+      for (const name of [POOJA, ANAND, ZOYA, onSeat(BASHIR, status('RAC', 1)), onSeat(DIVYA, status('RAC', 2)), YOU])
+        await expect(layout.getByText(name, { exact: true })).toBeVisible()
+      await expect(layout.getByText(hint)).toBeHidden()
+      for (const spot of await layout.locator('.stage-spot').all()) await expect(spot).toBeHidden()
+    })
+  })
+})
 // train-ticket figure 4: end
 // train-ticket figure 5: begin
 // train-ticket figure 5: end

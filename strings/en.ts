@@ -2099,6 +2099,30 @@ export const trainTicketFigure1 = {
 // train-ticket figure 3: begin
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
+export const trainTicketFigure4 = {
+  ...ticketWords,
+  title: 'Two to a berth',
+  names: ['Pooja', 'Anand', 'Zoya', 'Bashir', 'Divya', 'You'],
+  // Bashir and Divya lie on a berth too, and nobody can tap them.
+  hint: 'Tap a ticket on berth 1 or 2 to cancel it',
+  drawing: {
+    ...ticketWords.drawing,
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths and one more that two people share, and under those the queue.',
+    sharing: (status: string) => `On the shared berth, ${status}`,
+    noSharing: 'Nobody is on the shared berth.',
+  },
+  start: 'Bashir and Divya share a berth and you’re waiting, so one cancellation could move all three of you.',
+  caption: {
+    chain: ({ by, other }: Cancelled) => `${other} gets ${by}’s berth, you get the seat ${other} leaves, and Divya moves up to ${ticketWords.status('RAC', 1)}.`,
+    'chain-second': ({ by, other }: Cancelled) =>
+      `Bashir was first, but ${by}’s berth only came free from Belmoti, so ${other} gets it and you get ${other}’s seat.`,
+    up: ({ by, other, number }: Cancelled) => `${other} gets ${by}’s berth, so your number falls to ${ticketWords.status('RAC', number)}.`,
+    in: ({ by }: Cancelled) => `${by}’s berth came free for your whole trip, so you have a berth to yourself.`,
+    nobody: ({ by }: Cancelled) => `What ${by} left isn’t enough for anybody’s whole trip, so nothing moves.`,
+    had: () => 'You already have a berth to yourself, so nothing changes for you.',
+  },
+  note: 'Indian Railways sets some berths aside for sharing. Which gap goes to whom is our rule, as in figure 1.',
+}
 // train-ticket figure 4: end
 // train-ticket figure 5: begin
 // train-ticket figure 5: end

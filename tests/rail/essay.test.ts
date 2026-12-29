@@ -268,6 +268,9 @@ describe('figure 4, Two to a berth', () => {
         expect(after.passengers[other!]!.place).toEqual(before.passengers[by]!.place)
         expect(now.place).toEqual(before.passengers[other!]!.place)
         const stays = other === bashir ? divya : bashir
+        // The captions call the one who stays, and the one passed over, by name.
+        expect(other).toBe(key === 'chain' ? bashir : divya)
+        if (key === 'chain-second') expect([by, rail.gaps(left, before.passengers[by]!.place!).map(nameOf)]).toEqual([zoya, ['BF']])
         expect([rail.standing(before, stays), rail.standing(after, stays)]).toMatchObject([
           { status: 'RAC', number: key === 'chain' ? 2 : 1 },
           { status: 'RAC', number: 1 },
