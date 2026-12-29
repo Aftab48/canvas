@@ -654,6 +654,13 @@ test.describe('the controls', () => {
     const pale = await name.evaluate((label) => getComputedStyle(label).color)
     await expectPart('0', '0')
 
+    // Before the mouse is used, because after that an engine may show no ring for a focus set by a script.
+    await glass.focus()
+    await page.keyboard.press('Shift')
+    await expect(part).toHaveCSS('outline-style', 'solid')
+    await expect(glass).toHaveCSS('outline-style', 'none')
+    await expectPart('0', '0')
+
     const { x, y } = await middleOf(glass)
     await page.mouse.move(x, y)
     await expectPart((await page.evaluate(() => matchMedia('(hover: hover)').matches)) ? '1' : '0', '0')
@@ -671,11 +678,6 @@ test.describe('the controls', () => {
     await page.mouse.down()
     await expectPart('0', '0')
     await page.mouse.up()
-
-    await glass.focus()
-    await page.keyboard.press('Shift')
-    await expect(part).toHaveCSS('outline-style', 'solid')
-    await expect(glass).toHaveCSS('outline-style', 'none')
   })
 
   test('a verdict keeps the room of its longest words, and a unit of several words has one weight', async ({ page }) => {
