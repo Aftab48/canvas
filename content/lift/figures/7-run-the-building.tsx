@@ -238,7 +238,7 @@ const Controls = memo(function Controls({ settings, part, onPart, onSet }: Pick<
       <Choice label={words.part} options={PARTS.map((value) => ({ value, text: words.parts[value] }))} value={part} onChange={onPart} />
       <div style={{ display: 'grid' }}>
         {PARTS.map((one) => (
-          <div key={one} style={{ gridArea: '1 / 1', visibility: one === part ? undefined : 'hidden' }}>
+          <div key={one} style={{ gridRowStart: 1, gridColumnStart: 1, visibility: one === part ? 'visible' : 'hidden' }}>
             {choices[one]}
           </div>
         ))}

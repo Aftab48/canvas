@@ -595,7 +595,7 @@ test.describe('figure 7, Run the building', () => {
     await crowdOf(figure).press('ArrowLeft')
     await expect(button(figure, 'Play')).toBeVisible()
     await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', spoken)
-    await expect(spokenBy(figure)).toContainText(verdict.swamped)
+    await expect(verdictOf(figure)).toHaveText(verdict.swamped)
 
     await button(figure, 'Play').click()
     await page.clock.fastForward(10_000)
