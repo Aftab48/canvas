@@ -65,6 +65,7 @@ export const figures: Figures = {
   'lift/2': () => import('./lift/figures/2-three-rules-three-callers'),
   // lift figure 2: end
   // lift figure 3: begin
+  'lift/3': () => import('./lift/figures/3-wait-on-the-eighth-floor'),
   // lift figure 3: end
   // lift figure 4: begin
   // lift figure 4: end

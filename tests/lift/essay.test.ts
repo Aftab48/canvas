@@ -127,7 +127,7 @@ describe('figure 3: wait on the eighth floor', () => {
   const day = (rule: lift.Rule, every: number, until = 600) =>
     simulate({ top: 8 }, lifts(1), rule, [{ at: 1, from: 8, to: 0 }, ...lift.stream(every, until)])
   const zoya = (...of: Parameters<typeof day>) => day(...of).people[0]!.wait
-  const others = ({ people }: lift.Run) => mean(people.slice(1).map(({ wait }) => wait))
+  const others = (run: lift.Run) => lift.waitOfOthers(run, 0)
   const EVERY = range(15, 30).reverse()
 
   it('leaves her there for as long as the stream lasts, once it is dense enough', () => {
@@ -151,6 +151,20 @@ describe('figure 3: wait on the eighth floor', () => {
       '7.0 7.2 7.7 8.0 8.8 10.1 11.4 13.0 11.6 22.4 11.7 21.7 21.1 19.2 18.7 18.9',
     )
     expect((['nearest', 'collective'] as const).map((rule) => Math.round(others(day(rule, 20))))).toEqual([12, 12])
+  })
+
+  it('is stepped through a minute at a time, and stops as the doors open for her', () => {
+    const steps = (rule: lift.Rule) => {
+      const run = day(rule, 20)
+      const her = run.people[0]!
+      return lift.minutesOf(run, her).map((time) => `${time} ${lift.tellWait(her, time)}`)
+    }
+    expect(steps('nearest')).toEqual([...range(60, 600, 60).map((time) => `${time} waiting`), '644 open', '660 gone'])
+    expect(steps('collective')).toEqual(['40 open', ...range(60, 600, 60).map((time) => `${time} gone`)])
+  })
+
+  it('has as many waits as the figure has room for, none of them printed longer than 11 characters', () => {
+    for (const every of EVERY) expect(print(zoya('nearest', every)).length).toBeLessThanOrEqual('10 min 43 s'.length)
   })
 
   it('shows in the average too, unless she is left out of it', () => {

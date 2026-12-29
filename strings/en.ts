@@ -2135,6 +2135,44 @@ export const liftFigure2 = {
 }
 // lift figure 2: end
 // lift figure 3: begin
+export const liftFigure3 = {
+  ...liftClock,
+  title: 'Wait on the eighth floor',
+  her: 'Zoya',
+  /** On the chart, where the last of the others comes. */
+  last: 'The last\nshort trip',
+  every: 'A short trip starts every',
+  rule: 'Which call comes next',
+  rules: { nearest: 'Nearest', collective: 'Next ahead' },
+  readouts: { her: 'Zoya waits', others: 'The others wait', unit: 's on average', average: (time: string) => `${time} on average` },
+  verdict: {
+    steady: 'The lift goes up to Zoya',
+    slips: 'Others get in before Zoya',
+    stuck: 'Everybody else goes first',
+    ahead: 'The lift goes up to Zoya',
+  },
+  caption: {
+    start:
+      'Going to the nearest call works while few people ride near the ground, but once one comes every 20 seconds the nearest call isn’t Zoya’s until they stop.',
+    steady: (every: number) => `With a short trip every ${every} seconds there is a moment when nobody else is calling, and the lift goes up to Zoya.`,
+    slips: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds somebody nearer calls before the lift can go up, and Zoya waits ${wait}.`,
+    stuck: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds there is always a nearer call, so Zoya waits ${wait}, until those trips have stopped.`,
+    ahead: (every: number) =>
+      `The lift keeps going up while anybody above is waiting, so with a short trip every ${every} seconds Zoya still gets in after 39 seconds.`,
+  },
+  taken: { nearest: 'the nearest call first', collective: 'the next call ahead of it' },
+  description: (every: number, rule: string, wait: string) =>
+    `A building with floors 0 to 8 and one lift, which starts on the ground floor. Zoya waits on floor 8 and wants to go down. For ten minutes a short trip starts every ${every} seconds, near the ground. Beside the building is a chart of the lift’s floor against time. The lift takes ${rule}, and Zoya waits ${wait}.`,
+  /** What is read out when the reader puts the clock on a minute, or on the second in which Zoya gets in. */
+  sayWait: {
+    waiting: (when: string) => `${when}. Zoya is still waiting.`,
+    open: (when: string) => `${when}. The doors open on floor 8. Zoya gets in.`,
+    gone: (when: string) => `${when}. Zoya isn’t waiting any more.`,
+  },
+  note: 'The short trips go from the ground to floor 2 and from floor 1 to the ground, in turn, for ten minutes.',
+}
 // lift figure 3: end
 // lift figure 4: begin
 // lift figure 4: end
