@@ -144,12 +144,11 @@ function rowOf(count: number, x: number, y: number, step: number, height: number
 /** A crowd that is too large to be drawn one by one: a path for each landing and each lift, drawn again when a count changes. */
 function Crowd({ house, run, time, sight, room }: PeopleProps & { room: number }) {
   const { car, gap, ground, person: height, pitch, shafts, stand, top } = house
-  const isOutside = ({ stage, through }: ReturnType<Sight>['people'][number]) => stage === 'waiting' || (stage === 'entering' && !through)
   const counts = useRead(time, (now) => {
     const { lifts, people } = sight(now)
-    const waiting = Array.from({ length: top + 1 }, () => 0)
-    people.forEach((person, id) => (waiting[run.people[id]!.from]! += Number(isOutside(person))))
-    return [...waiting, ...lifts.map(({ riders }) => riders.filter((id) => !isOutside(people[id]!)).length)].join()
+    /** Whoever still has to walk in is on a landing. */
+    const isInside = (id: number) => people[id]!.stage !== 'entering' || people[id]!.through > 0
+    return [...lift.queuesAt(run, sight(now)), ...lifts.map(({ riders }) => riders.filter(isInside).length)].join()
   })
     .split(',')
     .map(Number)

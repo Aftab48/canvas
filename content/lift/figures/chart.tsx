@@ -151,12 +151,14 @@ interface ClockWordsProps {
   pace: string
   /** The pace stands in the same line as the time, this many pixels further right. Otherwise it stands under it. */
   beside?: number
+  /** The words change once in this many seconds, for a clock so fast that nobody could read each of them. */
+  every?: number
   format?: (time: number) => string
 }
 
-/** What the clock says and how fast it runs. The words change once in a simulated second. */
-export function ClockWords({ time, at, pace, beside, format = (value) => measure(String(value), 's') }: ClockWordsProps) {
-  const now = useRead(time, Math.floor)
+/** What the clock says and how fast it runs. The words change once in a simulated second, or as seldom as `every` says. */
+export function ClockWords({ time, at, pace, beside, every = 1, format = (value) => measure(String(value), 's') }: ClockWordsProps) {
+  const now = useRead(time, (value) => Math.floor(value / every) * every)
   return (
     <>
       <Label at={at} dy={beside ? 0 : -9} anchor="start" large>
