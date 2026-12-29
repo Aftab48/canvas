@@ -432,6 +432,22 @@ describe('figure 6: say your floor first', () => {
   it('gives each state its words', () => {
     expect([lift.tellQueue('morning', 'collective'), lift.tellQueue('lunch', 'grouped')]).toEqual(['morning-buttons', 'lunch-floors'])
   })
+
+  it('has Next stop every ten seconds and at the end, and says who is where', () => {
+    expect(lift.stepsTo(buttons.end, 10)).toEqual([...range(0, 170, 10), 178])
+    expect(lift.stepsTo(lunch[0].end, 10)).toEqual(range(0, 190, 10))
+    expect([60, 70, 80].map((time) => lift.peopleAt(buttons, time))).toEqual([
+      { waiting: 18, inside: 3 }, { waiting: 2, inside: 16 }, { waiting: 2, inside: 15 },
+    ])
+    for (const run of [buttons, floors, ...lunch]) {
+      for (const time of lift.stepsTo(run.end, 10)) {
+        const { waiting, inside } = lift.peopleAt(run, time)
+        const out = run.people.filter(({ steppedOut }) => steppedOut <= time).length
+        const come = run.people.filter(({ at }) => at <= time).length
+        expect(waiting + inside + out, String(time)).toBe(come)
+      }
+    }
+  })
 })
 
 describe('figure 7: run the building', () => {

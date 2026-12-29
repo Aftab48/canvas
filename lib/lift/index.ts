@@ -50,6 +50,7 @@ export * from './trip'
 // lift figure 5: begin
 // lift figure 5: end
 // lift figure 6: begin
+export * from './steps'
 // lift figure 6: end
 // lift figure 7: begin
 // lift figure 7: end
