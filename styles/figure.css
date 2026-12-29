@@ -549,6 +549,11 @@
   .figure-readouts {
     grid-column: 2;
   }
+
+  /* With no controls beside them they stand at the left, in a row, over the caption. */
+  .figure-readouts:only-child {
+    grid-column: 1 / -1;
+  }
 }
 
 /* The controls stand together at the top, however far down the readouts beside them reach. */
