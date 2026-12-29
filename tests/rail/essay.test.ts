@@ -579,6 +579,14 @@ describe('figure 7, Fill the train', () => {
     expect([ends(run('AD', 'GN', 14)), ends(run('AD', 'GN', 14, false))]).toEqual(['WL 1 > DROPPED', 'RAC 4 > RAC 4'])
   })
 
+  it('never moves more than five people on the train for one more cancellation in the settings of the prose, so a drag doesn’t flicker', () => {
+    for (const [name, quota] of [['CD', 'GN'], ['AD', 'GN'], ['BC', 'PQ']] as const) {
+      const places = COUNTS.map((n) => run(name, quota, n).charted.passengers.map(({ place }) => place && `${place.on} ${place.index}`))
+      for (const [i, before] of places.slice(0, -1).entries())
+        expect(places[i + 1]!.filter((place, id) => place !== before[id]).length).toBeLessThanOrEqual(5)
+    }
+  })
+
   it('never lets anybody in without a cancellation once every stretch is sold, on 200 crowds and by both rules', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const { train, later } = rail.makeCrowd(seed)

@@ -2129,6 +2129,57 @@ export const trainTicketFigure6 = {
 }
 // train-ticket figure 6: end
 // train-ticket figure 7: begin
+/** What figure 7's captions quote: your number when you booked and just before the chart, and how many were on the lists. */
+interface Run {
+  first: number
+  last: number
+  waiting: number
+}
+
+export const trainTicketFigure7 = {
+  stations: ticketWords.stations,
+  quotas: ticketWords.quotas,
+  shared: ticketWords.shared,
+  you: 'You',
+  dropped: 'Dropped',
+  status: ticketWords.status,
+  trip: ticketWords.trip,
+  verdict: ticketWords.verdict,
+  title: 'Fill the train',
+  /** The two ends of your trip. */
+  knobs: { from: 'Boarding station', to: 'Destination' },
+  controls: { cancel: 'People who cancel', queue: 'Your queue', skip: 'The list skips whoever doesn’t fit' },
+  readouts: { booking: ticketWords.readouts.booking, last: 'Just before the chart', got: 'Got in off the list' },
+  got: (some: number, all: number) => `${some} of ${all}`,
+  start: 'You’re WL\u00a06 for any trip on this train and in either queue, so the number can’t be what decides whether you get on.',
+  caption: {
+    'no-cancel': ({ waiting }: Run) => `Nobody cancelled, so nobody got in from either queue, and ${waiting} people are dropped.`,
+    'held-up': () =>
+      'There’s a place that’s empty for your whole trip, but somebody ahead of you doesn’t fit, and by this rule nobody may pass them.',
+    outranked: () =>
+      'A seat came free for your whole trip as the chart was made, but this model asks the general queue first, and it went there.',
+    'first-dropped': () => 'You were first in your queue when the chart was made, and nothing was empty for your whole trip.',
+    'never-moved': () => 'Your number never moved, and nothing was empty for your whole trip when the chart was made.',
+    'fell-dropped': ({ first, last }: Run) =>
+      `Your number fell from WL\u00a0${first} to WL\u00a0${last}, but nothing was empty for your whole trip when the chart was made.`,
+    'at-chart': ({ last }: Run) =>
+      `You were still WL\u00a0${last} when the chart was made; then the quotas became one pool, and that made room for you.`,
+    seat: () => 'A shared berth had a seat empty for your whole trip, so you’re on the train with half a berth.',
+    'seat-to-berth': () => 'You had half a berth, and when the chart opened the other quota’s berths you got a whole one.',
+    berth: () => 'A berth in your own quota was empty for your whole trip before the chart was even made.',
+  },
+  key: { you: 'You', from: 'Had a place from the start', got: 'Got in off the list', dropped: 'Dropped from your queue' },
+  drawing: {
+    train: 'A train with eight berths and one shared berth, after the chart.',
+    asked: (from: string, to: string, quota: string, ticket: string) => `You asked for ${from} to ${to} in the ${quota.toLowerCase()} queue and were ${ticket}.`,
+    cancelled: (people: string) => `${people} cancelled.`,
+    end: (got: string, dropped: string) => `${got} got in off the list, and ${dropped} were dropped.`,
+  },
+  person: ['person', 'people'] as const,
+  /** Read out once something has been set. */
+  set: (from: string, to: string, people: string) => `${from} to ${to}, ${people} cancel.`,
+  note: 'Indian Railways doesn’t publish how a berth is picked, or whether the list skips a trip that doesn’t fit, so the switch lets you try both. The train and its people are invented.',
+}
 // train-ticket figure 7: end
 // train-ticket: end
 
