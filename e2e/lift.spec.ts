@@ -423,6 +423,31 @@ test.describe('figure 6, Say your floor first', () => {
     await expect(words).toHaveText(/^[5-8]\u00a0s$/)
   })
 
+  test('has everybody walk to their lift past the doors of the others, and leap nowhere', async ({ page }) => {
+    const figure = await open(page, 6)
+    /** How far along the drawing each of them is, or null for somebody who can't be seen. */
+    const places = () =>
+      drawing(figure).evaluate((sheet) =>
+        [...sheet.querySelectorAll('g[transform]')]
+          .filter((group) => group.querySelector('circle'))
+          .map((person) => (person.getAttribute('display') === 'none' ? null : Number(/-?[\d.]+/.exec(person.getAttribute('transform')!)![0]))),
+      )
+    // From the first shaft to the third. Somebody who went from the queue into that lift in a second would go further.
+    const far = (await page.evaluate(() => innerWidth)) < 700 ? 112 : 144
+    let before = await places()
+    expect(before).toHaveLength(24)
+    for (let second = 61; second <= 90; second++) {
+      await knobOf(figure).press('ArrowRight')
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${second} seconds`)
+      const now = await places()
+      for (const [person, x] of now.entries()) {
+        const from = before[person]
+        if (x !== null && from !== null) expect(Math.abs(x - from!), `person ${person} at ${second}`).toBeLessThan(far)
+      }
+      before = now
+    }
+  })
+
   test('with reduced motion Play goes to the end at once, and Next steps through the run', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const figure = await open(page, 6)
@@ -490,7 +515,7 @@ test.describe('figure 6, Say your floor first', () => {
 import { liftFigure7 } from '@/strings/en'
 
 test.describe('figure 7, Run the building', () => {
-  const { verdict, caption, readouts, parts, times, rules, parks, crowd, crowdAt, count, what, next, say } = liftFigure7
+  const { verdict, verdictAlone, caption, readouts, parts, times, rules, parks, crowd, crowdAt, count, what, next, say, key } = liftFigure7
   const S = '\u00a0s'
   const N = '\u00a0seconds'
   const pick = (figure: Locator, name: string) => figure.getByRole('radio', { name, exact: true })
@@ -525,12 +550,14 @@ test.describe('figure 7, Run the building', () => {
     await expect(captionOf(figure)).toHaveText(caption.swamped(crowdAt(14), count[2]!, 40))
     await expect(yellow(figure)).toHaveCount(3)
     await expect(drawing(figure).locator('.line-past')).toHaveCount(0)
+    await expect(figure.getByText(key)).toBeHidden()
     await expect(spokenBy(figure)).toHaveText(`${verdict.swamped}. ${readouts.average} 108 seconds. ${readouts.longest} 4 minutes 14 seconds.`)
 
     await pick(figure, '4').check()
     await expectWait(figure, 'keeps-up', `19${S}`, `2\u00a0min 1${S}`)
     await expect(captionOf(figure)).toHaveText(caption.changed(what.lifts(count[3]!), `108${N}`, `19${N}`))
     await expect(drawing(figure).locator('.line-past')).toHaveCount(1)
+    await expect(figure.getByText(key)).toBeVisible()
     await expect.poll(() => points(figure)).toBe(8)
     await expect(figure.getByRole('img')).toHaveAccessibleName(/^A building with floors 0 to 10 and four lifts, in the morning, with 14 people a minute .* Here it is 19 seconds\.$/)
   })
@@ -602,6 +629,10 @@ test.describe('figure 7, Run the building', () => {
     await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '21 minutes')
     await pick(figure, '1').check()
     await expect(figure.locator('.stage-layout:visible .stage-label').getByText(/^\+\d+$/)).toBeVisible()
+    // One lift is not "the lifts".
+    await expect(verdictOf(figure)).toHaveText(verdictAlone.swamped)
+    await button(figure, next.minute).click()
+    await expect(spokenBy(figure)).toHaveText(/^0 seconds\. \d+ waiting, 0 in the lift\. /)
   })
 
   test('is worked with the keys alone, and says who is where at each minute', async ({ page }) => {
