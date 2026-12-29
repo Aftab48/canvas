@@ -56,12 +56,13 @@ interface BerthProps {
 /** A berth: a plank with a post at each end. The bare paper between the posts is what nobody has bought. */
 export const Berth = memo(function Berth({ frame, y, tall = frame.tall }: BerthProps) {
   const [left, right] = [xOf(frame, 0) - 5, xOf(frame, STATIONS - 1) + 5]
-  const plank = tall / 2 + 2
+  // A plank any nearer to the tickets runs together with their lower line where a unit is 0.7 px.
+  const [post, plank, foot] = [tall / 2 + 2, tall / 2 + 3, tall / 2 + 7]
   return (
     <path
       className="solid"
       transform={moveTo(0, y)}
-      d={`M${left} ${fmt(-plank)}V${fmt(plank + 5)}H${right}V${fmt(-plank)}M${left} ${fmt(plank)}H${right}`}
+      d={`M${left} ${fmt(-post)}V${fmt(foot)}H${right}V${fmt(-post)}M${left} ${fmt(plank)}H${right}`}
     />
   )
 })
