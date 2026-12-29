@@ -371,8 +371,9 @@ test.describe('figure 2, Three rules, three callers', () => {
   test('is worked with the keys alone, and stops at each moment of each rule', async ({ page }) => {
     const figure = await open(page, 2)
     await ruleOf(figure, 'first').focus()
-    for (const rule of ['nearest', 'collective', 'first'] as const) {
-      await page.keyboard.press('ArrowRight')
+    // Safari doesn't go round from the last option to the first.
+    for (const [key, rule] of [['ArrowRight', 'nearest'], ['ArrowRight', 'collective'], ['ArrowLeft', 'nearest'], ['ArrowLeft', 'first']] as const) {
+      await page.keyboard.press(key)
       await expectRule(figure, rule)
       await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '3 seconds')
       const { moments, last } = PINNED[rule]
