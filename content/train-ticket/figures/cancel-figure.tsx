@@ -6,7 +6,6 @@ import { Mark } from '@/kit/Mark'
 import { useSettled } from '@/kit/motion'
 import { Readout } from '@/kit/Readout'
 import { Over, Spot, Stage } from '@/kit/Stage'
-import { vars } from '@/kit/style'
 import * as rail from '@/lib/rail'
 import type { trainTicketFigure1 } from '@/strings/en'
 import { Berth, midOf, RouteLine, Ticket, ticketPath, widthOf, xOf, type Frame } from './berth-chart'
@@ -222,46 +221,46 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
           const { frame } = rows
 
           /**
-           * Somebody's name, and the button that cancels them. Whoever has just got a place is drawn here and not in `art`, on
-           * a layer that is over every other name for as long as they are on their way.
+           * Somebody's name, and the button that cancels them. Whoever has just got a place is drawn here and not in `art`, so
+           * that on their way there they pass over every other name. A name is one element all the way from queue to berth: a
+           * new one would start from where it belongs, ahead of its ticket.
            */
           const person = (id: number, button?: ReactNode) => {
             const { trip, place } = passengers[id]!
             const y = heightIn(name, id)!
             const isLive = shot.placed.includes(id)
-            const layer = (part: ReactNode) => (
-              <div className="plate" style={vars({ zIndex: shot.lift === id ? 1 : undefined })}>
-                {part}
-              </div>
-            )
-            const label = (
-              <Label at={{ x: midOf(frame, trip), y }} bare strong={id === you} className={isLive ? 'on-signal' : undefined}>
-                {place?.on === 'seat' ? words.onSeat(names[id]!, ticket(rail.seen(shot, id))) : names[id]}
-              </Label>
-            )
+            const onTop = shot.lift === id ? 'on-top' : ''
             return (
               <Fragment key={id}>
-                {isLive &&
-                  layer(
-                    <Over>
-                      <Ticket frame={frame} trip={trip} y={y} tall={place!.on === 'seat' ? rows.seats!.tall : undefined} way="live" you={id === you} />
-                    </Over>,
-                  )}
+                {isLive && (
+                  <Over className={onTop}>
+                    <Ticket frame={frame} trip={trip} y={y} tall={place!.on === 'seat' ? rows.seats!.tall : undefined} way="live" you={id === you} />
+                  </Over>
+                )}
                 {button}
-                {isLive ? layer(label) : label}
+                <Label at={{ x: midOf(frame, trip), y }} bare strong={id === you} className={isLive ? `on-signal ${onTop}` : ''}>
+                  {place?.on === 'seat' ? words.onSeat(names[id]!, ticket(rail.seen(shot, id))) : names[id]}
+                </Label>
               </Fragment>
             )
           }
-          const press = (id: number, index: number, gone?: boolean) => (
+          const press = (id: number, index: number, isGone?: boolean) => (
             <Press
               frame={frame}
               trip={passengers[id]!.trip}
               y={rows.berths[index]!}
               id={id}
-              name={gone ? words.cancelled(names[id]!) : words.cancel(names[id]!, tripOf(id))}
-              gone={gone}
+              name={isGone ? words.cancelled(names[id]!) : words.cancel(names[id]!, tripOf(id))}
+              gone={isGone}
               dispatch={dispatch}
             />
+          )
+          /** What is left of a person who cancelled: the same button, in the same place among its neighbours. */
+          const gone = (id: number, index: number) => (
+            <Fragment key={id}>
+              {false}
+              {press(id, index, true)}
+            </Fragment>
           )
 
           return (
@@ -282,19 +281,16 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
                       </Label>
                     ),
                 )}
-                {passengers.map(({ place }, id) => place?.on !== 'berth' && heightIn(name, id) !== undefined && person(id))}
-                {rows.berths.map((_, index) => [
-                  // Under the button of whoever has moved in, so that a finger reaches that one.
-                  lastToGo?.place.index === index && (
-                    <Fragment key={lastToGo.passenger}>
-                      {false}
-                      {press(lastToGo.passenger, index, true)}
-                    </Fragment>
-                  ),
-                  ...rail
-                    .rowOf(shot.train, berthAt(index))
-                    .flatMap(({ passenger: id }) => (id === null ? [] : [person(id, id === you ? undefined : press(id, index))])),
-                ])}
+                {[
+                  ...passengers.flatMap(({ place }, id) => (place?.on === 'berth' || heightIn(name, id) === undefined ? [] : [person(id)])),
+                  ...rows.berths.flatMap((_, index) => [
+                    // Under the button of whoever has moved in, so that a finger reaches that one.
+                    ...(lastToGo?.place.index === index ? [gone(lastToGo.passenger, index)] : []),
+                    ...rail
+                      .rowOf(shot.train, berthAt(index))
+                      .flatMap(({ passenger: id }) => (id === null ? [] : [person(id, id === you ? undefined : press(id, index))])),
+                  ]),
+                ]}
               </Fragment>
             </>
           )

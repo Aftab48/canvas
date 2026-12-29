@@ -184,6 +184,32 @@ test.describe('figure 1, Cancel somebody', () => {
     await expect(past).toHaveCount(0)
   })
 
+  test('a name travels with its ticket, over everybody else', async ({ page }) => {
+    const figure = await open(page, 1)
+    const { gaps, isOnTop } = await figure.evaluate(async (element) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      const middle = (one: Element) => {
+        const { top, height } = one.getBoundingClientRect()
+        return top + height / 2
+      }
+      const gaps: number[] = []
+      let isOnTop = false
+      for (const began = performance.now(); performance.now() - began < 1200; ) {
+        await new Promise(requestAnimationFrame)
+        const [ticket, name] = [element.querySelector('.live'), element.querySelector('.stage-label.on-signal')]
+        if (!ticket || !name) continue
+        gaps.push(Math.abs(middle(ticket) - middle(name)))
+        isOnTop ||= element.querySelectorAll('.on-top').length === 2
+      }
+      return { gaps, isOnTop }
+    })
+    expect(gaps.length).toBeGreaterThan(5)
+    // New yellow is pulled into register from 2.4 px off.
+    expect(Math.max(...gaps)).toBeLessThan(4)
+    expect(isOnTop).toBe(true)
+    await expect(figure.locator('.on-top')).toHaveCount(0)
+  })
+
   test('a replay goes on when the window crosses 700 px, and Reset ends it', async ({ page }) => {
     await standStill(page)
     const figure = await open(page, 1)
