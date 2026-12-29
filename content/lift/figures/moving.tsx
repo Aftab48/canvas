@@ -2,7 +2,7 @@ import { memo, useMemo, useRef, type ReactNode, type SVGAttributes } from 'react
 import { fmt } from '@/kit/format'
 import { moveTo } from '@/kit/objects/ways'
 import * as lift from '@/lib/lift'
-import { Body, doorOf, frosted, ink, leavesOf, legsOf, roofOf, yOf, type House } from './building'
+import { Body, doorOf, frosted, frostedYellow, ink, leavesOf, legsOf, roofOf, yOf, type House } from './building'
 import { usePaint, useRead, type Time } from './time'
 
 /**
@@ -52,16 +52,22 @@ const STEP = 0.5
 const RISE = 0.05
 const WALK = 0.8
 
+/** Where each person of a run stands in their car, from its middle and in widths of it. */
+export function seatsIn(run: lift.Run) {
+  const seats = lift.seatsOf(run)
+  const isRoomy = Math.max(...seats) < ROOMY.length
+  return seats.map((seat) => (isRoomy ? ROOMY[seat]! : (seat - 3.5) / 8.4))
+}
+
 type Sight = (now: number) => ReturnType<typeof lift.look>
 
 /** Where everybody is at a time: on a landing, on the way through a doorway, or in a lift. */
 function placesOf(house: House, run: lift.Run, sight: Sight, stay: boolean) {
   const { car, gap, left, person: height, shafts, stand } = house
-  const seats = lift.seatsOf(run)
+  const seats = seatsIn(run)
   const earlier = lift.outBefore(run)
-  const isRoomy = Math.max(...seats) < ROOMY.length
   const first = doorOf(house) - stand
-  const seatOf = (id: number) => (isRoomy ? ROOMY[seats[id]!]! : (seats[id]! - 3.5) / 8.4) * car.width + shafts[run.people[id]!.lift]!
+  const seatOf = (id: number) => seats[id]! * car.width + shafts[run.people[id]!.lift]!
 
   return once((now) => {
     const { lifts, people } = sight(now)
@@ -186,10 +192,12 @@ export interface MovingProps {
   wheels?: boolean
   /** The second in which everything in this run stops, however far the clock goes. */
   until?: number
+  /** The cars are yellow: the reader has picked this lift. */
+  picked?: boolean
 }
 
 /** The lifts of a run and everybody in it: cars, cables, doors that let through who is inside, people who walk. */
-export const Moving = memo(function Moving({ house, run, time, wheels, room, until = Infinity, ...people }: MovingProps) {
+export const Moving = memo(function Moving({ house, run, time, wheels, room, picked, until = Infinity, ...people }: MovingProps) {
   const sight = useMemo(() => once((now) => lift.look(run, Math.min(now, until))), [run, until])
   const { car, ground, pitch, shafts } = house
   const top = wheels ? roofOf(house) - 12 : roofOf(house)
@@ -205,7 +213,7 @@ export const Moving = memo(function Moving({ house, run, time, wheels, room, unt
             <Moved
               as="rect"
               time={time}
-              className="solid"
+              className={picked ? 'live' : 'solid'}
               stroke="none"
               x={x - car.width / 2}
               width={car.width}
@@ -223,7 +231,7 @@ export const Moving = memo(function Moving({ house, run, time, wheels, room, unt
       {run.lifts.map((_, i) => (
         <Moved key={i} as="g" time={time} at={(now) => ({ transform: moveTo(shafts[i], footOf(i, now)) })}>
           {[0, 1].map((side) => (
-            <Moved key={side} as="rect" time={time} {...frosted} at={(now) => ({ ...leavesOf(car, sight(now).lifts[i]!.doors)[side]! })} />
+            <Moved key={side} as="rect" time={time} {...(picked ? frostedYellow : frosted)} at={(now) => ({ ...leavesOf(car, sight(now).lifts[i]!.doors)[side]! })} />
           ))}
           {wheels && <path className="line-detail" d={`M${-YOKE} ${-car.height}L0 ${-car.height - YOKE}L${YOKE} ${-car.height}`} />}
           <rect x={-car.width / 2} y={-car.height} width={car.width} height={car.height} />
@@ -234,7 +242,7 @@ export const Moving = memo(function Moving({ house, run, time, wheels, room, unt
 })
 
 /** The floors pressed inside each lift: a square in its shaft at every one, half a floor up, which the car covers as it gets there. */
-export const Pressed = memo(function Pressed({ house, run, time }: { house: House; run: lift.Run; time: Time }) {
+export const Pressed = memo(function Pressed({ house, run, time, until = Infinity }: Pick<MovingProps, 'house' | 'run' | 'time' | 'until'>) {
   const { ground, pitch, shafts } = house
   return run.lifts.map((_, i) => (
     <Moved
@@ -243,7 +251,7 @@ export const Pressed = memo(function Pressed({ house, run, time }: { house: Hous
       time={time}
       className="dark"
       at={(now) => ({
-        d: lift.look(run, now).lifts[i]!.pressed.map((floor) => `M${fmt(shafts[i]! - 2.5)} ${fmt(ground - (floor + 0.5) * pitch - 2.5)}h5v5h-5z`).join(''),
+        d: lift.look(run, Math.min(now, until)).lifts[i]!.pressed.map((floor) => `M${fmt(shafts[i]! - 2.5)} ${fmt(ground - (floor + 0.5) * pitch - 2.5)}h5v5h-5z`).join(''),
       })}
     />
   ))
