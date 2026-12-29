@@ -19,14 +19,16 @@ const [PASSING, STOPPING] = (['collective', 'nearest'] as const).map((rule) =>
   lift.simulate({ top: 8 }, [{ floor: 8, riders: [0] }], rule, [{ at: 0, from: 3, to: 7 }]),
 ) as [lift.Run, lift.Run]
 const YOU = PASSING.people[0]!
-const OVER = makeTime(lift.lastOut(PASSING))
+/** Half a floor above you, a second before it goes past. */
+const NOW = makeTime(11)
 
 const lineOf = ({ lifts, people }: lift.Run) => traceOf(HOUSE, AXIS, lifts[0]!.track, lifts[0]!.floor, people[0]!.home)
 const seconds = (time: number) => measure(String(time), 's')
 
-/** Figure 1 once both ways up have been seen: the line that goes past you, the one that stops, and the point where they meet. */
+/** Figure 1 with both ways up seen: a lift about to go past you, the line it draws, the one that stops, and the point where they meet. */
 export default function Share(card: CardWords) {
   const [pass] = lift.moments(PASSING)
+  const at = { x: xOf(AXIS, pass!.at), y: yOf(HOUSE, YOU.from) }
   return (
     <ShareCard
       {...card}
@@ -35,16 +37,17 @@ export default function Share(card: CardWords) {
           <Walls house={HOUSE} chart={CHART} />
           <path className="line-past" d={lineOf(STOPPING)} />
           <path d={lineOf(PASSING)} />
-          <Moving house={HOUSE} run={PASSING} time={OVER} inked={YOU.id} stay />
+          <path className="leader-dot" d={`M${at.x} ${at.y}h.01`} />
+          <Moving house={HOUSE} run={PASSING} time={NOW} inked={YOU.id} stay />
         </>
       )}
       marks={() => (
         <>
-          <Label at={{ x: doorOf(HOUSE) - HOUSE.stand, y: yOf(HOUSE, YOU.to) }} dx={-7} dy={-9} anchor="end" bare strong>
+          <Label at={{ x: doorOf(HOUSE) - HOUSE.stand, y: at.y }} dx={-7} dy={-9} anchor="end" bare strong>
             {words.you}
           </Label>
-          <Label at={{ x: xOf(AXIS, pass!.at), y: yOf(HOUSE, YOU.from) }} dx={9} dy={-10} anchor="start">
-            {words.first.pass(seconds(pass!.at))}
+          <Label at={at} dx={9} dy={-18} anchor="start" wrap={120}>
+            {words.passShort(seconds(pass!.at))}
           </Label>
           <Label at={{ x: xOf(AXIS, YOU.home), y: yOf(HOUSE, YOU.to) }} dx={6} dy={-16} anchor="end">
             {words.out(seconds(YOU.home))}
