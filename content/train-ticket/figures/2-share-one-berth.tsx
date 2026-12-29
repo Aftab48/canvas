@@ -7,6 +7,7 @@ import { Handle } from '@/kit/Handle'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
 import { Cross, Mark } from '@/kit/Mark'
+import { moveTo } from '@/kit/objects/ways'
 import { Readout } from '@/kit/Readout'
 import { Over, Stage } from '@/kit/Stage'
 import { vars } from '@/kit/style'
@@ -208,16 +209,14 @@ export default function ShareOneBerth() {
               {clash && (
                 <>
                   <Over className="on-top">
-                    <g transform={`translate(0 ${clashY})`}>
                       {inTheWay.map(({ passenger, stretch }) => (
-                        <path key={passenger} className="solid" transform={`translate(${midOf(frame, stretch)} 0)`} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
+                        <path key={passenger} className="solid" transform={moveTo(midOf(frame, stretch), clashY!)} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
                       ))}
                       <Hatch name="clash">
                         {inTheWay.map(({ passenger, stretch }) => (
-                          <path key={passenger} transform={`translate(${midOf(frame, stretch)} 0)`} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
+                          <path key={passenger} transform={moveTo(midOf(frame, stretch), clashY!)} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
                         ))}
                       </Hatch>
-                    </g>
                   </Over>
                   {inTheWay.map(({ passenger }) => (
                     <Label key={passenger} at={{ x: midOf(frame, trips[passenger]!), y: clashY! }} className="on-top">
