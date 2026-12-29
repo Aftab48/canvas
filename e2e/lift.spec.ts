@@ -1,0 +1,285 @@
+import type { Locator, Page } from '@playwright/test'
+import { contentsRows } from '@/content'
+import { meta } from '@/content/lift/meta'
+import { liftFigure1 } from '@/strings/en'
+import { expect, test } from './test'
+
+const ESSAY = '/lift'
+
+/** Opens the essay, scrolls to a figure and waits until React runs it. */
+async function open(page: Page, n: number) {
+  await page.goto(ESSAY)
+  const figure = page.locator(`#figure-${n}`)
+  await figure.scrollIntoViewIfNeeded()
+  await expect(page.locator(`[data-figure="lift/${n}"]`)).toHaveAttribute('data-live', 'true')
+  return figure
+}
+
+const verdictOf = (figure: Locator) => figure.locator('.verdict')
+const readout = (figure: Locator, label: string) => figure.locator('.readout').filter({ hasText: label }).locator('output')
+const spokenBy = (figure: Locator) => figure.locator('[role=status]')
+const captionOf = (figure: Locator) => figure.locator('p.figure-caption')
+const button = (figure: Locator, name: string) => figure.getByRole('button', { name, exact: true })
+const knobOf = (figure: Locator) => figure.getByRole('slider', { name: 'Time', exact: true })
+/** Yellow on the drawing, the handle of the clock included. */
+const yellow = (figure: Locator) => figure.locator('.stage-layout:visible > :not(.stage-old) .live')
+
+/** The figure as it is drawn, one element to a line, without what it has read out. */
+const drawn = (figure: Locator) =>
+  figure.evaluate((element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelector('[role=status]')!.textContent = ''
+    // The order of the attributes and the spaces in a style depend on whether React wrote the element or changed it.
+    const line = ({ tagName, attributes }: Element) =>
+      [tagName, ...[...attributes].map(({ name, value }) => `${name}=${name === 'style' ? value.replace(/\s|;$/g, '') : value}`).sort()].join(' ')
+    return [copy.textContent, ...[...copy.querySelectorAll('*')].map(line)].join('\n')
+  })
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+/** Takes the page's clock away from it, so that a run goes on only when the test says so. */
+async function holdClock(page: Page) {
+  await page.clock.install({ time: 0 })
+  await page.clock.pauseAt(1000)
+}
+
+test.describe('figure 1, Press the button', () => {
+  const { verdict, caption, readouts, rules, first, description, pressUp, pressDown, next } = liftFigure1
+  const S = '\u00a0s'
+  const ruleOf = (figure: Locator, rule: keyof typeof rules) => figure.getByRole('radio', { name: rules[rule], exact: true })
+  const label = (figure: Locator, text: string) => figure.locator('.stage-layout:visible .stage-label').getByText(text, { exact: true })
+
+  /** What tests/lift/essay.test.ts pins for each way, once the clock has been through it. */
+  async function expectArrived(figure: Locator, key: keyof typeof verdict, you: number, other: number) {
+    await expect(verdictOf(figure)).toHaveText(verdict[key])
+    await expect(readout(figure, readouts.you)).toHaveText(readouts.after(`${you}${S}`))
+    await expect(readout(figure, readouts.other)).toHaveText(readouts.after(`${other}${S}`))
+    await expect(captionOf(figure)).toHaveText(caption[key])
+    await expect(figure.getByRole('img')).toHaveAccessibleName(description[key])
+  }
+
+  test('goes past you on the way up, and a lift that stops for you gets you there in the same second', async ({ page }) => {
+    const figure = await open(page, 1)
+    await expect(verdictOf(figure)).toHaveText(verdict.start)
+    await expect(yellow(figure)).toHaveCount(0)
+    await expect(button(figure, next.moment)).toBeDisabled()
+
+    await button(figure, pressUp).click()
+    // The button on the landing and the handle of the clock.
+    await expect(yellow(figure)).toHaveCount(2)
+    for (const [at, other] of [[12, readouts.notYet], [21, readouts.after(`21${S}`)], [38, readouts.after(`21${S}`)]] as const) {
+      await button(figure, next.moment).click()
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
+      await expect(verdictOf(figure)).toHaveText(verdict.running)
+      await expect(readout(figure, readouts.you)).toHaveText(readouts.notYet)
+      await expect(readout(figure, readouts.other)).toHaveText(other)
+    }
+    await expect(label(figure, first.pass(`12${S}`))).toBeVisible()
+    await button(figure, next.moment).click()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '57 seconds')
+    await expectArrived(figure, 'passed', 57, 21)
+
+    await ruleOf(figure, 'nearest').check()
+    await expect(verdictOf(figure)).toHaveText(verdict.running)
+    for (const at of [15, 32, 57]) {
+      await button(figure, next.moment).click()
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
+    }
+    await expectArrived(figure, 'same', 57, 32)
+    await expect(label(figure, first.open(`15${S}`))).toBeVisible()
+    // The other way up is still there, dashed.
+    await expect(figure.locator('.stage-sheet:not(.stage-old):visible .line-past')).toHaveCount(1)
+  })
+
+  test('is worked with the keys alone, and reads out each moment', async ({ page }) => {
+    const figure = await open(page, 1)
+    await button(figure, pressUp).press('Enter')
+    await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(`12 seconds. The lift goes past you. ${verdict.running}.`)
+    await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(
+      `21 seconds. The doors open on the ground floor. The other passenger gets out. ${verdict.running}. ${readouts.other} after 21 seconds.`,
+    )
+    const knob = knobOf(figure)
+    for (const [key, at] of [['ArrowRight', 22], ['Shift+ArrowRight', 32], ['ArrowLeft', 31], ['Home', 0], ['End', 58]] as const) {
+      await knob.press(key)
+      await expect(knob).toHaveAttribute('aria-valuetext', `${at} seconds`)
+    }
+    await expectArrived(figure, 'passed', 57, 21)
+
+    await button(figure, pressDown).press('Enter')
+    for (let i = 0; i < 2; i++) await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^32 seconds\\. The doors open on the ground floor\\. You and the other passenger get out\\. ${verdict.down}\\.`))
+    await expectArrived(figure, 'down', 32, 32)
+    await expect(knob).toHaveAttribute('aria-valuetext', '32 seconds')
+
+    await button(figure, pressUp).press('Enter')
+    await ruleOf(figure, 'collective').press('ArrowRight')
+    await expect(ruleOf(figure, 'nearest')).toBeChecked()
+    for (let i = 0; i < 3; i++) await button(figure, next.moment).press('Enter')
+    await expectArrived(figure, 'same', 57, 32)
+  })
+
+  test('runs to its end by itself, keeps quiet on the way, and says what came of it', async ({ page }) => {
+    test.slow()
+    const figure = await open(page, 1)
+    const car = figure.locator('.stage-sheet:not(.stage-old):visible > g > g:last-child')
+    const before = await car.getAttribute('transform')
+    await button(figure, pressUp).click()
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await expect.poll(() => car.getAttribute('transform')).not.toBe(before)
+    await expect(spokenBy(figure)).toHaveText('')
+    await expect(button(figure, 'Play')).toBeVisible({ timeout: 20_000 })
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '58 seconds')
+    await expectArrived(figure, 'passed', 57, 21)
+    await expect(spokenBy(figure)).toHaveText(`${verdict.passed}. ${readouts.you} after 57 seconds. ${readouts.other} after 21 seconds.`)
+  })
+
+  test('stands where the reader takes hold of the clock while it runs, and goes on from where they leave it', async ({ page }) => {
+    const figure = await open(page, 1)
+    await figure.locator('.stage-layout:visible').evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const knob = knobOf(figure)
+    const words = figure.locator('.stage-layout:visible .label-large')
+    const middle = async () => {
+      const { x, y, width, height } = (await knob.boundingBox())!
+      return [x + width / 2, y + height / 2] as const
+    }
+    await holdClock(page)
+    await button(figure, pressUp).click()
+    const [start, y] = await middle()
+    // Six times faster than life.
+    await page.clock.runFor(2000)
+    await expect(words).toHaveText(/^1[12]\u00a0s$/)
+    await expect(button(figure, 'Pause')).toBeVisible()
+    const [held] = await middle()
+    // A fifth of the axis.
+    const axis = (held - start) * 5
+    await page.mouse.move(held, y)
+    await page.mouse.down()
+    await expect(knob).toHaveAttribute('aria-valuetext', '12 seconds')
+    await expect(button(figure, 'Play')).toBeVisible()
+    await page.mouse.move(held + axis / 6, y, { steps: 5 })
+    await expect(words).toHaveText(/^2[123]\u00a0s$/)
+    await page.mouse.up()
+
+    await button(figure, 'Play').click()
+    await page.clock.runFor(1000)
+    await expect(words).toHaveText(/^2[789]\u00a0s$/)
+    // A key while it runs starts from where the clock is, too.
+    await knob.press('ArrowRight')
+    await expect(knob).toHaveAttribute('aria-valuetext', /^(?:29|30) seconds$/)
+
+    // A tap on the chart brings the clock there.
+    await page.mouse.click(start + axis / 2, y - 150)
+    await expect(knob).toHaveAttribute('aria-valuetext', /^(?:29|30|31) seconds$/)
+  })
+
+  test('stops when it leaves the screen, and runs on in the other drawing when the window crosses 700 px', async ({ page }) => {
+    const figure = await open(page, 1)
+    await button(figure, pressUp).click()
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await figure.evaluate((element) => (element.style.translate = '0 300vh'))
+    await expect(button(figure, 'Play')).toHaveCount(1)
+    const stood = await knobOf(figure).getAttribute('aria-valuetext')
+    await figure.evaluate((element) => (element.style.translate = ''))
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', stood!)
+
+    await button(figure, 'Play').click()
+    await page.setViewportSize({ width: page.viewportSize()!.width < 700 ? 1000 : 500, height: 900 })
+    await expect(button(figure, 'Pause')).toBeVisible()
+    // The handle and the hairline of the pen are at one place again.
+    await expect
+      .poll(() =>
+        figure.locator('.stage-layout:visible').evaluate((stage) => {
+          const { left, width } = stage.getBoundingClientRect()
+          const units = Number(getComputedStyle(stage).getPropertyValue('--stage-width'))
+          const line = [...stage.querySelectorAll('.stage-sheet .line-detail')].find((path) => /^M[\d.]+ 34V/.test(path.getAttribute('d') ?? ''))
+          const pen = (parseFloat(line!.getAttribute('d')!.slice(1)) * width) / units
+          const knob = stage.querySelector('.time-knob')!.getBoundingClientRect().left - left
+          return Math.abs(pen - knob) < 2
+        }),
+      )
+      .toBe(true)
+  })
+
+  test('with reduced motion the whole line is there at once, and Next goes through its moments', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 1)
+    await button(figure, pressUp).click()
+    await expectArrived(figure, 'passed', 57, 21)
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '58 seconds')
+    await button(figure, next.moment).click()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '12 seconds')
+    await ruleOf(figure, 'nearest').check()
+    await expectArrived(figure, 'same', 57, 32)
+  })
+
+  test('Reset puts everything back, in the middle of a run too, and moves the focus to the first button', async ({ page }) => {
+    const figure = await open(page, 1)
+    const before = await drawn(figure)
+    await button(figure, pressUp).click()
+    for (let i = 0; i < 4; i++) await button(figure, next.moment).click()
+    await ruleOf(figure, 'nearest').check()
+    expect(await drawn(figure)).not.toBe(before)
+    await button(figure, 'Reset').click()
+    await expect(button(figure, pressUp)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 1)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      await button(figure, 'Reset').click()
+      const heights = new Set<number>()
+      const measure = async (key: keyof typeof caption) => {
+        await expect(captionOf(figure)).toHaveText(caption[key])
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure('start')
+      await button(figure, pressDown).click()
+      await measure('down')
+      await ruleOf(figure, 'nearest').check()
+      await button(figure, pressUp).click()
+      await measure('stopped')
+      await ruleOf(figure, 'collective').check()
+      await measure('same')
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+})
+
+test('the essay has its title, and its row on the contents page leads there and shows a still', async ({ page }) => {
+  await page.goto('/')
+  const at = contentsRows().findIndex(({ slug }) => slug === meta.slug)
+  const row = page.locator('.contents-row').nth(at)
+  await expect(row.locator('.contents-promise')).toHaveText(meta.promise)
+  const still = row.locator('.contents-still')
+  await expect(still).toBeVisible()
+  await expect(still).toHaveAttribute('aria-hidden', 'true')
+  // Nobody can grab anything here, and it has no words.
+  await expect(still.locator('.live, text')).toHaveCount(0)
+  await row.getByRole('link', { name: meta.title }).click()
+  await expect(page).toHaveURL(ESSAY)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(meta.title)
+  await expect(page).toHaveTitle(new RegExp(meta.title))
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the essay shows you on the third floor, the lift above you, and no control that would do nothing', async ({ page }) => {
+    await page.goto(ESSAY)
+    const figure = page.locator('#figure-1')
+    await expect(figure.locator('.stage-layout:visible .stage-sheet')).toBeVisible()
+    await expect(figure.locator('.stage-layout:visible .stage-label').getByText(liftFigure1.you, { exact: true })).toBeVisible()
+    await expect(figure.locator('.live')).toHaveCount(0)
+    await expect(captionOf(figure)).toHaveText(liftFigure1.caption.start)
+    await expect(verdictOf(figure)).toHaveText(liftFigure1.verdict.start)
+    for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+    expect(await overflow(page)).toBeLessThanOrEqual(0)
+  })
+})
