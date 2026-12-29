@@ -24,6 +24,9 @@ export const rowOf = (train: Train, place: Place): { readonly trip: Trip; readon
 export const queueOf = ({ passengers }: Train, quota: Quota): number[] =>
   passengers.flatMap((p, id) => (statusOf(p) === 'WL' && p.quota === quota ? [id] : []))
 
+/** Everybody with an RAC seat, RAC 1 first. */
+export const sharersOf = ({ passengers }: Train): number[] => passengers.flatMap((p, id) => (statusOf(p) === 'RAC' ? [id] : []))
+
 /** Somebody who cancelled, and what they had. The train itself forgets it. */
 export interface Leaver {
   readonly passenger: number

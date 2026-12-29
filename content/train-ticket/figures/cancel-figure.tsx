@@ -22,15 +22,25 @@ export interface Rows {
   seats?: { at: readonly number[]; tall: number }
   /** The rows of each queue, first in line first. The row is the number. */
   queues: Partial<Record<rail.Quota, readonly number[]>>
-  /** The line between two quotas. The first has its name beside the route line and the second beside this one. */
+  /** The line between two quotas. The first has its name beside the route line and the second beside this one, and again over its queue. */
   divider?: number
   /** Where the line that says what to do stands until somebody has done it. */
   hint: number
 }
 
-type Told = Parameters<typeof trainTicketFigure1.caption.up>[0]
+/** What a caption is told: what the news has in it, and the name of the quota whose berth came free. */
+type Told = Parameters<typeof trainTicketFigure1.caption.up>[0] & { quota: string }
 /** The words of a figure: those of figure 1, with captions of its own. */
-type Words<Key extends string> = Omit<typeof trainTicketFigure1, 'caption'> & { caption: Record<Key, (news: Told) => string> }
+type Words<Key extends string> = Omit<typeof trainTicketFigure1, 'caption' | 'drawing'> & {
+  caption: Record<Key, (news: Told) => string>
+  drawing: typeof trainTicketFigure1.drawing & {
+    /** For a figure with a shared berth: how a row of the description begins, and what it says when nobody has a seat. */
+    sharing?: (status: string) => string
+    noSharing?: string
+    /** For a figure with two queues, where "WL 1" alone would be either. */
+    ofQuota?: (row: string, quota: string) => string
+  }
+}
 
 interface Props<Key extends string> {
   number: number
@@ -45,7 +55,6 @@ interface Props<Key extends string> {
 
 const LAYOUTS = ['narrow', 'wide'] as const
 const berthAt = (index: number): rail.Place => ({ on: 'berth', index })
-const seatAt = (index: number): rail.Place => ({ on: 'seat', index })
 
 /**
  * The height of somebody's row in a shot. Whoever has cancelled keeps the one they had. Without it the record that settles
@@ -73,7 +82,7 @@ const Bunks = memo(function Bunks({ rows: { frame, berths, seats, divider } }: {
   return (
     <>
       <RouteLine frame={frame} />
-      {divider && <path className="line-context" d={`M${xOf(frame, 0) - 5} ${divider}H${xOf(frame, rail.LEGS) + 5}`} />}
+      {divider && <path className="line-detail" d={`M${xOf(frame, 0) - 5} ${divider}H${xOf(frame, rail.LEGS) + 5}`} />}
       {berths.map((y) => (
         <Berth key={y} frame={frame} y={y} />
       ))}
@@ -84,9 +93,12 @@ const Bunks = memo(function Bunks({ rows: { frame, berths, seats, divider } }: {
 
 /** The names of the stations and of the rows, which don't move either. */
 const RowNames = memo(function RowNames({ rows, words }: { rows: Rows; words: Words<string> }) {
-  const { frame, berths, seats, queues, divider } = rows
+  const { frame, berths, seats, queues, divider, hint } = rows
+  // Both queues of a figure with two quotas have a WL 1, so each has its quota's name over it, level with the hint.
+  const over = queues.GN![0]! - hint
   const name = (text: string, y: number, isQuota = false) => (
-    <Label key={`${text} ${y}`} at={{ x: frame.names, y }} anchor="end" soft={!isQuota} strong={isQuota}>
+    // "General" in its heavier weight is 2 px too long for the room on a phone 330 px wide.
+    <Label key={`${text} ${y}`} at={{ x: frame.names, y }} dx={isQuota ? 2 : 0} anchor="end" soft={!isQuota} strong={isQuota}>
       {text}
     </Label>
   )
@@ -97,7 +109,11 @@ const RowNames = memo(function RowNames({ rows, words }: { rows: Rows; words: Wo
           {station}
         </Label>
       ))}
-      {divider && [name(words.quotas.GN, frame.route, true), name(words.quotas.PQ, divider, true)]}
+      {divider && [
+        name(words.quotas.GN, frame.route, true),
+        name(words.quotas.PQ, divider, true),
+        ...(Object.keys(queues) as rail.Quota[]).map((quota) => name(words.quotas[quota], queues[quota]![0]! - over, true)),
+      ]}
       {berths.map((y, i) => name(words.berth(i + 1), y))}
       {seats && name(words.shared, (seats.at[0]! + seats.at[1]!) / 2)}
       {Object.values(queues).map((queue) => queue.map((y, i) => name(words.status('WL', i + 1), y)))}
@@ -133,23 +149,27 @@ const Press = memo(function Press({ frame, trip, y, id, name, gone, dispatch }: 
   )
 })
 
+/** A row, or a button, with its quota where the figure has two. */
+const ofQuota = ({ drawing, quotas }: Words<string>, text: string, quota: rail.Quota) => drawing.ofQuota?.(text, quotas[quota]) ?? text
+
 /** The drawing in words. */
-function describe({ stations, names, drawing, ...words }: Words<string>, { berths, seats, queues }: Rows, train: rail.Train) {
+function describe(words: Words<string>, { berths, seats, queues }: Rows, train: rail.Train) {
+  const { stations, names, drawing } = words
   const along = (say: (from: string, to: string) => string, { from, to }: rail.Trip) => say(stations[from]!, stations[to]!)
-  const holder = (id: number, trip: rail.Trip) => {
-    const { status, number } = rail.standing(train, id)
-    const name = status === 'RAC' ? words.onSeat(names[id]!, words.status(status, number)) : names[id]!
-    return along((from, to) => drawing.holds(name, from, to), trip)
-  }
-  const on = (row: string, place: rail.Place) =>
-    drawing.row(row, rail.rowOf(train, place).map(({ trip, passenger }) => (passenger === null ? along(drawing.empty, trip) : holder(passenger, trip))).join(', '))
+  const holder = (id: number) => along((from, to) => drawing.holds(names[id]!, from, to), train.passengers[id]!.trip)
+  const onBerth = (index: number) =>
+    drawing.row(
+      ofQuota(words, words.berth(index + 1), train.berths[index]!),
+      rail.rowOf(train, berthAt(index)).map(({ trip, passenger }) => (passenger === null ? along(drawing.empty, trip) : holder(passenger))).join(', '),
+    )
+  const sharing = rail.sharersOf(train).map((id, i) => drawing.row(drawing.sharing!(words.status('RAC', i + 1)), holder(id)))
   const waiting = (Object.keys(queues) as rail.Quota[]).flatMap((quota) =>
-    rail.queueOf(train, quota).map((id, i) => drawing.row(words.status('WL', i + 1), holder(id, train.passengers[id]!.trip))),
+    rail.queueOf(train, quota).map((id, i) => drawing.row(ofQuota(words, words.status('WL', i + 1), quota), holder(id))),
   )
   return [
     drawing.line,
-    ...berths.map((_, i) => on(words.berth(i + 1), berthAt(i))),
-    ...(seats?.at ?? []).map((_, i) => on(words.shared, seatAt(i))),
+    ...berths.map((_, index) => onBerth(index)),
+    ...(seats && !sharing.length ? [drawing.noSharing] : sharing),
     ...(waiting.length ? waiting : [drawing.noQueue]),
   ].join(' ')
 }
@@ -167,7 +187,11 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
   const heightIn = useHeights(places, shot, left)
   const { names } = words
   const { passengers } = shot.train
-  const tripOf = (id: number) => words.trip(words.stations[passengers[id]!.trip.from]!, words.stations[passengers[id]!.trip.to]!)
+  const tripOf = (id: number) => {
+    const { trip, quota } = passengers[id]!
+    return ofQuota(words, words.trip(words.stations[trip.from]!, words.stations[trip.to]!), quota)
+  }
+  const { seats } = places.wide
   const lastToGo = left.at(-1)
 
   return (
@@ -175,7 +199,16 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
       ref={figure}
       number={number}
       title={words.title}
-      caption={news ? words.caption[news.key]({ ...news, by: names[news.by]!, other: news.other === null ? '' : names[news.other]! }) : words.start}
+      caption={
+        news
+          ? words.caption[news.key]({
+              ...news,
+              by: names[news.by]!,
+              other: news.other === null ? '' : names[news.other]!,
+              quota: words.quotas[passengers[news.by]!.quota],
+            })
+          : words.start
+      }
       captionRoom={captionRoom}
       sayCaption
       hold={isMoving(state)}
@@ -187,9 +220,9 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
       note={words.note}
       readouts={
         <>
-          <Readout value={words.verdict[status]} tone={status === 'CNF' ? 'pass' : undefined} room={places.wide.seats ? words.verdict.RAC : words.verdict.WL} />
+          <Readout value={words.verdict[status]} tone={status === 'CNF' ? 'pass' : undefined} room={seats ? words.verdict.RAC : words.verdict.WL} />
           <Readout label={words.readouts.booking} value={ticket(train.passengers[you]!.bookedAs)} />
-          <Readout label={words.readouts.current} value={ticket(now)} room={ticket(train.passengers[you]!.bookedAs)} />
+          <Readout label={words.readouts.current} value={ticket(now)} room={seats ? words.status('RAC', seats.at.length) : ticket(train.passengers[you]!.bookedAs)} />
         </>
       }
     >
