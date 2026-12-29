@@ -51,6 +51,8 @@ const STEP = 0.5
 /** How much of their height somebody rises with each step, and how much of it they walk in a second. */
 const RISE = 0.05
 const WALK = 0.8
+/** Seconds that somebody takes to walk past the first doors to those of a lift further on, so as to be there when their turn comes. */
+const LEAD = 3
 
 type Sight = (now: number) => ReturnType<typeof lift.look>
 
@@ -63,13 +65,15 @@ function placesOf(house: House, run: lift.Run, sight: Sight, stay = false, come 
   const arrivals = come ? run.people.map(({ id, at }) => lift.queueOf(run, lift.look(run, at))[id] ?? 0) : []
   const isRoomy = Math.max(...seats) < ROOMY.length
   const first = doorOf(house) - stand
+  /** Where somebody stands before they step into a lift, and after they have stepped out. */
+  const doorstep = (which: number) => first + (come ? shafts[which]! - shafts[0]! : 0)
   const seatOf = (id: number) => (isRoomy ? ROOMY[seats[id]!]! : (seats[id]! - 3.5) / 8.4) * car.width + shafts[run.people[id]!.lift]!
 
   return once((now) => {
     const { lifts, people } = sight(now)
     const queue = lift.queueOf(run, sight(now))
     return people.map(({ stage, through }, id) => {
-      const { at, from, lift: which, steppedOut, to } = run.people[id]!
+      const { at, boarded, from, lift: which, steppedIn, steppedOut, to } = run.people[id]!
       const isInside = stage === 'riding'
       const isOut = stage === 'leaving' || stage === 'home'
       /** Seconds since they were through the doors, for somebody who walks off. */
@@ -78,10 +82,16 @@ function placesOf(house: House, run: lift.Run, sight: Sight, stay = false, come 
       const still = stage === 'away' && come ? at - now : 0
       const walk = off + still
       const place = isOut ? (stay ? earlier[id]! : 0) : (queue[id] ?? (still ? arrivals[id]! : 0))
-      const landing = first - place * gap - walk * WALK * height
+      const standing = (isOut ? doorstep(which) : first) - place * gap - walk * WALK * height
+      /** Along the landing to the doors, for somebody whose lift isn't the first. The one who is first through them is there as they open. */
+      const setOff = Math.max(at, steppedIn - LEAD)
+      const there = steppedIn === boarded ? steppedIn - 1 : steppedIn
+      // Whoever comes too late for that goes straight in.
+      const along = come && which > 0 && !isOut && there > setOff ? Math.min(Math.max(now - setOff, 0) / (there - setOff), 1) : 0
+      const landing = standing + (doorstep(which) - standing) * along
       const x = landing + (seatOf(id) - landing) * through
       const y = isInside ? house.ground - lifts[which]!.floor * house.pitch : yOf(house, isOut ? to : from)
-      const stride = isInside ? 0 : Math.abs(Math.sin((walk ? (walk * WALK) / STEP : through * STEPS) * Math.PI))
+      const stride = isInside ? 0 : Math.abs(Math.sin((walk ? (walk * WALK) / STEP : (along + through) * STEPS) * Math.PI))
       return {
         isHidden: (stage === 'away' && !still) || (walk > 0 && x < left + height / 4),
         isOff: walk > 0,
@@ -188,7 +198,11 @@ export interface MovingProps {
   inked?: number
   /** Whoever gets out stays on the landing. Otherwise they walk off to the left, in softer ink, and are gone at the wall. */
   stay?: boolean
-  /** People walk in from the left, in softer ink, and are at their place in the queue in the second they press. Otherwise they are there from then on. */
+  /**
+   * People walk all of their way: in from the left, in softer ink, so as to be at their place in the queue in the second they
+   * press, and along the landing between the queue and the doors of their own lift. Otherwise they are in the queue from
+   * then on, and go from there to their lift in the second they step in.
+   */
   come?: boolean
   /** Somebody whom the figure draws itself. */
   without?: number

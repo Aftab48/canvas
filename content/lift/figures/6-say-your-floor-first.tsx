@@ -188,7 +188,7 @@ export default function SayYourFloorFirst() {
           const { house, bars } = PLACES[name]
           return (
             <>
-              <Walls house={house} />
+              <Walls house={house} across />
               <Pressed house={house} run={run} time={time} />
               <Moving house={house} run={run} time={time} come />
               {RULES.map((value, i) => {
