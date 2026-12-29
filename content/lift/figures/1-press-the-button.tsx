@@ -27,23 +27,28 @@ const RULES = ['collective', 'nearest'] as const
 type Rule = (typeof RULES)[number]
 const OTHER = { collective: 'nearest', nearest: 'collective' } as const
 
-const runOf = (to: number, rule: Rule) => lift.simulate({ top: 8 }, [{ floor: 8, riders: [0] }], rule, [{ at: 0, from: FROM, to }])
+/** Everything the figure asks of a run. It asks once, when it loads, so a drag of the clock works nothing out again. */
+function wayTo(to: number, rule: Rule) {
+  const run = lift.simulate({ top: 8 }, [{ floor: 8, riders: [0] }], rule, [{ at: 0, from: FROM, to }])
+  const [you, other] = run.people as [lift.Traveller, lift.Traveller]
+  return { run, you, other, moments: lift.moments(run), last: lift.lastOut(run), outBefore: lift.outBefore(run)[you.id] }
+}
 
 /** The three ways this can go. A lift that goes down stops for somebody going down whatever its rule. */
-const RUNS = { collective: runOf(UP, 'collective'), nearest: runOf(UP, 'nearest'), down: runOf(DOWN, 'collective') }
-type Way = keyof typeof RUNS
+const WAYS = { collective: wayTo(UP, 'collective'), nearest: wayTo(UP, 'nearest'), down: wayTo(DOWN, 'collective') }
+type Way = keyof typeof WAYS
 
 const AXES: Record<Layout['name'], Axis> = {
   narrow: { ...PLACES.narrow.axis, end: 60, ticks: [0, 20, 40, 60] },
   wide: { ...PLACES.wide.axis, end: 60, ticks: [0, 10, 20, 30, 40, 50, 60] },
 }
 
-const lineOf = (name: Layout['name'], run: lift.Run) =>
-  traceOf(PLACES[name].house, AXES[name], run.lifts[0]!.track, run.lifts[0]!.floor, run.people[0]!.home)
+const lineOf = (name: Layout['name'], { run, you }: (typeof WAYS)[Way]) =>
+  traceOf(PLACES[name].house, AXES[name], run.lifts[0]!.track, run.lifts[0]!.floor, you.home)
 const linesOf = (name: Layout['name']) => ({
-  collective: lineOf(name, RUNS.collective),
-  nearest: lineOf(name, RUNS.nearest),
-  down: lineOf(name, RUNS.down),
+  collective: lineOf(name, WAYS.collective),
+  nearest: lineOf(name, WAYS.nearest),
+  down: lineOf(name, WAYS.down),
 })
 const LINES = { narrow: linesOf('narrow'), wide: linesOf('wide') }
 
@@ -76,7 +81,7 @@ function reduce(state: State, action: Action): State {
       return { ...state, at: action.from, running: true }
     case 'stand': {
       const way = wayOf(state)
-      return { ...state, at: action.at, running: false, done: { ...state.done, [way]: state.done[way] || action.at >= RUNS[way].people[0]!.home } }
+      return { ...state, at: action.at, running: false, done: { ...state.done, [way]: state.done[way] || action.at >= WAYS[way].you.home } }
     }
     case 'reset':
       return START
@@ -88,10 +93,7 @@ export default function PressTheButton() {
   const { to, rule, at, running, done } = state
   const isIdle = to === null
   const way = wayOf(state)
-  const run = RUNS[way]
-  const [you, other] = run.people as [lift.Traveller, lift.Traveller]
-  const moments = lift.moments(run)
-  const last = lift.lastOut(run)
+  const { run, you, other, moments, last, outBefore } = WAYS[way]
 
   const figure = useRef<HTMLElement>(null)
   const time = useTime(START.at)
@@ -104,13 +106,16 @@ export default function PressTheButton() {
   const key = lift.tellPress(to, rule, isThere, past !== null)
   const moment = isIdle || running ? undefined : moments.find((one) => one.at === at)
 
+  // Both let the clock stand first, so that a run that is cut short after you have got there counts as seen.
   const press = (floor: typeof UP | typeof DOWN) => {
+    if (running) clock.pause()
     dispatch({ type: 'press', to: floor })
-    clock.play(0, lift.lastOut(RUNS[wayOf({ to: floor, rule })]))
+    clock.play(0, WAYS[wayOf({ to: floor, rule })].last)
   }
   const choose = (value: Rule) => {
+    if (running) clock.pause()
     dispatch({ type: 'choose', rule: value })
-    if (!isIdle) clock.play(0, lift.lastOut(RUNS[wayOf({ to, rule: value })]))
+    if (!isIdle) clock.play(0, WAYS[wayOf({ to, rule: value })].last)
   }
   const play = () => {
     const from = at < last ? at : 0
@@ -199,12 +204,12 @@ export default function PressTheButton() {
                 <Name house={house} floor={FROM} />
               </While>
               <While time={time} from={last}>
-                <Name house={house} floor={you.to} place={lift.outBefore(run)[you.id]} />
+                <Name house={house} floor={you.to} place={outBefore} />
               </While>
               {!isIdle && (
                 <>
                   <While time={time} from={first.at}>
-                    <Label at={{ x: xOf(axis, first.at), y: yOf(house, FROM) }} dx={first.kind === 'pass' ? 9 : 0} dy={-10} anchor="start">
+                    <Label at={{ x: xOf(axis, first.at), y: yOf(house, FROM) }} dx={9} dy={-10} anchor="start">
                       {words.first[first.kind](seconds(first.at))}
                     </Label>
                   </While>

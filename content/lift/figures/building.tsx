@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { fmt } from '@/kit/format'
 import { vars } from '@/kit/style'
 import * as lift from '@/lib/lift'
@@ -39,7 +39,7 @@ export const ink = vars({ fill: 'var(--ink)' })
  * Walls, roof, floors and shafts. `chart` carries the floor lines on to the right, as the lines of a chart that has the
  * same floors up its side.
  */
-export function Walls({ house, chart }: { house: House; chart?: readonly [from: number, to: number] }) {
+export const Walls = memo(function Walls({ house, chart }: { house: House; chart?: readonly [from: number, to: number] }) {
   const { ground, left, shafts, car, top } = house
   const half = car.width / 2 + CLEAR
   const right = shafts.at(-1)! + half
@@ -57,7 +57,7 @@ export function Walls({ house, chart }: { house: House; chart?: readonly [from: 
       <path d={`M${left - 6} ${ground}H${right + 3}M${left} ${ground}V${roof}H${right}V${ground}`} />
     </>
   )
-}
+})
 
 /** Two legs, `stride` apart: 0 for somebody who stands, 1 in the middle of a step. */
 export function legsOf(height: number, stride = 0) {

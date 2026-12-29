@@ -6,13 +6,13 @@ import { Body, doorOf, frosted, ink, leavesOf, legsOf, roofOf, yOf, type House }
 import { usePaint, useRead, type Time } from './time'
 
 /** SVG attributes under React's names. A name that is there at one time has to be there at every time. */
-type Look = Record<string, string | number | undefined>
+type Attributes = Record<string, string | number | undefined>
 
 interface MovedProps extends Omit<SVGAttributes<SVGElement>, 'children'> {
   as: 'g' | 'path' | 'rect' | 'svg'
   time: Time
   /** What the element looks like at a time. React writes it into the page once, and the clock from then on. */
-  at: (now: number) => Look
+  at: (now: number) => Attributes
   children?: ReactNode
 }
 
@@ -30,9 +30,9 @@ export function Moved({ as: Tag, time, at, ...props }: MovedProps) {
   return <Tag ref={element as never} {...props} {...at(time.now)} />
 }
 
-/** For something that is there only from one time to another: a name, a mark. */
+/** For something that is there only from one time to another, both of them included: a name, a mark. */
 export const While = ({ time, from = -Infinity, until = Infinity, children }: { time: Time; from?: number; until?: number; children: ReactNode }) =>
-  useRead(time, (now) => from <= now && now < until) && children
+  useRead(time, (now) => from <= now && now <= until) && children
 
 /** Remembers the last answer, because many elements ask for the same moment. */
 function once<T>(work: (now: number) => T) {
@@ -56,7 +56,7 @@ function placesOf(house: House, run: lift.Run, sight: Sight, stay: boolean) {
   const { car, gap, left, person: height, shafts, stand } = house
   const seats = lift.seatsOf(run)
   const earlier = lift.outBefore(run)
-  const isRoomy = run.fullest <= ROOMY.length
+  const isRoomy = Math.max(...seats) < ROOMY.length
   const first = doorOf(house) - stand
   const seatOf = (id: number) => (isRoomy ? ROOMY[seats[id]!]! : (seats[id]! - 3.5) / 8.4) * car.width + shafts[run.people[id]!.lift]!
 

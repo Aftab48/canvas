@@ -37,7 +37,7 @@ const drawn = (figure: Locator) =>
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
-/** Takes the page's clock away from it, so that a run goes on only when the test says so. */
+/** Takes the page’s clock away from it, so that a run goes on only when the test says so, and then in one leap. */
 async function holdClock(page: Page) {
   await page.clock.install({ time: 0 })
   await page.clock.pauseAt(1000)
@@ -148,7 +148,7 @@ test.describe('figure 1, Press the button', () => {
     await button(figure, pressUp).click()
     const [start, y] = await middle()
     // Six times faster than life.
-    await page.clock.runFor(2000)
+    await page.clock.fastForward(2000)
     await expect(words).toHaveText(/^1[12]\u00a0s$/)
     await expect(button(figure, 'Pause')).toBeVisible()
     const [held] = await middle()
@@ -163,7 +163,7 @@ test.describe('figure 1, Press the button', () => {
     await page.mouse.up()
 
     await button(figure, 'Play').click()
-    await page.clock.runFor(1000)
+    await page.clock.fastForward(1000)
     await expect(words).toHaveText(/^2[789]\u00a0s$/)
     // A key while it runs starts from where the clock is, too.
     await knob.press('ArrowRight')
@@ -172,6 +172,20 @@ test.describe('figure 1, Press the button', () => {
     // A tap on the chart brings the clock there.
     await page.mouse.click(start + axis / 2, y - 150)
     await expect(knob).toHaveAttribute('aria-valuetext', /^(?:29|30|31) seconds$/)
+  })
+
+  test('counts a way as seen once you have got there, even if the next one is chosen before the run is over', async ({ page }) => {
+    const figure = await open(page, 1)
+    await holdClock(page)
+    await button(figure, pressUp).click()
+    // Second 57.6 of 58.
+    await page.clock.fastForward(9600)
+    await expect(verdictOf(figure)).toHaveText(verdict.passed)
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await ruleOf(figure, 'nearest').check()
+    await expect(verdictOf(figure)).toHaveText(verdict.running)
+    await page.clock.fastForward(10_000)
+    await expectArrived(figure, 'same', 57, 32)
   })
 
   test('stops when it leaves the screen, and runs on in the other drawing when the window crosses 700 px', async ({ page }) => {

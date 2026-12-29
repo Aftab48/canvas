@@ -64,6 +64,11 @@ export function Pen({ house, axis, time, track, floor, top, until = Infinity }: 
   )
 }
 
+const Line = memo(function Line({ axis: { from, to, y, end, ticks, format } }: { axis: Axis }) {
+  const inSeconds = (time: number) => (time === ticks.at(-1) ? measure(String(time), 's') : String(time))
+  return <Scale from={{ x: from, y }} to={{ x: to, y }} min={0} max={end} ticks={ticks} format={format ?? inSeconds} line="object" />
+})
+
 const seconds = (time: number) => measure(String(Math.round(time)), 's', true)
 
 interface TimeAxisProps {
@@ -90,7 +95,7 @@ const KEYS = /^(?:Arrow|Home|End)/
 /** The line of time under a chart, and the handle that goes along it with the clock and takes the clock along with the hand. */
 export function TimeAxis({ axis, time, at, last, step = 1, name, spoken = seconds, top, onSeek, onHold }: TimeAxisProps) {
   const { box, layout } = useStage()
-  const { from, to, y, end, ticks, format = (value) => (value === ticks.at(-1) ? measure(String(value), 's') : String(value)) } = axis
+  const { from, to, y, end } = axis
   // React hears of the time only when the clock stands. In between the handle is moved here, in units of the stage's own width,
   // so that a window that changes its size takes it along.
   usePaint(time, () => {
@@ -118,7 +123,7 @@ export function TimeAxis({ axis, time, at, last, step = 1, name, spoken = second
   }, [box])
   return (
     <>
-      <Scale from={{ x: from, y }} to={{ x: to, y }} min={0} max={end} ticks={ticks} format={format} line="object" />
+      <Line axis={axis} />
       {at !== null && (
         <Handle
           className="time-knob"
