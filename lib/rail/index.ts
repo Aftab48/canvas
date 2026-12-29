@@ -31,6 +31,9 @@
  * 7. Fill the train. `const CROWD = makeCrowd()` once, at the top of the figure's file, then `run(CROWD, { trip, quota,
  *    cancellations, skip })`. The reader is passenger `CROWD.you`. Give the reader 0 to 20 cancellations.
  *
+ * Which caption a state gets is in news.ts: `cancelNews`, `shareNews`, `seatNews`, `quotaNews` and `runNews`. `replay` turns
+ * the steps of a cancellation into the drawings between the press and its end, and `seen` reads a ticket in one of them.
+ *
  * Speed, median in Node on the build machine: `run` 0.7 ms with 20 cancellations, `makeCrowd` 0.6 ms, everything else
  * 0.02 ms or less. All of them can run on every pointer move.
  */
@@ -38,3 +41,5 @@ export * from './train'
 export * from './list'
 export * from './trains'
 export * from './run'
+export * from './replay'
+export * from './news'
