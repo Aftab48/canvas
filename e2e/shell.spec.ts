@@ -696,7 +696,7 @@ test('the contents page lists every essay, and links only the published ones', a
   await page.goto('/')
   const rows = page.locator('.contents-row')
   const essays = contentsRows()
-  await expect(rows).toHaveCount(5)
+  await expect(rows).toHaveCount(essays.length)
   for (const [i, essay] of essays.entries()) {
     const row = rows.nth(i)
     await expect(row.getByRole('heading')).toHaveText(essay.title)

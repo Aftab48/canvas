@@ -25,13 +25,15 @@ const essay = (slug: string, status: EssayMeta['status'], published = '2026-12-2
 const list = [essay('a', 'published'), essay('b', 'coming'), essay('c', 'unlisted'), essay('d', 'published')]
 
 describe('the list of essays', () => {
-  it('holds the five essays in build order', () => {
+  it('holds the essays in build order', () => {
     expect(essays.map(({ slug }) => slug)).toEqual([
       'qr-code',
       'upi-payment',
       'phone-location',
       'blood-donor',
       'phone-ring',
+      'train-ticket',
+      'lift',
     ])
   })
 })

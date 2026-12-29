@@ -2029,3 +2029,9 @@ export const phoneRingFigure6 = {
   note: 'Your 8 seconds to respond are invented, and so is a relay that takes no time. What follows a missed start-up limit is inferred from Pager’s code; the real app shows its call after 3 seconds anyway. A ring in Battery Saver, or one Google treats as ordinary, is inferred too, with Pager exempt from battery limits.',
 }
 // phone-ring: end
+
+// train-ticket: begin
+// train-ticket: end
+
+// lift: begin
+// lift: end

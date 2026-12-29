@@ -13,6 +13,8 @@ It lives at https://canvas.aftabalam.tech.
 | 3 | [How your phone finds you](https://canvas.aftabalam.tech/phone-location) | Published |
 | 4 | [How a blood request finds a donor](https://canvas.aftabalam.tech/blood-donor) | Published |
 | 5 | [How a phone decides to ring](https://canvas.aftabalam.tech/phone-ring) | Published |
+| 6 | How a waitlisted train ticket gets confirmed | Coming |
+| 7 | How a lift decides where to stop | Coming |
 
 ## Running it
 
