@@ -6,8 +6,8 @@ import { CANCEL_SOMEBODY, cancel, queueOf, rowOf, type Trip } from '@/lib/rail'
 import { trainTicketFigure1 as words } from '@/strings/en'
 import { Berth, midOf, RouteLine, Ticket, xOf } from './figures/berth-chart'
 
-const FRAME = { left: 112, leg: 88, names: 98, route: 166, foot: 315, tall: 30 }
-/** Two of the four berths, and the first in the queue under them, whose number would stand on the small "Canvas". */
+const FRAME = { left: 112, leg: 88, names: 0, route: 166, foot: 315, tall: 30 }
+/** Two of the four berths, and the first in the queue under them. Their rows have no names, or "Canvas" would read as one. */
 const [BERTHS, QUEUE] = [[199, 243], 290]
 
 const { train: before, you } = CANCEL_SOMEBODY
@@ -46,11 +46,6 @@ export default function Share(card: CardWords) {
           {words.stations.map((station, i) => (
             <Label key={station} at={{ x: xOf(FRAME, i), y: FRAME.route }} dy={-19}>
               {station}
-            </Label>
-          ))}
-          {BERTHS.map((y, i) => (
-            <Label key={y} at={{ x: FRAME.names, y }} anchor="end" soft>
-              {words.berth(i + 1)}
             </Label>
           ))}
           {placed.map(({ id, trip, y }) => (
