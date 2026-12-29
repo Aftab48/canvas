@@ -365,7 +365,7 @@ describe('figure 5: which lift should answer?', () => {
     expect(assignment.answers[2]).toEqual({ seconds: 2, stops: [], floors: 0 })
     expect(lift.tellAnswer(assignment)).toEqual({ key: 'closest', near: 2, soon: 2 })
     // With the two still inside it is on your floor and goes away first.
-    expect(ask([START[0]!, START[1]!, moved]).answers[2]).toMatchObject({ stops: [5, 8], floors: 0 })
+    expect(ask([START[0]!, START[1]!, moved]).answers[2]).toMatchObject({ stops: [5, 8], floors: 0, seconds: 43 })
   })
 
   it('has 1,024 ways to give five calls to four lifts', () => {
