@@ -47,6 +47,8 @@ export * from './news'
 export * from './rows'
 
 // train-ticket figure 2: begin
+export * from './clashes'
+export * from './sharing'
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
 // train-ticket figure 3: end

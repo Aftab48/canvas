@@ -171,7 +171,9 @@ describe('figure 2, Share one berth', () => {
   })
 
   it('says of whoever moved last only what is true of their berth', () => {
-    for (const { on, last } of settled('placed')) expect(on[last]).not.toBeNull()
+    const beside = (on: rail.Shares, last: number) => on.filter((to, id) => id !== last && to === on[last]).length
+    for (const { on, last } of settled('placed')) expect([on[last] !== null, beside(on, last)]).toEqual([true, 0])
+    for (const { on, last } of settled('shared')) expect(on[last] !== null && beside(on, last) > 0).toBe(true)
     for (const { on, last } of settled('off')) expect(on[last]).toBeNull()
   })
 
@@ -184,15 +186,39 @@ describe('figure 2, Share one berth', () => {
   })
 
   it('is solved by the keys of the end-to-end test', () => {
-    // Up goes to the next berth up that has room: berth 2 first, then berth 1.
-    const up = (on: rail.Shares, id: number) => {
-      const next = (on[id] === null ? [1, 0] : on[id] === 1 ? [0] : []).find((to) => lands(on, id, to))
-      return next === undefined ? null : on.map((to, other) => (other === id ? next : to))
-    }
-    const end = [asha, asha, gopal, gopal, rukhsar, peter, manju].reduce<rail.Shares>((on, id) => up(on, id)!, trips.map(() => null))
+    const end = [asha, asha, gopal, gopal, rukhsar, peter, manju].reduce<rail.Shares>(
+      (on, id) => on.map((to, other) => (other === id ? rail.climb(on, id, 'up')!.to : to)),
+      trips.map(() => null),
+    )
     expect(end).toEqual([0, 0, 1, 1, 1, null])
     expect(rail.shareNews(end, manju, false)).toBe('full')
-    expect(up(end, yusuf)).toBeNull()
+    // Both berths are tried, berth 1 last.
+    expect(rail.climb(end, yusuf, 'up')).toEqual({ to: null, refused: 0 })
+  })
+
+  it('counts who shares: two on one berth, and five only ever on two', () => {
+    expect(rail.seated([0, 0, null, null, null, null])).toEqual({ people: 2, berths: 1 })
+    expect(Math.max(...ways.filter((on) => rail.seated(on).berths === 1).map((on) => rail.seated(on).people))).toBe(3)
+    for (const on of ways) expect(rail.seated(on).people).toBe(seated(on))
+    for (const on of ways) if (seated(on) === 5) expect(rail.seated(on).berths).toBe(2)
+  })
+
+  it('has somebody in the way exactly where there is no room, and hatches only what both want', () => {
+    for (const on of ways) for (const [id, own] of trips.entries()) for (const to of [0, 1]) {
+      const found = rail.inTheWay(on, id, to)
+      expect(found.length === 0).toBe(rail.hasRoom(on, id, to))
+      for (const { passenger, stretch } of found) for (const both of [own, trips[passenger]!]) expect(overlap(both, stretch) && both.from <= stretch.from && stretch.to <= both.to).toBe(true)
+    }
+  })
+
+  it('sends a ticket by the keys past a berth with no room, and home again', () => {
+    const on: rail.Shares = [1, null, null, null, null, null]
+    expect(rail.climb(on, rukhsar, 'up')).toEqual({ to: 0, refused: null })
+    expect(rail.climb([null, null, 0, null, null, null], rukhsar, 'up')).toBeNull()
+    expect(rail.climb([1, null, 0, null, null, null], rukhsar, 'down')).toEqual({ to: null, refused: null })
+    expect(rail.climb([null, null, 0, null, null, null], rukhsar, 'down')).toEqual({ to: 1, refused: null })
+    expect(rail.climb(on, asha, 'first')).toEqual({ to: null, refused: null })
+    expect(rail.climb([0, null, null, null, null, null], rukhsar, 'last')).toEqual({ to: null, refused: 0 })
   })
 
   it('starts from two empty berths', () => {
