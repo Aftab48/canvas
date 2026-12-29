@@ -76,6 +76,8 @@ interface State extends Standing {
   when: When
   /** False at rest, when the caption counts the people who wait at the second where the clock stands. */
   touched: boolean
+  /** The reader has just put the clock somewhere, or it has come to its end. Then the figure says who is where. */
+  stood: boolean
 }
 
 type Action =
@@ -84,19 +86,19 @@ type Action =
   | { type: 'stand'; at: number }
   | { type: 'reset' }
 
-const START: State = { rule: 'collective', when: 'morning', at: 60, running: false, touched: false }
+const START: State = { rule: 'collective', when: 'morning', at: 60, running: false, touched: false, stood: false }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'choose': {
       // The clock stays where it is, so that one moment can be compared, as far as the other run lasts that long.
-      const next = { ...state, ...action.change, touched: true }
+      const next = { ...state, ...action.change, touched: true, stood: false }
       return { ...next, at: Math.min(state.at, DAYS[next.when][next.rule].run.end) }
     }
     case 'play':
       return { ...state, at: action.from, running: true, touched: true }
     case 'stand':
-      return { ...state, at: action.at, running: false, touched: true }
+      return { ...state, at: action.at, running: false, touched: true, stood: true }
     case 'reset':
       return START
   }
@@ -106,7 +108,7 @@ const seconds = (time: number, spoken = false) => measure(String(time), 's', spo
 
 export default function SayYourFloorFirst() {
   const [state, dispatch] = useReducer(reduce, START)
-  const { rule, when, at, running, touched } = state
+  const { rule, when, at, running, touched, stood } = state
   const day = DAYS[when]
   const { run, wait, trip, stops } = day[rule]
   const key = lift.tellQueue(when, rule)
@@ -125,7 +127,7 @@ export default function SayYourFloorFirst() {
     clock.play(from, run.end)
   }
 
-  const isStop = touched && !running && stops.includes(at)
+  const isStop = stood && !running && stops.includes(at)
   const { waiting, inside } = lift.peopleAt(run, at)
   const opened = words.readouts.times(run.stops)
   const { of } = words.readouts

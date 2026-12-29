@@ -73,6 +73,7 @@ export const figures: Figures = {
   'lift/6': () => import('./lift/figures/6-say-your-floor-first'),
   // lift figure 6: end
   // lift figure 7: begin
+  'lift/7': () => import('./lift/figures/7-run-the-building'),
   // lift figure 7: end
   // lift: end
 }
