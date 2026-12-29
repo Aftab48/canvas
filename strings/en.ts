@@ -2137,6 +2137,64 @@ export const liftFigure4 = {
 }
 // lift figure 4: end
 // lift figure 5: begin
+export const liftFigure5 = {
+  ...liftClock,
+  title: 'Which lift should answer?',
+  you: 'You',
+  lift: (n: number) => `Lift ${n}`,
+  /** Over the strips. */
+  reaches: 'Reaches you after',
+  strip: (n: number, time: string) => `Lift ${n}, ${time}`,
+  unknown: '?',
+  /** Under a strip, with a tick or a cross once it is known. */
+  guessed: 'Your guess',
+  first: 'First',
+  panel: (n: number) => `Buttons in lift ${n}`,
+  floor: (n: number) => (n ? `Floor ${n}` : 'Ground floor'),
+  guess: 'Which one gets to you first?',
+  right: (n: number, time: string) => `Yes, lift ${n}, after ${time}.`,
+  wrong: (n: number, time: string) => `No, lift ${n} does, after ${time}.`,
+  send: 'Send them all',
+  back: 'Put them back',
+  whose: 'Buttons in',
+  whoseSpoken: 'Whose buttons',
+  count: 'How many lifts',
+  /** Where a lift stands. `stops` is "5 and 8" or nothing. */
+  stands: (floor: number, stops: string) => `on ${floor ? `floor ${floor}` : 'the ground floor'}${stops && `, going to ${stops}`}`,
+  arrived: 'with you on floor 4',
+  readouts: {
+    soonest: 'Soonest',
+    closest: 'Closest',
+    unknown: 'not known yet',
+    lift: (n: number) => `lift ${n}`,
+    value: (n: number, time: string) => `lift ${n}, ${time}`,
+  },
+  verdict: {
+    start: 'Not sent yet',
+    running: 'On their way',
+    closest: 'The closest lift wins',
+    'not-closest': 'The closest lift loses',
+    last: 'The closest lift comes last',
+  },
+  caption: {
+    start: 'Lift 3 is one floor below you and lift 1 is five floors up, but lift 3 has two people to take upstairs before it can turn round.',
+    unsent: 'How soon a lift gets to you depends on how far away it is, and on the stops that it has to make first.',
+    closest: (n: number, time: string) => `Lift ${n} is the closest, and this time it is also the soonest: its doors open for you after ${time}.`,
+    loses: (near: number, where: string, stops: string, soon: number, sooner: string) =>
+      `Lift ${near} is ${where} but makes ${stops} first, so lift ${soon} gets to you ${sooner} sooner.`,
+  },
+  where: { here: 'on your floor', away: (floors: string) => `${floors} away` },
+  floors: ['floor', 'floors'],
+  stops: ['stop', 'stops'],
+  description: (lifts: string, answer: string) =>
+    `A building with floors 0 to 9. You wait on floor 4 and want to go down. ${lifts} Beside the building each lift has a strip, as long as the time it takes to get to you. ${answer}`,
+  describe: {
+    lift: (n: number, stands: string) => `Lift ${n} is ${stands}.`,
+    unknown: 'The strips are still empty.',
+    answer: (n: number, time: string) => `Lift ${n} gets to you after ${time}.`,
+  },
+  note: 'In this model each lift comes as if you had called that one alone. A box on its strip is a stop, with its floor.',
+}
 // lift figure 5: end
 // lift figure 6: begin
 // lift figure 6: end

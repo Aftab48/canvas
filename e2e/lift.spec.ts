@@ -477,6 +477,203 @@ test.describe('figure 4, Count what a stop costs', () => {
 })
 // lift figure 4: end
 // lift figure 5: begin
+import { liftFigure5 } from '@/strings/en'
+
+test.describe('figure 5, Which lift should answer?', () => {
+  const { verdict, caption, readouts, floor, send, back } = liftFigure5
+  /** The verdict has the word "closest" in it too. */
+  const closest = (figure: Locator) => figure.locator('.readout:not(.verdict)').filter({ hasText: readouts.closest }).locator('output')
+  const S = '\u00a0s'
+  const group = (figure: Locator, name: string) => figure.getByRole('group', { name, exact: true })
+  const pick = (figure: Locator, name: string, option: string | number) => group(figure, name).getByRole('radio', { name: String(option), exact: true }).check()
+  const guess = (figure: Locator, n: number) => pick(figure, liftFigure5.guess, liftFigure5.lift(n))
+  const answer = (figure: Locator) => group(figure, liftFigure5.guess).locator('.control-help')
+  const liftOf = (figure: Locator, n: number) => figure.getByRole('slider', { name: liftFigure5.lift(n), exact: true })
+  const drawing = (figure: Locator) => figure.locator('.stage-layout:visible')
+  const label = (figure: Locator, text: string) => drawing(figure).locator('.stage-label').getByText(text, { exact: true })
+  const strip = (n: number, seconds: number) => liftFigure5.strip(n, `${seconds}${S}`)
+  /** The words under a strip and the sign beside them. */
+  const signed = (figure: Locator, text: string, sign: 'pass' | 'fault') =>
+    drawing(figure).locator('.stage-label').filter({ hasText: text }).locator(`.mark.${sign}`)
+
+  test('a wrong guess gets its cross, the first lift its tick, and the closest one comes last', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    await expect(verdictOf(figure)).toHaveText(verdict.start)
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    // Nothing but the three lifts.
+    await expect(yellow(figure)).toHaveCount(3)
+    await expect(drawing(figure).locator('.pass, .fault')).toHaveCount(0)
+
+    await guess(figure, 3)
+    await expect(answer(figure)).toHaveText(liftFigure5.wrong(1, '15 seconds'))
+    await expect(signed(figure, liftFigure5.guessed, 'fault')).toHaveCount(1)
+    await expect(signed(figure, liftFigure5.first, 'pass')).toHaveCount(1)
+    for (const [n, seconds] of [[1, 15], [2, 22], [3, 45]] as const) await expect(label(figure, strip(n, seconds))).toBeVisible()
+    await expect(verdictOf(figure)).toHaveText(verdict.last)
+    await expect(readout(figure, readouts.soonest)).toHaveText(readouts.value(1, `15${S}`))
+    await expect(closest(figure)).toHaveText(readouts.value(3, `45${S}`))
+    await expect(captionOf(figure)).toHaveText(caption.loses(3, 'one floor away', 'two stops', 1, '30 seconds'))
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^No, lift 1 does, after 15 seconds\\. ${verdict.last}\\.`))
+
+    await guess(figure, 1)
+    await expect(answer(figure)).toHaveText(liftFigure5.right(1, '15 seconds'))
+    await expect(signed(figure, liftFigure5.guessed, 'pass')).toHaveCount(1)
+    await expect(drawing(figure).locator('.fault')).toHaveCount(0)
+  })
+
+  test('with the keys alone the closest lift can be made to win', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    await button(figure, send).press('Enter')
+    await expect(verdictOf(figure)).toHaveText(verdict.last)
+    await button(figure, back).press('Enter')
+    const third = liftOf(figure, 3)
+    await expect(third).toHaveAttribute('aria-valuetext', 'on floor 3, going to 5 and 8')
+    await third.press('ArrowUp')
+    await expect(third).toHaveAttribute('aria-valuetext', 'on floor 4, going to 5 and 8')
+    await expect(button(figure, floor(4))).toBeDisabled()
+    // On your floor and still not yours.
+    await expect(captionOf(figure)).toHaveText(caption.loses(3, 'on your floor', 'two stops', 1, '28 seconds'))
+    for (const stop of [5, 8]) {
+      await expect(button(figure, floor(stop))).toHaveAttribute('aria-pressed', 'true')
+      await button(figure, floor(stop)).press('Enter')
+      await expect(button(figure, floor(stop))).toHaveAttribute('aria-pressed', 'false')
+    }
+    await expect(third).toHaveAttribute('aria-valuetext', 'on floor 4')
+    await expect(verdictOf(figure)).toHaveText(verdict.closest)
+    await expect(readout(figure, readouts.soonest)).toHaveText(readouts.value(3, `2${S}`))
+    await expect(captionOf(figure)).toHaveText(caption.closest(3, '2 seconds'))
+    // Home and End are the ground and the top.
+    await third.press('End')
+    await expect(third).toHaveAttribute('aria-valuetext', 'on floor 9')
+    await third.press('Home')
+    await expect(third).toHaveAttribute('aria-valuetext', 'on the ground floor')
+  })
+
+  test('a lift follows the hand, shows its own buttons, and gets its passengers back when it comes back', async ({ page }) => {
+    const figure = await open(page, 5)
+    await drawing(figure).evaluate((stage) => stage.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    const second = liftOf(figure, 2)
+    const { x, y, width, height } = (await second.boundingBox())!
+    const other = (await liftOf(figure, 1).boundingBox())!
+    /** Lift 1 is two floors higher. */
+    const pitch = (y - other.y) / 2
+    const [middle, top] = [x + width / 2, y + height / 2]
+    await page.mouse.move(middle, top)
+    await page.mouse.down()
+    await expect(label(figure, liftFigure5.panel(2))).toBeVisible()
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    await page.mouse.move(middle, top + 2 * pitch, { steps: 6 })
+    // Past floor 6, so whoever wanted that is gone.
+    await expect(second).toHaveAttribute('aria-valuetext', 'on floor 5')
+    await expect(captionOf(figure)).toHaveText(caption.unsent)
+    await page.mouse.move(middle, top, { steps: 6 })
+    await expect(second).toHaveAttribute('aria-valuetext', 'on floor 7, going to 6')
+    await page.mouse.up()
+    await expect(second).toHaveAttribute('aria-valuetext', 'on floor 7, going to 6')
+  })
+
+  test('the guess is settled when the first lift opens, and the rest come after it', async ({ page }) => {
+    const figure = await open(page, 5)
+    await holdClock(page)
+    await guess(figure, 3)
+    await expect(verdictOf(figure)).toHaveText(verdict.running)
+    await expect(liftOf(figure, 1)).toHaveCount(0)
+    // The lift that was guessed keeps its yellow. Eight times faster than life.
+    await expect(yellow(figure)).toHaveCount(1)
+    await page.clock.fastForward(1600)
+    await expect(label(figure, liftFigure5.strip(1, liftFigure5.unknown))).toBeVisible()
+    await expect(answer(figure)).toHaveText('')
+    await page.clock.fastForward(500)
+    await expect(label(figure, strip(1, 15))).toBeVisible()
+    await expect(label(figure, liftFigure5.strip(3, liftFigure5.unknown))).toBeVisible()
+    await expect(answer(figure)).toHaveText(liftFigure5.wrong(1, '15 seconds'))
+    await expect(signed(figure, liftFigure5.guessed, 'fault')).toHaveCount(1)
+    await expect(verdictOf(figure)).toHaveText(verdict.running)
+    await page.clock.fastForward(4000)
+    await expect(verdictOf(figure)).toHaveText(verdict.last)
+    await expect(label(figure, strip(3, 45))).toBeVisible()
+
+    // At rest again, and to be taken hold of where they stand: the others go back when one is moved.
+    await expect(yellow(figure)).toHaveCount(3)
+    await expect(liftOf(figure, 1)).toHaveAttribute('aria-valuetext', liftFigure5.arrived)
+    await liftOf(figure, 1).press('ArrowUp')
+    await expect(liftOf(figure, 1)).toHaveAttribute('aria-valuetext', 'on floor 5')
+    await expect(liftOf(figure, 2)).toHaveAttribute('aria-valuetext', 'on floor 7, going to 6')
+  })
+
+  test('has two lifts or four, and lets go of a run that is under way when a button is pressed', async ({ page }) => {
+    const figure = await open(page, 5)
+    await pick(figure, liftFigure5.count, 4)
+    await expect(liftOf(figure, 4)).toHaveAttribute('aria-valuetext', 'on the ground floor, going to 2 and 6')
+    await button(figure, send).click()
+    await button(figure, floor(7)).click()
+    await expect(button(figure, send)).toBeVisible()
+    // Nobody has seen them come yet.
+    await expect(verdictOf(figure)).toHaveText(verdict.start)
+    await expect(liftOf(figure, 3)).toHaveAttribute('aria-valuetext', 'on floor 3, going to 5, 7 and 8')
+    await pick(figure, liftFigure5.count, 2)
+    await expect(liftOf(figure, 3)).toHaveCount(0)
+    await expect(label(figure, liftFigure5.panel(2))).toBeVisible()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await guess(figure, 2)
+    await expect(answer(figure)).toHaveText(liftFigure5.wrong(1, '15 seconds'))
+    await expect(verdictOf(figure)).toHaveText(verdict.last)
+  })
+
+  test('Reset puts everything back, in the middle of a run too, and moves the focus to the first lift', async ({ page }) => {
+    const figure = await open(page, 5)
+    const before = await drawn(figure)
+    await liftOf(figure, 2).press('ArrowUp')
+    await button(figure, floor(0)).click()
+    await guess(figure, 2)
+    expect(await drawn(figure)).not.toBe(before)
+    await button(figure, 'Reset').click()
+    await expect(liftOf(figure, 1)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 5)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 357, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      await button(figure, 'Reset').click()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      await guess(figure, 3)
+      await measure()
+      await liftOf(figure, 3).press('ArrowUp')
+      await measure()
+      await pick(figure, liftFigure5.count, 4)
+      await guess(figure, 4)
+      await measure()
+      for (const stop of [6, 9]) await button(figure, floor(stop)).click()
+      await measure()
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows where the lifts are and why the closest is slow, and no control that would do nothing', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-5')
+      await expect(figure.locator('.handle-look:visible')).toHaveCount(3)
+      await expect(label(figure, liftFigure5.strip(3, liftFigure5.unknown))).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.start)
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+    })
+  })
+})
 // lift figure 5: end
 // lift figure 6: begin
 // lift figure 6: end
