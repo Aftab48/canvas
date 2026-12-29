@@ -210,6 +210,32 @@ test.describe('figure 1, Cancel somebody', () => {
     await expect(figure.locator('.on-top')).toHaveCount(0)
   })
 
+  test('a name stays with its ticket when the page misses some frames', async ({ page }) => {
+    const figure = await open(page, 1)
+    const gaps = await figure.evaluate(async (element) => {
+      const frame = () => new Promise(requestAnimationFrame)
+      const middle = (one: Element) => {
+        const { top, height } = one.getBoundingClientRect()
+        return top + height / 2
+      }
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      while (!element.querySelector('.on-top')) await frame()
+      const gaps: number[] = []
+      while (element.querySelector('.on-top') && gaps.length < 4) {
+        // Something else keeps the page busy, for longer than two steps of one movement may be apart.
+        for (const began = performance.now(); performance.now() - began < 90; );
+        await frame()
+        await frame()
+        const [ticket, name] = [element.querySelector('.live'), element.querySelector('.stage-label.on-signal')]
+        if (ticket && name) gaps.push(Math.abs(middle(ticket) - middle(name)))
+      }
+      return gaps
+    })
+    expect(gaps.length).toBeGreaterThan(1)
+    // New yellow is pulled into register from 2.4 px off.
+    expect(Math.max(...gaps)).toBeLessThan(4)
+  })
+
   test('somebody who cancels while another is on the way up leaves no name behind', async ({ page }) => {
     const figure = await open(page, 1)
     const before = await drawn(figure)
