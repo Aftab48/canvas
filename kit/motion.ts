@@ -82,15 +82,23 @@ export function glide(token: `--t-${string}`, onFrame: (progress: number) => voi
   }
 }
 
+/** Whether the drawing that is going onto the page now is a frame of useSettled's. */
+let isSteered = false
+
 /**
  * Numbers that settle into a new value over --t-move: `const shown = useSettled({ x, y, radius })`. They go there at
  * once while the reader drags anything, when a key moves a handle that has no stops, at Reset, with reduced motion, and
  * whenever `now` is true. So does a number that wasn't there before, or was NaN because its thing wasn't on the drawing.
+ * For one drawing after a change it can still hold numbers of things that have gone, so never take one to mean that a thing is there.
  */
 export function useSettled<T extends Record<string, number>>(target: T, now = false): T {
   const [passing, setPassing] = useState<T | null>(null)
   const shown = useRef(target)
   const key = JSON.stringify(target)
+  // After the effects of everything drawn with these numbers, which run first.
+  useLayoutEffect(() => {
+    isSteered = false
+  }, [passing])
   useLayoutEffect(() => {
     const to = JSON.parse(key) as T
     const from = shown.current
@@ -99,8 +107,12 @@ export function useSettled<T extends Record<string, number>>(target: T, now = fa
       setPassing(values)
     }
     if (JSON.stringify(from) === key || now || hand.down) return show(null)
-    show(between(from, to, 0) as T)
-    return glide('--t-move', (progress) => show(progress < 1 ? (between(from, to, progress) as T) : null))
+    const steer = (values: T | null) => {
+      isSteered = true
+      show(values)
+    }
+    steer(between(from, to, 0) as T)
+    return glide('--t-move', (progress) => steer(progress < 1 ? (between(from, to, progress) as T) : null))
   }, [key, now])
   // A number that comes while the others are on their way isn't among them yet: it stands in its place at once.
   return passing ? { ...target, ...passing } : target
@@ -123,8 +135,8 @@ export function useSettling(thing: RefObject<Element | null>, { x, y }: Point) {
     }
     const time = performance.now()
     last.current = { x, y, resets, time }
-    // Something else moves it, frame by frame: a clock, useSettled, a key that is held down.
-    if (time - from.time < STEADY) return run.current?.cancel()
+    // Something else moves it, frame by frame: useSettled, however slow the frames, or a clock or a key that is held down.
+    if (isSteered || time - from.time < STEADY) return run.current?.cancel()
     if (hand.down && from.resets === resets) return
     const px = box.current!.clientWidth / layout.width
     // Where it is now, if it had not settled yet. Only then is it worth asking, because the answer costs a layout.
