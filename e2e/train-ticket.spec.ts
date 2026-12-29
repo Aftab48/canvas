@@ -1,0 +1,264 @@
+import type { Locator, Page } from '@playwright/test'
+import { meta } from '@/content/train-ticket/meta'
+import { trainTicketFigure1 } from '@/strings/en'
+import { expect, test } from './test'
+
+const ESSAY = '/train-ticket'
+
+/** Opens the essay, scrolls to a figure and waits until React runs it. */
+async function open(page: Page, n: number) {
+  await page.goto(ESSAY)
+  const figure = page.locator(`#figure-${n}`)
+  await figure.scrollIntoViewIfNeeded()
+  await expect(page.locator(`[data-figure="train-ticket/${n}"]`)).toHaveAttribute('data-live', 'true')
+  return figure
+}
+
+const verdictOf = (figure: Locator) => figure.locator('.verdict')
+const readout = (figure: Locator, label: string) => figure.locator('.readout').filter({ hasText: label }).locator('output')
+const spokenBy = (figure: Locator) => figure.locator('[role=status]')
+const captionOf = (figure: Locator) => figure.locator('p.figure-caption')
+/** The tickets that the last action gave a new place. */
+const yellow = (figure: Locator) => figure.locator('.live')
+
+/** The figure as it is drawn, one element to a line, without what it has read out. */
+const drawn = (figure: Locator) =>
+  figure.evaluate((element) => {
+    const copy = element.cloneNode(true) as Element
+    copy.querySelector('[role=status]')!.textContent = ''
+    // The order of the attributes and the spaces in a style depend on whether React wrote the element or changed it.
+    const line = ({ tagName, attributes }: Element) =>
+      [tagName, ...[...attributes].map(({ name, value }) => `${name}=${name === 'style' ? value.replace(/\s|;$/g, '') : value}`).sort()].join(' ')
+    return [copy.textContent, ...[...copy.querySelectorAll('*')].map(line)].join('\n')
+  })
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+/** A replay that nobody waits for the end of. The site reads the token once, so it has to be there before its scripts are. */
+const standStill = (page: Page) =>
+  page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--t-move', '60000ms')))
+
+test('the page has its title, and the contents page leads to it past a small drawing without yellow', async ({ page }) => {
+  await page.goto('/')
+  const row = page.locator('.contents-row').filter({ hasText: meta.title })
+  await expect(row).toContainText(meta.promise)
+  await expect(row.locator('.contents-still')).toBeVisible()
+  await expect(row.locator('.contents-still')).toHaveAttribute('aria-hidden', 'true')
+  await expect(row.locator('.live')).toHaveCount(0)
+  await row.getByRole('link', { name: meta.title }).click()
+  await expect(page).toHaveURL(ESSAY)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(meta.title)
+  await expect(page.locator('#figure-1')).toBeVisible()
+})
+
+test.describe('figure 1, Cancel somebody', () => {
+  const { names, stations, status, verdict, readouts, caption, start, cancel, cancelled, trip, hint } = trainTicketFigure1
+  type Told = Parameters<typeof caption.up>[0]
+  const [ARKHEDA, , CHITVAN, DUMRELI, EKPALI, FULPETH] = stations as [string, string, string, string, string, string]
+  const [MEERA, FARHAN, JOSEPH, KAVYA, , TARA, SUNITA, ROHAN, LATIKA, , NIKHIL] = names as [string, string, string, string, string, string, string, string, string, string, string]
+  /** What tests/rail/essay.test.ts pins for a tap at rest. */
+  const TAPS: Record<string, { from: string; to: string; key: keyof typeof caption; ticket: string; tone: string | null; told: Partial<Told>; yellow: number }> = {
+    [MEERA]: { from: ARKHEDA, to: CHITVAN, key: 'in-past', ticket: status('CNF', null), tone: 'pass', told: { ahead: 2 }, yellow: 1 },
+    [FARHAN]: { from: ARKHEDA, to: FULPETH, key: 'up', ticket: status('WL', 2), tone: null, told: { other: ROHAN, number: 2 }, yellow: 1 },
+    [KAVYA]: { from: DUMRELI, to: FULPETH, key: 'passed', ticket: status('WL', 3), tone: null, told: { other: NIKHIL }, yellow: 1 },
+    [TARA]: { from: CHITVAN, to: DUMRELI, key: 'nobody', ticket: status('WL', 3), tone: null, told: {}, yellow: 0 },
+  }
+  const say = (key: keyof typeof caption, told: Partial<Told>) => caption[key]({ by: '', other: '', ahead: 0, number: null, ...told })
+  const button = (figure: Locator, name: string, from: string, to: string) => figure.getByRole('button', { name: cancel(name, trip(from, to)), exact: true })
+  const ticketOf = (figure: Locator, name: string) => button(figure, name, TAPS[name]!.from, TAPS[name]!.to)
+
+  async function expectAtRest(figure: Locator) {
+    await expect(verdictOf(figure)).toHaveText(verdict.WL)
+    await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 3))
+    await expect(readout(figure, readouts.current)).toHaveText(status('WL', 3))
+    await expect(captionOf(figure)).toHaveText(start)
+    await expect(yellow(figure)).toHaveCount(0)
+  }
+
+  async function expectAfter(figure: Locator, name: string) {
+    const { key, ticket, tone, told, yellow: moved } = TAPS[name]!
+    await expect(captionOf(figure)).toHaveText(say(key, { by: name, ...told }))
+    await expect(verdictOf(figure)).toHaveText(tone ? verdict.CNF : verdict.WL)
+    if (tone) await expect(verdictOf(figure)).toHaveAttribute('data-tone', tone)
+    else await expect(verdictOf(figure)).not.toHaveAttribute('data-tone')
+    await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 3))
+    await expect(readout(figure, readouts.current)).toHaveText(ticket)
+    await expect(yellow(figure)).toHaveCount(moved)
+  }
+
+  test('one cancellation only moves your number, and another confirms you', async ({ page }) => {
+    const figure = await open(page, 1)
+    await expectAtRest(figure)
+    await expect(figure.getByText(hint)).toBeVisible()
+
+    await ticketOf(figure, FARHAN).click()
+    await expectAfter(figure, FARHAN)
+    await expect(figure.getByText(hint)).toHaveCount(0)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict.WL}. ${readouts.current} ${status('WL', 2)}. ${say('up', { by: FARHAN, other: ROHAN, number: 2 })}`,
+    )
+    await expect(figure.getByRole('img')).toHaveAccessibleName(new RegExp(`Berth 2: ${ROHAN} from ${ARKHEDA} to ${FULPETH}\\. .* WL\\s1: ${LATIKA} `))
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expectAtRest(figure)
+    await expect(figure.getByText(hint)).toBeVisible()
+
+    await ticketOf(figure, MEERA).click()
+    await expectAfter(figure, MEERA)
+    await expect(spokenBy(figure)).toHaveText(`${verdict.CNF}. ${readouts.current} CNF. ${say('in-past', { by: MEERA, ahead: 2 })}`)
+  })
+
+  test('a third does nothing for you, whether somebody behind you gets in or nobody does', async ({ page }) => {
+    const figure = await open(page, 1)
+    for (const name of [KAVYA, TARA]) {
+      await ticketOf(figure, name).click()
+      await expectAfter(figure, name)
+      await figure.getByRole('button', { name: 'Reset' }).click()
+      await expectAtRest(figure)
+    }
+  })
+
+  test('cancellations add up, and whoever has moved in can be cancelled too', async ({ page }) => {
+    const figure = await open(page, 1)
+    await ticketOf(figure, FARHAN).click()
+    await expectAfter(figure, FARHAN)
+    await button(figure, SUNITA, ARKHEDA, FULPETH).click()
+    await expect(readout(figure, readouts.current)).toHaveText(status('WL', 1))
+    // Rohan's ticket lies where Farhan's was, and Farhan's button is still under it until the next one.
+    await button(figure, ROHAN, ARKHEDA, FULPETH).click()
+    await expect(captionOf(figure)).toHaveText(say('in-with', { by: ROHAN, other: NIKHIL }))
+    await expect(verdictOf(figure)).toHaveText(verdict.CNF)
+    await expect(yellow(figure)).toHaveCount(2)
+    // The stretch in between, and the last one of Sunita's berth, are still empty.
+    await expect(figure.locator('.stage:not(.stage-old) .line-past')).toHaveCount(2)
+    await expect(figure.getByRole('img')).toHaveAccessibleName(new RegExp(`empty from ${CHITVAN} to ${DUMRELI}.*${LATIKA} from ${ARKHEDA} to ${EKPALI}, empty from ${EKPALI} to ${FULPETH}\\. Nobody is waiting\\.$`))
+    await button(figure, JOSEPH, ARKHEDA, CHITVAN).click()
+    await expect(captionOf(figure)).toHaveText(say('no-queue', { by: JOSEPH }))
+    await expect(yellow(figure)).toHaveCount(0)
+  })
+
+  test('is worked with the keyboard, which stays where it was', async ({ page }) => {
+    const figure = await open(page, 1)
+    await figure.getByRole('button', { name: 'Reset' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(ticketOf(figure, MEERA)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expectAfter(figure, MEERA)
+    // Meera's button keeps the focus, says what has become of it and does nothing more.
+    const gone = figure.getByRole('button', { name: cancelled(MEERA), exact: true })
+    await expect(gone).toBeFocused()
+    await expect(gone).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Enter')
+    await expectAfter(figure, MEERA)
+
+    // On along the same berth, past you, and then down.
+    await page.keyboard.press('Tab')
+    await expect(ticketOf(figure, TARA)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(ticketOf(figure, KAVYA)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(ticketOf(figure, FARHAN)).toBeFocused()
+    await page.keyboard.press(' ')
+    await expect(captionOf(figure)).toHaveText(say('had-other', { by: FARHAN, other: ROHAN }))
+    await expect(gone).toHaveCount(0)
+    await expect(figure.getByRole('button', { name: cancelled(FARHAN), exact: true })).toBeFocused()
+  })
+
+  test('shows who leaves, then who moves up, and tells the rest at the end; leaving the screen is the end', async ({ page }) => {
+    await standStill(page)
+    const figure = await open(page, 1)
+    const past = figure.locator('.stage:not(.stage-old) .line-past')
+    await ticketOf(figure, MEERA).click()
+    await expect(past).toHaveCount(1)
+    await expect(yellow(figure)).toHaveCount(0)
+    await expect(readout(figure, readouts.current)).toHaveText(status('WL', 3))
+    await expect(captionOf(figure)).toHaveText(start)
+
+    // The next one goes on from there without waiting, and the words stand until everybody has a place.
+    await ticketOf(figure, FARHAN).click()
+    await expect(past).toHaveCount(1)
+    await expect(captionOf(figure)).toHaveText(start)
+    await figure.evaluate((element) => (element.style.translate = '0 300vh'))
+    await expect(captionOf(figure)).toHaveText(say('had-other', { by: FARHAN, other: ROHAN }))
+    await expect(verdictOf(figure)).toHaveText(verdict.CNF)
+    await expect(past).toHaveCount(0)
+  })
+
+  test('a replay goes on when the window crosses 700 px, and Reset ends it', async ({ page }) => {
+    await standStill(page)
+    const figure = await open(page, 1)
+    const before = await drawn(figure)
+    const { width, height } = page.viewportSize()!
+    await ticketOf(figure, KAVYA).click()
+    await page.setViewportSize({ width: width < 700 ? 1000 : 500, height: 800 })
+    await expect(figure.locator('.stage:not(.stage-old) .line-past')).toHaveCount(1)
+    await expect(captionOf(figure)).toHaveText(start)
+    await page.setViewportSize({ width, height })
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await page.keyboard.press('Shift')
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('with reduced motion the end is there at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 1)
+    const seen = await figure.evaluate(async (element) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      await new Promise(requestAnimationFrame)
+      return [element.querySelectorAll('.live').length, element.querySelector('.figure-caption')!.textContent]
+    })
+    expect(seen).toEqual([1, say('in-past', { by: MEERA, ahead: 2 })])
+  })
+
+  test('Reset puts everything back and moves the focus to the first ticket', async ({ page }) => {
+    const figure = await open(page, 1)
+    const before = await drawn(figure)
+    await ticketOf(figure, KAVYA).click()
+    await expectAfter(figure, KAVYA)
+    await ticketOf(figure, MEERA).click()
+    await expect(verdictOf(figure)).toHaveText(verdict.CNF)
+    expect(await drawn(figure)).not.toBe(before)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(ticketOf(figure, MEERA)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no cancellation moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 1)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      // The other drawing comes a moment after the window has crossed 700 px.
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      const measure = async () => {
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure()
+      for (const name of [MEERA, FARHAN, KAVYA, TARA]) {
+        await ticketOf(figure, name).click()
+        await expectAfter(figure, name)
+        await measure()
+        await figure.getByRole('button', { name: 'Reset' }).click()
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the train at rest with its caption, and nothing that would need a tap', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-1')
+      await expect(captionOf(figure)).toHaveText(start)
+      await expect(verdictOf(figure)).toHaveText(verdict.WL)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      await expect(layout.locator('svg.stage')).toBeVisible()
+      for (const name of names) await expect(layout.getByText(name, { exact: true })).toBeVisible()
+      await expect(layout.getByText(hint)).toBeHidden()
+      for (const spot of await layout.locator('.stage-spot').all()) await expect(spot).toBeHidden()
+    })
+  })
+})

@@ -57,6 +57,7 @@ export const figures: Figures = {
   // phone-ring: end
 
   // train-ticket: begin
+  'train-ticket/1': () => import('./train-ticket/figures/1-cancel-somebody'),
   // train-ticket: end
 
   // lift: begin

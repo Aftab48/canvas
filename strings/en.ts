@@ -101,6 +101,8 @@ export const shareAlt: Record<string, string> = {
   'blood-donor': 'A map with a circle round a hospital in a city, and three people picked out in yellow among hundreds of dots',
   // phone-ring
   'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
+  // train-ticket
+  'train-ticket': 'Your ticket in yellow on a berth of a train, over the stretch from the first station to the third, with two people behind you on the same berth',
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
@@ -2031,6 +2033,67 @@ export const phoneRingFigure6 = {
 // phone-ring: end
 
 // train-ticket: begin
+/** What every figure of this essay calls the same things. "WL" and its number stay on one line. */
+const ticketWords = {
+  /** Invented, and in the order of the alphabet, so that a trip can be read without the drawing. */
+  stations: ['Arkheda', 'Belmoti', 'Chitvan', 'Dumreli', 'Ekpali', 'Fulpeth'],
+  berth: (n: number) => `Berth ${n}`,
+  shared: 'Shared',
+  quotas: { GN: 'General', PQ: 'Pooled' },
+  /** What a ticket says: "CNF", or "WL" and its number. */
+  status: (code: string, number: number | null) => (number === null ? code : `${code}\u00a0${number}`),
+  trip: (from: string, to: string) => `${from} to ${to}`,
+  /** On a ticket that shares a berth, whose number is the person's and not the row's. */
+  onSeat: (name: string, status: string) => `${name}, ${status}`,
+  verdict: { CNF: 'You have a berth', RAC: 'You have a seat to share', WL: 'You’re still waiting', DROPPED: 'You’re not on the train' },
+  readouts: { booking: 'Booking status', current: 'Current status' },
+  cancel: (name: string, trip: string) => `Cancel ${name}, ${trip}`,
+  cancelled: (name: string) => `${name}, cancelled`,
+  hint: 'Tap a ticket on a berth to cancel it',
+  /** The drawing in words, one sentence to a row. */
+  drawing: {
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie the berths, and under those the queue.',
+    row: (row: string, who: string) => `${row}: ${who}.`,
+    holds: (name: string, from: string, to: string) => `${name} from ${from} to ${to}`,
+    empty: (from: string, to: string) => `empty from ${from} to ${to}`,
+    noQueue: 'Nobody is waiting.',
+  },
+}
+
+/** Under figures 1 and 6. */
+const oursToSkip =
+  'Indian Railways doesn’t publish how a berth is picked, or what happens when the first in the queue doesn’t fit a gap; here the lowest-numbered berth is given, and the list skips to the next person who fits. The train and its people are invented.'
+
+/** What a cancellation did, for a caption: who left, who else got in, how many were ahead of you and your number now. */
+interface Cancelled {
+  by: string
+  other: string
+  ahead: number
+  number: number | null
+}
+
+export const trainTicketFigure1 = {
+  ...ticketWords,
+  title: 'Cancel somebody',
+  names: ['Meera', 'Farhan', 'Joseph', 'Kavya', 'Imran', 'Tara', 'Sunita', 'Rohan', 'Latika', 'You', 'Nikhil'],
+  start: 'You’re third in the queue, but all you need is one berth that’s empty from Arkheda to Chitvan.',
+  caption: {
+    'in-past': ({ by, ahead }: Cancelled) =>
+      `${by}’s berth came free for your whole trip, so you’re confirmed before the ${ahead === 1 ? 'person' : `${ahead} people`} ahead of you.`,
+    'in-first': ({ by }: Cancelled) => `You were first in the queue, and ${by}’s berth came free for your whole trip.`,
+    'in-with': ({ by, other }: Cancelled) =>
+      `${by}’s berth came free for your whole trip, so you’re confirmed, and ${other} fits on the rest of it.`,
+    up: ({ by, other, number }: Cancelled) =>
+      `${other} was ahead of you and gets ${by}’s berth, so your number falls to ${ticketWords.status('WL', number)} and that’s all you get.`,
+    passed: ({ by, other }: Cancelled) =>
+      `${by}’s berth came free for ${other}’s trip but not for yours, so somebody behind you is confirmed first.`,
+    nobody: ({ by }: Cancelled) => `Nobody in the queue fits what ${by} left, so nothing moves.`,
+    'had-other': ({ by, other }: Cancelled) => `You already have your berth; this time it’s ${other} who fits what ${by} left.`,
+    'had-nobody': ({ by }: Cancelled) => `You already have your berth, and nobody in the queue fits what ${by} left.`,
+    'no-queue': ({ by }: Cancelled) => `Nobody is waiting any more, so what ${by} left stays empty.`,
+  },
+  note: oursToSkip,
+}
 // train-ticket: end
 
 // lift: begin
