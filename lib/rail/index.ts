@@ -55,6 +55,7 @@ export * from './rows'
 // train-ticket figure 5: begin
 // train-ticket figure 5: end
 // train-ticket figure 6: begin
+export * from './making'
 // train-ticket figure 6: end
 // train-ticket figure 7: begin
 // train-ticket figure 7: end
