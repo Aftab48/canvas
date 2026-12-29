@@ -433,6 +433,45 @@
   box-shadow: 0 0 0 calc(var(--line-ring) + var(--line-object)) var(--ink);
 }
 
+/* A part that answers the hand as the site's own buttons do. Its button holds a <Mark> with the outline of the part, which
+   nobody sees at rest: pointed at, the line is heavier, and pressed, the part is yellow. The focus ring goes round the part
+   and not round the area. The name of the part is the Label straight after the Spot, so that it stands on that yellow. */
+.stage-spot > .part-button {
+  display: grid;
+  place-content: center;
+}
+
+.part-button > .mark {
+  fill: var(--signal);
+  fill-opacity: 0;
+  stroke-width: var(--line-ring);
+  stroke-opacity: 0;
+  transition:
+    fill-opacity var(--t-quick) var(--ease),
+    stroke-opacity var(--t-quick) var(--ease);
+}
+
+.part-button:not([aria-disabled='true']):active > .mark {
+  fill-opacity: 1;
+  stroke-opacity: 1;
+}
+
+/* A finger leaves the part it has tapped looking pointed at. */
+@media (hover: hover) {
+  .part-button:not([aria-disabled='true']):hover > .mark {
+    stroke-opacity: 1;
+  }
+}
+
+.stage-spot:has(> .part-button:not([aria-disabled='true']):active) + .stage-label {
+  color: var(--on-signal);
+}
+
+.part-button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 /* A handle: its look, and over it the transparent box that takes the finger and the focus. */
 .handle-place {
   inline-size: 0;

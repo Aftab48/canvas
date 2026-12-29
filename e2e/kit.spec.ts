@@ -636,6 +636,48 @@ test.describe('the controls', () => {
     expect(await ring()).toEqual({ outlineStyle: 'solid', outlineWidth: '3px', outlineOffset: '0px', ink: 4.5 })
   })
 
+  test('a part that is a button is outlined under a mouse, yellow while it is pressed, and has the focus ring round it', async ({ page }) => {
+    const figure = await open(page, 10)
+    // The blueprint's own ink is pale, so that a name which turns dark must have taken the ink for yellow.
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'blueprint'))
+    const glass = figure.getByRole('button', { name: 'Fill glass C' })
+    await glass.evaluate((button) => {
+      button.classList.add('part-button')
+      button.innerHTML = '<svg class="mark" viewBox="-20 -30 40 60" width="40" height="60"><path d="M-20 -30H20V30H-20Z"/></svg>'
+    })
+    const part = glass.locator('.mark')
+    const expectPart = async (line: string, yellow: string) => {
+      await expect(part).toHaveCSS('stroke-opacity', line)
+      await expect(part).toHaveCSS('fill-opacity', yellow)
+    }
+    const name = figure.locator('.stage-spot:has(.part-button) + .stage-label')
+    const pale = await name.evaluate((label) => getComputedStyle(label).color)
+    await expectPart('0', '0')
+
+    const { x, y } = await middleOf(glass)
+    await page.mouse.move(x, y)
+    await expectPart((await page.evaluate(() => matchMedia('(hover: hover)').matches)) ? '1' : '0', '0')
+    await page.mouse.down()
+    await expectPart('1', '1')
+    await expect(name).toHaveCSS('color', 'rgb(22, 38, 58)')
+    await page.mouse.move(0, 0)
+    await page.mouse.up()
+    await expectPart('0', '0')
+    await expect(name).toHaveCSS('color', pale)
+
+    // One that is switched off, but still has the focus, answers nothing.
+    await glass.evaluate((button) => button.setAttribute('aria-disabled', 'true'))
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await expectPart('0', '0')
+    await page.mouse.up()
+
+    await glass.focus()
+    await page.keyboard.press('Shift')
+    await expect(part).toHaveCSS('outline-style', 'solid')
+    await expect(glass).toHaveCSS('outline-style', 'none')
+  })
+
   test('a verdict keeps the room of its longest words, and a unit of several words has one weight', async ({ page }) => {
     const figure = await open(page, 10)
     const verdict = figure.locator('.verdict')

@@ -46,6 +46,7 @@ body {
 :focus-visible,
 .figure-reset:focus-visible::before,
 .handle:focus-visible::before,
+.part-button:focus-visible > .mark,
 .switch input:focus-visible::before,
 .choice input:focus-visible + span,
 .sources a:focus-visible::before {
