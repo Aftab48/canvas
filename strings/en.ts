@@ -102,7 +102,7 @@ export const shareAlt: Record<string, string> = {
   // phone-ring
   'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
   // train-ticket
-  'train-ticket': 'Your ticket in yellow on a berth of a train, over the stretch from the first station to the third, with two people behind you on the same berth',
+  'train-ticket': 'A berth on a train, sold in three stretches: your ticket in yellow from the first station to the third, then Tara’s and Kavya’s',
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
