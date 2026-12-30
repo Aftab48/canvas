@@ -123,9 +123,10 @@ const Train = memo(function Train({ rows: { frame, berths, seats, wall } }: { ro
   )
 })
 
-const RowNames = memo(function RowNames({ rows: { frame, berths, seats, wall }, isNarrow }: { rows: Rows; isNarrow: boolean }) {
+/** The four parts of the drawing. The one that you ended up in has its name in ink, as your stations do. */
+const RowNames = memo(function RowNames({ rows: { frame, berths, seats, wall }, isNarrow, yours }: { rows: Rows; isNarrow: boolean; yours: string }) {
   const name = (text: string, y: number, dx = 0) => (
-    <Label key={text} at={{ x: frame.names, y }} dx={dx} anchor="end" soft>
+    <Label key={text} at={{ x: frame.names, y }} dx={dx} anchor="end" soft={text !== yours}>
       {text}
     </Label>
   )
@@ -162,8 +163,9 @@ export default function FillTheTrain() {
   const [state, dispatch] = useReducer(reduce, START)
   const { trip, quota, cancellations, skip, touched, run, first, last, end, news, all, dropped, was, got, queue, heights } = state
   const settled = useSettled(heights)
-  const { passengers } = run.charted
+  const { passengers, berths } = run.charted
   const isAboard = end.place !== null
+  const yours = !end.place ? words.dropped : end.place.on === 'seat' ? words.shared : words.quotas[berths[end.place.index]!]
   const [from, to] = [words.stations[trip.from]!, words.stations[trip.to]!]
   const verdict = words.verdict[end.status as 'CNF' | 'RAC' | 'DROPPED']
   const set = (change: Partial<Setting>) => dispatch({ type: 'set', to: change })
@@ -217,12 +219,12 @@ export default function FillTheTrain() {
           const tickets = (ids: readonly number[], tall = frame.tall) =>
             ids
               .map((id) => {
-                const own = passengers[id]!.trip
-                const width = widthOf(frame, own)
-                return `M${midOf(frame, own) - width / 2} ${fmt(settled[`${name} ${id}`]! - tall / 2)}h${width}v${tall}h${-width}z`
+                const { trip: ride } = passengers[id]!
+                const width = widthOf(frame, ride)
+                return `M${midOf(frame, ride) - width / 2} ${fmt(settled[`${name} ${id}`]! - tall / 2)}h${width}v${tall}h${-width}z`
               })
               .join('')
-          const yours = tickets([YOU], isAboard ? undefined : rows.queue.tall)
+          const own = tickets([YOU], isAboard ? undefined : rows.queue.tall)
           const bar = `M${xOf(frame, trip.from)} ${frame.route}H${xOf(frame, trip.to)}`
           return (
             <>
@@ -234,8 +236,8 @@ export default function FillTheTrain() {
               <path className="line-past" d={tickets(queue, rows.queue.tall)} />
               <path className="solid line-context" d={tickets(was)} />
               <path className="solid" d={tickets(got)} />
-              <path className="live" stroke="none" d={yours} />
-              <path d={yours} />
+              <path className="live" stroke="none" d={own} />
+              <path d={own} />
             </>
           )
         }}
@@ -252,15 +254,15 @@ export default function FillTheTrain() {
                   {station}
                 </Label>
               ))}
-              <RowNames rows={rows} isNarrow={name === 'narrow'} />
+              <RowNames rows={rows} isNarrow={name === 'narrow'} yours={yours} />
               {isAboard ? (
-                <Tick key="in" at={{ x: rows.sign, y }} />
+                <Tick key="in" at={{ x: rows.sign, y }} size={12} />
               ) : (
                 <>
                   <Label at={{ x: frame.names, y }} anchor="end" strong>
                     {words.you}
                   </Label>
-                  <Cross key="out" at={{ x: rows.sign, y }} />
+                  <Cross key="out" at={{ x: rows.sign, y }} size={12} />
                 </>
               )}
               <Handle

@@ -404,6 +404,7 @@ describe('figure 6, Make the chart', () => {
   })
 
   it('opens on these fourteen', () => {
+    expect([train.berths.length, train.racBerths]).toEqual([5, 1])
     expect(seats(train).map(([name]) => name)).toEqual(['AF', 'AF', 'AD', 'DF', 'CF', 'BF', 'AF', 'AF', 'AF', 'BF', 'AE', 'AF', 'AC', 'BE'])
     expect(tickets(train)).toEqual(['CNF 1', 'CNF 2', 'CNF 3', 'CNF 3', 'CNF 4', 'CNF 5', 'RAC 1', 'RAC 2', 'WL 1', 'WL 2', 'WL 3', 'WL 4', 'WL 5', 'WL 1'])
   })

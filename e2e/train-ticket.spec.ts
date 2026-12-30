@@ -1002,7 +1002,7 @@ test.describe('figure 5, Two number ones', () => {
 import { trainTicketFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Make the chart', () => {
-  const { captions, names, open: opened, readouts, status, verdict, title } = trainTicketFigure6
+  const { captions, empty, names, open: opened, readouts, status, verdict, title } = trainTicketFigure6
   /** What tests/rail/essay.test.ts pins for the six steps. */
   const TICKETS = [status('WL', 5), status('WL', 4), status('WL', 3), status('WL', 3), status('CNF', null), status('CNF', null)]
   const YELLOW = [0, 2, 0, 2, 1, 0]
@@ -1022,9 +1022,12 @@ test.describe('figure 6, Make the chart', () => {
     const figure = await open(page, 6)
     await expect(figure.getByRole('heading')).toContainText(title)
     await expectStep(figure, 1)
+    // The two stretches that step 4 opens are named from the start.
+    await expect(figure.getByText(empty, { exact: true })).toHaveCount(2)
     for (let step = 2; step <= 6; step++) {
       await button(figure, 'Next').click()
       await expectStep(figure, step)
+      await expect(figure.getByText(empty, { exact: true })).toHaveCount(step < 4 ? 2 : 0)
       await expect(figure.getByText(opened, { exact: true })).toHaveCount(step === 4 ? 2 : 0)
       // Gita and Paul, and Asif from the other queue.
       await expect(figure.locator('.stage-mark.fault')).toHaveCount(step === 6 ? 3 : 0)
@@ -1150,7 +1153,7 @@ import * as rail from '@/lib/rail'
 import { trainTicketFigure7 } from '@/strings/en'
 
 test.describe('figure 7, Fill the train', () => {
-  const { caption, controls, got, knobs, quotas, readouts, start, stations, status, verdict } = trainTicketFigure7
+  const { caption, controls, dropped, got, knobs, quotas, readouts, shared, start, stations, status, verdict } = trainTicketFigure7
   const crowd = rail.makeCrowd()
   const REST = { trip: { from: 2, to: 3 }, quota: 'GN', cancellations: 12, skip: true } as const
   const knob = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
@@ -1165,17 +1168,20 @@ test.describe('figure 7, Fill the train', () => {
     const words = ({ status: code, number }: rail.Standing) => status(code, number)
     await expect(verdictOf(figure)).toHaveText(verdict[end!.status as 'CNF' | 'RAC' | 'DROPPED'])
     await expect(verdictOf(figure)).toHaveAttribute('data-tone', end!.place ? 'pass' : 'fault')
+    // The drawing says it as well, for a phone on which the verdict lies below the screen: the part you are in has its name in ink.
+    const part = !end!.place ? dropped : end!.place.on === 'seat' ? shared : quotas[run.charted.berths[end!.place.index]!]
+    await expect(figure.locator('.stage-label:not(.label-soft)').filter({ hasText: new RegExp(`^(${[...Object.values(quotas), shared, dropped].join('|')})$`) })).toHaveText(part)
     await expect(readout(figure, readouts.booking)).toHaveText(status('WL', 6))
     await expect(readout(figure, readouts.last)).toHaveText(words(last!))
     await expect(readout(figure, readouts.got)).toHaveText(got(run.gotIn.length, 23))
     const said = caption[rail.runNews(run, crowd.you)]({ first: first!.number!, last: last!.number!, waiting: 23 })
     await expect(captionOf(figure)).toHaveText(touched ? said : start)
-    const dropped = rail.queueOf(run.waiting, setting.quota).filter((id) => id !== crowd.you && run.charted.passengers[id]!.gone)
+    const left = rail.queueOf(run.waiting, setting.quota).filter((id) => id !== crowd.you && run.charted.passengers[id]!.gone)
     const others = run.gotIn.filter((id) => id !== crowd.you)
     const boxes = (selector: string) =>
       figure.locator(`.stage:not(.stage-old) ${selector}`).evaluateAll((paths) => paths.map((path) => (path.getAttribute('d')!.match(/z/g) ?? []).length))
     await expect.poll(() => boxes('path.solid')).toEqual([run.charted.passengers.filter(({ place }) => place).length - run.gotIn.length, others.length])
-    await expect.poll(() => boxes('path.line-past')).toEqual([dropped.length])
+    await expect.poll(() => boxes('path.line-past')).toEqual([left.length])
   }
 
   test('a WL 1 is dropped and a WL 5 gets a berth, with the keyboard', async ({ page }) => {
