@@ -85,6 +85,7 @@ function placesOf(house: House, run: lift.Run, sight: Sight, stay: boolean) {
       return {
         isHidden: stage === 'away' || (off > 0 && x < left + height / 4),
         isOff: off > 0,
+        isAboard: through > 0.5,
         stride,
         transform: moveTo(x, y - stride * RISE * height),
       }
@@ -100,7 +101,7 @@ interface PeopleProps {
 }
 
 /** Everybody, one by one. */
-function Each({ house, run, time, sight, inked, stay = false, without }: PeopleProps & Pick<MovingProps, 'inked' | 'stay' | 'without'>) {
+function Each({ house, run, time, sight, inked, stay = false, without, picked }: PeopleProps & Pick<MovingProps, 'inked' | 'stay' | 'without' | 'picked'>) {
   const places = useMemo(() => placesOf(house, run, sight, stay), [house, run, sight, stay])
   return run.people.map(
     ({ id }) =>
@@ -110,8 +111,8 @@ function Each({ house, run, time, sight, inked, stay = false, without }: PeopleP
           as="g"
           time={time}
           at={(now) => {
-            const { isHidden, isOff, transform } = places(now)[id]!
-            return { transform, display: isHidden ? 'none' : undefined, className: isOff ? 'line-context' : undefined }
+            const { isHidden, isOff, isAboard, transform } = places(now)[id]!
+            return { transform, display: isHidden ? 'none' : undefined, className: isOff ? 'line-context' : picked && isAboard ? 'on-signal' : undefined }
           }}
         >
           <Body
@@ -224,7 +225,7 @@ export const Moving = memo(function Moving({ house, run, time, wheels, room, pic
         )
       })}
       {room === undefined ? (
-        <Each {...people} house={house} run={run} time={time} sight={sight} />
+        <Each {...people} picked={picked} house={house} run={run} time={time} sight={sight} />
       ) : (
         <Crowd house={house} run={run} time={time} sight={sight} room={room} />
       )}

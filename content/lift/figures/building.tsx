@@ -88,7 +88,7 @@ export function Body({ height, inked, legs }: { height: number; inked?: boolean;
 /** The doors let through what is behind them: whoever is inside goes soft as they shut. */
 export const frosted = { className: 'solid line-detail', fillOpacity: 0.6 }
 /** The same in a car that is yellow, and thinner, because yellow over somebody drawn on yellow hides more of them. */
-export const frostedYellow = { className: 'line-detail', style: vars({ fill: 'var(--signal)' }), fillOpacity: 0.35 }
+export const frostedYellow = { className: 'line-detail on-signal', style: vars({ fill: 'var(--signal)' }), fillOpacity: 0.35 }
 
 /** The two leaves of a car's doors around the middle of its floor, from shut (0) to open (1), when they fold up at the sides. */
 export function leavesOf({ width, height }: House['car'], doors = 0) {
