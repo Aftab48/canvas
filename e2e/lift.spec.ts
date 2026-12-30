@@ -762,9 +762,16 @@ test.describe('figure 4, Count what a stop costs', () => {
     await page.clock.fastForward(1000)
     await expectTrip(figure, 80, '11', '5.5', 'stops')
     await button(figure, 'Play').click()
-    await page.clock.fastForward(11_000)
-    await expect(button(figure, 'Play')).toBeVisible()
-    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '80 seconds')
+    const arrived = `80 seconds. The doors open on floor 10. You get out. ${verdict.stops}.`
+    for (const said of [arrived, `${arrived}\u00a0`]) {
+      await page.clock.fastForward(11_000)
+      await expect(button(figure, 'Play')).toBeVisible()
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '80 seconds')
+      await page.clock.fastForward(600)
+      // The second time in the same words, which a screen reader hears again because of the space at the end.
+      expect(await spokenBy(figure).evaluate((region) => region.textContent)).toBe(said)
+      await button(figure, 'Play').click()
+    }
   })
 
   test('Reset puts everything back and moves the focus to the first control', async ({ page }) => {
@@ -865,6 +872,20 @@ test.describe('figure 5, Which lift should answer?', () => {
     await expect(answer(figure)).toHaveText(liftFigure5.right(1, '15 seconds'))
     await expect(signed(figure, liftFigure5.guessed, 'pass')).toHaveCount(1)
     await expect(drawing(figure).locator('.fault')).toHaveCount(0)
+
+    // Two wrong guesses in a row have the same answer, and the second is read out as well.
+    const said = `${liftFigure5.wrong(1, '15 seconds')} ${verdict.last}.`
+    const heard = () => spokenBy(figure).evaluate((region) => region.textContent)
+    await guess(figure, 2)
+    await expect.poll(heard).toBe(said)
+    await guess(figure, 3)
+    await expect.poll(heard).toBe(`${said}\u00a0`)
+    // So is a run without a guess, twice over.
+    for (const again of [`${verdict.last}.`, `${verdict.last}.\u00a0`]) {
+      await button(figure, back).click()
+      await button(figure, send).click()
+      await expect.poll(heard).toBe(again)
+    }
   })
 
   test('with the keys alone the closest lift can be made to win', async ({ page }) => {
@@ -988,6 +1009,19 @@ test.describe('figure 5, Which lift should answer?', () => {
     await button(figure, 'Reset').click()
     await expect(liftOf(figure, 1)).toBeFocused()
     await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps the words under a strip clear of the next one with larger type on a phone', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 360, height: 800 })
+    const figure = await open(page, 5)
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '150%'))
+    await guess(figure, 2)
+    const box = async (text: string) => (await label(figure, text).boundingBox())!
+    for (const [sign, next] of [[liftFigure5.first, strip(2, 22)], [liftFigure5.guessed, strip(3, 45)]] as const) {
+      const { y, height } = await box(sign)
+      expect(y + height, sign).toBeLessThanOrEqual((await box(next)).y + 1)
+    }
   })
 
   test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
