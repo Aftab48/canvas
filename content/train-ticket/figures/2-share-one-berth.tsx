@@ -13,7 +13,7 @@ import { Over, Stage } from '@/kit/Stage'
 import * as rail from '@/lib/rail'
 import { trainTicketFigure2 as words } from '@/strings/en'
 import { Berth, midOf, RouteLine, SCALE, Ticket, ticketPath, widthOf } from './berth-chart'
-import { NamedTicket } from './named-ticket'
+import { isUnderName, NamedTicket } from './named-ticket'
 import { BerthNames, rowInWords, StationNames } from './names'
 import { Stretch, TripLine } from './stretch'
 
@@ -196,7 +196,14 @@ export default function ShareOneBerth() {
                       return null
                     }}
                   >
-                    <NamedTicket frame={frame} trip={trip} name={words.names[id]!} way="live" held={isHeld} taken={isHeld ? inTheWay.map(({ stretch }) => stretch) : undefined} />
+                    <NamedTicket
+                      frame={frame}
+                      trip={trip}
+                      name={words.names[id]!}
+                      way="live"
+                      held={isHeld}
+                      taken={isHeld ? inTheWay.map(({ stretch }) => stretch) : undefined}
+                    />
                   </Handle>
                 )
               })}
@@ -213,11 +220,14 @@ export default function ShareOneBerth() {
                       ))}
                     </Hatch>
                   </Over>
-                  {inTheWay.map(({ passenger }) => (
-                    <Label key={passenger} at={{ x: midOf(frame, trips[passenger]!), y: clashY! }}>
-                      {words.names[passenger]}
-                    </Label>
-                  ))}
+                  {/* The names that the hatching covers. */}
+                  {inTheWay
+                    .filter(({ passenger, stretch }) => isUnderName(trips[passenger]!, stretch))
+                    .map(({ passenger }) => (
+                      <Label key={passenger} at={{ x: midOf(frame, trips[passenger]!), y: clashY! }}>
+                        {words.names[passenger]}
+                      </Label>
+                    ))}
                   <Cross at={{ x: places.sign, y: clashY! }} />
                 </>
               )}
