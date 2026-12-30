@@ -2033,7 +2033,11 @@ export const phoneRingFigure6 = {
 // phone-ring: end
 
 // train-ticket: begin
-/** What every figure of this essay calls the same things. "WL" and its number stay on one line. */
+/**
+ * What every figure of this essay calls the same things. "WL" and its number stay on one line. An export takes them with
+ * Object.assign and not with a spread: the bundler can't drop an unused spread, and every figure on the site would carry
+ * these words.
+ */
 const ticketWords = {
   /** Invented, and in the order of the alphabet, so that a trip can be read without the drawing. */
   stations: ['Arkheda', 'Belmoti', 'Chitvan', 'Dumreli', 'Ekpali', 'Fulpeth'],
@@ -2072,8 +2076,7 @@ interface Cancelled {
   number: number | null
 }
 
-export const trainTicketFigure1 = {
-  ...ticketWords,
+export const trainTicketFigure1 = /* @__PURE__ */ Object.assign({}, ticketWords, {
   title: 'Cancel somebody',
   names: ['Meera', 'Farhan', 'Joseph', 'Kavya', 'Imran', 'Tara', 'Sunita', 'Rohan', 'Latika', 'You', 'Nikhil'],
   start: 'You’re third in the queue, but all you need is one berth that’s empty from Arkheda to Chitvan.',
@@ -2093,7 +2096,7 @@ export const trainTicketFigure1 = {
     'no-queue': ({ by }: Cancelled) => `Nobody is waiting any more, so what ${by} left stays empty.`,
   },
   note: oursToSkip,
-}
+})
 // train-ticket figure 2: begin
 /** Whoever a caption of figure 2 is about: their name, a berth and their trip. */
 interface Sharing {
@@ -2103,8 +2106,7 @@ interface Sharing {
   to: string
 }
 
-export const trainTicketFigure2 = {
-  ...ticketWords,
+export const trainTicketFigure2 = /* @__PURE__ */ Object.assign({}, ticketWords, {
   title: 'Share one berth',
   names: ['Asha', 'Gopal', 'Rukhsar', 'Peter', 'Manju', 'Yusuf'],
   /** The value of a ticket for a screen reader: where it is, then its trip. */
@@ -2127,7 +2129,7 @@ export const trainTicketFigure2 = {
     five: ({ name }: Sharing) => `Five people share two berths, and no gap that’s left is long enough for ${name}.`,
   },
   line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths, and under those the tickets of whoever has no berth. Each ticket is as long as its trip.',
-}
+})
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
 /** Your trip in figure 3, and the berth that is empty for all of it. */
@@ -2137,8 +2139,7 @@ interface Travelling {
   to: string
 }
 
-export const trainTicketFigure3 = {
-  ...ticketWords,
+export const trainTicketFigure3 = /* @__PURE__ */ Object.assign({}, ticketWords, {
   title: 'Find one berth all the way',
   names: ['Hamid', 'Ritu', 'Tashi', 'Geeta', 'You'],
   /** The two knobs on the route line. */
@@ -2151,7 +2152,7 @@ export const trainTicketFigure3 = {
     free: ({ berth, from, to }: Travelling) => `Berth ${berth} is empty all the way from ${from} to ${to}, so you’re confirmed.`,
   },
   note: 'That a ticket keeps one berth for the whole trip is this model’s rule. No official page we found says it in so many words.',
-}
+})
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
 // train-ticket figure 4: end
