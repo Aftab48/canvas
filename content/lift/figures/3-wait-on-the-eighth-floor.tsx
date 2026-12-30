@@ -115,7 +115,7 @@ export default function WaitOnTheEighthFloor() {
       caption={touched ? words.caption[key](every, long(her.wait).replace(' ', '\u00a0')) : words.caption.start}
       captionRoom={[words.caption.start]}
       description={words.description(every, words.taken[rule], long(her.wait, true))}
-      say={!running && stops.includes(at) ? words.sayWait[lift.tellWait(her, at)](long(at, true)) : undefined}
+      say={!running && (at === last || stops.includes(at)) ? words.sayWait[lift.tellWait(her, at)](long(at, true)) : undefined}
       hold={running}
       onReset={() => change({ type: 'reset' })}
       controls={
@@ -206,7 +206,14 @@ export default function WaitOnTheEighthFloor() {
               <Label at={{ x: xOf(axis, lastTrip), y: yOf(house, 5) }} dx={-6} anchor="end" soft>
                 {words.last}
               </Label>
-              <ClockWords time={time} at={corner} pace={words.pace(lift.PACE.stream)} step={running ? STEP : 1} format={(now) => long(now)} />
+              <ClockWords
+                time={time}
+                at={corner}
+                pace={words.pace(lift.PACE.stream)}
+                step={running ? STEP : 1}
+                // Rounded down to ten seconds, a run would begin with a step back from where the clock stood.
+                format={(now) => long(Math.max(now, Math.floor(at)))}
+              />
               <TimeAxis
                 axis={axis}
                 time={time}

@@ -588,6 +588,8 @@ test.describe('figure 3, Wait on the eighth floor', () => {
         return [Number(line.split('H')[1]), parseFloat(pen.slice(1))]
       })
     await button(figure, 'Play').click()
+    // Not a step back to 0.
+    await expect(words).toHaveText(`1${S}`)
     // A minute in every second.
     await page.clock.fastForward(5000)
     await expect(words).toHaveText(/^(?:4\smin 50\ss|5\smin(?: [1-4]0\ss)?)$/)
@@ -599,6 +601,8 @@ test.describe('figure 3, Wait on the eighth floor', () => {
     // Zoya is in by then, and the lift has come down again.
     expect(stopped).toBeGreaterThan(line!)
     expect(stopped).toBeLessThan(end!)
+    await page.clock.fastForward(1000)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${sayWait.gone('11 minutes 12 seconds')}`))
   })
 
   test('Reset puts everything back, in the middle of a run too, and moves the focus to the clock', async ({ page }) => {
