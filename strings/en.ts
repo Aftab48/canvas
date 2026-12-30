@@ -2164,7 +2164,7 @@ export const trainTicketFigure4 = {
   hint: 'Tap a ticket on berth 1 or 2 to cancel it',
   drawing: {
     ...ticketDrawing,
-    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths and one more that two people share, and under those the queue.',
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths and one more for two people to share, and under those the queue.',
     sharing: (status: string) => `On the shared berth, ${status}`,
     noSharing: 'Nobody is on the shared berth.',
   },
