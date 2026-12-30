@@ -1,14 +1,16 @@
 import { meta as bloodDonor } from './blood-donor/meta'
+import { meta as lift } from './lift/meta'
 import { meta as phoneLocation } from './phone-location/meta'
 import { meta as phoneRing } from './phone-ring/meta'
 import { meta as qrCode } from './qr-code/meta'
+import { meta as trainTicket } from './train-ticket/meta'
 import type { BuiltEssay, EssayMeta } from './types'
 import { meta as upiPayment } from './upi-payment/meta'
 
 export type { BuiltEssay, ComingEssay, EssayMeta, Source } from './types'
 
 /** Every essay, in build order. */
-export const essays: readonly EssayMeta[] = [qrCode, upiPayment, phoneLocation, bloodDonor, phoneRing]
+export const essays: readonly EssayMeta[] = [qrCode, upiPayment, phoneLocation, bloodDonor, phoneRing, trainTicket, lift]
 
 const isPublished = (essay: EssayMeta): essay is BuiltEssay => essay.status === 'published'
 

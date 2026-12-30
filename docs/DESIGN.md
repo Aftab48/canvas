@@ -129,7 +129,7 @@ The contents page has no headline. It's the header, then (from phase 2) a workin
 | Dimension line | 1 px, with the value in a break in the line and open arrowheads. The arrows flip outside when the gap is short. The value can stand beyond the end where a break would cut something that matters |
 | Reach line | A dimension line from a point that carries a mark already, so it has no arrowhead there |
 | Arrow | An open two-stroke head in the weight of its line |
-| Objects | Flat front view, or a plan seen from above on a map. Nothing is isometric. The same object keeps the same view everywhere |
+| Objects | Flat front view, or a plan seen from above on a map. Nothing is isometric. The same object keeps the same view everywhere. Essay 7's building has its front wall cut away, so that you see into the shafts |
 
 Three dash meanings is the limit. When prose or a caption refers to a part it says "hatched" or "dashed" or prints the balloon, and never "darker", because darker stops being true in the other theme.
 
@@ -216,7 +216,7 @@ The frame, and what is under the stage:
 | `.figure`, `.figure-bare` | 1.5 px ink rule above, 0.5 px below. Spans the full block. A bare figure has neither rule nor title line, for use outside an essay. Below 1100 px its caption comes straight under the drawing, then the controls and readouts, then Reset, which from 700 px stands at the right-hand end of the readouts' row. From 1100 px the stage takes the prose column with the caption under it, and the margin column beside it has the controls, the readouts one above the other, and Reset level with the foot of the stage |
 | `.figure-head`, `.figure-title`, `.figure-number` | The title line. "Figure 3" in 400, the title in 600 |
 | `.figure-reset` | The Reset button, at the right end of the title line. Its outline is 32 px tall and its touch area 44 |
-| `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first |
+| `.figure-panel`, `.figure-controls`, `.figure-readouts` | Controls at the left edge, readouts on the second edge. Stacked under 700 px, controls first. With no controls beside them the readouts stand at the left edge, in a row |
 | `.control-columns`, `.control-halves`, `.control-pair`, `.switches`, `.buttons` | Two columns of controls from 1100 px, two columns at every width, two choices side by side, a stack of switches with no gaps, buttons in a row. A button that stands straight in the controls or in one of the first two is as wide as its words |
 | `.readout`, `.readout-label`, `.verdict` | A name and its value, both of which may wrap. A value that goes on a line of its own starts under the name, and one long word breaks before it leaves the column. The verdict has a row to itself, with its tick or cross in front. A unit goes in `<span class="unit">` with a no-break space before it |
 | `.caption-place`, `.caption-room` | The caption lies on top of the longest one it can become, which is invisible, so the page below keeps still |
@@ -233,10 +233,11 @@ The stage and the marks on it:
 | `.stage`, `.stage-over` | The SVG, and more SVG over the marks. Lines default to object lines, and no stroke scales with the drawing |
 | `.mark` | A small SVG that keeps its size in pixels, on the stage, in the key or in a line of text. A `<text>` in it is a 13 px letter in weight 600, centred on its point |
 | `.stage-mark` | Anything placed over the drawing at `--x` and `--y` in drawing units, and `--dx` and `--dy` off that in pixels. A label has its `--dy` in rem, so that larger type doesn't ride up into the thing it names |
-| `.under-art` | On a mark: it lies under everything in the drawing's SVG and over the grid. A filled shape hides it |
+| `.under-art`, `.on-top` | On a mark: it lies under everything in the drawing's SVG and over the grid, where a filled shape hides it, or over the marks written after it, for a thing that passes over others on its way |
 | `.stage-label`, with `.label-soft`, `.label-strong`, `.label-large`, `.label-bare`, `.label-live`, `.label-wrap` | A 13 px label, backed with the page colour so that grid and lines break behind it. Large is 17 px. Bare has no backing, and live has a yellow one with an ink outline |
 | `.stage-area`, `.stage-spot` | A transparent box over a part of the drawing, at least 44 px, that holds a native button or radio button. It stays transparent while it is pressed or switched off |
 | `.ring-close` | On the button in a `.stage-spot`: the focus ring lies straight round the area, not 2 px clear of it. For areas that stand edge to edge as far as the side of the stage, which would cut the ring off |
+| `.part-button` | On the button in a `.stage-spot`: it holds a mark with the part's own outline, which gets heavier under a mouse, turns yellow while it is pressed and has the focus ring round it |
 | `.handle-place`, `.handle-look`, `.handle`, `.handle-catch` | A handle: where it stands, its picture, the transparent box over that which takes the finger and the focus, and the area from which a press or a sideways rub brings it to the finger. Only `.handle` keeps a finger from scrolling the page |
 | `.line-detail`, `.line-context`, `.line-past`, `.line-route` | The other line types, on a shape or a group |
 | `.line-live`, `.line-live-edge` | A 2 px yellow line, and the 5 px ink line that goes under it on the same path |
@@ -334,6 +335,13 @@ The frontend-design skill lists five looks that generated pages fall into. An ho
 33. **Things move.** The spec has no entrances and lets nothing move by itself. On 25 December 2026, after seeing the site, the owner asked: "at the end please add proper animations to all. i dont want it to look static and bland". So each figure is printed once when it is reached, an untouched handle shows twice that it can be moved, and pages and themes change with the same front. The spec's other rules on motion stand: the reader's hand drives every figure, nothing loops, nothing follows the scrollbar, and reduced motion switches all of it off.
 34. **Essay 4 had two lines under its byline as a draft, and has one now.** "Draft, awaiting medical review" is in ink, because it changes how far to trust the page, and went when the owner confirmed the review. An unlisted essay still gets it. The line about blood banks is a note in soft ink and stays. The spec asks for both lines and doesn't say how they look.
 35. **A share image may cut its drawing off at the edge.** The spec asks for the signature figure. At the size of a chat, the whole of a map or a phone would be too small to read, so the card shows the part that says what the essay is about.
+36. **Essay 6 has two figures with more yellow at rest than a handle.** In figure 2 it is six tickets, since each can be dragged. In figure 7 it is your ticket and the stretch of the route it is for, because the two knobs hold both. In figure 6 a stretch that has just opened to everybody is yellow and says "Open".
+37. **A part of a drawing can be a button.** You cancel a passenger by tapping the ticket, so the ticket has the states of any other button here: heavier under a mouse, yellow while pressed, a focus ring. One soft line on the drawing says that it can be tapped, and goes after the first time.
+38. **The doors of essay 7's lifts are frosted.** They are the page colour at 60 per cent, the only fill on the site that lets something through. You see who is inside, and whether the doors are open. A folding grille would be the usual thing in an old Indian lift, but lines at 45 degrees mean a fault here.
+39. **Solid ink also means "you", or a button that is lit.** Until essay 7 it was kept for print. Yellow is taken by the hand, and a filled figure is found at once in both themes. In essay 6 your ticket has two extra lines for the same reason, because names have to be read on it.
+40. **Essay 7's people have a head and legs.** In essay 4 a person is a circle, a place on a map seen from above. Here they stand on a landing seen from the front, walk in and queue.
+41. **A clock can run faster than life, and then the drawing says how much.** In essay 7 a lift takes a minute over its trip, so its figures run at 6 to 60 times real speed, print the pace beside the time, and can be stopped, dragged and stepped through. None of them starts by itself.
+42. **A chart may grow out of the drawing.** The floors of essay 7's building run on to the right as the lines of its chart, and the lift draws its own track there. A label on it belongs to a 5 px dot, since a line that turns often has many places a loose label could mean.
 
 ## Token reference
 

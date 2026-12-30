@@ -101,6 +101,10 @@ export const shareAlt: Record<string, string> = {
   'blood-donor': 'A map with a circle round a hospital in a city, and three people picked out in yellow among hundreds of dots',
   // phone-ring
   'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
+  // train-ticket
+  'train-ticket': 'A berth on a train, sold in three stretches: your ticket in yellow from the first station to the third, then Tara’s and Kavya’s',
+  // lift
+  lift: 'A building with one lift, and beside it two lines of the lift’s floor against time: one goes past you and one stops, and both end on the seventh floor after 57 seconds',
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
@@ -2029,3 +2033,590 @@ export const phoneRingFigure6 = {
   note: 'Your 8 seconds to respond are invented, and so is a relay that takes no time. What follows a missed start-up limit is inferred from Pager’s code; the real app shows its call after 3 seconds anyway. A ring in Battery Saver, or one Google treats as ordinary, is inferred too, with Pager exempt from battery limits.',
 }
 // phone-ring: end
+
+// train-ticket: begin
+/** The drawing in words, one sentence to a row. Figures 4 and 5 change some of them. */
+const ticketDrawing = {
+  line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie the berths, and under those the queue.',
+  row: (row: string, who: string) => `${row}: ${who}.`,
+  holds: (name: string, from: string, to: string) => `${name} from ${from} to ${to}`,
+  empty: (from: string, to: string) => `empty from ${from} to ${to}`,
+  noQueue: 'Nobody is waiting.',
+}
+
+/** What every figure of this essay calls the same things. "WL" and its number stay on one line. */
+const ticketWords = {
+  /** Invented, and in the order of the alphabet, so that a trip can be read without the drawing. */
+  stations: ['Arkheda', 'Belmoti', 'Chitvan', 'Dumreli', 'Ekpali', 'Fulpeth'],
+  berth: (n: number) => `Berth ${n}`,
+  shared: 'Shared',
+  quotas: { GN: 'General', PQ: 'Pooled' },
+  /** What a ticket says: "CNF", or "WL" and its number. */
+  status: (code: string, number: number | null) => (number === null ? code : `${code}\u00a0${number}`),
+  trip: (from: string, to: string) => `${from} to ${to}`,
+  /** On a ticket that shares a berth, whose number is the person's and not the row's. */
+  onSeat: (name: string, status: string) => `${name}, ${status}`,
+  verdict: { CNF: 'You have a berth', RAC: 'You have a seat to share', WL: 'You’re still waiting', DROPPED: 'You’re not on the train' },
+  readouts: { booking: 'Booking status', current: 'Current status' },
+  cancel: (name: string, trip: string) => `Cancel ${name}, ${trip}`,
+  cancelled: (name: string) => `${name}, cancelled`,
+  hint: 'Tap a ticket on a berth to cancel it',
+  drawing: ticketDrawing,
+}
+
+/** Under figures 1 and 6. */
+const oursToSkip =
+  'Indian Railways doesn’t publish how a berth is picked, or what happens when the first in the queue doesn’t fit a gap; here the lowest-numbered berth is given, and the list skips to the next person who fits. The train and its people are invented.'
+
+/** What a cancellation did, for a caption: who left, who else got in, how many were ahead of you and your number now. */
+interface Cancelled {
+  by: string
+  other: string
+  ahead: number
+  number: number | null
+}
+
+export const trainTicketFigure1 = {
+  ...ticketWords,
+  title: 'Cancel somebody',
+  names: ['Meera', 'Farhan', 'Joseph', 'Kavya', 'Imran', 'Tara', 'Sunita', 'Rohan', 'Latika', 'You', 'Nikhil'],
+  start: 'You’re third in the queue, but all you need is one berth that’s empty from Arkheda to Chitvan.',
+  caption: {
+    'in-past': ({ by, ahead }: Cancelled) =>
+      `${by}’s berth came free for your whole trip, so you’re confirmed before the ${ahead === 1 ? 'person' : `${ahead} people`} ahead of you.`,
+    'in-first': ({ by }: Cancelled) => `You were first in the queue, and ${by}’s berth came free for your whole trip.`,
+    'in-with': ({ by, other }: Cancelled) =>
+      `${by}’s berth came free for your whole trip, so you’re confirmed, and ${other} fits on the rest of it.`,
+    up: ({ by, other, number }: Cancelled) =>
+      `${other} was ahead of you and gets ${by}’s berth, so your number falls to ${ticketWords.status('WL', number)} and that’s all you get.`,
+    passed: ({ by, other }: Cancelled) =>
+      `${by}’s berth came free for ${other}’s trip but not for yours, so somebody behind you is confirmed first.`,
+    nobody: ({ by }: Cancelled) => `Nobody in the queue fits what ${by} left, so nothing moves.`,
+    'had-other': ({ by, other }: Cancelled) => `You already have your berth; this time it’s ${other} who fits what ${by} left.`,
+    'had-nobody': ({ by }: Cancelled) => `You already have your berth, and nobody in the queue fits what ${by} left.`,
+    'no-queue': ({ by }: Cancelled) => `Nobody is waiting any more, so what ${by} left stays empty.`,
+  },
+  note: oursToSkip,
+}
+/** Whoever a caption of figure 2 is about: their name, a berth and their trip. */
+interface Sharing {
+  name: string
+  berth: number
+  from: string
+  to: string
+}
+
+export const trainTicketFigure2 = {
+  ...ticketWords,
+  title: 'Share one berth',
+  names: ['Asha', 'Gopal', 'Rukhsar', 'Peter', 'Manju', 'Yusuf'],
+  /** The value of a ticket for a screen reader: where it is, then its trip. */
+  standing: (place: string, trip: string) => `${place}, ${trip}`,
+  waiting: 'Waiting',
+  nobody: 'Nobody has a berth yet',
+  people: ['person', 'people'] as const,
+  on: (people: string, berths: number) => `${people} on ${berths === 1 ? 'one berth' : 'two berths'}`,
+  caption: {
+    start: () => 'None of these six people is going the whole way, so more than two of them can share two berths.',
+    placed: ({ name, berth, from, to }: Sharing) =>
+      `${name} has berth ${berth} from ${from} to ${to}, and the rest of the way it can be somebody else’s.`,
+    shared: ({ name, berth, from, to }: Sharing) =>
+      `${name} can have berth ${berth} too, because nobody else on it needs it from ${from} to ${to}.`,
+    off: ({ name }: Sharing) => `${name} is off again, and that stretch of the berth is empty.`,
+    refused: ({ name, berth, from, to }: Sharing) =>
+      `Berth ${berth} isn’t empty all the way from ${from} to ${to}, so ${name} can’t have it.`,
+    stuck: () => 'Nobody else fits this way round, though five of the six do if they share the berths out differently.',
+    full: ({ name }: Sharing) => `Every stretch of both berths is sold, and ${name} is the only one left without a place.`,
+    five: ({ name }: Sharing) => `Five people share two berths, and no gap that’s left is long enough for ${name}.`,
+  },
+  line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths, and under those the tickets of whoever has no berth. Each ticket is as long as its trip.',
+}
+/** Your trip in figure 3, and the berth that is empty for all of it. */
+interface Travelling {
+  berth: number
+  from: string
+  to: string
+}
+
+export const trainTicketFigure3 = {
+  ...ticketWords,
+  title: 'Find one berth all the way',
+  names: ['Hamid', 'Ritu', 'Tashi', 'Geeta', 'You'],
+  /** The two knobs on the route line. */
+  ends: { from: 'Boarding station', to: 'Destination' },
+  readouts: { trip: 'Your trip', empty: 'Stretches with an empty berth' },
+  of: (part: number, whole: number) => `${part} of ${whole}`,
+  caption: {
+    split: ({ from, to }: Travelling) =>
+      `Every stretch from ${from} to ${to} has an empty berth, but no berth is empty the whole way, so you wait.`,
+    free: ({ berth, from, to }: Travelling) => `Berth ${berth} is empty all the way from ${from} to ${to}, so you’re confirmed.`,
+  },
+  note: 'In this model a ticket keeps one berth for the whole trip and gets the lowest-numbered one that fits. Both rules are ours, and no official page we found states either.',
+}
+export const trainTicketFigure4 = {
+  ...ticketWords,
+  title: 'Two to a berth',
+  names: ['Pooja', 'Anand', 'Zoya', 'Bashir', 'Divya', 'You'],
+  // Bashir and Divya lie on a berth too, and nobody can tap them.
+  hint: 'Tap a ticket on berth 1 or 2 to cancel it',
+  drawing: {
+    ...ticketDrawing,
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths and one more for two people to share, and under those the queue.',
+    sharing: (status: string) => `On the shared berth, ${status}`,
+    noSharing: 'Nobody is on the shared berth.',
+  },
+  start: 'Bashir and Divya share a berth and you’re waiting, so one cancellation could move all three of you.',
+  caption: {
+    chain: ({ by, other }: Cancelled) => `${other} gets ${by}’s berth, you get the seat ${other} leaves, and Divya moves up to ${ticketWords.status('RAC', 1)}.`,
+    'chain-second': ({ by, other }: Cancelled) =>
+      `Bashir was first, but ${by}’s berth only came free from Belmoti, so ${other} gets it and you get ${other}’s seat.`,
+    up: ({ by, other, number }: Cancelled) => `${other} gets ${by}’s berth, so your number falls to ${ticketWords.status('RAC', number)}.`,
+    in: ({ by }: Cancelled) => `${by}’s berth came free for your whole trip, so you have a berth to yourself.`,
+    nobody: ({ by }: Cancelled) => `What ${by} left isn’t enough for anybody’s whole trip, so nothing moves.`,
+    had: () => 'You already have a berth to yourself, so nothing changes for you.',
+  },
+  note: 'Indian Railways sets some berths aside for sharing. Which gap goes to whom is our rule, as in figure 1.',
+}
+/** What figure 5's captions are told besides: whose berth it was, "General" or "Pooled". */
+type CancelledIn = Cancelled & { quota: string }
+const belongs = ({ by, quota }: CancelledIn) => `${by}’s berth belongs to the ${quota.toLowerCase()} quota`
+
+export const trainTicketFigure5 = {
+  ...ticketWords,
+  title: 'Two number ones',
+  names: ['Arjun', 'Leela', 'Salim', 'Maria', 'Vikram', 'You', 'Nisha', 'Dev'],
+  drawing: {
+    ...ticketDrawing,
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths of the general quota with their own queue, and below a line two berths of the pooled quota with theirs.',
+    ofQuota: (row: string, quota: string) => `${row}, ${quota.toLowerCase()}`,
+  },
+  start: 'You’re WL\u00a01 and so is Vikram, but each of you is first in a queue for different berths.',
+  caption: {
+    theirs: (news: CancelledIn) => `${belongs(news)}, so it goes to ${news.other}, and your ${ticketWords.status('WL', news.number)} stays where it is.`,
+    yours: (news: CancelledIn) => `${belongs(news)}, so it goes to you and not to Vikram.`,
+    'yours-only': (news: CancelledIn) => `${belongs(news)}, so it goes to you, the first in that queue.`,
+    goes: (news: CancelledIn) => `${belongs(news)}, so it goes to ${news.other}.`,
+    nobody: (news: CancelledIn) => `${belongs(news)}, and nobody left in that queue fits it.`,
+  },
+  note: 'Here a cancelled berth stays in its quota until the chart is made. No official page we found says so for every quota.',
+}
+export const trainTicketFigure6 = {
+  ...ticketWords,
+  title: 'Make the chart',
+  names: ['Omkar', 'Sana', 'Bina', 'Kiran', 'Tenzin', 'Lata', 'Ravi', 'Mina', 'Ajay', 'Noor', 'Gita', 'Paul', 'You', 'Asif'],
+  drawing: {
+    ...ticketDrawing,
+    line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie five berths and one more that two people share, and under those a queue for each quota.',
+  },
+  /** One for each step. */
+  captions: [
+    'You’re WL\u00a05 for a short trip, and berth 4 could take you, but until the chart is made it belongs to the other quota.',
+    'Sana cancels, so Ravi gets a whole berth, Ajay gets Ravi’s seat, and you’re WL\u00a04.',
+    'Noor gives up waiting, which moves you to WL\u00a03 and frees nothing.',
+    'The chart is being made, so the pooled quota’s empty stretches are now open to everybody.',
+    'Berth 4 was empty from Arkheda to Chitvan: enough for you, and too short for Gita and Paul, who were ahead of you.',
+    'Gita, Paul and Asif are dropped and, if they booked online, refunded less a small charge; Mina and Ajay share a berth and travel.',
+  ],
+  queue: (quota: string) => `${quota} queue`,
+  /** On a stretch of the pooled quota, before the chart and once the chart has opened it to everybody. */
+  empty: 'Empty',
+  open: 'Open',
+  rows: {
+    apart: 'Berths 1 to 3 and the shared berth belong to the general quota, and berths 4 and 5 to the pooled one.',
+    together: 'The two quotas are now one pool.',
+    withSeat: (name: string, status: string) => `${name} with ${status}`,
+    inQueue: (queue: string, status: string) => `${queue}, ${status}`,
+    dropped: (names: string) => `${names} are dropped.`,
+  },
+  note: oursToSkip,
+}
+/** What figure 7's captions quote: your number when you booked and just before the chart, and how many were on the lists. */
+interface Run {
+  first: number
+  last: number
+  waiting: number
+}
+
+export const trainTicketFigure7 = {
+  stations: ticketWords.stations,
+  quotas: ticketWords.quotas,
+  shared: ticketWords.shared,
+  you: 'You',
+  dropped: 'Dropped',
+  status: ticketWords.status,
+  trip: ticketWords.trip,
+  verdict: ticketWords.verdict,
+  title: 'Fill the train',
+  /** The two ends of your trip. */
+  knobs: { from: 'Boarding station', to: 'Destination' },
+  controls: { cancel: 'People who cancel', queue: 'Your queue', skip: 'The list skips whoever doesn’t fit' },
+  readouts: { booking: ticketWords.readouts.booking, last: 'Just before the chart', got: 'Got in off the list' },
+  got: (some: number, all: number) => `${some} of ${all}`,
+  start: 'You’re WL\u00a06 for any trip on this train and in either queue, so the number can’t be what decides whether you get on.',
+  caption: {
+    'no-cancel': ({ waiting }: Run) => `Nobody cancelled, so nobody got in from either queue, and ${waiting} people are dropped.`,
+    'held-up': () =>
+      'There’s a place that’s empty for your whole trip, but somebody ahead of you doesn’t fit, and by this rule nobody may pass them.',
+    outranked: () =>
+      'A seat came free for your whole trip as the chart was made, but this model asks the general queue first, and it went there.',
+    'first-dropped': () => 'You were first in your queue when the chart was made, and nothing was empty for your whole trip.',
+    'never-moved': () => 'Your number never moved, and nothing was empty for your whole trip when the chart was made.',
+    'fell-dropped': ({ first, last }: Run) =>
+      `Your number fell from WL\u00a0${first} to WL\u00a0${last}, but nothing was empty for your whole trip when the chart was made.`,
+    'at-chart': ({ last }: Run) =>
+      `You were still WL\u00a0${last} when the chart was made; then the quotas became one pool, and that made room for you.`,
+    seat: () => 'A shared berth had a seat empty for your whole trip, so you’re on the train with half a berth.',
+    'seat-to-berth': () => 'You had half a berth, and when the chart opened the other quota’s berths you got a whole one.',
+    berth: () => 'A berth in your own quota was empty for your whole trip before the chart was even made.',
+  },
+  key: { you: 'You', from: 'Had a place from the start', got: 'Got in off the list', dropped: 'Dropped from your queue' },
+  drawing: {
+    train: 'A train with eight berths and one shared berth, after the chart.',
+    asked: (from: string, to: string, quota: string, ticket: string) => `You asked for ${from} to ${to} in the ${quota.toLowerCase()} queue and were ${ticket}.`,
+    cancelled: (people: string) => `${people} cancelled.`,
+    end: (got: string, dropped: string) => `${got} got in off the list, and ${dropped} were dropped.`,
+  },
+  person: ['person', 'people'] as const,
+  /** Read out once something has been set. */
+  set: (from: string, to: string, people: string) => `${from} to ${to}, ${people} cancel.`,
+  note: 'Indian Railways doesn’t publish how a berth is picked, or whether the list skips a trip that doesn’t fit, so the switch lets you try both. The train and its people are invented.',
+}
+// train-ticket: end
+
+// lift: begin
+/** The clock that the figures of this essay run on. */
+const liftClock = {
+  time: 'Time',
+  pace: (times: number) => `${times} times real speed`,
+  /** The same on two lines. */
+  paceShort: (times: number) => `${times} times\nreal speed`,
+  /** How far the button Next goes. */
+  next: { moment: 'Next moment', minute: 'Next minute', tenSeconds: 'Next ten seconds' },
+  /** What is read out at a moment. `when` is "38 seconds", and the other two are "Asha gets" or nothing. */
+  say: {
+    open: (when: string, floor: number, out: string, into: string) =>
+      `${when}. The doors open on ${floor ? `floor ${floor}` : 'the ground floor'}.${out && ` ${out} out.`}${into && ` ${into} in.`}`,
+    pass: (when: string, whom: string) => `${when}. The lift goes past ${whom}.`,
+    get: (names: string, alone: boolean) => `${names.charAt(0).toUpperCase()}${names.slice(1)} ${alone ? 'gets' : 'get'}`,
+  },
+}
+
+export const liftFigure1 = {
+  ...liftClock,
+  title: 'Press the button',
+  up: 'Up',
+  down: 'Down',
+  pressUp: 'Press the up button',
+  pressDown: 'Press the down button',
+  does: 'If you aren’t going its way',
+  rules: { collective: 'It goes past', nearest: 'It stops' },
+  you: 'You',
+  /** For what is read out: you, and whoever is in the lift already. */
+  people: ['you', 'the other passenger'],
+  /** On the chart until somebody presses. */
+  empty: 'The lift draws its line here',
+  first: { pass: (time: string) => `Passes you, ${time}`, open: (time: string) => `Stops, ${time}` },
+  /** The same on two lines. */
+  passShort: (time: string) => `Passes you,\n${time}`,
+  out: (time: string) => `You get out, ${time}`,
+  readouts: { you: 'You get there', other: 'The other passenger', after: (time: string) => `after ${time}`, notYet: 'not yet' },
+  verdict: {
+    start: 'Nobody has pressed yet',
+    running: 'On its way',
+    passed: 'It went past you',
+    stopped: 'It stopped for you',
+    same: 'The same second either way',
+    down: 'It was going your way',
+  },
+  caption: {
+    start: 'A lift finishes one direction before it starts the other, so whether this one stops for you depends on which button you press.',
+    running: 'While the clock runs, the pen draws which floor the lift is on.',
+    passed:
+      'It went past you with room to spare, because it was going down and you wanted up, and it had you on the seventh floor after 57 seconds.',
+    stopped: 'It opened its doors for you after 15 seconds, took you down to the ground first, and had you on the seventh floor after 57 seconds.',
+    same: 'When it stopped for you, you got in 23 seconds sooner and got there no sooner, and the other passenger got out 11 seconds later.',
+    down: 'You were going the lift’s way, so it stopped for you, and both of you were on the ground after 32 seconds.',
+  },
+  description: {
+    start:
+      'A building with floors 0 to 8 and one lift. The lift is on floor 8 with one passenger, who wants the ground. You stand on floor 3. An empty chart beside the building has the same floors and a time axis of 60 seconds.',
+    running: 'You have pressed a button on floor 3, and the lift has set off from floor 8. A line on the chart shows which floor it is on at each second.',
+    passed:
+      'A chart of the lift’s floor against time. It starts on floor 8, goes past you on floor 3 at 12 seconds, reaches the ground, comes back to floor 3 and brings you to floor 7 at 57 seconds.',
+    stopped:
+      'A chart of the lift’s floor against time. It starts on floor 8, stops for you on floor 3, goes to the ground, and brings you to floor 7 at 57 seconds.',
+    same: 'Two lines on a chart of floor against time. One goes past floor 3 to the ground and comes back for you, the other stops on floor 3 first. They meet on floor 7 at 57 seconds.',
+    down: 'A chart of the lift’s floor against time. It stops for you on floor 3 and brings you and the other passenger to the ground at 32 seconds.',
+  },
+  note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
+}
+const threeCallers =
+  'A building with floors 0 to 8 and one lift, which starts on floor 4. Asha waits on floor 6, Bilal on 2 and Chitra on 8, and all three want the ground floor. Beside it is a chart of the lift’s floor against time.'
+
+export const liftFigure2 = {
+  ...liftClock,
+  title: 'Three rules, three callers',
+  /** In the order in which they press. */
+  names: ['Asha', 'Bilal', 'Chitra'],
+  rule: 'Which call comes next',
+  rules: { first: 'Oldest', nearest: 'Nearest', collective: 'Next ahead' },
+  step: (name: string, wait: string) => `${name}, ${wait}`,
+  pass: 'Passes Asha',
+  /** The same on two lines. */
+  passShort: 'Passes\nAsha',
+  /** What is read out at the end of a run. */
+  done: (when: string) => `${when}. All three have stepped out.`,
+  waits: (name: string) => `${name} waits`,
+  verdict: (home: number) => `All down after ${home} seconds`,
+  caption: {
+    first:
+      'Taking the calls in the order they came sends the lift up to Asha, down to Bilal and up again to Chitra, so nobody is down before 78 seconds.',
+    nearest: 'With the nearest call first everybody is down after 62 seconds, and for these three callers no rule here is quicker.',
+    collective:
+      'The lift goes past Asha, who pressed first, because Chitra is waiting further up, and all three are down 16 seconds sooner than with the oldest call first.',
+  },
+  description: {
+    first: `${threeCallers} The lift takes the oldest call first. It stops on floors 6, 2 and 8, and has all three on the ground after 78 seconds.`,
+    nearest: `${threeCallers} The lift takes the nearest call first. It stops on floors 6, 8 and 2, and has all three on the ground after 62 seconds.`,
+    collective: `${threeCallers} The lift takes the next call ahead of it. It goes past Asha on floor 6 after 6 seconds, stops on floors 8, 6 and 2, and has all three on the ground after 62 seconds.`,
+  },
+  note: 'Asha pressed first, then Bilal and then Chitra, a second apart. All three are going down to the ground floor.',
+}
+export const liftFigure3 = {
+  ...liftClock,
+  title: 'Wait on the eighth floor',
+  her: 'Zoya',
+  /** On the chart, where the last of the others comes. */
+  last: 'The last\nshort trip',
+  every: 'A short trip starts every',
+  rule: 'Which call comes next',
+  rules: { nearest: 'Nearest', collective: 'Next ahead' },
+  readouts: { her: 'Zoya waits', others: 'The others wait', unit: 's on average', average: (time: string) => `${time} on average` },
+  verdict: {
+    steady: 'The lift goes up to Zoya',
+    slips: 'Others get in before Zoya',
+    stuck: 'Everybody else goes first',
+    ahead: 'The lift goes up to Zoya',
+  },
+  caption: {
+    start:
+      'Going to the nearest call works while few people ride near the ground, but once one comes every 20 seconds the nearest call isn’t Zoya’s until they stop.',
+    steady: (every: number) => `With a short trip every ${every} seconds there is a moment when nobody else is calling, and the lift goes up to Zoya.`,
+    slips: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds somebody nearer calls before the lift can go up, and Zoya waits ${wait}.`,
+    stuck: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds there is always a nearer call, so Zoya waits ${wait}, until those trips have stopped.`,
+    ahead: (every: number) =>
+      `The lift keeps going up while anybody above is waiting, so with a short trip every ${every} seconds Zoya still gets in after 39 seconds.`,
+  },
+  taken: { nearest: 'the nearest call first', collective: 'the next call ahead of it' },
+  description: (every: number, rule: string, wait: string) =>
+    `A building with floors 0 to 8 and one lift, which starts on the ground floor. Zoya waits on floor 8 and wants to go down. For ten minutes a short trip starts every ${every} seconds, near the ground. Beside the building is a chart of the lift’s floor against time. The lift takes ${rule}, and Zoya waits ${wait}.`,
+  /** What is read out when the reader puts the clock on a minute, or on the second in which Zoya gets in. */
+  sayWait: {
+    waiting: (when: string) => `${when}. Zoya is still waiting.`,
+    open: (when: string) => `${when}. The doors open on floor 8. Zoya gets in.`,
+    gone: (when: string) => `${when}. Zoya isn’t waiting any more.`,
+  },
+  note: 'The short trips go from the ground to floor 2 and from floor 1 to the ground, in turn, for ten minutes.',
+}
+export const liftFigure4 = {
+  ...liftClock,
+  title: 'Count what a stop costs',
+  you: 'you',
+  panel: 'Buttons in the lift',
+  floor: (n: number) => `Floor ${n}`,
+  speed: 'Speed of the lift',
+  unit: (speed: number) => (speed === 1 ? 'metre a second' : 'metres a second'),
+  readouts: { trip: 'The whole trip', stop: 'One stop costs', worth: 'Enough to ride', floors: 'floors' },
+  verdict: { none: 'No stops, only riding', ride: 'More riding than stopping', stops: 'More stopping than riding' },
+  /** `stops` is "Four stops". The seconds are numbers. */
+  caption: {
+    start:
+      'Four stops add 44 seconds to a trip that takes 25 without them, and in the time of one stop the lift could ride five and a half floors.',
+    none: (seconds: number) => `Without a stop the lift is on the tenth floor in ${seconds} seconds.`,
+    one: (lost: number, direct: number) =>
+      `One stop adds ${lost} seconds to a trip that takes ${direct} without it, and most of that goes on the doors.`,
+    some: (stops: string, lost: number, direct: number) => `${stops} add ${lost} seconds to a trip that takes ${direct} without them.`,
+    speed: (metres: string, seconds: number, usual: number) => `At ${metres} this trip takes ${seconds} seconds, and at 1.5 it takes ${usual}.`,
+    'speed-same': (metres: string, seconds: number) => `At ${metres} this trip takes ${seconds} seconds, the same as at 1.5.`,
+  },
+  stops: ['stop', 'stops'],
+  key: 'The same trip without a stop',
+  description: (floors: string, seconds: number, direct: number) =>
+    `A chart of a lift’s floor against time, on its way from the ground to floor 10 with you inside. ${floors ? `It stops on ${floors} and gets there after ${seconds} seconds. A dashed line for the same trip without a stop gets there after ${direct}.` : `It gets there without a stop after ${seconds} seconds.`} Beside the chart are the buttons in the lift.`,
+  descriptionStops: (floors: string, alone: boolean) => `${alone ? 'floor' : 'floors'} ${floors}`,
+  note: 'In this model the doors take 8 seconds of every stop, and slowing down and starting again take the rest.',
+}
+export const liftFigure5 = {
+  ...liftClock,
+  title: 'Which lift should answer?',
+  you: 'You',
+  lift: (n: number) => `Lift ${n}`,
+  /** Over the strips. */
+  reaches: 'Reaches you after',
+  strip: (n: number, time: string) => `Lift ${n}, ${time}`,
+  unknown: '?',
+  /** Under a strip, with a tick or a cross once it is known. */
+  guessed: 'Your guess',
+  first: 'First',
+  panel: (n: number) => `Buttons in lift ${n}`,
+  floor: (n: number) => (n ? `Floor ${n}` : 'Ground floor'),
+  guess: 'Which one gets to you first?',
+  right: (n: number, time: string) => `Yes, lift ${n}, after ${time}.`,
+  wrong: (n: number, time: string) => `No, lift ${n} does, after ${time}.`,
+  send: 'Send them all',
+  back: 'Put them back',
+  whose: 'Buttons in',
+  whoseSpoken: 'Whose buttons',
+  count: 'How many lifts',
+  /** Where a lift stands. `stops` is "5 and 8" or nothing. */
+  stands: (floor: number, stops: string) => `on ${floor ? `floor ${floor}` : 'the ground floor'}${stops && `, going to ${stops}`}`,
+  arrived: 'with you on floor 4',
+  readouts: {
+    soonest: 'Soonest',
+    closest: 'Closest',
+    unknown: 'not known yet',
+    lift: (n: number) => `lift ${n}`,
+    value: (n: number, time: string) => `lift ${n}, ${time}`,
+  },
+  verdict: {
+    start: 'Not sent yet',
+    running: 'On their way',
+    closest: 'The closest lift wins',
+    'not-closest': 'The closest lift loses',
+    last: 'The closest lift comes last',
+  },
+  caption: {
+    start: 'Lift 3 is one floor below you and lift 1 is five floors up, but lift 3 has two people to take upstairs before it can turn round.',
+    unsent: 'How soon a lift gets to you depends on how far away it is, and on the stops that it has to make first.',
+    closest: (n: number, time: string) => `Lift ${n} is the closest, and this time it is also the soonest: its doors open for you after ${time}.`,
+    loses: (near: number, where: string, stops: string, soon: number, sooner: string) =>
+      `Lift ${near} is ${where} but makes ${stops} first, so lift ${soon} gets to you ${sooner} sooner.`,
+  },
+  where: { here: 'on your floor', away: (floors: string) => `${floors} away` },
+  floors: ['floor', 'floors'],
+  stops: ['stop', 'stops'],
+  description: (lifts: string, answer: string) =>
+    `A building with floors 0 to 9. You wait on floor 4 and want to go down. ${lifts} Beside the building each lift has a strip, as long as the time it takes to get to you. ${answer}`,
+  describe: {
+    lift: (n: number, stands: string) => `Lift ${n} is ${stands}.`,
+    unknown: 'The strips are still empty.',
+    answer: (n: number, time: string) => `Lift ${n} gets to you after ${time}.`,
+  },
+  note: 'In this model each lift comes as if you had called that one alone. A box on its strip is a stop, with its floor.',
+}
+/** Two settings that figures 6 and 7 have in common. */
+const liftSettings = {
+  when: 'Time of day',
+  times: { morning: 'Morning', lunch: 'Lunch', evening: 'Evening' },
+  landing: 'On the landing',
+  rules: { collective: 'Up and down buttons', grouped: 'Say your floor' },
+}
+
+/** What is read out where Next stops, for a run that has too many moments to go through. `when` is "70 seconds". */
+const liftCount = (when: string, waiting: string, inside: string, isAlone = false) => `${when}. ${waiting} waiting, ${inside} in the ${isAlone ? 'lift' : 'lifts'}.`
+
+export const liftFigure6 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Say your floor first',
+  /** Over the bars, and their names. */
+  trip: 'Average trip',
+  tripShort: 'average trip',
+  bars: { collective: 'Buttons', grouped: 'Say your floor' },
+  wait: 'wait',
+  ride: 'ride',
+  readouts: {
+    doors: 'Doors open',
+    times: (count: number) => `${count} times`,
+    both: 'Wait longer, get there sooner',
+    /** With the buttons it is what saying the floor would do. */
+    of: { collective: (some: number, all: number) => `${some} of ${all} would`, grouped: (some: number, all: number) => `${some} of ${all}` },
+  },
+  verdict: {
+    'morning-buttons': 'Trips average 75\u00a0seconds',
+    'morning-floors': 'Longer wait, shorter trip',
+    'lunch-buttons': 'Trips average 74\u00a0seconds',
+    'lunch-floors': 'A smaller gain at lunch',
+  },
+  caption: {
+    start: 'Fifteen people wait on the ground floor, and all that two buttons can tell the lifts is that somebody wants to go up.',
+    'morning-buttons': 'Eight people got into one lift and wanted seven different floors, so its doors opened nearly all the way up.',
+    'morning-floors':
+      'When people say their floor, no lift leaves the ground with more than three to visit, and the average trip is 12\u00a0seconds shorter after a wait that’s 4\u00a0seconds longer.',
+    'lunch-buttons': 'At lunch people go both ways, so there’s less of a queue on the ground floor to sort out.',
+    'lunch-floors':
+      'At lunch the doors open 24 times either way, and saying your floor takes 7\u00a0seconds off the average trip, where in the morning it took off 12.',
+  },
+  description: {
+    is: (when: string, rule: string, doors: string, wait: string, trip: string) =>
+      `A building with floors 0 to 10 and three lifts, ${when}. Twenty-four people come within a minute. ${rule} The doors open ${doors}, the average wait is ${wait} and the average trip ${trip}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch' },
+    rule: {
+      collective: 'They press an up or a down button, and their floor once they are in.',
+      grouped: 'They say their floor on the landing and are told which lift to take.',
+    },
+  },
+  say: liftCount,
+  key: 'Where the lift will let somebody out',
+  note: 'The same 24 invented people under both rules. A lift is full with eight.',
+}
+export const liftFigure7 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Run the building',
+  crowd: 'People a minute',
+  /** The same on two lines, beside the axis. */
+  crowdShort: 'People\na minute',
+  crowdAt: (people: number) => `${people} people a minute`,
+  curve: 'Average wait',
+  more: (people: number) => `+${people}`,
+  /** Which of the four settings is open. */
+  part: 'What to change',
+  parts: { lifts: 'Lifts', when: 'Time of day', rule: 'On the landing', park: 'Empty lifts' },
+  lifts: 'Number of lifts',
+  park: 'An empty lift waits',
+  parks: { stay: 'Where it is', ground: 'On the ground', middle: 'On floor 5' },
+  readouts: { average: 'Average wait', longest: 'Longest wait' },
+  verdict: { 'keeps-up': 'The lifts keep up', slow: 'The lifts are slow to come', swamped: 'The lifts can’t keep up' },
+  /** For a building with one lift. */
+  verdictAlone: { 'keeps-up': 'The lift keeps up', slow: 'The lift is slow to come', swamped: 'The lift can’t keep up' },
+  caption: {
+    start:
+      'On a morning when 8 people come every minute, three lifts keep the average wait to 16\u00a0seconds, and the line shows how suddenly that ends.',
+    'keeps-up': (crowd: string, lifts: string, wait: string) => `With ${crowd} and ${lifts}, the average wait is ${wait}.`,
+    slow: (crowd: string, lifts: string, wait: string, longest: string) =>
+      `With ${crowd} and ${lifts}, the average wait is ${wait} and the longest ${longest}.`,
+    swamped: (crowd: string, lifts: string, left: number) => `With ${crowd}, ${lifts} can’t keep up, and after 20 minutes ${left} people are still waiting.`,
+    changed: (what: string, from: string, to: string) => `${what}, the average wait goes from ${from} to ${to}.`,
+    same: (what: string, wait: string) => `${what}, the average wait stays at ${wait}.`,
+  },
+  what: {
+    lifts: (lifts: string) => `With ${lifts}`,
+    when: { morning: 'In the morning', lunch: 'At lunch', evening: 'In the evening' },
+    rule: { collective: 'With two buttons on the landing', grouped: 'When people say their floor first' },
+    park: {
+      stay: 'When an empty lift stays where it is',
+      ground: 'When an empty lift goes back to the ground',
+      middle: 'When an empty lift goes to the fifth floor',
+    },
+  },
+  count: ['one lift', 'two lifts', 'three lifts', 'four lifts'],
+  description: {
+    is: (lifts: string, when: string, crowd: string, rule: string, park: string, wait: string) =>
+      `A building with floors 0 to 10 and ${lifts}, ${when}, with ${crowd} for 20 minutes. ${rule} ${park} Beside it a line shows the average wait for 2 to 16 people a minute. Here it is ${wait}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch', evening: 'in the evening' },
+    rule: { collective: 'People press an up or a down button.', grouped: 'People say their floor on the landing.' },
+    park: {
+      stay: 'An empty lift stays where it is.',
+      ground: 'An empty lift goes back to the ground.',
+      middle: 'An empty lift goes to the fifth floor.',
+    },
+  },
+  say: liftCount,
+  /** The dashed line. */
+  key: 'Average wait before the last change of a setting',
+  note: 'An invented crowd, the same every time. Where the lifts can’t keep up, a run longer than these 20 minutes gives longer waits.',
+}
+// lift: end

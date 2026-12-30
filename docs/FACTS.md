@@ -426,6 +426,153 @@ Each rule about Android that the essay or a figure states cites at least one pag
 - Cut: how an iPhone does the same job. No source was read, so the essay only says it is left out.
 - Left for the owner: Android 18 was in beta in December 2026 and nothing was checked against it. Pager will also change, which is why this file cites a commit.
 
+## Essay 6: How a waitlisted train ticket gets confirmed
+
+The stations, the train and the passengers are invented. Which rules are the railways' own and which belong to this page's model is said row by row below, and "ours" marks the second kind. Nothing here says how the real system picks a berth, whether its list skips somebody whose trip doesn't fit, or which waiting list has better chances, because no official page was found that does.
+
+Every source in the two tables was read on 30 December 2026, the day the essay was finished. The Press Information Bureau's own site (PIB below) refused a check that afternoon. Its five releases opened again in the evening, before the essay was published, and each says what its row says.
+
+Every number the essay or a figure prints that has no row here is worked out by the site's own code and pinned in `tests/rail/essay.test.ts`. A figure's title in this section means the group of that name in that file.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1a. When the first chart is made | The ministry said in March 2026 that it happens 9 to 18 hours before departure. "Before you wake up" for a morning train is our arithmetic: 9 hours before noon is 03:00. | confirmed, dated in the sentence | [Five new reforms under Reform Express][pib-reforms], PIB, 24 March 2026. [New India Samachar, 16 to 30 April 2026][nis-apr26], p. 7, gives the same hours. No later change was found. | 30 Dec 2026 |
+| V1b. The quota page | As of December 2026 the railways list 19 quota codes, among them foreign tourists (FT) and railway staff on duty for the train (RE). | confirmed, counted on the page | [Quotas in Indian Railways][cris-quota], CRIS. | 30 Dec 2026 |
+| V1c. One berth for several legs | The same Tatkal berth may be booked for several stretches of the route. The page's words are "multiple legs", until the charts are made; the essay says "stretches", as the figures do. | confirmed | [Tatkal Scheme][cris-tatkal], CRIS. | 30 Dec 2026 |
+| V1d. Whether RAC still exists | It does, and the Vande Bharat Sleeper, as of March 2026, has none. | confirmed. Talk of ending it is in the press only, and the essay doesn't mention it | [PNR enquiry][cris-pnr], CRIS, still lists it. [From Queues to Clicks][pib-queues], PIB, 6 August 2026, names it among the things the system manages. [Reply on fares and the Vande Bharat Sleeper][pib-vbs], PIB, 11 March 2026, for the train without it. | 30 Dec 2026 |
+| V2a. How the system picks a berth, and whether the list skips | That neither is published. | confirmed as far as it can be: nothing official was found. The essay calls its own rule this page's own rule, and later its guess | The official pages in this section say only that tickets go in order of booking and that the list updates itself. | 30 Dec 2026 |
+| V2b. Which list has better chances | That none of the official pages the essay lists says so. | confirmed for the pages listed; no list is ranked | All 17 sources of the essay. | 30 Dec 2026 |
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. The order, and what moves the list | Tickets go in the order people book them: confirmed first, then RAC and the waiting list. The list moves up by itself when somebody who booked earlier cancels, and when unused quota is released at the first chart. | confirmed | [Lok Sabha question 666][ls-666], 23 July 2025. | 30 Dec 2026 |
+| F2. The two statuses and the codes | The enquiry page gives a booking status and a current status. CNF is confirmed, WL a waiting-list number, GNWL the general list and PQWL the pooled quota's. | confirmed. No page explains the two statuses in words, so the essay only names them | [PNR enquiry][cris-pnr], CRIS, the column headings and the table of symbols. | 30 Dec 2026 |
+| F3. What the number counts | How many people are ahead of you in your queue. From WL 14 to WL 6, eight of them got a place or gave up, and five are left. | the plain meaning of a place in a queue; no official page says it in words | F1 and F2, and plain subtraction. | 30 Dec 2026 |
+| F4. Berths are sold in stretches | "The railways sell real berths this way too, though you have to piece it together from two official pages." The public chart shows a berth as occupied for the full journey, for part of it, or empty. | softened: no page states it as a general rule in one sentence, so the essay names both | V1c, and [New facility for public viewing of train charts][pib-charts], PIB, 27 February 2019. | 30 Dec 2026 |
+| F5. Tatkal | Tickets that go on sale the day before the train leaves. | confirmed | [Tatkal Scheme][cris-tatkal], CRIS, whose example is a train on the 6th and booking on the 5th. | 30 Dec 2026 |
+| F6. What RAC gives you | You may board, you have a seat, and you pay the full fare. It exists for berths that fall empty because somebody cancelled or didn't turn up. | confirmed | [Lok Sabha question 1576][ls-1576], 4 December 2024, for the purpose and the fare. [Rules regarding reservation][scr-rules], South Central Railway, for boarding with a seat. [Quotas in Indian Railways][cris-quota], CRIS, note, for a berth split into seats. | 30 Dec 2026 |
+| F7. How many berths are shared | In 2016 the ministry raised it to seven in each sleeper coach of the older kind, enough for 14 people. | confirmed, for 2016 and for coaches that are not LHB; no figure for LHB coaches was found | [Ministry increases RAC berths][pib-rac], PIB, 19 December 2016: five side-lower berths became seven. | 30 Dec 2026 |
+| F8. Lists of their own | Several quotas have one. | confirmed | [PNR enquiry][cris-pnr], CRIS, which has separate codes for the general, remote, pooled, roadside, Tatkal and duty-pass lists. | 30 Dec 2026 |
+| F9. The pooled quota at stations on the way | In 2016 the ministry said that people who boarded there got a confirmed berth only if somebody cancelled one in the pooled quota given to that station. | confirmed, as of 2016 and dated in the sentence | [Transfer of vacant berths][pib-transfer], PIB, 29 September 2016. | 30 Dec 2026 |
+| F10. Unused quota | Berths that a quota hasn't used go to RAC and the waiting list when the first chart is made. | confirmed; which of the people waiting gets them is not published | [Lok Sabha question 666][ls-666], 23 July 2025. | 30 Dec 2026 |
+| F11. The second chart | It is made 30 to 15 minutes before the train leaves. | confirmed | [Annual Report and Accounts 2024-25][ar-2425], Ministry of Railways, p. 27. The file had answered 502 earlier the same day; it opened at the last check. | 30 Dec 2026 |
+| F12. Dropped and refunded | If you booked online and everybody on the ticket is still waiting after the chart, the names are dropped and the fare comes back without your asking, less clerkage. | confirmed for e-tickets | [Refund and cancellation rules][irctc-refund], IRCTC, section 4(a). | 30 Dec 2026 |
+| F13. Clerkage | ₹60 a passenger as of December 2026, plus tax in the AC classes. | confirmed | [Refund and cancellation rules][irctc-refund], IRCTC, section 2. [Rajya Sabha question 750][rs-750], 24 July 2026. | 30 Dec 2026 |
+| F14. Nobody travels on the list | Nobody still on the waiting list is allowed in a reserved coach. | confirmed; the page is from about 2014 | [Rules regarding reservation][scr-rules], South Central Railway. | 30 Dec 2026 |
+| F15. How many were left | In 2024-25, 7.5 per cent of reserved passengers stayed on the waiting list, which is 3 in every 40. | confirmed; the 3 in 40 is worked out here | [Lok Sabha question 2957][ls-2957], 17 December 2025. The prose, "puts 7.5 per cent as 3 in every 40, and 7 shared berths as 14 people". | 30 Dec 2026 |
+| F16. Empty on the way | A berth whose passenger doesn't turn up can go to somebody with RAC or on to a later station. | confirmed in outline; no order is given | F6 for RAC. [Annual Report and Accounts 2024-25][ar-2425], p. 27, and [Transfer of vacant berths][pib-transfer], PIB, for later stations. | 30 Dec 2026 |
+| F17. The new system | A new reservation system has been taking over trains since August 2026. | confirmed | [From Queues to Clicks][pib-queues], PIB, 6 August 2026, the table of milestones. | 30 Dec 2026 |
+| F18. The six stations | Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth are invented. | confirmed as far as it can be | Each was typed into the station box of the railways' own [enquiry site][cris-trains], which offered no station of that name. The nearest were Takarkheda, Belmuri, Chital, Dumri, Nekpur and Fuleswar. | 30 Dec 2026 |
+| F19. The gap goes to the first who fits | "That's this page's own rule." Figure 7 can turn it off, and then whoever is first and doesn't fit holds up the rest. | ours; the essay and the notes under figures 1, 4, 6 and 7 say so | Not published (V2a). Figure 1, "confirms you past the people ahead only when what was left is too short for them", and figure 7, "holds you up behind somebody who doesn’t fit, while a place is empty for you". | 30 Dec 2026 |
+| F20. One berth for the whole trip | "A ticket here keeps one berth from start to finish (another rule of this page's)." | ours; the essay and the note under figure 3 say so. So is giving the lowest-numbered berth that fits, which only the notes mention | No official page found states either. | 30 Dec 2026 |
+| F21. A berth stays in its quota until the chart | In the figures a cancelled berth goes only to its own quota's queue, and at the chart the quotas become one pool. | ours as a general rule, and the note under figure 5 says so. F9 supports the first half for 2016, and F10 the second. That the general queue is asked first is ours too, and a caption of figure 7 says so | Figure 5, "moves only the queue of the berth, in all 98 states". | 30 Dec 2026 |
+| F22. Seven cancellations, one at a time | In figure 1 two confirm you, two only move your number, and three do nothing for you. After Kavya's or Imran's, Nikhil gets in from behind you. | worked out here | Figure 1, "has two taps that confirm you, two that only move your number and three that do nothing for you". | 30 Dec 2026 |
+| F23. Five on two berths | Asha and Gopal fill one, Peter, Rukhsar and Manju the other, and six never fit. | worked out here | Figure 2, "never seats more than five", "leaves only Yusuf out when every stretch is sold" and "is solved by the keys of the end-to-end test". | 30 Dec 2026 |
+| F24. Fifteen trips and 190 | Six stations make 15 possible trips and twenty make 190. | worked out here | The prose, "counts trips: 15 between six stations and 190 between twenty". | 30 Dec 2026 |
+| F25. Empty everywhere, and full | Every stretch of figure 3 has an empty berth, and the whole way would still take two changes. Belmoti to Ekpali gets a berth; Chitvan to Fulpeth, also three stretches, doesn't. | worked out here | Figure 3, "has an empty berth on every leg of every trip, whether or not you wait", "would take two changes of berth, for example at the third and the fourth station" and "makes five trips wait at WL 1 and confirms the other ten". | 30 Dec 2026 |
+| F26. One cancellation, three people | Pooja's moves Bashir, you and Divya. Zoya's berth goes to Divya, because Bashir needs one from Arkheda. | worked out here, by the rule in F19 | Figure 4, "moves three with one cancellation, or two, or nobody". | 30 Dec 2026 |
+| F27. Two number ones | Only Salim or Maria can get you in, whatever else has been cancelled. | worked out here, by the rule in F21 | Figure 5, "moves only the queue of the berth, in all 98 states". | 30 Dec 2026 |
+| F28. The six steps | You go from WL 5 to WL 4 and WL 3, the quotas become one at step 4, and you get the part of berth 4 that was empty from the start. Noor only waited, and freed nothing. | worked out here, by the rules in F19 and F21 | Figure 6, "has six steps, and these tickets for the reader", "has berth 4 empty for you from the start, in the other quota" and "releases berths too short for Gita, Paul and Asif, and long enough for you". | 30 Dec 2026 |
+| F29. The same number, different endings | In figure 7 you're WL 6 in every setting. Arkheda to Dumreli with 14 cancelling reaches WL 1 and is dropped; Belmoti to Chitvan in the pooled queue with 10 is WL 5 and gets in. With 0, nobody does. | worked out here | Figure 7, "books you as WL 6 behind 23 on the lists in every setting", "drops a WL 1 and confirms a WL 5: the two settings the prose sends the reader to" and "lets nobody in and drops all 23 when nobody cancels". | 30 Dec 2026 |
+| F30. Only a cancellation helps | "Once every stretch of this train is sold", more bookings only make the list longer, and it takes a cancellation to let anybody in. | true of the model, and the sentence says "this train" | Figure 7, "never lets anybody in without a cancellation once every stretch is sold, on 200 crowds and by both rules". | 30 Dec 2026 |
+| F31. What the switch changes | For most settings nothing. Where it changes your result you usually do better with skipping, and Arkheda to Dumreli in the general queue with 14 cancelling gets a seat only with the switch off. | worked out here. The counts are settings of an invented train and are not printed | Figure 7, "ends better for you with skipping in 145 of 630 cases, worse in 16 and the same in the rest". | 30 Dec 2026 |
+
+### Where the brief was corrected
+
+- **Past a point nobody new gets in.** False: with up to 20 cancellations the number who get in goes on rising after a level stretch (`tests/rail/figures.test.ts`, "levels off without coming to a stop"). F30 stands in its place.
+- **A third does nothing for you.** It is two things, and the captions tell them apart: in two of the three somebody behind you gets in, and in one nobody does.
+- **Trips dragged onto one berth.** Figure 2 has two, because five passengers need two.
+- **Tatkal is left out.** It is named once, because its page is the clearest official statement that a berth is sold in stretches.
+
+### Still open
+
+- Resolved: the five PIB pages, which refused a check on the afternoon of 30 December 2026, opened that evening and agree with V1a, V1d, F4, F7 and F9.
+- Left for the owner: the first chart's hours have changed several times since July 2025, and a new reservation system is taking over. Recheck V1a, V1d and F17 before a later update.
+- Resolved by softening: the ministry announced new refund cut-offs in March 2026 and told the Rajya Sabha in July that the old ones hold for most trains. The essay mentions neither, only the clerkage for people still waiting, which both the July reply and IRCTC's page give.
+- Cut: that berths are given out to balance the coach. Nothing official was found, and the essay leaves the claim alone.
+- Cut: booking opens 60 days ahead. The essay doesn't need it.
+- Cut: that the Vande Bharat Sleeper has no waiting list. The ministry's own reply speaks of its waiting-list passengers.
+
+## Essay 7: How a lift decides where to stop
+
+The building, its people and its crowds are invented, and every time the essay or a figure prints is worked out by `lib/lift` and pinned in `tests/lift/essay.test.ts`. Such a number is true of that model and says nothing about a real building. The whole file was run again on 30 December 2026.
+
+Every source below was opened on 30 December 2026, the day the essay was written, and the passage named was read. "Beyond the Up Peak" is a scan and was read as pictures of its pages, and so was the Hindi page of the BIS note. The essay describes no maker's present system: it goes by standards, patents and papers that are open to anybody.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1. Which Indian standard is in force | IS 14665, from 2000, is India's older lift standard and has been withdrawn. The essay quotes it with its year and as withdrawn. IS 17900 has taken its place, and the essay calls the part it uses "India's 2025 standard for disabled access". | confirmed; no date of withdrawal is given, and nothing on whether the new standard is compulsory | [Lifts committee, published and withdrawn standards][lift-bis-list], Bureau of Indian Standards, a list generated on 30 December 2026: every part of IS 14665 is in Annexure I, "Withdrawn/Superseded", Part 2/Sec 1 as entry 16. | 30 Dec 2026 |
+| V2. Nothing quoted from a standard that was not open | The text of the new Indian lift standard, ISO 8100-32 and CIBSE Guide D was not found open to read, and the essay takes nothing from it. What it says of the 2025 standard is what the Bureau's own public note on it says. | confirmed | [IS 17900 (Part 7/Sec 4):2025, Standard of the Month][lift-bis-door], Bureau of Indian Standards, January 2026. [IS 14665 (Part 2/Sec 1):2000][lift-is14665] is open in full. | 30 Dec 2026 |
+| V3. Every number from the simulation, run again | Each number has a test. The rows F19 to F29 name them. | confirmed | `tests/lift/essay.test.ts`, all tests of the finished library. | 30 Dec 2026 |
+| V4. The court case and the patents | Nothing about the 1938 case or the patents of 1922 and 1925. The essay uses the Otis patent of 1982 only (F7, F13). | cut for length; the passages were opened again and F5 holds | [Otis Elevator Co. v. 570 Building Corp.][lift-court], 1938. [US 1,694,823][lift-1694823], [US 1,904,647][lift-1904647], [US 4,363,381][lift-otis] and [US 4,991,694][lift-friedli], Google Patents. | 30 Dec 2026 |
+
+On V2, the English page of the Bureau's note says only that the time the doors stay open is adjustable. The 3 and the 20 seconds are on its Hindi page.
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. Floor order | Collective control is the commonest way to run a single lift. The lift takes floors as it comes to them, whatever order people pressed in. | confirmed; "commonest" is given as Barney's, of automatic control, in 2014 | [The History of Lift Traffic Control][lift-barney], Gina Barney, 2014, section 2.2. [IS 14665 (Part 2/Sec 1):2000][lift-is14665], since withdrawn, 8.2.4 (p. 13). | 30 Dec 2026 |
+| F2. One button | A one-button kind, suited to flats, takes every call from a landing to mean down and ignores it on the way up. So a lift that climbs past you with room inside "may be" doing what it was set to do. | confirmed; "suited to", never "common in", because nobody was found to have counted | [Barney][lift-barney], section 2.4. [IS 14665][lift-is14665], 8.2.6 (p. 14). | 30 Dec 2026 |
+| F3. Two buttons | A lift stops for calls in its own direction and answers the others when it has turned. Two buttons on the landing tell it which way each caller is going. | confirmed | [Barney][lift-barney], section 2.5. [IS 14665][lift-is14665], 8.2.7 (p. 14). | 30 Dec 2026 |
+| F4. A full lift | A lift can pass you because it is full, and it keeps your call for later. By KONE's glossary that is usually at 60 to 80 per cent of rated load. | confirmed; "can", because the old standard describes it as something that can be provided, and the percentages only as KONE's own | [IS 14665][lift-is14665], 8.3.3 (p. 15). [Glossary][lift-kone], KONE, "bypass load function", an undated page that does not say who sets the limit. | 30 Dec 2026 |
+| F5. Who patented it | Nothing. If a sentence comes back: Otis applied for the one-button version in 1922 and the two-button version in 1925, and a court described both in 1938. | cut for length, not for doubt; never "invented", and not "patents of the 1920s", because they were granted in December 1928 and April 1933 | [Otis Elevator Co. v. 570 Building Corp.][lift-court], 1938. [US 1,694,823][lift-1694823] and [US 1,904,647][lift-1904647], Google Patents. | 30 Dec 2026 |
+| F6. The elevator algorithm | A disk arm that always went to the nearest request could leave a far one waiting. Sweeping back and forth gives the far ones their turn, and that is called the elevator algorithm. | confirmed; not "borrowed" from lifts, which no source says | [Operating Systems: Three Easy Pieces][lift-ostep], chapter 37, R. and A. Arpaci-Dusseau, p. 11 and the page after. | 30 Dec 2026 |
+| F7. What a stop costs | A 1982 patent from Otis allows 10 or 11 seconds. | confirmed: 11 for a call from a landing, 10 for one from inside. Filed in 1979, granted on 14 December 1982 | [US 4,363,381][lift-otis], Google Patents, the steps that add stop times. | 30 Dec 2026 |
+| F8. The times of the model | The times for doors, starting and stopping are rounded from a worked example by Richard Peters. | confirmed; the rounding is ours. He has 1.8 s to open, 2.9 s to close, 2 s open and 1.2 s for each person in or out, which the model makes 2, 3 and at least 3. The speed of 1.5 m/s and the 3 m floors are ours, not his | [The Application of Simulation to Traffic Design and Dispatcher Testing][lift-peters-sim], Richard Peters, Table 1 (p. 129). `lib/lift/time.ts`. | 30 Dec 2026 |
+| F9. A faster lift in a hotel | Peters and Sung simulated a hotel in Zurich, where 3.15 metres a second was hardly any better than 2.5. | confirmed, for the average wait at the morning peak; not "twice the speed" | [Beyond the Up Peak][lift-zurich], Richard Peters and Anthony Sung, example 3 (pp. 281-282). They give the same reason: the lifts stop so often that they rarely run at full speed. | 30 Dec 2026 |
+| F10. Door times in India | India's 2025 standard for disabled access has the time the doors stay open adjustable, from 3 seconds to 20. | confirmed; keep "adjustable" | [IS 17900 (Part 7/Sec 4):2025, Standard of the Month][lift-bis-door], Bureau of Indian Standards, January 2026, Hindi page. | 30 Dec 2026 |
+| F11. The close button in the US | Under US accessibility rules it can't cut the first 3 seconds short. | confirmed; "accessibility rules", because no other US rule was read | [Guide to the ADA Standards, chapter 4][lift-ada], US Access Board. | 30 Dec 2026 |
+| F12. Estimated time of arrival | Barney dates it to the 1970s and wrote in 2014 that many systems on sale were still built on it. | confirmed, dated 2014 | [Barney][lift-barney], section 5.1. | 30 Dec 2026 |
+| F13a. How often a choice is worked out | The routine in the Otis patent is meant to run about five times a second. | confirmed; "is meant to", because the patent says that it is contemplated, and it describes no product | [US 4,363,381][lift-otis], Google Patents. | 30 Dec 2026 |
+| F13b. Changing its mind | Most systems will give your call to another lift if things change, Peters wrote in 2014. By the rule accepted in Japan in 2004 a first choice stands, as it does in these figures. | confirmed, with both dates | [Elevator Dispatching][lift-dispatch], Richard Peters, 2014, section 5.3. [Optimal Parking in Group Elevator Control][lift-merl], Mitsubishi Electric Research Laboratories, 2004, section II. | 30 Dec 2026 |
+| F14. What makers publish | "As of December 2026 no maker seems to publish that." | softened to what was found | Nobody was found who publishes the rules of a system on sale. [Elevator Dispatching][lift-dispatch], section 6, says that suppliers' claims rest on their own assumptions and that checking them needs open data. | 30 Dec 2026 |
+| F15. Saying your floor first | Barney credits the idea to Leo Port, in 1961. | confirmed; given as Barney's, because "first" is hers | [Barney][lift-barney], section 5.3.2. [Understanding the Benefits and Limitations of Destination Dispatch][lift-destination], Richard Peters, 2006, reference 1, has his Australian patent application of 14 February 1961. | 30 Dec 2026 |
+| F16. When it helps | The wait may be longer and the whole trip shorter. In a lunch that Peters simulated in 2006, the two systems did about equally well. | confirmed, in simulation | [Barney][lift-barney], section 5.3.2. [Peters 2006][lift-destination], sections 4 and 5. | 30 Dec 2026 |
+| F17. Who goes where | Of a hundred people in the model, 85 go up, 10 down and 5 between floors in the morning, and 45, 45 and 10 at lunch. The essay says only that people go both ways at lunch and that most are on their way down in the evening. | confirmed for morning and lunch; the evening is ours, the morning turned round | [BCO Guide to Specification 2014: Vertical Transportation][lift-scott], Adam Scott, 2014, Table 2. `MIX` in `lib/lift/crowd.ts`. | 30 Dec 2026 |
+| F18. Ways to share out the calls | Four lifts and five calls can be paired in 1,024 ways. | confirmed | [Elevator Dispatching][lift-dispatch], section 4.3. `tests/lift/essay.test.ts`, "has 1,024 ways to give five calls to four lifts". | 30 Dec 2026 |
+| F19. The same second | The lift goes by after 12 seconds with one passenger and room for seven more, and you are on the seventh floor after 57 seconds either way. If it stops, you are inside 23 seconds sooner and the other passenger is out 11 seconds later. | worked out here | `tests/lift/essay.test.ts`, "steps through these moments, and passes you at 12 seconds with one of eight places taken", "brings somebody going up home in the same second, from floor 6 up" and "gets you in 23 seconds sooner and the other passenger out 11 seconds later by stopping". | 30 Dec 2026 |
+| F20. When being passed does cost you | To the fourth floor it takes 28 seconds if the lift stops and takes you straight up, and 51 by the lift's rule. The other passenger is out after 47 seconds instead of 21. | worked out here; figure 1 does not offer this floor | `tests/lift/essay.test.ts`, "does not for 4 and 5, where the nearest rule takes them up before it takes the rider down". | 30 Dec 2026 |
+| F21. Three callers | All down after 78 seconds by the oldest call, and after 62 by the other two rules. Asha waits 28 seconds instead of 9. Nearest first has the shortest average wait, 26 seconds against 28. | worked out here | `tests/lift/essay.test.ts`, "passes the one who pressed first, and all three are home 16 seconds sooner than by age" and "has these waits, for Asha, Bilal and Chitra, and nearest first has the lowest average". | 30 Dec 2026 |
+| F22. The eighth floor | With a short trip every 20 seconds Zoya waits 10 min 43 s, until the others stop coming, and 39 seconds under the lift's rule at every setting. The others wait 12 seconds on average under either rule. | worked out here | `tests/lift/essay.test.ts`, "leaves her there for as long as the stream lasts, once it is dense enough", "fetches her in 39 seconds under the lift rule, however many come" and "has these waits for everybody else, 12 seconds on average under both rules at one every 20 seconds". | 30 Dec 2026 |
+| F23. Nearest first over many crowds | Over 60 invented crowds it had the shortest average wait again. | worked out here, for one lift; no number may be given | `tests/lift/essay.test.ts`, "is not a matter of a bad average: over 60 days of each kind nearest first has the shortest average wait". Each "day" there is 20 minutes, which is why the essay says "crowds". It holds for each of six kinds: morning, lunch and evening, with 2 and with 4 people a minute. | 30 Dec 2026 |
+| F24. A stop in seconds and floors | 25 seconds without a stop and 69 with four, so 11 a stop, in which the lift could ride five and a half floors. Eight people lose 88 seconds between them. | worked out here, at 1.5 m/s and 3 m a floor | `tests/lift/essay.test.ts`, "has four stops cost 44 seconds, and twice the speed give back 2 of them", "has a stop of 11 seconds: 2 to open, 3 open, 3 to close and 3 to slow down and start again" and "has eight people lose 88 seconds between them, a minute and a half". | 30 Dec 2026 |
+| F25. Twice the speed | It saves 8 seconds without stops and 2 with the four that the figure starts with, because over two floors the lift never gets up to full speed. | worked out here; set to 3 metres a second it tops out at 2 | `tests/lift/essay.test.ts`, "gives back this many seconds at twice the speed, wherever the stops are", "has four stops cost 44 seconds, and twice the speed give back 2 of them" and "never gets up to 3 metres a second over two floors, and does on the whole trip". | 30 Dec 2026 |
+| F26. The closest lift | Lift 3, one floor away, takes 45 seconds, and lift 1, five floors away, takes 15. In this model a closer lift only loses when it has a stop to make first. | worked out here, over all 1,264 states of a lift | `tests/lift/essay.test.ts`, "has the closest of three lifts come last, 30 seconds after the soonest" and "never has a closer lift lose unless it had a stop to make first". | 30 Dec 2026 |
+| F27. The queue of 24 | At 60 seconds 15 people are on the ground floor and no lift is there yet. With buttons eight people in one lift want seven floors, and with floors said first no lift leaves the ground with more than three. The average wait goes from 29 to 33 seconds and the average trip from 75 to 63. Nine wait longer and get there sooner, and six get there later. At lunch the gain is 7 seconds instead of 12. | worked out here, for one invented queue; no percentage may be given | `tests/lift/essay.test.ts`, "starts with 15 of the 17 who begin on the ground waiting there at 60 seconds, and no lift there", "sends eight people off with seven floors to visit, and never more than three once they have said them", "has these sums, and the ride is what is left of the trip when both are rounded", "has 9 of 24 wait longer and get there sooner, and 6 get there later; at lunch 3 and 7" and "makes the trip 12 seconds shorter after a wait 4 seconds longer, and 7 shorter at lunch, where the wait falls too". | 30 Dec 2026 |
+| F28. The building when it is full | With three lifts in the morning the average wait stays under 25 seconds up to 10 people a minute. At 14 it is 108 seconds, with 40 people still waiting after 20 minutes, and a fourth lift brings the wait down to 19. | worked out here | `tests/lift/essay.test.ts`, "keeps the wait low and then lets it jump", "leaves more people waiting than the lifts hold when it is swamped, never fewer than nine" and "is saved by a fourth lift when it is full, and by sending idle lifts down when it is quiet". | 30 Dec 2026 |
+| F29. Where an empty lift waits | With 2 people a minute in the morning a fourth lift takes the wait from 12 seconds to 11, and sending three empty ones to the ground takes it to 4. In the evening the fifth floor gives 11 seconds against 15 at 2 a minute, and 74 against 57 at 16. | worked out here | `tests/lift/essay.test.ts`, "keeps the wait low and then lets it jump", "has these other curves", "is saved by a fourth lift when it is full, and by sending idle lifts down when it is quiet" and "has the middle of the building as the better place to wait on a quiet evening, and not on a busy one". | 30 Dec 2026 |
+
+On F19, the claim is only that being passed costs you nothing "here". It holds for the sixth, seventh and eighth floors, and F20 gives a floor where it does not.
+
+On F4, eight of ten places is the model's own limit. It is not offered as what any lift does.
+
+### Where the brief was corrected
+
+- **The same second either way.** It is true from the sixth floor up and false for the fourth and fifth, so figure 1 offers only the seventh, and the essay gives the fourth as the case where it fails.
+- **A stop costs about five floors.** In this model it is five and a half, and only at 1.5 metres a second.
+- **The average looks fine.** Only the average of everybody else does. With Zoya in it, it is 32 seconds against 13 (`tests/lift/essay.test.ts`, "shows in the average too, unless she is left out of it").
+- **The closest lift often isn't the soonest.** How often depends on how the settings are drawn, so the essay says only when it can happen.
+- **Grouping saves stops in the morning.** In this queue the doors open 23 times instead of 25, and 24 times either way at lunch. The essay speaks of the shorter trip instead.
+- **Disk drives borrowed the idea.** The book says that the rule is called after the lift, and nothing about who took it from whom.
+- **Otis patented the rule in the 1920s.** It applied then. Both patents were granted later (F5).
+
+### Still open
+
+- Resolved by softening: no maker was found that publishes the rules of what it sells today, and that is all the essay says. Nobody can show that none does.
+- Resolved: IS 14665 is quoted although it is withdrawn, because it is the clearest open Indian text. The essay gives its year and says that it is withdrawn.
+- Cut: any percentage for what saying your floor first saves, how many lifts India has, and how common one-button lifts are. No source fit to cite was found.
+- Cut: whether IS 17900 is compulsory, and the day IS 14665 was withdrawn. Only trade websites speak of either, and on the first they disagree.
+- Cut: Port's building in Australia and the first modern system of about 1990. Both are in Barney's paper and were left out for length.
+- Left for the owner: nothing here has been timed on a real lift. A stopwatch in any lift would show how close 11 seconds a stop is.
+- Left for the owner: the committee's list and KONE's glossary are pages that change. Open them again at the next update.
+
 [iso2006]: https://law.resource.org/pub/us/cfr/ibr/inc/iec/iec.18004.2006.pdf
 [iso2024]: https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec18004%7Bed4.0%7Den.pdf
 [denso-version]: https://www.qrcode.com/en/about/version.html
@@ -579,3 +726,41 @@ Each rule about Android that the essay or a figure states cites at least one pag
 [bg-audio]: https://developer.android.com/about/versions/17/changes/bg-audio
 [power-pie]: https://developer.android.com/about/versions/pie/power
 [pixel-saver]: https://support.google.com/pixelphone/answer/6187458
+
+[pib-reforms]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244597
+[nis-apr26]: https://newindiasamachar.pib.gov.in/WriteReadData/flipbook/2026/Apr/2nd/English/files/basic-html/page7.html
+[pib-vbs]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2238430
+[pib-charts]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=1566500
+[pib-rac]: https://www.pib.gov.in/newsite/PrintRelease.aspx?relid=155650
+[pib-transfer]: https://www.pib.gov.in/newsite/PrintRelease.aspx?relid=151255
+[pib-queues]: https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc202686945401.pdf
+[cris-quota]: https://www.indianrail.gov.in/enquiry/StaticPages/StaticEnquiry.jsp?StaticPage=quota_Code.html&locale=en
+[cris-tatkal]: https://www.indianrail.gov.in/enquiry/StaticPages/StaticEnquiry.jsp?StaticPage=tatkal_Scheme.html&locale=en
+[cris-pnr]: https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html
+[cris-trains]: https://www.indianrail.gov.in/enquiry/TBIS/TrainBetweenImportantStations.html
+[ls-666]: https://sansad.in/getFile/lsapps/loksabhaquestions/annex/185/AU666_PLFFfc.pdf?source=lsapps
+[ls-1576]: https://sansad.in/getFile/lsapps/loksabhaquestions/annex/183/AU1576_ZalrlW.pdf?source=lsapps
+[ls-2957]: https://sansad.in/getFile/lsapps/loksabhaquestions/annex/186/AU2957_hOInf2.pdf?source=lsapps
+[rs-750]: https://sansad.in/getFile/annex/271/AU750_bKy9Ny.pdf?source=pqars
+[scr-rules]: https://scr.indianrailways.gov.in/scr-view/HQ/Head%20Quarter/1406196638569-Rules%20regarding%20Reservation.pdf
+[irctc-refund]: https://contents.irctc.co.in/en/RefundCancellationRules.pdf
+[ar-2425]: https://rb.indianrailways.gov.in/public/cms/pdf/reports/Indian_Railways_Annual_Statistical_Statements,_2024-25_%28Bilingual%29/Indian_Railways_Annual_Report_&_Accounts,_2024-25_%28English%29/2026/06/1782386716259INDIAN_RAILWAYS_ANNUAL_REPORT__ACCOUNTS,_2024-25_%28ENGLISH%29_%281%29.pdf
+
+[lift-is14665]: https://law.resource.org/pub/in/bis/S05/is.14665.2.1-2.2000.pdf
+[lift-bis-list]: https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/259/
+[lift-bis-door]: https://www.bis.gov.in/som_january_2026/?lang=en
+[lift-barney]: https://liftescalatorlibrary.org/paper_indexing/papers/00000073.pdf
+[lift-peters-sim]: https://liftescalatorlibrary.org/paper_indexing/papers/00000049.pdf
+[lift-scott]: https://liftescalatorlibrary.org/paper_indexing/papers/00000054.pdf
+[lift-ostep]: https://pages.cs.wisc.edu/~remzi/OSTEP/file-disks.pdf
+[lift-kone]: https://www.kone.com.au/tools-downloads/glossary/
+[lift-otis]: https://patents.google.com/patent/US4363381A/en
+[lift-zurich]: https://download.peters-research.com/library/Beyond_the_Up_Peak.pdf
+[lift-ada]: https://www.access-board.gov/ada/guides/chapter-4-elevators-and-platform-lifts/
+[lift-dispatch]: https://download.peters-research.com/library/Elevator_Dispatching.pdf
+[lift-destination]: https://download.peters-research.com/library/Understanding_the_Benefits_and_Limitations_of_Destination_Dispatch.pdf
+[lift-merl]: https://merl.com/publications/docs/TR2004-044.pdf
+[lift-court]: https://hallapproved.com/us/cases/ca2/1938/6976946
+[lift-1694823]: https://patents.google.com/patent/US1694823A/en
+[lift-1904647]: https://patents.google.com/patent/US1904647A/en
+[lift-friedli]: https://patents.google.com/patent/US4991694A/en

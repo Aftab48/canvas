@@ -55,4 +55,24 @@ export const figures: Figures = {
   'phone-ring/5': () => import('./phone-ring/figures/5-beat-the-deadline'),
   'phone-ring/6': () => import('./phone-ring/figures/6-miss-the-call'),
   // phone-ring: end
+
+  // train-ticket: begin
+  'train-ticket/1': () => import('./train-ticket/figures/1-cancel-somebody'),
+  'train-ticket/2': () => import('./train-ticket/figures/2-share-one-berth'),
+  'train-ticket/3': () => import('./train-ticket/figures/3-find-one-berth-all-the-way'),
+  'train-ticket/4': () => import('./train-ticket/figures/4-two-to-a-berth'),
+  'train-ticket/5': () => import('./train-ticket/figures/5-two-number-ones'),
+  'train-ticket/6': () => import('./train-ticket/figures/6-make-the-chart'),
+  'train-ticket/7': () => import('./train-ticket/figures/7-fill-the-train'),
+  // train-ticket: end
+
+  // lift: begin
+  'lift/1': () => import('./lift/figures/1-press-the-button'),
+  'lift/2': () => import('./lift/figures/2-three-rules-three-callers'),
+  'lift/3': () => import('./lift/figures/3-wait-on-the-eighth-floor'),
+  'lift/4': () => import('./lift/figures/4-count-what-a-stop-costs'),
+  'lift/5': () => import('./lift/figures/5-which-lift-should-answer'),
+  'lift/6': () => import('./lift/figures/6-say-your-floor-first'),
+  'lift/7': () => import('./lift/figures/7-run-the-building'),
+  // lift: end
 }
