@@ -367,7 +367,7 @@ For motion that shows the mechanism itself:
 | --- | --- |
 | `Route` | A token that travels one hop. Below |
 | `useClock(figure, onTick, onEnd?)` | A replay. `figure` is the ref you gave `<Figure>`. `start(length, from?)` and `stop()`, with a tick every frame. The length comes from data or from `tokenMs('--t-travel')`. `onEnd('over')` says that it has run out and `onEnd('left')` that the figure has left the screen. Your own `stop()` calls neither. With reduced motion there is one tick, at the end |
-| `useSettled({ x, y }, now?)` | Numbers that go to a new value over `--t-move`. Draw with what it returns, and compute with your state. It goes there at once during a drag, for a key on a free handle, at Reset, and when `now` is true. After a button, or a key on a slider, it settles. Pass `now` while a clock of yours changes the numbers, or each tick would start a glide of its own. A key that wasn't in the record before, or was `NaN`, appears in its new place |
+| `useSettled({ x, y }, now?)` | Numbers that go to a new value over `--t-move`. Draw with what it returns, and compute with your state. It goes there at once during a drag, for a key on a free handle, at Reset, and when `now` is true. After a button, or a key on a slider, it settles. Pass `now` while a clock of yours changes the numbers, or each tick would start a glide of its own. A key that wasn't in the record before, or was `NaN`, appears in its new place. For one drawing after a change it can still hold numbers of things that have gone, so ask your state who is there and never this |
 | `useReducedMotion()`, `useOnScreen(ref)` | Rarely needed, because everything above asks for itself |
 
 ### A token on a route

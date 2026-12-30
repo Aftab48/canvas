@@ -13,8 +13,8 @@ It lives at https://canvas.aftabalam.tech.
 | 3 | [How your phone finds you](https://canvas.aftabalam.tech/phone-location) | Published |
 | 4 | [How a blood request finds a donor](https://canvas.aftabalam.tech/blood-donor) | Published |
 | 5 | [How a phone decides to ring](https://canvas.aftabalam.tech/phone-ring) | Published |
-| 6 | How a waitlisted train ticket gets confirmed | Coming |
-| 7 | How a lift decides where to stop | Coming |
+| 6 | [How a waitlisted train ticket gets confirmed](https://canvas.aftabalam.tech/train-ticket) | Published |
+| 7 | [How a lift decides where to stop](https://canvas.aftabalam.tech/lift) | Published |
 
 ## Running it
 
@@ -53,7 +53,7 @@ Next.js would normally add about 137 kB of its own JavaScript to each page. A st
 app/        pages: contents, one essay, about
 content/    one folder per essay: essay.mdx, meta.ts, figures/
 kit/        the shared parts every figure is assembled from
-lib/        the mechanisms: qr, upi, gps, blood, ring. No React in here
+lib/        the mechanisms: qr, upi, gps, blood, ring, rail, lift. No React in here
 islands/    the browser entry that wakes figures up
 strings/    every word of the interface, in one file
 styles/     tokens.css holds every colour, size and duration
