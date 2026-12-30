@@ -1,6 +1,6 @@
 'use client'
 
-import { useReducer, useRef } from 'react'
+import { memo, useReducer, useRef } from 'react'
 import { Choice } from '@/kit/Choice'
 import { Figure } from '@/kit/Figure'
 import { count as counted, fmt, list, measure } from '@/kit/format'
@@ -65,7 +65,8 @@ const PLACES: Record<Layout['name'], { by: Places[]; numbers: number; panel: Pan
       { top: 9, ground: 288, pitch: 27, left: 24, car: { width: 34, height: 23 }, person: 17, stand: 16, gap: 8 },
       78,
       46,
-      (count) => ({ from: 64 + 46 * count, to: 340, y: 62, gap: 59, tall: 14, clock: 290 }),
+      // Four strips just fit. Fewer stand further apart, so that larger type has room under each.
+      (count) => ({ from: 64 + 46 * count, to: 340, y: 62, gap: count < 4 ? 78 : 59, tall: 14, clock: 290 }),
     ),
     numbers: 12,
     panel: { plate: { x: 22, y: 340, width: 316, height: 105 }, x: 56, y: 369, across: 62, down: 50, columns: 5, radius: 18, spot: 50 },
@@ -99,6 +100,8 @@ interface State extends Standing {
   held: lift.Start | null
   /** The floor that was pressed last. */
   fresh: number | null
+  /** How often they have all come, so that each time is read out, also in the same words as the one before. */
+  runs: number
 }
 
 type Action =
@@ -115,12 +118,15 @@ type Action =
 const LIFTS: readonly lift.Start[] = [{ floor: 9 }, { floor: 7, riders: [6] }, { floor: 3, riders: [5, 8] }, { floor: 0, riders: [2, 6] }]
 const START: State = {
   lifts: LIFTS, count: 3, asked: lift.ask(LIFTS.slice(0, 3)), panel: 2,
-  guess: null, looked: false, sent: false, held: null, fresh: null, at: 0, running: false,
+  guess: null, looked: false, sent: false, held: null, fresh: null, at: 0, running: false, runs: 0,
 }
 
 /** The lifts are where the reader has put them, and nothing has been guessed about that. */
 function set(state: State, lifts: State['lifts'], count = state.count): State {
-  return { ...state, lifts, count, asked: lift.ask(lifts.slice(0, count)), guess: null, sent: false, at: 0, running: false, fresh: null }
+  const asked = lift.ask(lifts.slice(0, count))
+  // A lift that hasn't changed keeps its run, so that a drag draws only the lift in the hand.
+  asked.lifts = asked.lifts.map((one, i) => (lifts[i] === state.lifts[i] && state.asked.lifts[i]) || one)
+  return { ...state, lifts, count, asked, guess: null, sent: false, at: 0, running: false, fresh: null }
 }
 
 const put = (lifts: State['lifts'], which: number, start: lift.Start) => lifts.map((one, i) => (i === which ? start : one))
@@ -132,7 +138,7 @@ function reduce(state: State, action: Action): State {
       return { ...state, guess: action.guess, sent: true, at: 0, running: true }
     case 'stand':
       // Wherever the clock was cut short: there is no other way on from the middle of a run.
-      return { ...state, at: state.asked.last, running: false, looked: true }
+      return { ...state, at: state.asked.last, running: false, looked: true, runs: state.runs + 1 }
     case 'back':
       return { ...state, guess: null, sent: false, at: 0, running: false }
     case 'hold':
@@ -158,7 +164,7 @@ function reduce(state: State, action: Action): State {
 
 export default function WhichLiftShouldAnswer() {
   const [state, dispatch] = useReducer(reduce, START)
-  const { lifts, count, asked, panel, guess, looked, sent, running, fresh } = state
+  const { lifts, count, asked, panel, guess, looked, sent, running, fresh, runs } = state
   const inPlay = asked.lifts
   const { key, near, soon } = lift.tellAnswer(asked)
   const soonest = inPlay[soon]!.seconds
@@ -219,6 +225,7 @@ export default function WhichLiftShouldAnswer() {
         looked ? inPlay.map((_, i) => words.describe.answer(i + 1, timeOf(i, true))).join(' ') : words.describe.unknown,
       )}
       say={running ? undefined : said || undefined}
+      sayKey={runs}
       hold={running}
       onReset={() => change({ type: 'reset' })}
       controls={
@@ -273,7 +280,7 @@ export default function WhichLiftShouldAnswer() {
           const yOfCar = (floor: number) => Number(yOf(house, floor))
           return (
             <>
-              <Walls house={house} />
+              <Walls house={house} across />
               <g transform={moveTo(doorOf(house) - stand, yOfCar(lift.WAIT_ON))}>
                 <Body height={person} inked />
               </g>
@@ -397,7 +404,7 @@ export default function WhichLiftShouldAnswer() {
 const inSeconds = (value: number, spoken = false) => measure(String(value), 's', spoken)
 
 /** A lift that stands still, as the reader can take hold of it: yellow, with whoever is inside behind its doors. */
-function Standstill({ house: { car, person }, run, at }: { house: House; run: lift.Run; at: number }) {
+const Standstill = memo(function Standstill({ house: { car, person }, run, at }: { house: House; run: lift.Run; at: number }) {
   const { lifts, people } = lift.look(run, at)
   const seats = seatsIn(run)
   const box = { x: -car.width / 2, y: -car.height / 2, width: car.width, height: car.height }
@@ -422,7 +429,7 @@ function Standstill({ house: { car, person }, run, at }: { house: House; run: li
       <rect {...box} />
     </Mark>
   )
-}
+})
 
 interface StripProps {
   strips: Strips

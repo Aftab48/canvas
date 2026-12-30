@@ -56,6 +56,8 @@ interface State extends Standing {
   fresh: number | null
   /** The clock has been taken to where it stands, by hand or by a run. After a change it stands at the end without that. */
   told: boolean
+  /** How many runs have come to their end, so that each is read out, also in the same words as the one before. */
+  runs: number
 }
 
 type Action =
@@ -67,7 +69,7 @@ type Action =
 
 const FIRST = lift.ride([2, 4, 6, 8])
 // The clock stands at the end, where the whole line is drawn. So it does after every change.
-const START: State = { ride: FIRST, at: FIRST.last, running: false, last: null, fresh: null, told: false }
+const START: State = { ride: FIRST, at: FIRST.last, running: false, last: null, fresh: null, told: false, runs: 0 }
 
 function reduce(state: State, action: Action): State {
   const { stops, speed } = state.ride
@@ -75,16 +77,16 @@ function reduce(state: State, action: Action): State {
     case 'press': {
       const isOn = !stops.includes(action.floor)
       const ride = lift.ride(isOn ? [...stops, action.floor].sort((a, b) => a - b) : stops.filter((floor) => floor !== action.floor), speed)
-      return { ride, at: ride.last, running: false, last: 'stop', fresh: isOn ? action.floor : null, told: false }
+      return { ...state, ride, at: ride.last, running: false, last: 'stop', fresh: isOn ? action.floor : null, told: false }
     }
     case 'speed': {
       const ride = lift.ride(stops, action.speed)
-      return { ride, at: ride.last, running: false, last: 'speed', fresh: null, told: false }
+      return { ...state, ride, at: ride.last, running: false, last: 'speed', fresh: null, told: false }
     }
     case 'play':
       return { ...state, at: action.from, running: true }
     case 'stand':
-      return { ...state, at: action.at, running: false, told: true }
+      return { ...state, at: action.at, running: false, told: true, runs: state.runs + Number(state.running && action.at === state.ride.last) }
     case 'reset':
       return START
   }
@@ -103,7 +105,7 @@ const stepOf = (house: House, axis: Axis, floor: number, from: number, to: numbe
 })
 
 export default function CountWhatAStopCosts() {
-  const [{ ride, at, running, last, fresh, told }, dispatch] = useReducer(reduce, START)
+  const [{ ride, at, running, last, fresh, told, runs }, dispatch] = useReducer(reduce, START)
   const { stops, speed, seconds, direct, lost, moments, run } = ride
 
   const figure = useRef<HTMLElement>(null)
@@ -156,6 +158,7 @@ export default function CountWhatAStopCosts() {
       captionRoom={[words.caption.start]}
       description={words.description(stops.length ? words.descriptionStops(list(stops.map(String)), stops.length === 1) : '', seconds, direct)}
       say={moment && sayMoment(words.say, moment, [words.you], 0)}
+      sayKey={runs}
       hold={running}
       onReset={() => {
         clock.stop()
