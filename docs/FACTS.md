@@ -426,6 +426,77 @@ Each rule about Android that the essay or a figure states cites at least one pag
 - Cut: how an iPhone does the same job. No source was read, so the essay only says it is left out.
 - Left for the owner: Android 18 was in beta in December 2026 and nothing was checked against it. Pager will also change, which is why this file cites a commit.
 
+## Essay 6: How a waitlisted train ticket gets confirmed
+
+The stations, the train and the passengers are invented. Which rules are the railways' own and which belong to this page's model is said row by row below, and "ours" marks the second kind. Nothing here says how the real system picks a berth, whether its list skips somebody whose trip doesn't fit, or which waiting list has better chances, because no official page was found that does.
+
+Every source in the two tables was read on 30 December 2026, the day the essay was finished. The five releases on the Press Information Bureau's own site (PIB below) were read early that day, for the research and again for the plan or the prose. In a last check that afternoon the site answered 403 to every try, so those five are not part of that check. All the others were opened again in it.
+
+Every number the essay or a figure prints that has no row here is worked out by the site's own code and pinned in `tests/rail/essay.test.ts`. A figure's title in this section means the group of that name in that file.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1a. When the first chart is made | The ministry said in March 2026 that it happens 9 to 18 hours before departure. "Before you wake up" for a morning train is our arithmetic: 9 hours before noon is 03:00. | confirmed, dated in the sentence | [Five new reforms under Reform Express][pib-reforms], PIB, 24 March 2026. [New India Samachar, 16 to 30 April 2026][nis-apr26], p. 7, gives the same hours. No later change was found. | 30 Dec 2026 |
+| V1b. The quota page | As of December 2026 the railways list 19 quota codes, among them foreign tourists (FT) and railway staff on duty for the train (RE). | confirmed, counted on the page | [Quotas in Indian Railways][cris-quota], CRIS. | 30 Dec 2026 |
+| V1c. One berth for several legs | The same Tatkal berth may be booked for several stretches of the route. The page's words are "multiple legs", until the charts are made; the essay says "stretches", as the figures do. | confirmed | [Tatkal Scheme][cris-tatkal], CRIS. | 30 Dec 2026 |
+| V1d. Whether RAC still exists | It does, and the Vande Bharat Sleeper, as of March 2026, has none. | confirmed. Talk of ending it is in the press only, and the essay doesn't mention it | [PNR enquiry][cris-pnr], CRIS, still lists it. [From Queues to Clicks][pib-queues], PIB, 6 August 2026, names it among the things the system manages. [Reply on fares and the Vande Bharat Sleeper][pib-vbs], PIB, 11 March 2026, for the train without it. | 30 Dec 2026 |
+| V2a. How the system picks a berth, and whether the list skips | That neither is published. | confirmed as far as it can be: nothing official was found. The essay calls its own rule this page's own rule, and later its guess | The official pages in this section say only that tickets go in order of booking and that the list updates itself. | 30 Dec 2026 |
+| V2b. Which list has better chances | That none of the official pages the essay lists says so. | confirmed for the pages listed; no list is ranked | All 17 sources of the essay. | 30 Dec 2026 |
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. The order, and what moves the list | Tickets go in the order people book them: confirmed first, then RAC and the waiting list. The list moves up by itself when somebody who booked earlier cancels, and when unused quota is released at the first chart. | confirmed | [Lok Sabha question 666][ls-666], 23 July 2025. | 30 Dec 2026 |
+| F2. The two statuses and the codes | The enquiry page gives a booking status and a current status. CNF is confirmed, WL a waiting-list number, GNWL the general list and PQWL the pooled quota's. | confirmed. No page explains the two statuses in words, so the essay only names them | [PNR enquiry][cris-pnr], CRIS, the column headings and the table of symbols. | 30 Dec 2026 |
+| F3. What the number counts | How many people are ahead of you in your queue. From WL 14 to WL 6, eight of them got a place or gave up, and five are left. | the plain meaning of a place in a queue; no official page says it in words | F1 and F2, and plain subtraction. | 30 Dec 2026 |
+| F4. Berths are sold in stretches | "The railways sell real berths this way too, though you have to piece it together from two official pages." The public chart shows a berth as occupied for the full journey, for part of it, or empty. | softened: no page states it as a general rule in one sentence, so the essay names both | V1c, and [New facility for public viewing of train charts][pib-charts], PIB, 27 February 2019. | 30 Dec 2026 |
+| F5. Tatkal | Tickets that go on sale the day before the train leaves. | confirmed | [Tatkal Scheme][cris-tatkal], CRIS, whose example is a train on the 6th and booking on the 5th. | 30 Dec 2026 |
+| F6. What RAC gives you | You may board, you have a seat, and you pay the full fare. It exists for berths that fall empty because somebody cancelled or didn't turn up. | confirmed | [Lok Sabha question 1576][ls-1576], 4 December 2024, for the purpose and the fare. [Rules regarding reservation][scr-rules], South Central Railway, for boarding with a seat. [Quotas in Indian Railways][cris-quota], CRIS, note, for a berth split into seats. | 30 Dec 2026 |
+| F7. How many berths are shared | In 2016 the ministry raised it to seven in each sleeper coach of the older kind, enough for 14 people. | confirmed, for 2016 and for coaches that are not LHB; no figure for LHB coaches was found | [Ministry increases RAC berths][pib-rac], PIB, 19 December 2016: five side-lower berths became seven. | 30 Dec 2026 |
+| F8. Lists of their own | Several quotas have one. | confirmed | [PNR enquiry][cris-pnr], CRIS, which has separate codes for the general, remote, pooled, roadside, Tatkal and duty-pass lists. | 30 Dec 2026 |
+| F9. The pooled quota at stations on the way | In 2016 the ministry said that people who boarded there got a confirmed berth only if somebody cancelled one in the pooled quota given to that station. | confirmed, as of 2016 and dated in the sentence | [Transfer of vacant berths][pib-transfer], PIB, 29 September 2016. | 30 Dec 2026 |
+| F10. Unused quota | Berths that a quota hasn't used go to RAC and the waiting list when the first chart is made. | confirmed; which of the people waiting gets them is not published | [Lok Sabha question 666][ls-666], 23 July 2025. | 30 Dec 2026 |
+| F11. The second chart | It is made 30 to 15 minutes before the train leaves. | confirmed | [Annual Report and Accounts 2024-25][ar-2425], Ministry of Railways, p. 27. The file had answered 502 earlier the same day; it opened at the last check. | 30 Dec 2026 |
+| F12. Dropped and refunded | If you booked online and everybody on the ticket is still waiting after the chart, the names are dropped and the fare comes back without your asking, less clerkage. | confirmed for e-tickets | [Refund and cancellation rules][irctc-refund], IRCTC, section 4(a). | 30 Dec 2026 |
+| F13. Clerkage | ₹60 a passenger as of December 2026, plus tax in the AC classes. | confirmed | [Refund and cancellation rules][irctc-refund], IRCTC, section 2. [Rajya Sabha question 750][rs-750], 24 July 2026. | 30 Dec 2026 |
+| F14. Nobody travels on the list | Nobody still on the waiting list is allowed in a reserved coach. | confirmed; the page is from about 2014 | [Rules regarding reservation][scr-rules], South Central Railway. | 30 Dec 2026 |
+| F15. How many were left | In 2024-25, 7.5 per cent of reserved passengers stayed on the waiting list, which is 3 in every 40. | confirmed; the 3 in 40 is worked out here | [Lok Sabha question 2957][ls-2957], 17 December 2025. The prose, "puts 7.5 per cent as 3 in every 40, and 7 shared berths as 14 people". | 30 Dec 2026 |
+| F16. Empty on the way | A berth whose passenger doesn't turn up can go to somebody with RAC or on to a later station. | confirmed in outline; no order is given | F6 for RAC. [Annual Report and Accounts 2024-25][ar-2425], p. 27, and [Transfer of vacant berths][pib-transfer], PIB, for later stations. | 30 Dec 2026 |
+| F17. The new system | A new reservation system has been taking over trains since August 2026. | confirmed | [From Queues to Clicks][pib-queues], PIB, 6 August 2026, the table of milestones. | 30 Dec 2026 |
+| F18. The six stations | Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth are invented. | confirmed as far as it can be | Each was typed into the station box of the railways' own [enquiry site][cris-trains], which offered no station of that name. The nearest were Takarkheda, Belmuri, Chital, Dumri, Nekpur and Fuleswar. | 30 Dec 2026 |
+| F19. The gap goes to the first who fits | "That's this page's own rule." Figure 7 can turn it off, and then whoever is first and doesn't fit holds up the rest. | ours; the essay and the notes under figures 1, 4, 6 and 7 say so | Not published (V2a). Figure 1, "confirms you past the people ahead only when what was left is too short for them", and figure 7, "holds you up behind somebody who doesn’t fit, while a place is empty for you". | 30 Dec 2026 |
+| F20. One berth for the whole trip | "A ticket here keeps one berth from start to finish (another rule of this page's)." | ours; the essay and the note under figure 3 say so. So is giving the lowest-numbered berth that fits, which only the notes mention | No official page found states either. | 30 Dec 2026 |
+| F21. A berth stays in its quota until the chart | In the figures a cancelled berth goes only to its own quota's queue, and at the chart the quotas become one pool. | ours as a general rule, and the note under figure 5 says so. F9 supports the first half for 2016, and F10 the second. That the general queue is asked first is ours too, and a caption of figure 7 says so | Figure 5, "moves only the queue of the berth, in all 98 states". | 30 Dec 2026 |
+| F22. Seven cancellations, one at a time | In figure 1 two confirm you, two only move your number, and three do nothing for you. After Kavya's or Imran's, Nikhil gets in from behind you. | worked out here | Figure 1, "has two taps that confirm you, two that only move your number and three that do nothing for you". | 30 Dec 2026 |
+| F23. Five on two berths | Asha and Gopal fill one, Peter, Rukhsar and Manju the other, and six never fit. | worked out here | Figure 2, "never seats more than five", "leaves only Yusuf out when every stretch is sold" and "is solved by the keys of the end-to-end test". | 30 Dec 2026 |
+| F24. Fifteen trips and 190 | Six stations make 15 possible trips and twenty make 190. | worked out here | The prose, "counts trips: 15 between six stations and 190 between twenty". | 30 Dec 2026 |
+| F25. Empty everywhere, and full | Every stretch of figure 3 has an empty berth, and the whole way would still take two changes. Belmoti to Ekpali gets a berth; Chitvan to Fulpeth, also three stretches, doesn't. | worked out here | Figure 3, "has an empty berth on every leg of every trip, whether or not you wait", "would take two changes of berth, for example at the third and the fourth station" and "makes five trips wait at WL 1 and confirms the other ten". | 30 Dec 2026 |
+| F26. One cancellation, three people | Pooja's moves Bashir, you and Divya. Zoya's berth goes to Divya, because Bashir needs one from Arkheda. | worked out here, by the rule in F19 | Figure 4, "moves three with one cancellation, or two, or nobody". | 30 Dec 2026 |
+| F27. Two number ones | Only Salim or Maria can get you in, whatever else has been cancelled. | worked out here, by the rule in F21 | Figure 5, "moves only the queue of the berth, in all 98 states". | 30 Dec 2026 |
+| F28. The six steps | You go from WL 5 to WL 4 and WL 3, the quotas become one at step 4, and you get the part of berth 4 that was empty from the start. Noor only waited, and freed nothing. | worked out here, by the rules in F19 and F21 | Figure 6, "has six steps, and these tickets for the reader", "has berth 4 empty for you from the start, in the other quota" and "releases berths too short for Gita, Paul and Asif, and long enough for you". | 30 Dec 2026 |
+| F29. The same number, different endings | In figure 7 you're WL 6 in every setting. Arkheda to Dumreli with 14 cancelling reaches WL 1 and is dropped; Belmoti to Chitvan in the pooled queue with 10 is WL 5 and gets in. With 0, nobody does. | worked out here | Figure 7, "books you as WL 6 behind 23 on the lists in every setting", "drops a WL 1 and confirms a WL 5: the two settings the prose sends the reader to" and "lets nobody in and drops all 23 when nobody cancels". | 30 Dec 2026 |
+| F30. Only a cancellation helps | "Once every stretch of this train is sold", more bookings only make the list longer, and it takes a cancellation to let anybody in. | true of the model, and the sentence says "this train" | Figure 7, "never lets anybody in without a cancellation once every stretch is sold, on 200 crowds and by both rules". | 30 Dec 2026 |
+| F31. What the switch changes | For most settings nothing. Where it changes your result you usually do better with skipping, and Arkheda to Dumreli in the general queue with 14 cancelling gets a seat only with the switch off. | worked out here. The counts are settings of an invented train and are not printed | Figure 7, "ends better for you with skipping in 145 of 630 cases, worse in 16 and the same in the rest". | 30 Dec 2026 |
+
+### Where the brief was corrected
+
+- **Past a point nobody new gets in.** False: with up to 20 cancellations the number who get in goes on rising after a level stretch (`tests/rail/figures.test.ts`, "levels off without coming to a stop"). F30 stands in its place.
+- **A third does nothing for you.** It is two things, and the captions tell them apart: in two of the three somebody behind you gets in, and in one nobody does.
+- **Trips dragged onto one berth.** Figure 2 has two, because five passengers need two.
+- **Tatkal is left out.** It is named once, because its page is the clearest official statement that a berth is sold in stretches.
+
+### Still open
+
+- Left for the owner: open the five PIB pages once in an ordinary browser before publishing. They were read on 30 December 2026, but the site refused the last check that day. V1a has a second source that did open. The Vande Bharat Sleeper in V1d, the public chart in F4, F7 and F9 rest on them alone.
+- Left for the owner: the first chart's hours have changed several times since July 2025, and a new reservation system is taking over. Recheck V1a, V1d and F17 before a later update.
+- Resolved by softening: the ministry announced new refund cut-offs in March 2026 and told the Rajya Sabha in July that the old ones hold for most trains. The essay mentions neither, only the clerkage for people still waiting, which both the July reply and IRCTC's page give.
+- Cut: that berths are given out to balance the coach. Nothing official was found, and the essay leaves the claim alone.
+- Cut: booking opens 60 days ahead. The essay doesn't need it.
+- Cut: that the Vande Bharat Sleeper has no waiting list. The ministry's own reply speaks of its waiting-list passengers.
+
 [iso2006]: https://law.resource.org/pub/us/cfr/ibr/inc/iec/iec.18004.2006.pdf
 [iso2024]: https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec18004%7Bed4.0%7Den.pdf
 [denso-version]: https://www.qrcode.com/en/about/version.html
@@ -579,3 +650,22 @@ Each rule about Android that the essay or a figure states cites at least one pag
 [bg-audio]: https://developer.android.com/about/versions/17/changes/bg-audio
 [power-pie]: https://developer.android.com/about/versions/pie/power
 [pixel-saver]: https://support.google.com/pixelphone/answer/6187458
+
+[pib-reforms]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244597
+[nis-apr26]: https://newindiasamachar.pib.gov.in/WriteReadData/flipbook/2026/Apr/2nd/English/files/basic-html/page7.html
+[pib-vbs]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2238430
+[pib-charts]: https://www.pib.gov.in/PressReleasePage.aspx?PRID=1566500
+[pib-rac]: https://www.pib.gov.in/newsite/PrintRelease.aspx?relid=155650
+[pib-transfer]: https://www.pib.gov.in/newsite/PrintRelease.aspx?relid=151255
+[pib-queues]: https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/aug/doc202686945401.pdf
+[cris-quota]: https://www.indianrail.gov.in/enquiry/StaticPages/StaticEnquiry.jsp?StaticPage=quota_Code.html&locale=en
+[cris-tatkal]: https://www.indianrail.gov.in/enquiry/StaticPages/StaticEnquiry.jsp?StaticPage=tatkal_Scheme.html&locale=en
+[cris-pnr]: https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html
+[cris-trains]: https://www.indianrail.gov.in/enquiry/TBIS/TrainBetweenImportantStations.html
+[ls-666]: https://sansad.in/getFile/lsapps/loksabhaquestions/annex/185/AU666_PLFFfc.pdf?source=lsapps
+[ls-1576]: https://sansad.in/getFile/lsapps/loksabhaquestions/annex/183/AU1576_ZalrlW.pdf?source=lsapps
+[ls-2957]: https://sansad.in/getFile/lsapps/loksabhaquestions/annex/186/AU2957_hOInf2.pdf?source=lsapps
+[rs-750]: https://sansad.in/getFile/annex/271/AU750_bKy9Ny.pdf?source=pqars
+[scr-rules]: https://scr.indianrailways.gov.in/scr-view/HQ/Head%20Quarter/1406196638569-Rules%20regarding%20Reservation.pdf
+[irctc-refund]: https://contents.irctc.co.in/en/RefundCancellationRules.pdf
+[ar-2425]: https://rb.indianrailways.gov.in/public/cms/pdf/reports/Indian_Railways_Annual_Statistical_Statements,_2024-25_%28Bilingual%29/Indian_Railways_Annual_Report_&_Accounts,_2024-25_%28English%29/2026/06/1782386716259INDIAN_RAILWAYS_ANNUAL_REPORT__ACCOUNTS,_2024-25_%28ENGLISH%29_%281%29.pdf
