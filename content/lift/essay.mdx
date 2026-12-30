@@ -1,13 +1,104 @@
+You press the button on the third floor, and the lift that was coming down from the eighth goes straight past you to the ground before it comes back up. Why didn’t it stop?
+
 <Fig n={1} />
+
+If you pressed Up, the lift went by after 12 seconds with one passenger and room for seven more, and it had you on the seventh floor after 57. Now choose “It stops” and watch the second line. You’re inside 23 seconds sooner, you ride down to the ground and back up, and you get out in the same second as before.
+
+The lift had to go to the ground anyway, and it makes the same stops in either order. So being passed costs you nothing here, and it saves the other passenger 11 seconds.
+
+Press Down and it stops for you, because you’re going its way. A lift like this keeps to one direction for as long as anybody ahead needs it, and only then turns round for the people it passed. That’s <Term definition="the rule by which a lift remembers every call and answers them in the order of the floors, one direction at a time">collective control</Term>, the most common way to run a single lift. India’s older lift standard, IS 14665, from 2000 and since withdrawn, describes it too: the lift takes the floors as it comes to them, whatever order people pressed in.
+
+It isn’t always free. If you only wanted the fourth floor, a lift that stopped and took you straight up would have you there after 28 seconds, and this rule takes 51. The other passenger, though, would get out after 47 seconds instead of 21.
+
+<Note>The building and everybody in it are invented. The times are rounded from a worked example by Richard Peters, who has written many papers on lift traffic.</Note>
+
+But shouldn’t whoever pressed first go first?
+
+## Taking callers in turn
+
+Three people want the ground floor. Asha on the sixth pressed first, then Bilal on the second and Chitra on the eighth, all within two seconds. Press Play, then try “Next ahead”.
 
 <Fig n={2} />
 
+Going by who pressed first sounds fair until you see the line it draws. The lift goes up for Asha, down for Bilal and up again for Chitra, with the first two aboard for the ride, and nobody is down until 78 seconds. “Next ahead” goes straight past Asha, because Chitra is waiting further up. Asha waits 28 seconds instead of 9, and still all three are down after 62.
+
+For that, the lift has to know which way each caller is going, which is why there are two buttons on a landing. Gina Barney’s 2014 history of lift control describes a one-button kind, suited to flats, that takes every call from a landing to mean down, and ignores it on the way up. So if a lift climbs past you with room inside, it may be doing what it was set to do.
+
+“Nearest” got everybody down in 62 seconds as well, and it’s a simpler rule. Why not always go to the closest caller?
+
+## The caller at the top
+
+Zoya is on the eighth floor and wants to go down. Near the ground, for ten minutes, people keep making short trips. Move the slider until one starts every 20 seconds, then press Play.
+
 <Fig n={3} />
+
+Zoya waited 10 min 43 s. Somebody else was always closer, so the lift went back and forth near the ground until the others stopped coming. Choose “Next ahead” and it fetches Zoya in 39 seconds, wherever you leave the slider.
+
+Nearest first isn’t slow on average, though. For Asha, Bilal and Chitra it had the shortest average wait of the three rules, 26 seconds against 28, and it came out shortest again over 60 days of invented callers. What’s wrong with it is the longest wait. The others in figure 3 waited 12 seconds on average under either rule, so from where they stood nothing was the matter.
+
+A computer’s disk can have the same trouble, if its arm always goes to the nearest request. Sweep it back and forth, and the far ones get their turn. That’s called the <Term definition="the same rule in a computer’s disk: the arm sweeps one way and then the other, and picks up requests as it passes">elevator algorithm</Term>.
+
+A lift will also pass you when it’s full (by KONE’s glossary, usually at 60 to 80 per cent of its rated load) and keep your call for later. But if it has room, what would one more stop cost?
+
+## What a stop costs
+
+You’re riding from the ground to the tenth floor, and somebody has pressed 2, 4, 6 and 8. Each stop is a step in the line. Switch a few floors on and off, then make the lift faster.
 
 <Fig n={4} />
 
+The trip takes 25 seconds without a stop and 69 with those four, so a stop costs 11: 2 for the doors to open, 3 open, 3 to close, and 3 lost by slowing down and starting again. This lift could ride past five and a half floors in that time. An Otis patent from 1982 allows 10 or 11 as well. If there are eight people in the lift, they lose 88 seconds between them, about a minute and a half.
+
+Doubling the speed hardly helps. It saves 8 seconds when there are no stops and only 2 with the four you started with, because between floors that close together the lift never gets up to full speed. Peters and Anthony Sung found the same when they simulated a hotel in Zurich: lifts at 3.15 metres a second were hardly any better than lifts at 2.5.
+
+Nor can you always hurry the doors. Under US rules the close button can’t cut the first 3 seconds short, and India’s 2025 standard for disabled access has the open time adjustable, from 3 seconds to 20.
+
+With several lifts, which one should lose the 11 seconds?
+
+## Which lift to send
+
+You’re on the fourth floor, going down. Guess which lift gets to you first, and watch them come. Then move them about, change their buttons, and try to make the closest one win.
+
 <Fig n={5} />
+
+Lift 3 was one floor below you and took 45 seconds, because it had two people to take upstairs before it could turn round. Lift 1 came from five floors away in 15. In this model a closer lift only loses when it has a stop to make first.
+
+So it’s seconds that count. A system that goes by <Term definition="how many seconds it would take a lift to open its doors for you, counting the stops it has to make first">estimated time of arrival</Term> works that out for every lift and sends the soonest. Barney dates this to the 1970s and wrote in 2014 that many systems on sale were still built on it.
+
+More callers make it harder. Four lifts and five calls can be paired in 1,024 ways, and people go on pressing buttons, so that Otis patent works it all out again about five times a second.
+
+All any of them knows about you is that you want to go down. What if you told it where?
+
+## Saying your floor on the landing
+
+It’s morning, and 24 people arrive within a minute. At 60 seconds, where the figure starts, 15 of them are on the ground floor and no lift is there. Play it, then choose “Say your floor” and play it again.
 
 <Fig n={6} />
 
+With two buttons, whoever is nearest the doors gets in, and eight people in one lift wanted seven different floors. When everybody gives a floor first, people going to the same floors can ride together, and no lift here leaves the ground with more than three to visit. That’s <Term definition="a system where you enter your floor on the landing and are told which lift to take">destination control</Term>, which Leo Port proposed in 1961.
+
+You pay for it in waiting. The average wait went up from 29 seconds to 33, while the average trip, from arriving to getting out, came down from 75 to 63. Nine of the 24 waited longer and still got there sooner; six got there later. It’s one invented queue, but Barney describes the same trade.
+
+At lunch people go both ways, and the gain here is 7 seconds instead of 12. Peters simulated a lunch in 2006, and the two systems did about equally well.
+
+Neither gives the building another lift. How big a crowd can three take?
+
+## Filling the building
+
+Same building, a 20-minute morning. Drag “People a minute” to the right until the line shoots up, then look for a setting that brings it down again.
+
 <Fig n={7} />
+
+Up to ten people a minute, the average wait stays under 25 seconds. At 14 it’s 108, and 40 people are still waiting at the end. A fourth lift brings that 108 down to 19.
+
+When it’s quiet, a fourth lift is wasted. With 2 people a minute it takes the wait from 12 seconds to 11, but sending empty lifts back to the ground takes it to 4.
+
+On a quiet evening they do better waiting on the fifth floor. On a busy one that makes things worse.
+
+These waits belong to one invented crowd, so they won’t be your building’s.
+
+## What was left out
+
+- Lifts that change their minds. Most real systems will give your call to another lift if things change. The ones here keep to their first choice, which was the accepted rule in Japan in 2004.
+- What the lifts on sale today really work out. As of December 2026 no maker seems to publish that, so this essay goes by standards, patents and papers.
+- Energy, fire service, goods lifts, lifts with two decks, and towers where some lifts skip floors.
+- People, who hold doors, press both buttons and get out on the wrong floor.
