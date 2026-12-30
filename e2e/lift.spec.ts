@@ -396,7 +396,10 @@ test.describe('figure 4, Count what a stop costs', () => {
       await button(figure, next.moment).press('Enter')
       await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
     }
-    for (const [key, at] of [['ArrowRight', 55], ['Shift+ArrowLeft', 45], ['Home', 0], ['End', 69]] as const) {
+    // The last one too, although the figure stands there at rest without a word.
+    await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(`69 seconds. The doors open on floor 10. You get out. ${verdict.stops}.`)
+    for (const [key, at] of [['Shift+ArrowLeft', 59], ['Home', 0], ['ArrowRight', 1], ['End', 69]] as const) {
       await knobOf(figure).press(key)
       await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
     }
@@ -595,6 +598,17 @@ test.describe('figure 5, Which lift should answer?', () => {
     await page.clock.fastForward(4000)
     await expect(verdictOf(figure)).toHaveText(verdict.last)
     await expect(label(figure, strip(3, 45))).toBeVisible()
+
+    // Sent a second time, the readouts and the caption keep what the strips still show.
+    await guess(figure, 1)
+    await expect(verdictOf(figure)).toHaveText(verdict.running)
+    await expect(label(figure, strip(1, 15))).toBeVisible()
+    await expect(readout(figure, readouts.soonest)).toHaveText(readouts.value(1, `15${S}`))
+    await expect(closest(figure)).toHaveText(readouts.value(3, `45${S}`))
+    await expect(captionOf(figure)).toHaveText(caption.loses(3, 'one floor away', 'two stops', 1, '30 seconds'))
+    await expect(answer(figure)).toHaveText('')
+    await page.clock.fastForward(6000)
+    await expect(answer(figure)).toHaveText(liftFigure5.right(1, '15 seconds'))
 
     // At rest again, and to be taken hold of where they stand: the others go back when one is moved.
     await expect(yellow(figure)).toHaveCount(3)

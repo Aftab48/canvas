@@ -36,7 +36,7 @@ const PLACES: Record<Layout['name'], Places> = {
     numbers: 12,
     clock: { x: 26, y: 302 },
     top: 14,
-    panel: { plate: { x: 22, y: 349, width: 316, height: 105 }, x: 56, y: 378, across: 62, down: 50, columns: 5, radius: 18, spot: 50 },
+    panel: { plate: { x: 22, y: 365, width: 316, height: 105 }, x: 56, y: 394, across: 62, down: 50, columns: 5, radius: 18, spot: 50 },
   },
   wide: {
     house: { top: 10, ground: 376, pitch: 31, left: 48, shafts: [92], car: { width: 32, height: 26 }, person: 21, stand: 8, gap: 8 },
@@ -54,6 +54,8 @@ interface State extends Standing {
   /** What the reader changed last, and the floor if that was a stop. */
   last: 'stop' | 'speed' | null
   fresh: number | null
+  /** The clock has been taken to where it stands, by hand or by a run. After a change it stands at the end without that. */
+  told: boolean
 }
 
 type Action =
@@ -65,7 +67,7 @@ type Action =
 
 const FIRST = lift.ride([2, 4, 6, 8])
 // The clock stands at the end, where the whole line is drawn. So it does after every change.
-const START: State = { ride: FIRST, at: FIRST.last, running: false, last: null, fresh: null }
+const START: State = { ride: FIRST, at: FIRST.last, running: false, last: null, fresh: null, told: false }
 
 function reduce(state: State, action: Action): State {
   const { stops, speed } = state.ride
@@ -73,16 +75,16 @@ function reduce(state: State, action: Action): State {
     case 'press': {
       const isOn = !stops.includes(action.floor)
       const ride = lift.ride(isOn ? [...stops, action.floor].sort((a, b) => a - b) : stops.filter((floor) => floor !== action.floor), speed)
-      return { ride, at: ride.last, running: false, last: 'stop', fresh: isOn ? action.floor : null }
+      return { ride, at: ride.last, running: false, last: 'stop', fresh: isOn ? action.floor : null, told: false }
     }
     case 'speed': {
       const ride = lift.ride(stops, action.speed)
-      return { ride, at: ride.last, running: false, last: 'speed', fresh: null }
+      return { ride, at: ride.last, running: false, last: 'speed', fresh: null, told: false }
     }
     case 'play':
       return { ...state, at: action.from, running: true }
     case 'stand':
-      return { ...state, at: action.at, running: false }
+      return { ...state, at: action.at, running: false, told: true }
     case 'reset':
       return START
   }
@@ -101,7 +103,7 @@ const stepOf = (house: House, axis: Axis, floor: number, from: number, to: numbe
 })
 
 export default function CountWhatAStopCosts() {
-  const [{ ride, at, running, last, fresh }, dispatch] = useReducer(reduce, START)
+  const [{ ride, at, running, last, fresh, told }, dispatch] = useReducer(reduce, START)
   const { stops, speed, seconds, direct, lost, moments, run } = ride
 
   const figure = useRef<HTMLElement>(null)
@@ -109,7 +111,7 @@ export default function CountWhatAStopCosts() {
   const clock = useRun(figure, time, { at, running }, lift.PACE.trip, (now) => dispatch({ type: 'stand', at: now }))
   /** The whole line has been drawn, and the pen is off the paper. */
   const isWhole = !running && at === ride.last
-  const moment = isWhole || running ? undefined : moments.find((one) => one.at === at)
+  const moment = told && !running ? moments.find((one) => one.at === at) : undefined
 
   const plain = useMemo(() => lift.ride([], speed), [speed])
   const target = useMemo(
@@ -203,7 +205,7 @@ export default function CountWhatAStopCosts() {
     >
       <Stage
         wide={{ height: 456 }}
-        narrow={{ height: 462 }}
+        narrow={{ height: 478 }}
         art={({ name }) => {
           const { house, axis, top, panel } = PLACES[name]
           const line = lineOf(house, axis, times)

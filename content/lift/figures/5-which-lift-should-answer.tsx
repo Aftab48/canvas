@@ -31,6 +31,8 @@ interface Strips {
   scale: number
   /** The end of the empty line. */
   to: number
+  /** The height of a box. */
+  tall: number
   /** The height of the time and its pace, which stand under them. */
   clock: number
 }
@@ -44,7 +46,6 @@ interface Places {
 
 /** The longest that a lift can take. */
 const LONGEST = 77
-const TALL = 14
 
 function placesOf(building: Omit<House, 'shafts'>, first: number, gap: number, strips: (count: number) => Omit<Strips, 'scale'>) {
   return COUNTS.map((count): Places => {
@@ -64,17 +65,17 @@ const PLACES: Record<Layout['name'], { by: Places[]; numbers: number; panel: Pan
       { top: 9, ground: 288, pitch: 27, left: 24, car: { width: 34, height: 23 }, person: 17, stand: 16, gap: 8 },
       78,
       46,
-      (count) => ({ from: 64 + 46 * count, to: 340, y: 54, gap: 60, clock: 284 }),
+      (count) => ({ from: 64 + 46 * count, to: 340, y: 62, gap: 59, tall: 14, clock: 290 }),
     ),
     numbers: 12,
-    panel: { plate: { x: 22, y: 324, width: 316, height: 105 }, x: 56, y: 353, across: 62, down: 50, columns: 5, radius: 18, spot: 50 },
+    panel: { plate: { x: 22, y: 340, width: 316, height: 105 }, x: 56, y: 369, across: 62, down: 50, columns: 5, radius: 18, spot: 50 },
   },
   wide: {
     by: placesOf(
       { top: 9, ground: 404, pitch: 36, left: 48, car: { width: 48, height: 30 }, person: 23, stand: 21, gap: 10 },
       150,
       72,
-      (count) => ({ from: 142 + 72 * count, to: 632, y: 104, gap: 88, clock: 431 }),
+      (count) => ({ from: 142 + 72 * count, to: 632, y: 104, gap: 88, tall: 18, clock: 431 }),
     ),
     numbers: 28,
     panel: { plate: { x: 670, y: 44, width: 166, height: 362 }, x: 714, y: 90, across: 78, down: 70, columns: 2, radius: 25, spot: 66 },
@@ -167,8 +168,6 @@ export default function WhichLiftShouldAnswer() {
   const clock = useRun(figure, time, state, lift.PACE.answer, () => dispatch({ type: 'stand' }))
   /** The first is there, so the reader knows whether the guess was right. */
   const isFirstThere = useRead(time, (now) => running && now >= soonest) || (looked && !running)
-  /** All of them are there, or were before. */
-  const isKnown = looked && !running
 
   /** Whatever the reader changes, the clock lets go of the lifts first. */
   const change = (action: Action) => {
@@ -202,7 +201,7 @@ export default function WhichLiftShouldAnswer() {
       const sooner = inSeconds(inPlay[near]!.seconds - soonest, true)
       return words.caption.loses(near + 1, where, counted(stops.length, ...words.stops).toLowerCase(), soon + 1, sooner)
     },
-  }[lift.sayAnswer(isKnown, lifts === LIFTS && count > 2, asked)]()
+  }[lift.sayAnswer(looked, lifts === LIFTS && count > 2, asked)]()
 
   const said = guess !== null && isFirstThere ? (lift.isSoonest(asked, guess) ? words.right(guess + 1, timeOf(guess, true)) : words.wrong(soon + 1, timeOf(soon, true))) : ''
   const stands = (i: number) => words.stands(lifts[i]!.floor, list([...(lifts[i]!.riders ?? [])].sort((a, b) => a - b).map(String)))
@@ -217,7 +216,7 @@ export default function WhichLiftShouldAnswer() {
       captionRoom={[words.caption.start, words.caption.loses(3, words.where.away('three floors'), 'three stops', 1, inSeconds(30, true))]}
       description={words.description(
         inPlay.map((_, i) => words.describe.lift(i + 1, stands(i))).join(' '),
-        isKnown ? inPlay.map((_, i) => words.describe.answer(i + 1, timeOf(i, true))).join(' ') : words.describe.unknown,
+        looked ? inPlay.map((_, i) => words.describe.answer(i + 1, timeOf(i, true))).join(' ') : words.describe.unknown,
       )}
       say={running ? undefined : said || undefined}
       hold={running}
@@ -228,34 +227,36 @@ export default function WhichLiftShouldAnswer() {
           <button type="button" onClick={() => (sent ? change({ type: 'back' }) : send(null))}>
             {sent ? words.back : words.send}
           </button>
-          <Choice
-            label={words.whose}
-            spoken={words.whoseSpoken}
-            options={options}
-            value={String(panel)}
-            onChange={(value) => dispatch({ type: 'panel', which: Number(value) })}
-          />
-          <Choice
-            label={words.count}
-            options={COUNTS.map((value) => ({ value: String(value), text: String(value) }))}
-            value={String(count)}
-            onChange={(value) => change({ type: 'count', count: Number(value) as State['count'] })}
-          />
+          <div className="control-columns">
+            <Choice
+              label={words.whose}
+              spoken={words.whoseSpoken}
+              options={options}
+              value={String(panel)}
+              onChange={(value) => dispatch({ type: 'panel', which: Number(value) })}
+            />
+            <Choice
+              label={words.count}
+              options={COUNTS.map((value) => ({ value: String(value), text: String(value) }))}
+              value={String(count)}
+              onChange={(value) => change({ type: 'count', count: Number(value) as State['count'] })}
+            />
+          </div>
         </>
       }
       readouts={
         <>
-          <Readout value={words.verdict[running ? 'running' : isKnown ? key : 'start']} room={words.verdict.last} />
+          <Readout value={words.verdict[running ? 'running' : looked ? key : 'start']} room={words.verdict.last} />
           <Readout
             label={words.readouts.soonest}
-            value={isFirstThere ? words.readouts.value(soon + 1, timeOf(soon)) : words.readouts.unknown}
-            spoken={isFirstThere ? words.readouts.value(soon + 1, timeOf(soon, true)) : words.readouts.unknown}
+            value={looked || isFirstThere ? words.readouts.value(soon + 1, timeOf(soon)) : words.readouts.unknown}
+            spoken={looked || isFirstThere ? words.readouts.value(soon + 1, timeOf(soon, true)) : words.readouts.unknown}
             room={words.readouts.unknown}
           />
           <Readout
             label={words.readouts.closest}
-            value={isKnown ? words.readouts.value(near + 1, timeOf(near)) : words.readouts.lift(near + 1)}
-            spoken={isKnown ? words.readouts.value(near + 1, timeOf(near, true)) : words.readouts.lift(near + 1)}
+            value={looked ? words.readouts.value(near + 1, timeOf(near)) : words.readouts.lift(near + 1)}
+            spoken={looked ? words.readouts.value(near + 1, timeOf(near, true)) : words.readouts.lift(near + 1)}
             room={words.readouts.value(4, inSeconds(LONGEST))}
           />
         </>
@@ -264,7 +265,7 @@ export default function WhichLiftShouldAnswer() {
     >
       <Stage
         wide={{ height: 456 }}
-        narrow={{ height: 436 }}
+        narrow={{ height: 452 }}
         art={({ name }) => {
           const { by, panel: plate } = PLACES[name]
           const { house, each, strips } = by[COUNTS.indexOf(count)]!
@@ -333,7 +334,7 @@ export default function WhichLiftShouldAnswer() {
                   {isWide ? words.lift(i + 1) : i + 1}
                 </Label>
               ))}
-              <Label at={{ x: strips.from, y: strips.y }} dy={-40} anchor="start" soft>
+              <Label at={{ x: strips.from, y: strips.y - (isWide ? 0 : 48) }} dy={isWide ? -40 : 0} anchor="start" soft>
                 {words.reaches}
               </Label>
               {inPlay.map(({ seconds, stops }, i) => (
@@ -434,14 +435,14 @@ interface StripProps {
 }
 
 /** A lift's trip to you laid flat: a line while it rides, a box while its doors are open for somebody else, an upright for you. */
-function Strip({ strips: { from, to, y: first, gap, scale }, row, end, stops, time, looked }: StripProps) {
+function Strip({ strips: { from, to, y: first, gap, tall, scale }, row, end, stops, time, looked }: StripProps) {
   const y = first + row * gap
   const x = (seconds: number) => fmt(from + seconds * scale)
   const trip = (
     <>
-      <path d={`M${from} ${y}H${x(end)}M${x(end)} ${y - TALL / 2}v${TALL}`} />
+      <path d={`M${from} ${y}H${x(end)}M${x(end)} ${y - tall / 2}v${tall}`} />
       {stops.map(([start, shut], i) => (
-        <rect key={i} className="solid" x={x(start)} y={y - TALL / 2} width={fmt(x(shut) - x(start))} height={TALL} />
+        <rect key={i} className="solid" x={x(start)} y={y - tall / 2} width={fmt(x(shut) - x(start))} height={tall} />
       ))}
     </>
   )

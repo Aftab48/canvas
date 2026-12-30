@@ -2115,7 +2115,7 @@ export const liftFigure4 = {
   floor: (n: number) => `Floor ${n}`,
   speed: 'Speed of the lift',
   unit: (speed: number) => (speed === 1 ? 'metre a second' : 'metres a second'),
-  readouts: { trip: 'Ground to floor 10', stop: 'One stop costs', worth: 'Enough to ride', floors: 'floors' },
+  readouts: { trip: 'The whole trip', stop: 'One stop costs', worth: 'Enough to ride', floors: 'floors' },
   verdict: { none: 'No stops, only riding', ride: 'More riding than stopping', stops: 'More stopping than riding' },
   /** `stops` is "Four stops". The seconds are numbers. */
   caption: {
