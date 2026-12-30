@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { contentsRows } from '@/content'
 import { meta } from '@/content/lift/meta'
-import { liftFigure1 } from '@/strings/en'
+import { liftFigure1, liftFigure2, liftFigure3, liftFigure4, liftFigure5, liftFigure6, liftFigure7 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/lift'
@@ -317,9 +317,6 @@ test.describe('without JavaScript', () => {
   })
 })
 
-// lift figure 2: begin
-import { liftFigure2 } from '@/strings/en'
-
 test.describe('figure 2, Three rules, three callers', () => {
   const { verdict, caption, description, names, waits, rules, step, pass, passShort, done, next } = liftFigure2
   const S = '\u00a0s'
@@ -476,9 +473,6 @@ test.describe('figure 2, Three rules, three callers', () => {
     })
   })
 })
-// lift figure 2: end
-// lift figure 3: begin
-import { liftFigure3 } from '@/strings/en'
 
 test.describe('figure 3, Wait on the eighth floor', () => {
   const { verdict, caption, description, taken, readouts, rules, every: sliderName, her, last: lastTrip, sayWait, next } = liftFigure3
@@ -661,9 +655,6 @@ test.describe('figure 3, Wait on the eighth floor', () => {
     })
   })
 })
-// lift figure 3: end
-// lift figure 4: begin
-import { liftFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Count what a stop costs', () => {
   const { verdict, caption, readouts, next, floor, speed, unit, description } = liftFigure4
@@ -827,9 +818,6 @@ test.describe('figure 4, Count what a stop costs', () => {
     })
   })
 })
-// lift figure 4: end
-// lift figure 5: begin
-import { liftFigure5 } from '@/strings/en'
 
 test.describe('figure 5, Which lift should answer?', () => {
   const { verdict, caption, readouts, floor, send, back } = liftFigure5
@@ -1065,9 +1053,6 @@ test.describe('figure 5, Which lift should answer?', () => {
     })
   })
 })
-// lift figure 5: end
-// lift figure 6: begin
-import { liftFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Say your floor first', () => {
   const { verdict, caption, readouts, rules, times, next, say } = liftFigure6
@@ -1251,9 +1236,6 @@ test.describe('figure 6, Say your floor first', () => {
     })
   })
 })
-// lift figure 6: end
-// lift figure 7: begin
-import { liftFigure7 } from '@/strings/en'
 
 test.describe('figure 7, Run the building', () => {
   const { verdict, verdictAlone, caption, readouts, parts, times, rules, parks, crowd, crowdAt, count, what, next, say, key } = liftFigure7
@@ -1460,7 +1442,6 @@ test.describe('figure 7, Run the building', () => {
     })
   })
 })
-// lift figure 7: end
 
 test('a run that ends in the same words as the one before is read out again', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })

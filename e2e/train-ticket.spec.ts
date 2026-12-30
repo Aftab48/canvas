@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { meta } from '@/content/train-ticket/meta'
-import { trainTicketFigure1, trainTicketFigure2, trainTicketFigure3 } from '@/strings/en'
+import * as rail from '@/lib/rail'
+import { trainTicketFigure1, trainTicketFigure2, trainTicketFigure3, trainTicketFigure4, trainTicketFigure5, trainTicketFigure6, trainTicketFigure7 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/train-ticket'
@@ -341,7 +342,6 @@ test.describe('figure 1, Cancel somebody', () => {
   })
 })
 
-// train-ticket figure 2: begin
 test.describe('figure 2, Share one berth', () => {
   const { names, stations, caption, nobody, on, people, berth, waiting, standing, trip } = trainTicketFigure2
   const [ASHA, GOPAL, RUKHSAR, PETER, MANJU, YUSUF] = names as [string, string, string, string, string, string]
@@ -514,8 +514,6 @@ test.describe('figure 2, Share one berth', () => {
     })
   })
 })
-// train-ticket figure 2: end
-// train-ticket figure 3: begin
 test.describe('figure 3, Find one berth all the way', () => {
   const { names, stations, caption, verdict, readouts, ends, trip, of, status, berth, drawing } = trainTicketFigure3
   const [ARKHEDA, , CHITVAN, DUMRELI, EKPALI, FULPETH] = stations as [string, string, string, string, string, string]
@@ -661,9 +659,6 @@ test.describe('figure 3, Find one berth all the way', () => {
     })
   })
 })
-// train-ticket figure 3: end
-// train-ticket figure 4: begin
-import { trainTicketFigure4 } from '@/strings/en'
 
 test.describe('figure 4, Two to a berth', () => {
   const { names, stations, status, verdict, readouts, caption, start, cancel, cancelled, trip, onSeat, hint } = trainTicketFigure4
@@ -848,9 +843,6 @@ test.describe('figure 4, Two to a berth', () => {
     })
   })
 })
-// train-ticket figure 4: end
-// train-ticket figure 5: begin
-import { trainTicketFigure5 } from '@/strings/en'
 
 test.describe('figure 5, Two number ones', () => {
   const { names, stations, status, verdict, readouts, caption, start, cancel, cancelled, trip, quotas, drawing, hint } = trainTicketFigure5
@@ -997,9 +989,6 @@ test.describe('figure 5, Two number ones', () => {
     })
   })
 })
-// train-ticket figure 5: end
-// train-ticket figure 6: begin
-import { trainTicketFigure6 } from '@/strings/en'
 
 test.describe('figure 6, Make the chart', () => {
   const { captions, empty, names, open: opened, readouts, status, verdict, title } = trainTicketFigure6
@@ -1147,10 +1136,6 @@ test.describe('figure 6, Make the chart', () => {
     })
   })
 })
-// train-ticket figure 6: end
-// train-ticket figure 7: begin
-import * as rail from '@/lib/rail'
-import { trainTicketFigure7 } from '@/strings/en'
 
 test.describe('figure 7, Fill the train', () => {
   const { caption, controls, dropped, got, knobs, quotas, readouts, shared, start, stations, status, verdict } = trainTicketFigure7
@@ -1330,4 +1315,3 @@ test.describe('figure 7, Fill the train', () => {
     })
   })
 })
-// train-ticket figure 7: end

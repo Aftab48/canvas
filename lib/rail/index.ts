@@ -17,7 +17,7 @@
  *    trip)` says whether a drop lands, and `book(train, { trip, berth: index })` books it there. To take a trip off again,
  *    book the others afresh.
  *
- * 3. Find a berth for the whole way. `WHOLE_WAY` has the train and the long trip. `why(train, trip)` answers while the
+ * 3. Find one berth all the way. `WHOLE_WAY` has the train and the long trip. `why(train, trip)` answers while the
  *    reader shortens it, `freeLegs` draws the gaps, and `book` settles it.
  *
  * 4. Two to a berth. `TWO_TO_A_BERTH`. `cancel(train, 0).steps` is the cancellation, then a full berth for one, then the
@@ -34,6 +34,8 @@
  * Which caption a state gets is in news.ts: `cancelNews`, `shareNews`, `seatNews`, `quotaNews` and `runNews`. `replay` turns
  * the steps of a cancellation into the drawings between the press and its end, and `seen` reads a ticket in one of them.
  * rows.ts reads one row of the drawing: who holds which stretch of a berth, what is empty, and who gave it up.
+ * clashes.ts says who is in the way on a berth, sharing.ts what a drop or a key does in figure 2, and making.ts cuts the
+ * making of the chart into the six steps of figure 6.
  *
  * Speed, median in Node on the build machine: `run` 0.7 ms with 20 cancellations, `makeCrowd` 0.6 ms, everything else
  * 0.02 ms or less. All of them can run on every pointer move.
@@ -45,19 +47,6 @@ export * from './run'
 export * from './replay'
 export * from './news'
 export * from './rows'
-
-// train-ticket figure 2: begin
 export * from './clashes'
 export * from './sharing'
-// train-ticket figure 2: end
-// train-ticket figure 3: begin
-// train-ticket figure 3: end
-// train-ticket figure 4: begin
-// train-ticket figure 4: end
-// train-ticket figure 5: begin
-// train-ticket figure 5: end
-// train-ticket figure 6: begin
 export * from './making'
-// train-ticket figure 6: end
-// train-ticket figure 7: begin
-// train-ticket figure 7: end

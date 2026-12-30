@@ -2098,7 +2098,6 @@ export const trainTicketFigure1 = {
   },
   note: oursToSkip,
 }
-// train-ticket figure 2: begin
 /** Whoever a caption of figure 2 is about: their name, a berth and their trip. */
 interface Sharing {
   name: string
@@ -2132,8 +2131,6 @@ export const trainTicketFigure2 = {
   },
   line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths, and under those the tickets of whoever has no berth. Each ticket is as long as its trip.',
 }
-// train-ticket figure 2: end
-// train-ticket figure 3: begin
 /** Your trip in figure 3, and the berth that is empty for all of it. */
 interface Travelling {
   berth: number
@@ -2156,8 +2153,6 @@ export const trainTicketFigure3 = {
   },
   note: 'In this model a ticket keeps one berth for the whole trip and gets the lowest-numbered one that fits. Both rules are ours, and no official page we found states either.',
 }
-// train-ticket figure 3: end
-// train-ticket figure 4: begin
 export const trainTicketFigure4 = {
   ...ticketWords,
   title: 'Two to a berth',
@@ -2182,8 +2177,6 @@ export const trainTicketFigure4 = {
   },
   note: 'Indian Railways sets some berths aside for sharing. Which gap goes to whom is our rule, as in figure 1.',
 }
-// train-ticket figure 4: end
-// train-ticket figure 5: begin
 /** What figure 5's captions are told besides: whose berth it was, "General" or "Pooled". */
 type CancelledIn = Cancelled & { quota: string }
 const belongs = ({ by, quota }: CancelledIn) => `${by}’s berth belongs to the ${quota.toLowerCase()} quota`
@@ -2207,8 +2200,6 @@ export const trainTicketFigure5 = {
   },
   note: 'Here a cancelled berth stays in its quota until the chart is made. No official page we found says so for every quota.',
 }
-// train-ticket figure 5: end
-// train-ticket figure 6: begin
 export const trainTicketFigure6 = {
   ...ticketWords,
   title: 'Make the chart',
@@ -2239,8 +2230,6 @@ export const trainTicketFigure6 = {
   },
   note: oursToSkip,
 }
-// train-ticket figure 6: end
-// train-ticket figure 7: begin
 /** What figure 7's captions quote: your number when you booked and just before the chart, and how many were on the lists. */
 interface Run {
   first: number
@@ -2292,7 +2281,6 @@ export const trainTicketFigure7 = {
   set: (from: string, to: string, people: string) => `${from} to ${to}, ${people} cancel.`,
   note: 'Indian Railways doesn’t publish how a berth is picked, or whether the list skips a trip that doesn’t fit, so the switch lets you try both. The train and its people are invented.',
 }
-// train-ticket figure 7: end
 // train-ticket: end
 
 // lift: begin
@@ -2362,7 +2350,6 @@ export const liftFigure1 = {
   },
   note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
 }
-// lift figure 2: begin
 const threeCallers =
   'A building with floors 0 to 8 and one lift, which starts on floor 4. Asha waits on floor 6, Bilal on 2 and Chitra on 8, and all three want the ground floor. Beside it is a chart of the lift’s floor against time.'
 
@@ -2395,8 +2382,6 @@ export const liftFigure2 = {
   },
   note: 'Asha pressed first, then Bilal and then Chitra, a second apart. All three are going down to the ground floor.',
 }
-// lift figure 2: end
-// lift figure 3: begin
 export const liftFigure3 = {
   ...liftClock,
   title: 'Wait on the eighth floor',
@@ -2435,8 +2420,6 @@ export const liftFigure3 = {
   },
   note: 'The short trips go from the ground to floor 2 and from floor 1 to the ground, in turn, for ten minutes.',
 }
-// lift figure 3: end
-// lift figure 4: begin
 export const liftFigure4 = {
   ...liftClock,
   title: 'Count what a stop costs',
@@ -2465,8 +2448,6 @@ export const liftFigure4 = {
   descriptionStops: (floors: string, alone: boolean) => `${alone ? 'floor' : 'floors'} ${floors}`,
   note: 'In this model the doors take 8 seconds of every stop, and slowing down and starting again take the rest.',
 }
-// lift figure 4: end
-// lift figure 5: begin
 export const liftFigure5 = {
   ...liftClock,
   title: 'Which lift should answer?',
@@ -2525,8 +2506,6 @@ export const liftFigure5 = {
   },
   note: 'In this model each lift comes as if you had called that one alone. A box on its strip is a stop, with its floor.',
 }
-// lift figure 5: end
-// lift figure 6: begin
 /** Two settings that figures 6 and 7 have in common. */
 const liftSettings = {
   when: 'Time of day',
@@ -2583,8 +2562,6 @@ export const liftFigure6 = {
   key: 'Where the lift will let somebody out',
   note: 'The same 24 invented people under both rules. A lift is full with eight.',
 }
-// lift figure 6: end
-// lift figure 7: begin
 export const liftFigure7 = {
   ...liftClock,
   ...liftSettings,
@@ -2642,5 +2619,4 @@ export const liftFigure7 = {
   key: 'Average wait before the last change of a setting',
   note: 'An invented crowd, the same every time. Where the lifts can’t keep up, a run longer than these 20 minutes gives longer waits.',
 }
-// lift figure 7: end
 // lift: end

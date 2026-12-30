@@ -20,7 +20,8 @@
  * 6. Say your floor first. One `crowd` under 'collective' and 'grouped', and `compare` for who gains and who loses.
  * 7. Run the building. `crowd` and `simulate` with everything open to the reader.
  *
- * Which words a state gets is in tell.ts, one function a figure.
+ * Which words a state gets is in tell.ts, one function a figure. What only one of them needs is in wait.ts (3), ride.ts (4),
+ * answer.ts (5), steps.ts (6) and building.ts (7).
  *
  * To draw any run, call `look(run, time)` with the figure's one clock. For a trip, `placeAt(track, 0, time)`. Which place
  * people take in a lift and in a queue is in places.ts.
@@ -28,33 +29,20 @@
  * Speed, in Node on the build machine while it was busy: 200 people take 1 ms, and 6 ms under 'grouped'. The slowest
  * case the figures can reach, three lifts swamped by 400 people under 'grouped', takes 22 ms. `look` takes 0.02 ms.
  */
+export * from './answer'
 export * from './assign'
+export * from './building'
 export * from './compare'
 export * from './crowd'
 export * from './load'
 export * from './look'
 export * from './places'
+export * from './ride'
 export { simulate } from './simulate'
 export type * from './simulate'
+export * from './steps'
 export * from './tell'
 export { DOORS, FLOOR_METRES, FULL, PER_FLOOR, SPEED, START_STOP, runSeconds, travelled, type Shape } from './time'
 export * from './track'
 export * from './trip'
-
-// lift figure 2: begin
-// lift figure 2: end
-// lift figure 3: begin
 export * from './wait'
-// lift figure 3: end
-// lift figure 4: begin
-export * from './ride'
-// lift figure 4: end
-// lift figure 5: begin
-export * from './answer'
-// lift figure 5: end
-// lift figure 6: begin
-export * from './steps'
-// lift figure 6: end
-// lift figure 7: begin
-export * from './building'
-// lift figure 7: end
