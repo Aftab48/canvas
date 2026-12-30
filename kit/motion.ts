@@ -108,9 +108,10 @@ export function useSettled<T extends Record<string, number>>(target: T, now = fa
 
 /**
  * For a thing that stands on the stage at `--x` and `--y`: when its place changes it is there at once, and is seen
- * settling into it over --t-move. Not during a drag, nor for a key that moves a free handle. After a Reset always.
+ * settling into it over --t-move. Not during a drag, nor for a key that moves a free handle. After a Reset always. Never
+ * when `now` is true, for a thing whose place comes from useSettled already.
  */
-export function useSettling(thing: RefObject<Element | null>, { x, y }: Point) {
+export function useSettling(thing: RefObject<Element | null>, { x, y }: Point, now = false) {
   const { resets } = useFigure()
   const { box, layout } = useStage()
   const last = useRef({ x, y, resets, time: -Infinity })
@@ -124,7 +125,7 @@ export function useSettling(thing: RefObject<Element | null>, { x, y }: Point) {
     const time = performance.now()
     last.current = { x, y, resets, time }
     // Something else moves it, frame by frame: a clock, useSettled, a key that is held down.
-    if (time - from.time < STEADY) return run.current?.cancel()
+    if (now || time - from.time < STEADY) return run.current?.cancel()
     if (hand.down && from.resets === resets) return
     const px = box.current!.clientWidth / layout.width
     // Where it is now, if it had not settled yet. Only then is it worth asking, because the answer costs a layout.
@@ -134,7 +135,7 @@ export function useSettling(thing: RefObject<Element | null>, { x, y }: Point) {
       { transform: [`translate(${(from.x - x) * px + e}px, ${(from.y - y) * px + f}px)`, 'none'] },
       timing('--t-move'),
     )
-  }, [x, y, resets, thing, box, layout])
+  }, [x, y, resets, now, thing, box, layout])
 }
 
 /** Two changes of place that are nearer to each other than this, in milliseconds, belong to one movement. */

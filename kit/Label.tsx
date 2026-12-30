@@ -18,6 +18,8 @@ export interface LabelProps extends Place {
   large?: boolean
   /** On a yellow plate with an ink outline: the words that the last action changed. */
   live?: boolean
+  /** Its place comes from useSettled, so it doesn't settle a second time. Without this it leaves its thing for a frame or two after a slow frame. */
+  settled?: boolean
   /** Without the page colour behind it, for words on an object or on a map. */
   bare?: boolean
   /** Wraps at this many drawing units. Without it, only "\n" starts a new line. */
@@ -40,6 +42,7 @@ export const Label = ({
   strong,
   large,
   live,
+  settled,
   bare,
   wrap,
   className = '',
@@ -50,7 +53,7 @@ export const Label = ({
   ...place
 }: LabelProps) => {
   const label = useRef<HTMLSpanElement>(null)
-  useSettling(label, place.at ?? ORIGIN)
+  useSettling(label, place.at ?? ORIGIN, settled)
   return (
     <span
       ref={label}
