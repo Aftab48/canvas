@@ -2117,6 +2117,8 @@ export const liftFigure2 = {
   pass: 'Passes Asha',
   /** The same on two lines. */
   passShort: 'Passes\nAsha',
+  /** What is read out at the end of a run. */
+  done: (when: string) => `${when}. All three have stepped out.`,
   waits: (name: string) => `${name} waits`,
   verdict: (home: number) => `All down after ${home} seconds`,
   caption: {

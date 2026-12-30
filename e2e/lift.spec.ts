@@ -321,7 +321,7 @@ test.describe('without JavaScript', () => {
 import { liftFigure2 } from '@/strings/en'
 
 test.describe('figure 2, Three rules, three callers', () => {
-  const { verdict, caption, description, names, waits, rules, step, pass, passShort, next } = liftFigure2
+  const { verdict, caption, description, names, waits, rules, step, pass, passShort, done, next } = liftFigure2
   const S = '\u00a0s'
   const ruleOf = (figure: Locator, rule: keyof typeof rules) => figure.getByRole('radio', { name: rules[rule], exact: true })
   const labels = (figure: Locator) => figure.locator('.stage-layout:visible .stage-label')
@@ -413,6 +413,8 @@ test.describe('figure 2, Three rules, three callers', () => {
     await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '65 seconds')
     for (const who of names) await expect(name(who)).toHaveCount(0)
     await expectRule(figure, 'collective')
+    await page.clock.fastForward(1000)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${done('65 seconds')} ${verdict(62)}\\.`))
   })
 
   test('Reset puts everything back, in the middle of a run too, and moves the focus to the clock', async ({ page }) => {
@@ -424,6 +426,21 @@ test.describe('figure 2, Three rules, three callers', () => {
     await button(figure, 'Reset').click()
     await expect(knobOf(figure)).toBeFocused()
     await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps its words on the drawing with larger type on a phone', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 360, height: 800 })
+    const figure = await open(page, 2)
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '150%'))
+    for (const rule of ['first', 'nearest', 'collective'] as const) {
+      await ruleOf(figure, rule).check()
+      const waits = PINNED[rule].waits.map((wait, i) => step(names[i]!, `${wait}${S}`))
+      for (const text of [...waits, `${PINNED[rule].home}${S}`]) {
+        const { x, width } = (await labels(figure).getByText(text, { exact: true }).boundingBox())!
+        expect(x + width, text).toBeLessThanOrEqual(360)
+      }
+    }
   })
 
   test('no rule moves the page under it or makes it scroll sideways', async ({ page }) => {

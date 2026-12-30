@@ -120,6 +120,7 @@ describe('figure 2: three rules, three callers', () => {
   it('is over within an axis of 84 seconds, and not within one of 80', () => {
     expect(RULES.map((rule) => lift.lastOut(by(rule)))).toEqual([81, 65, 65])
     expect(lengths(by('first'), lift.PACE.callers)).toBe(10.1)
+    for (const rule of RULES) expect(lift.look(by(rule), lift.lastOut(by(rule))).people.map(({ stage }) => stage)).toEqual(['home', 'home', 'home'])
   })
 })
 

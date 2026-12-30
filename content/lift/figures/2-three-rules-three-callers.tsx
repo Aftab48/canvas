@@ -101,7 +101,7 @@ export default function ThreeRulesThreeCallers() {
       caption={words.caption[rule]}
       captionRoom={[words.caption.first, words.caption.collective]}
       description={words.description[rule]}
-      say={moment && sayMoment(words.say, moment, words.names)}
+      say={moment ? sayMoment(words.say, moment, words.names) : !running && at === last ? words.done(seconds(last, true)) : undefined}
       hold={running}
       onReset={() => {
         clock.stop()
@@ -148,7 +148,7 @@ export default function ThreeRulesThreeCallers() {
             </>
           )
         }}
-        marks={({ name }) => {
+        marks={({ name, width }) => {
           const { house, numbers, clock: corner } = PLACES[name]
           const axis = AXES[name]
           const end = { x: xOf(axis, home), y: yOf(house, 0) }
@@ -168,8 +168,10 @@ export default function ThreeRulesThreeCallers() {
                 <Label
                   key={id}
                   at={{ x: xOf(axis, boarded), y: yOf(house, from) }}
-                  {...(UNDER[rule] === id ? { dx: 0, dy: 12 } : { dx: 9, dy: -10 })}
-                  anchor="start"
+                  // No line goes over the highest floor. On a phone the words stand in the middle there, or larger type would leave the drawing.
+                  {...(isNarrow && from === house.top
+                    ? { dy: -10 }
+                    : { ...(UNDER[rule] === id ? { dx: 0, dy: 12 } : { dx: 9, dy: -10 }), anchor: 'start' as const })}
                 >
                   {words.step(words.names[id]!, seconds(wait))}
                 </Label>
@@ -179,7 +181,8 @@ export default function ThreeRulesThreeCallers() {
                   {isNarrow ? words.passShort : words.pass}
                 </Label>
               )}
-              <Label at={end} dx={8} dy={-12} anchor="start">
+              {/* The last seconds of the axis are close to the edge of a phone, and there the words end at the edge. */}
+              <Label {...(isNarrow && home > 70 ? { at: { x: width, y: end.y }, dx: -6, anchor: 'end' } : { at: end, dx: 8, anchor: 'start' })} dy={-12}>
                 {seconds(home)}
               </Label>
               {before && <LiveDot at={end} />}
