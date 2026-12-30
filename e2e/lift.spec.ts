@@ -399,7 +399,7 @@ test.describe('figure 4, Count what a stop costs', () => {
     // The last one too, although the figure stands there at rest without a word.
     await button(figure, next.moment).press('Enter')
     await expect(spokenBy(figure)).toHaveText(`69 seconds. The doors open on floor 10. You get out. ${verdict.stops}.`)
-    for (const [key, at] of [['Shift+ArrowLeft', 59], ['Home', 0], ['ArrowRight', 1], ['End', 69]] as const) {
+    for (const [key, at] of [['Shift+ArrowLeft', 59], ['Home', 0], ['Shift+ArrowRight', 10], ['End', 69]] as const) {
       await knobOf(figure).press(key)
       await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
     }
@@ -447,8 +447,7 @@ test.describe('figure 4, Count what a stop costs', () => {
       await button(figure, 'Reset').click()
       const heights = new Set<number>()
       const measure = async () => {
-        // In tenths, because some heights end in half a pixel, which rounds either way.
-        heights.add(Math.round((await figure.boundingBox())!.height * 10) / 10)
+        heights.add((await figure.boundingBox())!.height)
         expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
       }
       await measure()
@@ -461,7 +460,8 @@ test.describe('figure 4, Count what a stop costs', () => {
       await measure()
       await slider(figure).press('Home')
       await measure()
-      expect([...heights], `${width} px`).toHaveLength(1)
+      // Firefox gives one height as 1010.44 and 1010.46, by where the page has scrolled to.
+      expect(Math.max(...heights) - Math.min(...heights), `${width} px`).toBeLessThan(0.1)
     }
   })
 
@@ -658,8 +658,7 @@ test.describe('figure 5, Which lift should answer?', () => {
       await button(figure, 'Reset').click()
       const heights = new Set<number>()
       const measure = async () => {
-        // In tenths, because some heights end in half a pixel, which rounds either way.
-        heights.add(Math.round((await figure.boundingBox())!.height * 10) / 10)
+        heights.add((await figure.boundingBox())!.height)
         expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
       }
       await measure()
@@ -672,7 +671,8 @@ test.describe('figure 5, Which lift should answer?', () => {
       await measure()
       for (const stop of [6, 9]) await button(figure, floor(stop)).click()
       await measure()
-      expect([...heights], `${width} px`).toHaveLength(1)
+      // Firefox gives one height as 1010.44 and 1010.46, by where the page has scrolled to.
+      expect(Math.max(...heights) - Math.min(...heights), `${width} px`).toBeLessThan(0.1)
     }
   })
 
