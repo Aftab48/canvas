@@ -61,6 +61,8 @@ type Places = (typeof PLACES)[keyof typeof PLACES]
 
 /** The pairs put Asha beside Manju, the way that gets stuck. */
 const ROW_OF = [0, 1, 2, 1, 0, 2]
+/** Tab goes through them as they lie on the page: row by row, from the left. */
+const AS_READ = trips.map((_, id) => id).sort((a, b) => ROW_OF[a]! - ROW_OF[b]! || trips[a]!.from - trips[b]!.from)
 
 const homeOf = ({ rows }: Places, id: number) => rows[ROW_OF[id]!]!
 const heightOf = (places: Places, id: number, to: To) => (to === null ? homeOf(places, id) : places.berths[to]!)
@@ -166,7 +168,9 @@ export default function ShareOneBerth() {
             <>
               <StationNames frame={frame} stations={words.stations} dy={-19} />
               <BerthNames frame={frame} berths={places.berths} berth={words.berth} />
-              {trips.map((trip, id) => {
+              {AS_READ.map((id) => {
+                const trip = trips[id]!
+                const isHeld = held?.id === id
                 const x = midOf(frame, trip)
                 const stops = rail.PLACES_UP.map((to) => ({ x, y: heightOf(places, id, to) }))
                 const place = on[id]!
@@ -192,25 +196,25 @@ export default function ShareOneBerth() {
                       return null
                     }}
                   >
-                    <NamedTicket frame={frame} trip={trip} name={words.names[id]!} way="live" />
+                    <NamedTicket frame={frame} trip={trip} name={words.names[id]!} way="live" held={isHeld} taken={isHeld ? inTheWay.map(({ stretch }) => stretch) : undefined} />
                   </Handle>
                 )
               })}
-              {/* Over the ticket under the finger as well: whoever has the berth keeps it, and can be seen to. */}
+              {/* Over whoever has the berth, and under the ticket that the finger holds, which shows the same stretches itself. */}
               {clash && (
                 <>
-                  <Over className="on-top">
+                  <Over>
+                    {inTheWay.map(({ passenger, stretch }) => (
+                      <path key={passenger} className="solid" transform={moveTo(midOf(frame, stretch), clashY!)} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
+                    ))}
+                    <Hatch name="clash">
                       {inTheWay.map(({ passenger, stretch }) => (
-                        <path key={passenger} className="solid" transform={moveTo(midOf(frame, stretch), clashY!)} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
+                        <path key={passenger} transform={moveTo(midOf(frame, stretch), clashY!)} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
                       ))}
-                      <Hatch name="clash">
-                        {inTheWay.map(({ passenger, stretch }) => (
-                          <path key={passenger} transform={moveTo(midOf(frame, stretch), clashY!)} d={ticketPath(widthOf(frame, stretch), frame.tall)} />
-                        ))}
-                      </Hatch>
+                    </Hatch>
                   </Over>
                   {inTheWay.map(({ passenger }) => (
-                    <Label key={passenger} at={{ x: midOf(frame, trips[passenger]!), y: clashY! }} className="on-top">
+                    <Label key={passenger} at={{ x: midOf(frame, trips[passenger]!), y: clashY! }}>
                       {words.names[passenger]}
                     </Label>
                   ))}

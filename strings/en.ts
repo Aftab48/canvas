@@ -2120,7 +2120,7 @@ export const trainTicketFigure2 = /* @__PURE__ */ Object.assign({}, ticketWords,
     off: ({ name }: Sharing) => `${name} is off again, and that stretch of the berth is empty.`,
     refused: ({ name, berth, from, to }: Sharing) =>
       `Berth ${berth} isn’t empty all the way from ${from} to ${to}, so ${name} can’t have it.`,
-    stuck: () => 'Nobody else fits this way round, though five of the six can, so take somebody off and try again.',
+    stuck: () => 'Nobody else fits this way round, though five of the six do if they share the berths out differently.',
     full: ({ name }: Sharing) => `Every stretch of both berths is sold, and ${name} is the only one left without a place.`,
     five: ({ name }: Sharing) => `Five people share two berths, and no gap that’s left is long enough for ${name}.`,
   },
@@ -2147,7 +2147,7 @@ export const trainTicketFigure3 = /* @__PURE__ */ Object.assign({}, ticketWords,
       `Every stretch from ${from} to ${to} has an empty berth, but no berth is empty the whole way, so you wait.`,
     free: ({ berth, from, to }: Travelling) => `Berth ${berth} is empty all the way from ${from} to ${to}, so you’re confirmed.`,
   },
-  note: 'That a ticket keeps one berth for the whole trip is this model’s rule. No official page we found says it in so many words.',
+  note: 'In this model a ticket keeps one berth for the whole trip and gets the lowest-numbered one that fits. Both rules are ours, and no official page we found states either.',
 })
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
