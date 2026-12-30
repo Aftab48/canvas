@@ -350,7 +350,9 @@ test.describe('figure 2, Share one berth', () => {
   const count = (n: number, berths: number) => on(`${n} ${people[n === 1 ? 0 : 1]}`, berths)
   const ticketOf = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
   const lit = (figure: Locator) => figure.locator('.stage:not(.stage-old) .line-live')
-  const clash = (figure: Locator) => figure.locator('.stage-layout .hatched > path')
+  /** On the berth, and on the ticket in the hand. */
+  const clash = (figure: Locator) => figure.locator('.stage-over .hatched > path')
+  const taken = (figure: Locator) => figure.locator('[data-held] .hatched > path')
   const cross = (figure: Locator) => figure.locator('.stage-layout .fault')
 
   /** What a ticket says to a screen reader: where it is, and its trip. */
@@ -405,14 +407,20 @@ test.describe('figure 2, Share one berth', () => {
 
     // Both of them are in Rukhsar's way, for a stretch each.
     const refused = caption.refused({ name: RUKHSAR, berth: 1, from: BELMOTI, to: DUMRELI })
+    const length = async () => (await ticketOf(figure, RUKHSAR).locator('..').locator('.mark').boundingBox())!.width
+    const before = await length()
     await drag(page, figure, RUKHSAR, { row: berths[0] - 4, across: -6 }, false)
     await expect(clash(figure)).toHaveCount(2)
+    await expect(taken(figure)).toHaveCount(2)
+    // What is held grows a little, but a ticket stays as long as its trip.
+    await expect.poll(async () => Math.abs((await length()) - before)).toBeLessThan(0.5)
     await expect(cross(figure)).toHaveCount(1)
     await expect(lit(figure)).toHaveCount(0)
     await expect(captionOf(figure)).toHaveText(refused)
     await page.mouse.up()
     await isAt(figure, RUKHSAR, waiting, BELMOTI, DUMRELI)
     await expect(clash(figure)).toHaveCount(2)
+    await expect(taken(figure)).toHaveCount(0)
     await expect(verdictOf(figure)).toHaveText(count(2, 1))
     await expect(spokenBy(figure)).toHaveText(new RegExp(`${refused}$`))
   })
@@ -438,6 +446,9 @@ test.describe('figure 2, Share one berth', () => {
   test('with the keyboard five people fit on two berths, and Reset takes them off', async ({ page }) => {
     const figure = await open(page, 2)
     const before = await drawn(figure)
+    // Row by row and from the left, as they lie on the page.
+    await expect(figure.locator('.stage-layout').getByRole('slider')).toHaveCount(names.length)
+    expect(await figure.getByRole('slider').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))).toEqual([ASHA, MANJU, PETER, GOPAL, RUKHSAR, YUSUF])
     const up = async (name: string, times: number) => {
       for (let i = 0; i < times; i++) await ticketOf(figure, name).press('ArrowUp')
     }
