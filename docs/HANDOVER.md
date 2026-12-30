@@ -15,25 +15,25 @@ Nothing. All seven essays are published. You asked for the last two on 30 Decemb
 
 The animation you asked for on 25 December ("proper animations to all") is live for all the essays and the pages. Three designs were tried, and this is the one in which every drawing is printed: `docs/DESIGN.md`, "Motion", says what moves and what never does.
 
-## The quality bar, run again on all five
+## The quality bar, run again on all seven
 
-On 29 December 2026, against the live site:
+On 30 December 2026, against the live site:
 
 | Check | Result |
 | --- | --- |
-| Largest paint on a slow phone line (1.6 Mbit/s, 150 ms, processor slowed four times) | 0.8 s for the contents page and the about page, 1.1 to 1.2 s for the essays. The budget is 2.0 s |
+| Largest paint on a slow phone line (1.6 Mbit/s, 150 ms, processor slowed four times) | 0.8 s for the contents page and the about page, 1.0 to 1.1 s for the essays. The budget is 2.0 s |
 | Layout shift while loading | 0.0002 at most |
-| JavaScript, gzipped | 71 to 73 kB of the shell's 90. The heaviest figure, essay 5's figure 6, has 39.3 kB of its 40, so nothing can be added to it |
-| Keyboard, on a phone's width | Tab reaches all 150 controls. All 41 handles and sliders answer the arrow keys |
+| JavaScript, gzipped | 71 to 73 kB of the shell's 90. The heaviest figure, essay 5's figure 6, has 38.5 kB of its 40 |
+| Keyboard, on a phone's width | Tab reaches all 245 controls. All 63 handles and sliders answer the arrow keys, apart from a ticket in essay 6 that no berth has room for, which is refused |
 | Reduced motion | Nothing runs by itself |
-| JavaScript off | All 33 figures show their drawing and caption, and no dead control |
-| Chromium, Firefox and WebKit | All 33 figures wake in each, and the console stays silent |
+| JavaScript off | All 47 figures show their drawing and caption, and no dead control |
+| Chromium, Firefox and WebKit | All 47 figures wake in each, and the console stays silent |
 | Links to figures, titles, descriptions, share images | All in place. The images are 1200 by 630 |
-| Source links | 83 of 89 answer. Six refuse an automated request: three pages of NPCI, GPS World, the US Coast Guard's GPS questions and the GLONASS status page. They were read when they were cited |
+| Source links | All 31 of essays 6 and 7 answer. Of the other 89, checked on 29 December, 83 did. Six refuse an automated request: three pages of NPCI, GPS World, the US Coast Guard's GPS questions and the GLONASS status page. They were read when they were cited |
 
-Every push also runs about 1,800 unit tests and 2,300 browser tests.
+Every push also runs about 2,050 unit tests and 2,900 browser tests.
 
-Known and left alone: with the browser's text at twice its size, some labels inside the drawings are cut at the edge on a phone. The words under the figure say the same.
+Known and left alone: with the browser's text at one and a half times its size or more, some labels inside the drawings touch or are cut at the edge on a phone. The words under the figure say the same. With a mouse, the focus ring shows round whatever is being dragged.
 
 ## What failed
 
