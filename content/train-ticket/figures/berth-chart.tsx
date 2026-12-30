@@ -33,15 +33,26 @@ export const midOf = (frame: Across, { from, to }: Trip) => xOf(frame, (from + t
 /** A ticket keeps clear of its stations, so that two which meet there are two. */
 export const widthOf = ({ leg }: Pick<Frame, 'leg'>, { from, to }: Trip) => (to - from) * leg - 3
 
+const stationsOf = (frame: Across) => Array.from({ length: STATIONS }, (_, station) => xOf(frame, station))
+
+/** The dots on the route line. A figure that lights a part of the line draws them again over it. */
+export const Stations = ({ frame }: { frame: Frame }) => (
+  <path
+    className="dots"
+    style={vars({ '--dot': 'calc(var(--dot-3) + var(--dot-2))' })}
+    d={stationsOf(frame).map((x) => `M${x} ${frame.route}h.01`).join('')}
+  />
+)
+
 /** The line the train runs on, its stations, and a hairline from each down through every row. */
 export const RouteLine = memo(function RouteLine({ frame }: { frame: Frame }) {
   const { route, foot } = frame
-  const stations = Array.from({ length: STATIONS }, (_, station) => xOf(frame, station))
+  const stations = stationsOf(frame)
   return (
     <>
       <path className="line-context" strokeOpacity={0.45} d={stations.map((x) => `M${x} ${route}V${foot}`).join('')} />
       <path d={`M${stations[0]} ${route}H${stations.at(-1)}`} />
-      <path className="dots" style={vars({ '--dot': 'calc(var(--dot-3) + var(--dot-2))' })} d={stations.map((x) => `M${x} ${route}h.01`).join('')} />
+      <Stations frame={frame} />
     </>
   )
 })

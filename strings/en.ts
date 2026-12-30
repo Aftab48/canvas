@@ -2072,8 +2072,7 @@ interface Cancelled {
   number: number | null
 }
 
-export const trainTicketFigure1 = {
-  ...ticketWords,
+export const trainTicketFigure1 = /* @__PURE__ */ Object.assign({}, ticketWords, {
   title: 'Cancel somebody',
   names: ['Meera', 'Farhan', 'Joseph', 'Kavya', 'Imran', 'Tara', 'Sunita', 'Rohan', 'Latika', 'You', 'Nikhil'],
   start: 'You’re third in the queue, but all you need is one berth that’s empty from Arkheda to Chitvan.',
@@ -2093,10 +2092,63 @@ export const trainTicketFigure1 = {
     'no-queue': ({ by }: Cancelled) => `Nobody is waiting any more, so what ${by} left stays empty.`,
   },
   note: oursToSkip,
-}
+})
 // train-ticket figure 2: begin
+/** Whoever a caption of figure 2 is about: their name, a berth and their trip. */
+interface Sharing {
+  name: string
+  berth: number
+  from: string
+  to: string
+}
+
+export const trainTicketFigure2 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+  title: 'Share one berth',
+  names: ['Asha', 'Gopal', 'Rukhsar', 'Peter', 'Manju', 'Yusuf'],
+  /** The value of a ticket for a screen reader: where it is, then its trip. */
+  standing: (place: string, trip: string) => `${place}, ${trip}`,
+  waiting: 'Waiting',
+  nobody: 'Nobody has a berth yet',
+  people: ['person', 'people'] as const,
+  on: (people: string, berths: number) => `${people} on ${berths === 1 ? 'one berth' : 'two berths'}`,
+  caption: {
+    start: () => 'None of these six people is going the whole way, so more than two of them can share two berths.',
+    placed: ({ name, berth, from, to }: Sharing) =>
+      `${name} has berth ${berth} from ${from} to ${to}, and the rest of the way it can be somebody else’s.`,
+    shared: ({ name, berth, from, to }: Sharing) =>
+      `${name} can have berth ${berth} too, because nobody else on it needs it from ${from} to ${to}.`,
+    off: ({ name }: Sharing) => `${name} is off again, and that stretch of the berth is empty.`,
+    refused: ({ name, berth, from, to }: Sharing) =>
+      `Berth ${berth} isn’t empty all the way from ${from} to ${to}, so ${name} can’t have it.`,
+    stuck: () => 'Nobody else fits this way round, though five of the six do if they share the berths out differently.',
+    full: ({ name }: Sharing) => `Every stretch of both berths is sold, and ${name} is the only one left without a place.`,
+    five: ({ name }: Sharing) => `Five people share two berths, and no gap that’s left is long enough for ${name}.`,
+  },
+  line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths, and under those the tickets of whoever has no berth. Each ticket is as long as its trip.',
+})
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
+/** Your trip in figure 3, and the berth that is empty for all of it. */
+interface Travelling {
+  berth: number
+  from: string
+  to: string
+}
+
+export const trainTicketFigure3 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+  title: 'Find one berth all the way',
+  names: ['Hamid', 'Ritu', 'Tashi', 'Geeta', 'You'],
+  /** The two knobs on the route line. */
+  ends: { from: 'Boarding station', to: 'Destination' },
+  readouts: { trip: 'Your trip', empty: 'Stretches with an empty berth' },
+  of: (part: number, whole: number) => `${part} of ${whole}`,
+  caption: {
+    split: ({ from, to }: Travelling) =>
+      `Every stretch from ${from} to ${to} has an empty berth, but no berth is empty the whole way, so you wait.`,
+    free: ({ berth, from, to }: Travelling) => `Berth ${berth} is empty all the way from ${from} to ${to}, so you’re confirmed.`,
+  },
+  note: 'In this model a ticket keeps one berth for the whole trip and gets the lowest-numbered one that fits. Both rules are ours, and no official page we found states either.',
+})
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
 // train-ticket figure 4: end

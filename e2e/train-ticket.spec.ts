@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { meta } from '@/content/train-ticket/meta'
-import { trainTicketFigure1 } from '@/strings/en'
+import { trainTicketFigure1, trainTicketFigure2, trainTicketFigure3 } from '@/strings/en'
 import { expect, test } from './test'
 
 const ESSAY = '/train-ticket'
@@ -342,8 +342,314 @@ test.describe('figure 1, Cancel somebody', () => {
 })
 
 // train-ticket figure 2: begin
+test.describe('figure 2, Share one berth', () => {
+  const { names, stations, caption, nobody, on, people, berth, waiting, standing, trip } = trainTicketFigure2
+  const [ASHA, GOPAL, RUKHSAR, PETER, MANJU, YUSUF] = names as [string, string, string, string, string, string]
+  const [ARKHEDA, BELMOTI, CHITVAN, DUMRELI, EKPALI, FULPETH] = stations as [string, string, string, string, string, string]
+  const start = caption.start()
+  const count = (n: number, berths: number) => on(`${n} ${people[n === 1 ? 0 : 1]}`, berths)
+  const ticketOf = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
+  const lit = (figure: Locator) => figure.locator('.stage:not(.stage-old) .line-live')
+  const clash = (figure: Locator) => figure.locator('.stage-layout .hatched > path')
+  const cross = (figure: Locator) => figure.locator('.stage-layout .fault')
+
+  /** What a ticket says to a screen reader: where it is, and its trip. */
+  const isAt = (figure: Locator, name: string, place: string, from: string, to: string) =>
+    expect(ticketOf(figure, name)).toHaveAttribute('aria-valuetext', standing(place, trip(from, to)))
+
+  /** With the mouse, to a point so far from the ticket's middle, in units of the drawing. `row` is the height of a row. */
+  async function drag(page: Page, figure: Locator, name: string, to: { row: number; across?: number }, release = true) {
+    const point = await ticketOf(figure, name).evaluate(async (element, { row, across = 0 }) => {
+      // It may still be on its way from the drag before.
+      await Promise.allSettled(element.parentElement!.getAnimations().map(({ finished }) => finished))
+      const stage = element.closest<HTMLElement>('.stage-layout')!
+      const box = stage.getBoundingClientRect()
+      const [width, height] = ['--stage-width', '--stage-height'].map((size) => Number(stage.style.getPropertyValue(size)))
+      const { left, top, width: wide, height: tall } = element.getBoundingClientRect()
+      const unit = box.width / width!
+      return {
+        from: { x: left + wide / 2, y: top + tall / 2 },
+        to: { x: left + wide / 2 + across * unit, y: box.top + box.height / 2 + (row - height! / 2) * unit },
+      }
+    }, to)
+    await page.mouse.move(point.from.x, point.from.y)
+    await page.mouse.down()
+    await page.mouse.move(point.to.x, point.to.y, { steps: 6 })
+    if (!release) return
+    await page.mouse.up()
+    // The browser reports the release a moment later.
+    await expect(ticketOf(figure, name).locator('..')).not.toHaveAttribute('data-held')
+  }
+  const rowsOf = (page: Page) => (page.viewportSize()!.width < 700 ? { berths: [72, 126], between: 165 } : { berths: [77, 141], between: 180 }) as { berths: [number, number]; between: number }
+
+  test('two who don’t overlap share a berth, and somebody who overlaps is refused before the ticket is let go', async ({ page }) => {
+    const figure = await open(page, 2)
+    const { berths } = rowsOf(page)
+    await expect(verdictOf(figure)).toHaveText(nobody)
+    await expect(captionOf(figure)).toHaveText(start)
+    await expect(lit(figure)).toHaveCount(0)
+
+    // Off to one side: the stretch it would take is lit, and that is where it lands.
+    await drag(page, figure, ASHA, { row: berths[0] + 8, across: 20 }, false)
+    await expect(lit(figure)).toHaveCount(1)
+    await expect(verdictOf(figure)).toHaveText(nobody)
+    await page.mouse.up()
+    await expect(lit(figure)).toHaveCount(0)
+    await expect(verdictOf(figure)).toHaveText(count(1, 1))
+    await expect(captionOf(figure)).toHaveText(caption.placed({ name: ASHA, berth: 1, from: ARKHEDA, to: CHITVAN }))
+    await isAt(figure, ASHA, berth(1), ARKHEDA, CHITVAN)
+
+    await drag(page, figure, GOPAL, { row: berths[0] })
+    await expect(verdictOf(figure)).toHaveText(count(2, 1))
+    await expect(captionOf(figure)).toHaveText(caption.shared({ name: GOPAL, berth: 1, from: CHITVAN, to: FULPETH }))
+
+    // Both of them are in Rukhsar's way, for a stretch each.
+    const refused = caption.refused({ name: RUKHSAR, berth: 1, from: BELMOTI, to: DUMRELI })
+    await drag(page, figure, RUKHSAR, { row: berths[0] - 4, across: -6 }, false)
+    await expect(clash(figure)).toHaveCount(2)
+    await expect(cross(figure)).toHaveCount(1)
+    await expect(lit(figure)).toHaveCount(0)
+    await expect(captionOf(figure)).toHaveText(refused)
+    await page.mouse.up()
+    await isAt(figure, RUKHSAR, waiting, BELMOTI, DUMRELI)
+    await expect(clash(figure)).toHaveCount(2)
+    await expect(verdictOf(figure)).toHaveText(count(2, 1))
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`${refused}$`))
+  })
+
+  test('a ticket let go anywhere but over a berth goes home', async ({ page }) => {
+    const figure = await open(page, 2)
+    const { berths, between } = rowsOf(page)
+    await drag(page, figure, MANJU, { row: between, across: -40 })
+    await isAt(figure, MANJU, waiting, DUMRELI, FULPETH)
+    await expect(captionOf(figure)).toHaveText(start)
+    await drag(page, figure, MANJU, { row: berths[1] })
+    await isAt(figure, MANJU, berth(2), DUMRELI, FULPETH)
+    // Refused on berth 1, it goes back to the berth it came from. Let go in between, it is off again.
+    await ticketOf(figure, GOPAL).press('End')
+    await drag(page, figure, MANJU, { row: berths[0] })
+    await isAt(figure, MANJU, berth(2), DUMRELI, FULPETH)
+    await drag(page, figure, MANJU, { row: between })
+    await isAt(figure, MANJU, waiting, DUMRELI, FULPETH)
+    await expect(captionOf(figure)).toHaveText(caption.off({ name: MANJU, berth: 1, from: DUMRELI, to: FULPETH }))
+    await expect(verdictOf(figure)).toHaveText(count(1, 1))
+  })
+
+  test('with the keyboard five people fit on two berths, and Reset takes them off', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    const up = async (name: string, times: number) => {
+      for (let i = 0; i < times; i++) await ticketOf(figure, name).press('ArrowUp')
+    }
+    await up(ASHA, 2)
+    await up(GOPAL, 2)
+    for (const name of [RUKHSAR, PETER, MANJU]) await up(name, 1)
+    await expect(verdictOf(figure)).toHaveText(count(5, 2))
+    await expect(verdictOf(figure)).toHaveAttribute('data-tone', 'pass')
+    await expect(captionOf(figure)).toHaveText(caption.full({ name: YUSUF, berth: 1, from: EKPALI, to: FULPETH }))
+    await expect(spokenBy(figure)).toHaveText(`${count(5, 2)}. ${caption.full({ name: YUSUF, berth: 1, from: EKPALI, to: FULPETH })}`)
+    await expect(figure.getByRole('img')).toHaveAccessibleName(
+      new RegExp(`Berth 1: ${ASHA} from ${ARKHEDA} to ${CHITVAN}, ${GOPAL} from ${CHITVAN} to ${FULPETH}\\. Berth 2: ${PETER} .*, ${RUKHSAR} .*, ${MANJU} .*\\. ${waiting}: ${YUSUF} from ${EKPALI} to ${FULPETH}\\.$`),
+    )
+
+    // Neither berth has room, and the one tried last is named.
+    await up(YUSUF, 1)
+    await expect(captionOf(figure)).toHaveText(caption.refused({ name: YUSUF, berth: 1, from: EKPALI, to: FULPETH }))
+    await expect(clash(figure)).toHaveCount(1)
+    await expect(ticketOf(figure, YUSUF)).toBeFocused()
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(ticketOf(figure, ASHA)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('the pair that waits side by side gets stuck, and the caption says how to go on', async ({ page }) => {
+    const figure = await open(page, 2)
+    for (const [name, key] of [[ASHA, 'End'], [MANJU, 'End'], [GOPAL, 'ArrowUp'], [PETER, 'ArrowUp']] as const) await ticketOf(figure, name).press(key)
+    await expect(captionOf(figure)).toHaveText(caption.stuck())
+    await expect(verdictOf(figure)).toHaveText(count(4, 2))
+    await ticketOf(figure, MANJU).press('Home')
+    await expect(captionOf(figure)).toHaveText(caption.off({ name: MANJU, berth: 1, from: DUMRELI, to: FULPETH }))
+  })
+
+  test('no move changes the figure’s height or makes the page scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 2)
+    for (const width of [340, 360, 373, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      for (const [name, key] of [[ASHA, 'Home'], [RUKHSAR, 'ArrowUp'], [RUKHSAR, 'End'], [PETER, 'End'], [GOPAL, 'ArrowUp'], [YUSUF, 'ArrowUp']] as const) {
+        await ticketOf(figure, name).press(key)
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+      await figure.getByRole('button', { name: 'Reset' }).click()
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows six tickets with their names, two empty berths and the caption', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      await expect(captionOf(figure)).toHaveText(start)
+      await expect(verdictOf(figure)).toHaveText(nobody)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      for (const name of names) await expect(layout.getByText(name, { exact: true })).toBeVisible()
+      for (const handle of await layout.locator('.handle').all()) await expect(handle).toBeHidden()
+    })
+  })
+})
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
+test.describe('figure 3, Find one berth all the way', () => {
+  const { names, stations, caption, verdict, readouts, ends, trip, of, status, berth, drawing } = trainTicketFigure3
+  const [ARKHEDA, , CHITVAN, DUMRELI, EKPALI, FULPETH] = stations as [string, string, string, string, string, string]
+  const YOU = names.at(-1)!
+  const knob = (figure: Locator, name: string) => figure.getByRole('slider', { name, exact: true })
+  const stage = (figure: Locator) => figure.locator('.stage-layout')
+  const lit = (figure: Locator) => figure.locator('.stage:not(.stage-old) .live')
+  const hatched = (figure: Locator) => stage(figure).locator('.hatched > path')
+  /** The berth your ticket lies on, from 1, or 0 in the queue: how high up the drawing your name stands. */
+  const liesOn = async (figure: Locator, page: Page) => {
+    const y = await stage(figure).locator('.stage-label.on-top').evaluate((label) => Number(label.style.getPropertyValue('--y')))
+    return (page.viewportSize()!.width < 700 ? [268, 97, 146, 195] : [306, 107, 169, 231]).indexOf(y)
+  }
+
+  /** The drawing at rest, once the hatching has measured the scale of the stage and is drawn again for it. */
+  const atRest = async (figure: Locator) => {
+    const isMeasured = () =>
+      figure.evaluate((element) => {
+        const { a } = element.querySelector<SVGSVGElement>('.stage-layout > .stage')!.getScreenCTM()!
+        return Math.abs(element.querySelector<SVGPatternElement>('pattern')!.patternTransform.baseVal.getItem(0).matrix.a * a - 1) < 0.001
+      })
+    await expect.poll(isMeasured).toBe(true)
+    return drawn(figure)
+  }
+
+  async function expectTrip(figure: Locator, from: string, to: string, legs: number, isIn: number) {
+    await expect(readout(figure, readouts.trip)).toHaveText(trip(from, to))
+    await expect(readout(figure, readouts.empty)).toHaveText(of(legs, legs))
+    await expect(verdictOf(figure)).toHaveText(isIn ? verdict.CNF : verdict.WL)
+    await expect(captionOf(figure)).toHaveText(caption[isIn ? 'free' : 'split']({ berth: isIn, from, to }))
+    await expect(stage(figure).locator('.pass')).toHaveCount(isIn ? 1 : 0)
+    await expect(stage(figure).locator('.fault')).toHaveCount(isIn ? 2 : 3)
+    if (isIn) await expect(hatched(figure)).toHaveCount(0)
+    else await expect(hatched(figure)).not.toHaveCount(0)
+  }
+
+  test('the whole way has to wait, and a shorter trip has a berth, from either end', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await atRest(figure)
+    await expectTrip(figure, ARKHEDA, FULPETH, 5, 0)
+    await expect(yellow(figure)).toHaveCount(2)
+    expect(await liesOn(figure, page)).toBe(0)
+
+    const destination = knob(figure, ends.to)
+    await destination.press('ArrowLeft')
+    await expectTrip(figure, ARKHEDA, EKPALI, 4, 0)
+    await destination.press('ArrowLeft')
+    await expectTrip(figure, ARKHEDA, DUMRELI, 3, 0)
+    await destination.press('ArrowLeft')
+    await expectTrip(figure, ARKHEDA, CHITVAN, 2, 1)
+    await expect.poll(() => liesOn(figure, page)).toBe(1)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict.CNF}. ${readouts.trip} ${trip(ARKHEDA, CHITVAN)}. ${readouts.empty} ${of(2, 2)}. ${caption.free({ berth: 1, from: ARKHEDA, to: CHITVAN })}`,
+    )
+    await expect(figure.getByRole('img')).toHaveAccessibleName(new RegExp(`${berth(1)}: ${YOU} from ${ARKHEDA} to ${CHITVAN}, .*${drawing.noQueue}$`))
+
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect(knob(figure, ends.from)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+
+    for (let i = 0; i < 3; i++) await knob(figure, ends.from).press('ArrowRight')
+    await expectTrip(figure, DUMRELI, FULPETH, 2, 3)
+    await expect.poll(() => liesOn(figure, page)).toBe(3)
+  })
+
+  test('the berth that fits lights up under the finger, and your ticket goes up when it lets go', async ({ page }) => {
+    const figure = await open(page, 3)
+    const box = (await knob(figure, ends.to).boundingBox())!
+    const leg = (await figure.locator('.figure-stage .stage-layout').boundingBox())!.width / (page.viewportSize()!.width < 700 ? 360 / 56 : 880 / 140)
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 3 * leg, y + 4, { steps: 8 })
+    await expectTrip(figure, ARKHEDA, CHITVAN, 2, 1)
+    // The berth in the drawing is lit, and the ticket still waits.
+    await expect(lit(figure)).toHaveCount(1)
+    expect(await liesOn(figure, page)).toBe(0)
+    // One station back, and it goes out.
+    await page.mouse.move(x - 2 * leg, y + 4, { steps: 3 })
+    await expect(lit(figure)).toHaveCount(0)
+    await expectTrip(figure, ARKHEDA, DUMRELI, 3, 0)
+    await page.mouse.move(x - 3 * leg, y + 4, { steps: 3 })
+    // Every place it is seen at from the release on: many heights, and no step to the side.
+    const places = figure.locator('.stage-layout').evaluate(async (element) => {
+      const [across, down] = [new Set<number>(), new Set<number>()]
+      for (const began = performance.now(); performance.now() - began < 1000; await new Promise(requestAnimationFrame)) {
+        const { left, top } = element.querySelector('.stage-label.on-top .mark')!.getBoundingClientRect()
+        across.add(Math.round(left))
+        down.add(Math.round(top))
+      }
+      return { across: across.size, down: down.size }
+    })
+    await page.mouse.up()
+    const { across, down } = await places
+    expect(across).toBe(1)
+    expect(down).toBeGreaterThan(4)
+    expect(await liesOn(figure, page)).toBe(1)
+    await expect(lit(figure)).toHaveCount(0)
+  })
+
+  test('Home and End send a knob as far as the other one lets it, and a tap changes nothing', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await atRest(figure)
+    await knob(figure, ends.to).click()
+    await expect(captionOf(figure)).toHaveText(caption.split({ berth: 0, from: ARKHEDA, to: FULPETH }))
+    await expect(yellow(figure)).toHaveCount(2)
+    await figure.getByRole('button', { name: 'Reset' }).click()
+    await expect.poll(() => drawn(figure)).toBe(before)
+    await knob(figure, ends.from).press('End')
+    await expectTrip(figure, EKPALI, FULPETH, 1, 1 + 2)
+    await expect(knob(figure, ends.from)).toHaveAttribute('aria-valuetext', EKPALI)
+    await expect(knob(figure, ends.to)).toHaveAttribute('aria-valuetext', FULPETH)
+  })
+
+  test('no trip changes the figure’s height or makes the page scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 3)
+    for (const width of [340, 360, 412, 430, 480, 645, 760, 1280]) {
+      await page.setViewportSize({ width, height: 740 })
+      await expect(figure.locator('svg.stage:not(.stage-old)')).toBeVisible()
+      const heights = new Set<number>()
+      for (const key of ['End', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft']) {
+        await knob(figure, ends.to).press(key)
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+      await figure.getByRole('button', { name: 'Reset' }).click()
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows you waiting under three berths with a gap each, and says why', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-3')
+      await expect(captionOf(figure)).toHaveText(caption.split({ berth: 0, from: ARKHEDA, to: FULPETH }))
+      await expect(verdictOf(figure)).toHaveText(verdict.WL)
+      const layout = figure.locator(page.viewportSize()!.width < 700 ? '.stage-narrow' : '.stage-wide')
+      for (const name of [...names, status('WL', 1)]) await expect(layout.getByText(name, { exact: true })).toBeVisible()
+      await expect(layout.locator('.fault')).toHaveCount(3)
+    })
+  })
+})
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
 // train-ticket figure 4: end

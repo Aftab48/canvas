@@ -64,9 +64,12 @@ export const share = (on: Shares, without?: number): Train =>
     return berth === null || berth === undefined ? train : book(train, { trip, berth })
   }, SHARE_ONE_BERTH.train)
 
-export type ShareKey = 'start' | 'placed' | 'off' | 'refused' | 'stuck' | 'full' | 'five'
+export type ShareKey = 'start' | 'placed' | 'shared' | 'off' | 'refused' | 'stuck' | 'full' | 'five'
 
-/** Figure 2. `last` is whoever was moved last, and `refused` that their last move didn't land. */
+/**
+ * Figure 2. `last` is whoever changed their place last, and `refused` that a move since then didn't land. `placed` is
+ * somebody alone on a berth, and `shared` somebody who has joined others there.
+ */
 export function shareNews(on: Shares, last: number | null, refused: boolean): ShareKey {
   const train = share(on)
   const berths = train.berths.map((_, index): Place => ({ on: 'berth', index }))
@@ -77,7 +80,8 @@ export function shareNews(on: Shares, last: number | null, refused: boolean): Sh
   if (seated === 5) return berths.every((berth) => freeLegs(train, berth).length === 0) ? 'full' : 'five'
   const canGoOn = SHARE_ONE_BERTH.trips.some((trip, id) => on[id] === null && berths.some((berth) => fits(train, berth, trip)))
   if (!canGoOn) return 'stuck'
-  return on[last] === null ? 'off' : 'placed'
+  if (on[last] === null) return 'off'
+  return on.some((berth, id) => id !== last && berth === on[last]) ? 'shared' : 'placed'
 }
 
 /** Figure 4. */
