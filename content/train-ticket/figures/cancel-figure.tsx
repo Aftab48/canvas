@@ -22,7 +22,7 @@ export interface Rows {
   seats?: { at: readonly number[]; tall: number }
   /** The rows of each queue, first in line first. The row is the number. */
   queues: Partial<Record<rail.Quota, readonly number[]>>
-  /** The line between two quotas. The first has its name beside the route line and the second beside this one, and again over its queue. */
+  /** The line between two quotas. The first has its name beside the route line, and the second beside this one. */
   divider?: number
   /** Where the line that says what to do stands until somebody has done it. */
   hint: number
@@ -93,12 +93,9 @@ const Bunks = memo(function Bunks({ rows: { frame, berths, seats, divider } }: {
 
 /** The names of the stations and of the rows, which don't move either. */
 const RowNames = memo(function RowNames({ rows, words }: { rows: Rows; words: Words<string> }) {
-  const { frame, berths, seats, queues, divider, hint } = rows
-  // Both queues of a figure with two quotas have a WL 1, so each has its quota's name over it, level with the hint.
-  const over = queues.GN![0]! - hint
+  const { frame, berths, seats, queues, divider } = rows
   const name = (text: string, y: number, isQuota = false) => (
-    // "General" in its heavier weight is 2 px too long for the room on a phone 330 px wide.
-    <Label key={`${text} ${y}`} at={{ x: frame.names, y }} dx={isQuota ? 2 : 0} anchor="end" soft={!isQuota} strong={isQuota}>
+    <Label key={`${text} ${y}`} at={{ x: frame.names, y }} anchor="end" soft={!isQuota} strong={isQuota}>
       {text}
     </Label>
   )
@@ -109,11 +106,7 @@ const RowNames = memo(function RowNames({ rows, words }: { rows: Rows; words: Wo
           {station}
         </Label>
       ))}
-      {divider && [
-        name(words.quotas.GN, frame.route, true),
-        name(words.quotas.PQ, divider, true),
-        ...(Object.keys(queues) as rail.Quota[]).map((quota) => name(words.quotas[quota], queues[quota]![0]! - over, true)),
-      ]}
+      {divider && [name(words.quotas.GN, frame.route, true), name(words.quotas.PQ, divider, true)]}
       {berths.map((y, i) => name(words.berth(i + 1), y))}
       {seats && name(words.shared, (seats.at[0]! + seats.at[1]!) / 2)}
       {Object.values(queues).map((queue) => queue.map((y, i) => name(words.status('WL', i + 1), y)))}
@@ -174,6 +167,9 @@ function describe(words: Words<string>, { berths, seats, queues }: Rows, train: 
   ].join(' ')
 }
 
+/** Worked out once for each train, and not again in every frame of a replay, which speaks of the train before. */
+const useDescription = (words: Words<string>, rows: Rows, train: rail.Train) => useMemo(() => describe(words, rows, train), [words, rows, train])
+
 export function CancelFigure<Key extends string>({ number, words, you, cancellations, places, captionRoom }: Props<Key>) {
   const { figure, state, dispatch } = useCancelling(cancellations)
   const [resets, setResets] = useState(0)
@@ -185,6 +181,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
   const status = now.status as keyof typeof words.verdict
   const ticket = ({ status: code, number: n }: rail.Standing) => words.status(code, n)
   const heightIn = useHeights(places, shot, left)
+  const description = useDescription(words, places.wide, train)
   const { names } = words
   const { passengers } = shot.train
   const tripOf = (id: number) => {
@@ -212,7 +209,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
       captionRoom={captionRoom}
       sayCaption
       hold={isMoving(state)}
-      description={describe(words, places.wide, train)}
+      description={description}
       onReset={() => {
         dispatch({ type: 'reset' })
         setResets(resets + 1)
