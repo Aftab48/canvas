@@ -44,8 +44,9 @@ export async function bundle({ input, strings, ...output }) {
     platform: 'browser',
     resolve: { alias: { '@': ROOT } },
     transform: { target: TARGET, define: { 'process.env.NODE_ENV': '"production"' } },
-    // Creating a date format does nothing else, so an unused one can go.
-    treeshake: { manualPureFunctions: ['Intl.DateTimeFormat'] },
+    // Creating a date format or reading a property does nothing else, so an unused one can go. Without the second, words that
+    // several figures of an essay share would travel with every figure on the site.
+    treeshake: { propertyReadSideEffects: false, manualPureFunctions: ['Intl.DateTimeFormat'] },
     plugins: [splitByExport(strings)],
     onLog(level, log) {
       // Every figure starts with 'use client', which means something to Next and nothing here.

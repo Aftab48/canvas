@@ -2033,11 +2033,7 @@ export const phoneRingFigure6 = {
 // phone-ring: end
 
 // train-ticket: begin
-/**
- * The drawing in words, one sentence to a row. Figures 4 and 5 change some of them. They put their words together with a
- * pure `Object.assign` and not by spreading, because the build keeps what is spread in the script of every figure on the site.
- * It keeps a function that is called while the file loads too, so `start` in figure 5 has its number written out.
- */
+/** The drawing in words, one sentence to a row. Figures 4 and 5 change some of them. */
 const ticketDrawing = {
   line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie the berths, and under those the queue.',
   row: (row: string, who: string) => `${row}: ${who}.`,
@@ -2078,7 +2074,8 @@ interface Cancelled {
   number: number | null
 }
 
-export const trainTicketFigure1 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+export const trainTicketFigure1 = {
+  ...ticketWords,
   title: 'Cancel somebody',
   names: ['Meera', 'Farhan', 'Joseph', 'Kavya', 'Imran', 'Tara', 'Sunita', 'Rohan', 'Latika', 'You', 'Nikhil'],
   start: 'You’re third in the queue, but all you need is one berth that’s empty from Arkheda to Chitvan.',
@@ -2098,7 +2095,7 @@ export const trainTicketFigure1 = /* @__PURE__ */ Object.assign({}, ticketWords,
     'no-queue': ({ by }: Cancelled) => `Nobody is waiting any more, so what ${by} left stays empty.`,
   },
   note: oursToSkip,
-})
+}
 // train-ticket figure 2: begin
 /** Whoever a caption of figure 2 is about: their name, a berth and their trip. */
 interface Sharing {
@@ -2108,7 +2105,8 @@ interface Sharing {
   to: string
 }
 
-export const trainTicketFigure2 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+export const trainTicketFigure2 = {
+  ...ticketWords,
   title: 'Share one berth',
   names: ['Asha', 'Gopal', 'Rukhsar', 'Peter', 'Manju', 'Yusuf'],
   /** The value of a ticket for a screen reader: where it is, then its trip. */
@@ -2131,7 +2129,7 @@ export const trainTicketFigure2 = /* @__PURE__ */ Object.assign({}, ticketWords,
     five: ({ name }: Sharing) => `Five people share two berths, and no gap that’s left is long enough for ${name}.`,
   },
   line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths, and under those the tickets of whoever has no berth. Each ticket is as long as its trip.',
-})
+}
 // train-ticket figure 2: end
 // train-ticket figure 3: begin
 /** Your trip in figure 3, and the berth that is empty for all of it. */
@@ -2141,7 +2139,8 @@ interface Travelling {
   to: string
 }
 
-export const trainTicketFigure3 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+export const trainTicketFigure3 = {
+  ...ticketWords,
   title: 'Find one berth all the way',
   names: ['Hamid', 'Ritu', 'Tashi', 'Geeta', 'You'],
   /** The two knobs on the route line. */
@@ -2154,19 +2153,21 @@ export const trainTicketFigure3 = /* @__PURE__ */ Object.assign({}, ticketWords,
     free: ({ berth, from, to }: Travelling) => `Berth ${berth} is empty all the way from ${from} to ${to}, so you’re confirmed.`,
   },
   note: 'In this model a ticket keeps one berth for the whole trip and gets the lowest-numbered one that fits. Both rules are ours, and no official page we found states either.',
-})
+}
 // train-ticket figure 3: end
 // train-ticket figure 4: begin
-export const trainTicketFigure4 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+export const trainTicketFigure4 = {
+  ...ticketWords,
   title: 'Two to a berth',
   names: ['Pooja', 'Anand', 'Zoya', 'Bashir', 'Divya', 'You'],
   // Bashir and Divya lie on a berth too, and nobody can tap them.
   hint: 'Tap a ticket on berth 1 or 2 to cancel it',
-  drawing: /* @__PURE__ */ Object.assign({}, ticketDrawing, {
+  drawing: {
+    ...ticketDrawing,
     line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths and one more that two people share, and under those the queue.',
     sharing: (status: string) => `On the shared berth, ${status}`,
     noSharing: 'Nobody is on the shared berth.',
-  }),
+  },
   start: 'Bashir and Divya share a berth and you’re waiting, so one cancellation could move all three of you.',
   caption: {
     chain: ({ by, other }: Cancelled) => `${other} gets ${by}’s berth, you get the seat ${other} leaves, and Divya moves up to ${ticketWords.status('RAC', 1)}.`,
@@ -2178,20 +2179,22 @@ export const trainTicketFigure4 = /* @__PURE__ */ Object.assign({}, ticketWords,
     had: () => 'You already have a berth to yourself, so nothing changes for you.',
   },
   note: 'Indian Railways sets some berths aside for sharing. Which gap goes to whom is our rule, as in figure 1.',
-})
+}
 // train-ticket figure 4: end
 // train-ticket figure 5: begin
 /** What figure 5's captions are told besides: whose berth it was, "General" or "Pooled". */
 type CancelledIn = Cancelled & { quota: string }
 const belongs = ({ by, quota }: CancelledIn) => `${by}’s berth belongs to the ${quota.toLowerCase()} quota`
 
-export const trainTicketFigure5 = /* @__PURE__ */ Object.assign({}, ticketWords, {
+export const trainTicketFigure5 = {
+  ...ticketWords,
   title: 'Two number ones',
   names: ['Arjun', 'Leela', 'Salim', 'Maria', 'Vikram', 'You', 'Nisha', 'Dev'],
-  drawing: /* @__PURE__ */ Object.assign({}, ticketDrawing, {
+  drawing: {
+    ...ticketDrawing,
     line: 'A train line with six stations: Arkheda, Belmoti, Chitvan, Dumreli, Ekpali and Fulpeth. Under it lie two berths of the general quota with their own queue, and below a line two berths of the pooled quota with theirs.',
     ofQuota: (row: string, quota: string) => `${row}, ${quota.toLowerCase()}`,
-  }),
+  },
   start: 'You’re WL\u00a01 and so is Vikram, but each of you is first in a queue for different berths.',
   caption: {
     theirs: (news: CancelledIn) => `${belongs(news)}, so it goes to ${news.other}, and your ${ticketWords.status('WL', news.number)} stays where it is.`,
@@ -2201,7 +2204,7 @@ export const trainTicketFigure5 = /* @__PURE__ */ Object.assign({}, ticketWords,
     nobody: (news: CancelledIn) => `${belongs(news)}, and nobody left in that queue fits it.`,
   },
   note: 'Here a cancelled berth stays in its quota until the chart is made. No official page we found says so for every quota.',
-})
+}
 // train-ticket figure 5: end
 // train-ticket figure 6: begin
 export const trainTicketFigure6 = {
