@@ -79,5 +79,24 @@ export const figures: Figures = {
   // train-ticket: end
 
   // lift: begin
+  'lift/1': () => import('./lift/figures/1-press-the-button'),
+  // lift figure 2: begin
+  'lift/2': () => import('./lift/figures/2-three-rules-three-callers'),
+  // lift figure 2: end
+  // lift figure 3: begin
+  'lift/3': () => import('./lift/figures/3-wait-on-the-eighth-floor'),
+  // lift figure 3: end
+  // lift figure 4: begin
+  'lift/4': () => import('./lift/figures/4-count-what-a-stop-costs'),
+  // lift figure 4: end
+  // lift figure 5: begin
+  'lift/5': () => import('./lift/figures/5-which-lift-should-answer'),
+  // lift figure 5: end
+  // lift figure 6: begin
+  'lift/6': () => import('./lift/figures/6-say-your-floor-first'),
+  // lift figure 6: end
+  // lift figure 7: begin
+  'lift/7': () => import('./lift/figures/7-run-the-building'),
+  // lift figure 7: end
   // lift: end
 }

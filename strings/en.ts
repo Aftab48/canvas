@@ -103,6 +103,8 @@ export const shareAlt: Record<string, string> = {
   'phone-ring': 'A ringing phone, and beside it the same call on three small phones: on the whole screen, as a banner and as one line in a list',
   // train-ticket
   'train-ticket': 'A berth on a train, sold in three stretches: your ticket in yellow from the first station to the third, then Tara’s and Kavya’s',
+  // lift
+  lift: 'A building with one lift, and beside it two lines of the lift’s floor against time: one goes past you and one stops, and both end on the seventh floor after 57 seconds',
 }
 
 // The words of each essay's figures follow, one section per essay in build order. Add an essay's exports between its
@@ -2288,4 +2290,351 @@ export const trainTicketFigure7 = {
 // train-ticket: end
 
 // lift: begin
+/** The clock that the figures of this essay run on. */
+const liftClock = {
+  time: 'Time',
+  pace: (times: number) => `${times} times real speed`,
+  /** The same on two lines. */
+  paceShort: (times: number) => `${times} times\nreal speed`,
+  /** How far the button Next goes. */
+  next: { moment: 'Next moment', minute: 'Next minute', tenSeconds: 'Next ten seconds' },
+  /** What is read out at a moment. `when` is "38 seconds", and the other two are "Asha gets" or nothing. */
+  say: {
+    open: (when: string, floor: number, out: string, into: string) =>
+      `${when}. The doors open on ${floor ? `floor ${floor}` : 'the ground floor'}.${out && ` ${out} out.`}${into && ` ${into} in.`}`,
+    pass: (when: string, whom: string) => `${when}. The lift goes past ${whom}.`,
+    get: (names: string, alone: boolean) => `${names.charAt(0).toUpperCase()}${names.slice(1)} ${alone ? 'gets' : 'get'}`,
+  },
+}
+
+export const liftFigure1 = {
+  ...liftClock,
+  title: 'Press the button',
+  up: 'Up',
+  down: 'Down',
+  pressUp: 'Press the up button',
+  pressDown: 'Press the down button',
+  does: 'If you aren’t going its way',
+  rules: { collective: 'It goes past', nearest: 'It stops' },
+  you: 'You',
+  /** For what is read out: you, and whoever is in the lift already. */
+  people: ['you', 'the other passenger'],
+  /** On the chart until somebody presses. */
+  empty: 'The lift draws its line here',
+  first: { pass: (time: string) => `Passes you, ${time}`, open: (time: string) => `Stops, ${time}` },
+  /** The same on two lines. */
+  passShort: (time: string) => `Passes you,\n${time}`,
+  out: (time: string) => `You get out, ${time}`,
+  readouts: { you: 'You get there', other: 'The other passenger', after: (time: string) => `after ${time}`, notYet: 'not yet' },
+  verdict: {
+    start: 'Nobody has pressed yet',
+    running: 'On its way',
+    passed: 'It went past you',
+    stopped: 'It stopped for you',
+    same: 'The same second either way',
+    down: 'It was going your way',
+  },
+  caption: {
+    start: 'A lift finishes one direction before it starts the other, so whether this one stops for you depends on which button you press.',
+    running: 'While the clock runs, the pen draws which floor the lift is on.',
+    passed:
+      'It went past you with room to spare, because it was going down and you wanted up, and it had you on the seventh floor after 57 seconds.',
+    stopped: 'It opened its doors for you after 15 seconds, took you down to the ground first, and had you on the seventh floor after 57 seconds.',
+    same: 'When it stopped for you, you got in 23 seconds sooner and got there no sooner, and the other passenger got out 11 seconds later.',
+    down: 'You were going the lift’s way, so it stopped for you, and both of you were on the ground after 32 seconds.',
+  },
+  description: {
+    start:
+      'A building with floors 0 to 8 and one lift. The lift is on floor 8 with one passenger, who wants the ground. You stand on floor 3. An empty chart beside the building has the same floors and a time axis of 60 seconds.',
+    running: 'You have pressed a button on floor 3, and the lift has set off from floor 8. A line on the chart shows which floor it is on at each second.',
+    passed:
+      'A chart of the lift’s floor against time. It starts on floor 8, goes past you on floor 3 at 12 seconds, reaches the ground, comes back to floor 3 and brings you to floor 7 at 57 seconds.',
+    stopped:
+      'A chart of the lift’s floor against time. It starts on floor 8, stops for you on floor 3, goes to the ground, and brings you to floor 7 at 57 seconds.',
+    same: 'Two lines on a chart of floor against time. One goes past floor 3 to the ground and comes back for you, the other stops on floor 3 first. They meet on floor 7 at 57 seconds.',
+    down: 'A chart of the lift’s floor against time. It stops for you on floor 3 and brings you and the other passenger to the ground at 32 seconds.',
+  },
+  note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
+}
+// lift figure 2: begin
+const threeCallers =
+  'A building with floors 0 to 8 and one lift, which starts on floor 4. Asha waits on floor 6, Bilal on 2 and Chitra on 8, and all three want the ground floor. Beside it is a chart of the lift’s floor against time.'
+
+export const liftFigure2 = {
+  ...liftClock,
+  title: 'Three rules, three callers',
+  /** In the order in which they press. */
+  names: ['Asha', 'Bilal', 'Chitra'],
+  rule: 'Which call comes next',
+  rules: { first: 'Oldest', nearest: 'Nearest', collective: 'Next ahead' },
+  step: (name: string, wait: string) => `${name}, ${wait}`,
+  pass: 'Passes Asha',
+  /** The same on two lines. */
+  passShort: 'Passes\nAsha',
+  /** What is read out at the end of a run. */
+  done: (when: string) => `${when}. All three have stepped out.`,
+  waits: (name: string) => `${name} waits`,
+  verdict: (home: number) => `All down after ${home} seconds`,
+  caption: {
+    first:
+      'Taking the calls in the order they came sends the lift up to Asha, down to Bilal and up again to Chitra, so nobody is down before 78 seconds.',
+    nearest: 'With the nearest call first everybody is down after 62 seconds, and for these three callers no rule here is quicker.',
+    collective:
+      'The lift goes past Asha, who pressed first, because Chitra is waiting further up, and all three are down 16 seconds sooner than with the oldest call first.',
+  },
+  description: {
+    first: `${threeCallers} The lift takes the oldest call first. It stops on floors 6, 2 and 8, and has all three on the ground after 78 seconds.`,
+    nearest: `${threeCallers} The lift takes the nearest call first. It stops on floors 6, 8 and 2, and has all three on the ground after 62 seconds.`,
+    collective: `${threeCallers} The lift takes the next call ahead of it. It goes past Asha on floor 6 after 6 seconds, stops on floors 8, 6 and 2, and has all three on the ground after 62 seconds.`,
+  },
+  note: 'Asha pressed first, then Bilal and then Chitra, a second apart. All three are going down to the ground floor.',
+}
+// lift figure 2: end
+// lift figure 3: begin
+export const liftFigure3 = {
+  ...liftClock,
+  title: 'Wait on the eighth floor',
+  her: 'Zoya',
+  /** On the chart, where the last of the others comes. */
+  last: 'The last\nshort trip',
+  every: 'A short trip starts every',
+  rule: 'Which call comes next',
+  rules: { nearest: 'Nearest', collective: 'Next ahead' },
+  readouts: { her: 'Zoya waits', others: 'The others wait', unit: 's on average', average: (time: string) => `${time} on average` },
+  verdict: {
+    steady: 'The lift goes up to Zoya',
+    slips: 'Others get in before Zoya',
+    stuck: 'Everybody else goes first',
+    ahead: 'The lift goes up to Zoya',
+  },
+  caption: {
+    start:
+      'Going to the nearest call works while few people ride near the ground, but once one comes every 20 seconds the nearest call isn’t Zoya’s until they stop.',
+    steady: (every: number) => `With a short trip every ${every} seconds there is a moment when nobody else is calling, and the lift goes up to Zoya.`,
+    slips: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds somebody nearer calls before the lift can go up, and Zoya waits ${wait}.`,
+    stuck: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds there is always a nearer call, so Zoya waits ${wait}, until those trips have stopped.`,
+    ahead: (every: number) =>
+      `The lift keeps going up while anybody above is waiting, so with a short trip every ${every} seconds Zoya still gets in after 39 seconds.`,
+  },
+  taken: { nearest: 'the nearest call first', collective: 'the next call ahead of it' },
+  description: (every: number, rule: string, wait: string) =>
+    `A building with floors 0 to 8 and one lift, which starts on the ground floor. Zoya waits on floor 8 and wants to go down. For ten minutes a short trip starts every ${every} seconds, near the ground. Beside the building is a chart of the lift’s floor against time. The lift takes ${rule}, and Zoya waits ${wait}.`,
+  /** What is read out when the reader puts the clock on a minute, or on the second in which Zoya gets in. */
+  sayWait: {
+    waiting: (when: string) => `${when}. Zoya is still waiting.`,
+    open: (when: string) => `${when}. The doors open on floor 8. Zoya gets in.`,
+    gone: (when: string) => `${when}. Zoya isn’t waiting any more.`,
+  },
+  note: 'The short trips go from the ground to floor 2 and from floor 1 to the ground, in turn, for ten minutes.',
+}
+// lift figure 3: end
+// lift figure 4: begin
+export const liftFigure4 = {
+  ...liftClock,
+  title: 'Count what a stop costs',
+  you: 'you',
+  panel: 'Buttons in the lift',
+  floor: (n: number) => `Floor ${n}`,
+  speed: 'Speed of the lift',
+  unit: (speed: number) => (speed === 1 ? 'metre a second' : 'metres a second'),
+  readouts: { trip: 'The whole trip', stop: 'One stop costs', worth: 'Enough to ride', floors: 'floors' },
+  verdict: { none: 'No stops, only riding', ride: 'More riding than stopping', stops: 'More stopping than riding' },
+  /** `stops` is "Four stops". The seconds are numbers. */
+  caption: {
+    start:
+      'Four stops add 44 seconds to a trip that takes 25 without them, and in the time of one stop the lift could ride five and a half floors.',
+    none: (seconds: number) => `Without a stop the lift is on the tenth floor in ${seconds} seconds.`,
+    one: (lost: number, direct: number) =>
+      `One stop adds ${lost} seconds to a trip that takes ${direct} without it, and most of that goes on the doors.`,
+    some: (stops: string, lost: number, direct: number) => `${stops} add ${lost} seconds to a trip that takes ${direct} without them.`,
+    speed: (metres: string, seconds: number, usual: number) => `At ${metres} this trip takes ${seconds} seconds, and at 1.5 it takes ${usual}.`,
+    'speed-same': (metres: string, seconds: number) => `At ${metres} this trip takes ${seconds} seconds, the same as at 1.5.`,
+  },
+  stops: ['stop', 'stops'],
+  key: 'The same trip without a stop',
+  description: (floors: string, seconds: number, direct: number) =>
+    `A chart of a lift’s floor against time, on its way from the ground to floor 10 with you inside. ${floors ? `It stops on ${floors} and gets there after ${seconds} seconds. A dashed line for the same trip without a stop gets there after ${direct}.` : `It gets there without a stop after ${seconds} seconds.`} Beside the chart are the buttons in the lift.`,
+  descriptionStops: (floors: string, alone: boolean) => `${alone ? 'floor' : 'floors'} ${floors}`,
+  note: 'In this model the doors take 8 seconds of every stop, and slowing down and starting again take the rest.',
+}
+// lift figure 4: end
+// lift figure 5: begin
+export const liftFigure5 = {
+  ...liftClock,
+  title: 'Which lift should answer?',
+  you: 'You',
+  lift: (n: number) => `Lift ${n}`,
+  /** Over the strips. */
+  reaches: 'Reaches you after',
+  strip: (n: number, time: string) => `Lift ${n}, ${time}`,
+  unknown: '?',
+  /** Under a strip, with a tick or a cross once it is known. */
+  guessed: 'Your guess',
+  first: 'First',
+  panel: (n: number) => `Buttons in lift ${n}`,
+  floor: (n: number) => (n ? `Floor ${n}` : 'Ground floor'),
+  guess: 'Which one gets to you first?',
+  right: (n: number, time: string) => `Yes, lift ${n}, after ${time}.`,
+  wrong: (n: number, time: string) => `No, lift ${n} does, after ${time}.`,
+  send: 'Send them all',
+  back: 'Put them back',
+  whose: 'Buttons in',
+  whoseSpoken: 'Whose buttons',
+  count: 'How many lifts',
+  /** Where a lift stands. `stops` is "5 and 8" or nothing. */
+  stands: (floor: number, stops: string) => `on ${floor ? `floor ${floor}` : 'the ground floor'}${stops && `, going to ${stops}`}`,
+  arrived: 'with you on floor 4',
+  readouts: {
+    soonest: 'Soonest',
+    closest: 'Closest',
+    unknown: 'not known yet',
+    lift: (n: number) => `lift ${n}`,
+    value: (n: number, time: string) => `lift ${n}, ${time}`,
+  },
+  verdict: {
+    start: 'Not sent yet',
+    running: 'On their way',
+    closest: 'The closest lift wins',
+    'not-closest': 'The closest lift loses',
+    last: 'The closest lift comes last',
+  },
+  caption: {
+    start: 'Lift 3 is one floor below you and lift 1 is five floors up, but lift 3 has two people to take upstairs before it can turn round.',
+    unsent: 'How soon a lift gets to you depends on how far away it is, and on the stops that it has to make first.',
+    closest: (n: number, time: string) => `Lift ${n} is the closest, and this time it is also the soonest: its doors open for you after ${time}.`,
+    loses: (near: number, where: string, stops: string, soon: number, sooner: string) =>
+      `Lift ${near} is ${where} but makes ${stops} first, so lift ${soon} gets to you ${sooner} sooner.`,
+  },
+  where: { here: 'on your floor', away: (floors: string) => `${floors} away` },
+  floors: ['floor', 'floors'],
+  stops: ['stop', 'stops'],
+  description: (lifts: string, answer: string) =>
+    `A building with floors 0 to 9. You wait on floor 4 and want to go down. ${lifts} Beside the building each lift has a strip, as long as the time it takes to get to you. ${answer}`,
+  describe: {
+    lift: (n: number, stands: string) => `Lift ${n} is ${stands}.`,
+    unknown: 'The strips are still empty.',
+    answer: (n: number, time: string) => `Lift ${n} gets to you after ${time}.`,
+  },
+  note: 'In this model each lift comes as if you had called that one alone. A box on its strip is a stop, with its floor.',
+}
+// lift figure 5: end
+// lift figure 6: begin
+/** Two settings that figures 6 and 7 have in common. */
+const liftSettings = {
+  when: 'Time of day',
+  times: { morning: 'Morning', lunch: 'Lunch', evening: 'Evening' },
+  landing: 'On the landing',
+  rules: { collective: 'Up and down buttons', grouped: 'Say your floor' },
+}
+
+/** What is read out where Next stops, for a run that has too many moments to go through. `when` is "70 seconds". */
+const liftCount = (when: string, waiting: string, inside: string, isAlone = false) => `${when}. ${waiting} waiting, ${inside} in the ${isAlone ? 'lift' : 'lifts'}.`
+
+export const liftFigure6 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Say your floor first',
+  /** Over the bars, and their names. */
+  trip: 'Average trip',
+  tripShort: 'average trip',
+  bars: { collective: 'Buttons', grouped: 'Say your floor' },
+  wait: 'wait',
+  ride: 'ride',
+  readouts: {
+    doors: 'Doors open',
+    times: (count: number) => `${count} times`,
+    both: 'Wait longer, get there sooner',
+    /** With the buttons it is what saying the floor would do. */
+    of: { collective: (some: number, all: number) => `${some} of ${all} would`, grouped: (some: number, all: number) => `${some} of ${all}` },
+  },
+  verdict: {
+    'morning-buttons': 'Trips average 75\u00a0seconds',
+    'morning-floors': 'Longer wait, shorter trip',
+    'lunch-buttons': 'Trips average 74\u00a0seconds',
+    'lunch-floors': 'A smaller gain at lunch',
+  },
+  caption: {
+    start: 'Fifteen people wait on the ground floor, and all that two buttons can tell the lifts is that somebody wants to go up.',
+    'morning-buttons': 'Eight people got into one lift and wanted seven different floors, so its doors opened nearly all the way up.',
+    'morning-floors':
+      'When people say their floor, no lift leaves the ground with more than three to visit, and the average trip is 12\u00a0seconds shorter after a wait that’s 4\u00a0seconds longer.',
+    'lunch-buttons': 'At lunch people go both ways, so there’s less of a queue on the ground floor to sort out.',
+    'lunch-floors':
+      'At lunch the doors open 24 times either way, and saying your floor takes 7\u00a0seconds off the average trip, where in the morning it took off 12.',
+  },
+  description: {
+    is: (when: string, rule: string, doors: string, wait: string, trip: string) =>
+      `A building with floors 0 to 10 and three lifts, ${when}. Twenty-four people come within a minute. ${rule} The doors open ${doors}, the average wait is ${wait} and the average trip ${trip}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch' },
+    rule: {
+      collective: 'They press an up or a down button, and their floor once they are in.',
+      grouped: 'They say their floor on the landing and are told which lift to take.',
+    },
+  },
+  say: liftCount,
+  key: 'Where the lift will let somebody out',
+  note: 'The same 24 invented people under both rules. A lift is full with eight.',
+}
+// lift figure 6: end
+// lift figure 7: begin
+export const liftFigure7 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Run the building',
+  crowd: 'People a minute',
+  /** The same on two lines, beside the axis. */
+  crowdShort: 'People\na minute',
+  crowdAt: (people: number) => `${people} people a minute`,
+  curve: 'Average wait',
+  more: (people: number) => `+${people}`,
+  /** Which of the four settings is open. */
+  part: 'What to change',
+  parts: { lifts: 'Lifts', when: 'Time of day', rule: 'On the landing', park: 'Empty lifts' },
+  lifts: 'Number of lifts',
+  park: 'An empty lift waits',
+  parks: { stay: 'Where it is', ground: 'On the ground', middle: 'On floor 5' },
+  readouts: { average: 'Average wait', longest: 'Longest wait' },
+  verdict: { 'keeps-up': 'The lifts keep up', slow: 'The lifts are slow to come', swamped: 'The lifts can’t keep up' },
+  /** For a building with one lift. */
+  verdictAlone: { 'keeps-up': 'The lift keeps up', slow: 'The lift is slow to come', swamped: 'The lift can’t keep up' },
+  caption: {
+    start:
+      'On a morning when 8 people come every minute, three lifts keep the average wait to 16\u00a0seconds, and the line shows how suddenly that ends.',
+    'keeps-up': (crowd: string, lifts: string, wait: string) => `With ${crowd} and ${lifts}, the average wait is ${wait}.`,
+    slow: (crowd: string, lifts: string, wait: string, longest: string) =>
+      `With ${crowd} and ${lifts}, the average wait is ${wait} and the longest ${longest}.`,
+    swamped: (crowd: string, lifts: string, left: number) => `With ${crowd}, ${lifts} can’t keep up, and after 20 minutes ${left} people are still waiting.`,
+    changed: (what: string, from: string, to: string) => `${what}, the average wait goes from ${from} to ${to}.`,
+    same: (what: string, wait: string) => `${what}, the average wait stays at ${wait}.`,
+  },
+  what: {
+    lifts: (lifts: string) => `With ${lifts}`,
+    when: { morning: 'In the morning', lunch: 'At lunch', evening: 'In the evening' },
+    rule: { collective: 'With two buttons on the landing', grouped: 'When people say their floor first' },
+    park: {
+      stay: 'When an empty lift stays where it is',
+      ground: 'When an empty lift goes back to the ground',
+      middle: 'When an empty lift goes to the fifth floor',
+    },
+  },
+  count: ['one lift', 'two lifts', 'three lifts', 'four lifts'],
+  description: {
+    is: (lifts: string, when: string, crowd: string, rule: string, park: string, wait: string) =>
+      `A building with floors 0 to 10 and ${lifts}, ${when}, with ${crowd} for 20 minutes. ${rule} ${park} Beside it a line shows the average wait for 2 to 16 people a minute. Here it is ${wait}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch', evening: 'in the evening' },
+    rule: { collective: 'People press an up or a down button.', grouped: 'People say their floor on the landing.' },
+    park: {
+      stay: 'An empty lift stays where it is.',
+      ground: 'An empty lift goes back to the ground.',
+      middle: 'An empty lift goes to the fifth floor.',
+    },
+  },
+  say: liftCount,
+  /** The dashed line. */
+  key: 'Average wait before the last change of a setting',
+  note: 'An invented crowd, the same every time. Where the lifts can’t keep up, a run longer than these 20 minutes gives longer waits.',
+}
+// lift figure 7: end
 // lift: end
