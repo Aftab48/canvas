@@ -429,12 +429,12 @@ test.describe('figure 6, Make the chart', () => {
     await button(figure, 'Next').click()
     await expect(figure.locator('.stage:not(.stage-old) .line-past')).toHaveCount(1)
     await expect(readout(figure, readouts.current)).toHaveText(status('WL', 5))
-    // The same drawing stands in the other layout.
-    const { width, height } = page.viewportSize()!
-    await page.setViewportSize({ width: width < 700 ? 1000 : 500, height: 800 })
-    await expect(figure.locator('.stage:not(.stage-old) .line-past')).toHaveCount(1)
-    await page.setViewportSize({ width, height })
     await figure.evaluate((element) => (element.style.translate = '0 300vh'))
+    await expectStep(figure, 2)
+    // The same step stands in the other drawing. Only now, because the page above gets longer or shorter as the window
+    // crosses 700 px, which can take the figure off the screen by itself.
+    await figure.evaluate((element) => (element.style.translate = ''))
+    await page.setViewportSize({ width: page.viewportSize()!.width < 700 ? 1000 : 500, height: 800 })
     await expectStep(figure, 2)
   })
 
