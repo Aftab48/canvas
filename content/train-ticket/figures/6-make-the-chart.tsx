@@ -19,6 +19,10 @@ const { train: OPENING, leaving } = rail.MAKE_THE_CHART
 const STEPS = rail.chartSteps(rail.MAKE_THE_CHART)
 /** The step in which the quotas become one. From here on there is nothing between them. */
 const POOLED = STEPS.findIndex(({ opened }) => opened.length > 0) + 1
+/** The stretches it opens. They are empty from the start. */
+const GAPS = STEPS[POOLED - 1]!.opened
+/** Whoever keeps a berth from the first step to the last. Nothing happens to them, so they stand back. */
+const isSettled = (id: number) => OPENING.passengers[id]!.place?.on === 'berth' && !leaving.includes(id)
 
 interface Rows {
   frame: Frame
@@ -29,7 +33,7 @@ interface Rows {
    * The berths of both quotas lie above both queues, so that everybody who gets a place goes up. That takes three lines
    * between the quotas, and the second of them is what keeps you from berth 4.
    */
-  walls: readonly { quota: rail.Quota; y: number }[]
+  walls: readonly { quota: rail.Quota; y: number; isQueue?: boolean }[]
   queues: Record<rail.Quota, readonly number[]>
 }
 
@@ -39,16 +43,16 @@ const PLACES: Record<Layout['name'], Rows> = {
     height: 474,
     berths: [57, 91, 125, 227, 261],
     seats: { at: [157, 177], tall: 17 },
-    walls: [{ quota: 'PQ', y: 206 }, { quota: 'GN', y: 290 }, { quota: 'PQ', y: 431 }],
+    walls: [{ quota: 'PQ', y: 206 }, { quota: 'GN', y: 290, isQueue: true }, { quota: 'PQ', y: 431, isQueue: true }],
     queues: { GN: [311, 336, 361, 386, 411], PQ: [452] },
   },
   wide: {
-    frame: { ...SCALE.wide, route: 37, foot: 520, tall: 24 },
-    height: 526,
+    frame: { ...SCALE.wide, route: 37, foot: 525, tall: 24 },
+    height: 531,
     berths: [62, 98, 134, 254, 290],
     seats: { at: [170, 195], tall: 22 },
-    walls: [{ quota: 'PQ', y: 229 }, { quota: 'GN', y: 325 }, { quota: 'PQ', y: 480 }],
-    queues: { GN: [349, 376, 403, 430, 457], PQ: [503] },
+    walls: [{ quota: 'PQ', y: 229 }, { quota: 'GN', y: 324, isQueue: true }, { quota: 'PQ', y: 482, isQueue: true }],
+    queues: { GN: [349, 376, 403, 430, 457], PQ: [508] },
   },
 }
 const LAYOUTS = ['narrow', 'wide'] as const
@@ -120,8 +124,8 @@ const Bunks = memo(function Bunks({ rows: { frame, berths, seats } }: { rows: Ro
 /** The names of the stations and of the rows. Those of the quotas go soft once there is one pool. */
 const RowNames = memo(function RowNames({ rows, isPooled }: { rows: Rows; isPooled: boolean }) {
   const { frame, berths, seats, queues, walls } = rows
-  const name = (text: string, y: number, isQuota = false) => (
-    <Label key={`${text} ${y}`} at={{ x: frame.names, y }} anchor="end" soft={!isQuota || isPooled} strong={isQuota}>
+  const name = (text: string, y: number) => (
+    <Label key={`${text} ${y}`} at={{ x: frame.names, y }} anchor="end" soft>
       {text}
     </Label>
   )
@@ -132,7 +136,12 @@ const RowNames = memo(function RowNames({ rows, isPooled }: { rows: Rows; isPool
           {station}
         </Label>
       ))}
-      {[{ quota: 'GN' as const, y: frame.route }, ...walls].map(({ quota, y }) => name(words.quotas[quota], y, true))}
+      {/* The berths of a quota have its name beside them, and its queue has it on the line that starts it. */}
+      {[{ quota: 'GN' as const, y: frame.route, isQueue: false }, ...walls].map(({ quota, y, isQueue }) => (
+        <Label key={y} at={{ x: isQueue ? xOf(frame, 0) : frame.names, y }} anchor={isQueue ? 'start' : 'end'} soft={isPooled} strong>
+          {isQueue ? words.queue(words.quotas[quota]) : words.quotas[quota]}
+        </Label>
+      ))}
       {berths.map((y, i) => name(words.berth(i + 1), y))}
       {name(words.shared, (seats.at[0] + seats.at[1]) / 2)}
       {Object.values(queues).map((queue) => queue.map((y, i) => name(words.status('WL', i + 1), y)))}
@@ -154,7 +163,7 @@ function describe({ train }: rail.Shot, step: number) {
   const on = (row: string, place: rail.Place) =>
     drawing.row(row, rail.rowOf(train, place).map(({ trip, passenger }) => (passenger === null ? along(drawing.empty, trip) : holder(passenger))).join(', '))
   const waiting = (['GN', 'PQ'] as const).flatMap((quota) =>
-    rail.queueOf(train, quota).map((id, i) => drawing.row(rows.inQueue(words.quotas[quota], words.status('WL', i + 1)), holder(id))),
+    rail.queueOf(train, quota).map((id, i) => drawing.row(rows.inQueue(words.queue(words.quotas[quota]), words.status('WL', i + 1)), holder(id))),
   )
   const dropped = train.passengers.flatMap(({ gone }, id) => (gone === 'DROPPED' ? [names[id]!] : []))
   return [
@@ -223,17 +232,20 @@ export default function MakeTheChart() {
         art={({ name }) => {
           const rows = PLACES[name]
           const { frame, berths, walls } = rows
-          const [start, end] = [xOf(frame, 0) - 5, xOf(frame, rail.LEGS) + 5]
+          const end = xOf(frame, rail.LEGS) + 5
           return (
             <>
               <Bunks rows={rows} />
               {/* The line between two quotas runs out along the route when they become one, and leaves its trace. */}
-              {walls.map(({ y }) => (
-                <Fragment key={y}>
-                  {step >= POOLED && <path className="line-past" d={`M${start} ${y}H${end}`} />}
-                  {settled.wall! > 0 && <path className="line-context" d={`M${fmt(end - (end - start) * settled.wall!)} ${y}H${end}`} />}
-                </Fragment>
-              ))}
+              {walls.map(({ y, isQueue }) => {
+                const start = xOf(frame, 0) - (isQueue ? 0 : 5)
+                return (
+                  <Fragment key={y}>
+                    {step >= POOLED && <path className="line-past" d={`M${start} ${y}H${end}`} />}
+                    {settled.wall! > 0 && <path className="line-detail" d={`M${fmt(end - (end - start) * settled.wall!)} ${y}H${end}`} />}
+                  </Fragment>
+                )
+              })}
               {opened.map(({ berth, stretch }) => {
                 const [x, width] = [midOf(frame, stretch) - widthOf(frame, stretch) / 2, widthOf(frame, stretch)]
                 const plate = { x, y: berths[berth]! - frame.tall / 2, width, height: frame.tall }
@@ -244,7 +256,7 @@ export default function MakeTheChart() {
               ))}
               {passengers.map(({ trip }, id) =>
                 isHere(id) && !isLive(id) ? (
-                  <Ticket key={id} frame={frame} trip={trip} y={heightIn(name, id)} tall={tallOf(rows, id)} way={isPast(id) ? 'past' : 'subject'} you={id === YOU} />
+                  <Ticket key={id} frame={frame} trip={trip} y={heightIn(name, id)} tall={tallOf(rows, id)} way={isPast(id) ? 'past' : isSettled(id) ? 'context' : 'subject'} you={id === YOU} />
                 ) : null,
               )}
             </>
@@ -256,11 +268,12 @@ export default function MakeTheChart() {
           return (
             <>
               <RowNames rows={rows} isPooled={step >= POOLED} />
-              {opened.map(({ berth, stretch }) => (
-                <Label key={berth} at={{ x: midOf(frame, stretch), y: berths[berth]! }} bare className={isOn ? 'on-signal' : ''}>
-                  {words.open}
-                </Label>
-              ))}
+              {step <= POOLED &&
+                GAPS.map(({ berth, stretch }) => (
+                  <Label key={berth} at={{ x: midOf(frame, stretch), y: berths[berth]! }} bare soft={step < POOLED} className={step === POOLED && isOn ? 'on-signal' : ''}>
+                    {step < POOLED ? words.empty : words.open}
+                  </Label>
+                ))}
               {rail.traces(shot.queue, LEFT.filter(({ passenger }) => passengers[passenger]!.gone)).map(({ passenger, place, stretch }) => (
                 <Label key={`left ${passenger}`} at={{ x: midOf(frame, stretch), y: berths[place.index]! }} soft>
                   {words.names[passenger]}
