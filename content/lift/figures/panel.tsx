@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import type { Rect } from '@/kit/geometry'
 import { Label } from '@/kit/Label'
+import { Mark } from '@/kit/Mark'
 import { Spot } from '@/kit/Stage'
 import { ink } from './building'
 
@@ -85,12 +86,10 @@ export const PanelButtons = ({ panel, title, first, lit, fresh, here, name, fixe
       const ground = !lit.includes(floor) ? '' : floor === fresh ? 'on-signal' : 'on-dark'
       return (
         <Fragment key={floor}>
-          <Label at={{ x, y }} bare strong className={ground}>
-            {/* Its own block, because a high-contrast mode paints a plate behind each block of text, here in the number's own colour. */}
-            <span className={ground || undefined} style={ground ? { display: 'block', forcedColorAdjust: 'none' } : undefined}>
-              {floor}
-            </span>
-          </Label>
+          {/* Not a label: a high-contrast mode paints a plate behind that, and the number of a lit button is in the plate's colour. */}
+          <Mark at={{ x, y }} width={32} height={24} className={ground}>
+            <text>{floor}</text>
+          </Mark>
           {floor !== fixed && (
             <Spot x={x - panel.spot / 2} y={y - panel.spot / 2} width={panel.spot} height={panel.spot}>
               <button
