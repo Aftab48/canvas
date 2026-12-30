@@ -11,7 +11,7 @@ export const meta: EssayMeta = {
   published: '2026-12-30',
   updated: '2026-12-30',
   factsChecked: '2026-12-30',
-  // 1,614 words at 200 a minute, and a little over half a minute for each of the seven figures.
+  // About 1,600 words at 200 a minute, and a little over half a minute for each of the seven figures.
   readingMinutes: 12,
   signatureFigure: 1,
   sources: [
