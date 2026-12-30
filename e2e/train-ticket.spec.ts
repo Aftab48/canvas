@@ -895,7 +895,7 @@ test.describe('figure 5, Two number ones', () => {
     await expectNow(figure, caption.yours({ ...POOLED, by: SALIM }), true, 1)
   })
 
-  test('each queue has the name of its quota over its number one, and each berth says it to a screen reader', async ({ page }) => {
+  test('each number one stands under the name of its quota, and each berth says it to a screen reader', async ({ page }) => {
     const figure = await open(page, 5)
     const rows = await figure.locator('.stage-label').evaluateAll((labels) =>
       labels
@@ -904,7 +904,7 @@ test.describe('figure 5, Two number ones', () => {
         .sort((a, b) => a.top - b.top)
         .map(({ text }) => text),
     )
-    expect(rows).toEqual([quotas.GN, quotas.GN, 'WL 1', quotas.PQ, quotas.PQ, 'WL 1'])
+    expect(rows).toEqual([quotas.GN, 'WL 1', quotas.PQ, 'WL 1'])
     for (const name of [ARJUN, LEELA, SALIM, MARIA]) await expect(ticketOf(figure, name)).toBeVisible()
   })
 
