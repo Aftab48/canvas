@@ -2103,8 +2103,78 @@ export const liftFigure1 = {
   note: 'In this model a stop takes 11 seconds. Up takes you to the seventh floor, and Down to the ground.',
 }
 // lift figure 2: begin
+const threeCallers =
+  'A building with floors 0 to 8 and one lift, which starts on floor 4. Asha waits on floor 6, Bilal on 2 and Chitra on 8, and all three want the ground floor. Beside it is a chart of the lift’s floor against time.'
+
+export const liftFigure2 = {
+  ...liftClock,
+  title: 'Three rules, three callers',
+  /** In the order in which they press. */
+  names: ['Asha', 'Bilal', 'Chitra'],
+  rule: 'Which call comes next',
+  rules: { first: 'Oldest', nearest: 'Nearest', collective: 'Next ahead' },
+  step: (name: string, wait: string) => `${name}, ${wait}`,
+  pass: 'Passes Asha',
+  /** The same on two lines. */
+  passShort: 'Passes\nAsha',
+  /** What is read out at the end of a run. */
+  done: (when: string) => `${when}. All three have stepped out.`,
+  waits: (name: string) => `${name} waits`,
+  verdict: (home: number) => `All down after ${home} seconds`,
+  caption: {
+    first:
+      'Taking the calls in the order they came sends the lift up to Asha, down to Bilal and up again to Chitra, so nobody is down before 78 seconds.',
+    nearest: 'With the nearest call first everybody is down after 62 seconds, and for these three callers no rule here is quicker.',
+    collective:
+      'The lift goes past Asha, who pressed first, because Chitra is waiting further up, and all three are down 16 seconds sooner than with the oldest call first.',
+  },
+  description: {
+    first: `${threeCallers} The lift takes the oldest call first. It stops on floors 6, 2 and 8, and has all three on the ground after 78 seconds.`,
+    nearest: `${threeCallers} The lift takes the nearest call first. It stops on floors 6, 8 and 2, and has all three on the ground after 62 seconds.`,
+    collective: `${threeCallers} The lift takes the next call ahead of it. It goes past Asha on floor 6 after 6 seconds, stops on floors 8, 6 and 2, and has all three on the ground after 62 seconds.`,
+  },
+  note: 'Asha pressed first, then Bilal and then Chitra, a second apart. All three are going down to the ground floor.',
+}
 // lift figure 2: end
 // lift figure 3: begin
+export const liftFigure3 = {
+  ...liftClock,
+  title: 'Wait on the eighth floor',
+  her: 'Zoya',
+  /** On the chart, where the last of the others comes. */
+  last: 'The last\nshort trip',
+  every: 'A short trip starts every',
+  rule: 'Which call comes next',
+  rules: { nearest: 'Nearest', collective: 'Next ahead' },
+  readouts: { her: 'Zoya waits', others: 'The others wait', unit: 's on average', average: (time: string) => `${time} on average` },
+  verdict: {
+    steady: 'The lift goes up to Zoya',
+    slips: 'Others get in before Zoya',
+    stuck: 'Everybody else goes first',
+    ahead: 'The lift goes up to Zoya',
+  },
+  caption: {
+    start:
+      'Going to the nearest call works while few people ride near the ground, but once one comes every 20 seconds the nearest call isn’t Zoya’s until they stop.',
+    steady: (every: number) => `With a short trip every ${every} seconds there is a moment when nobody else is calling, and the lift goes up to Zoya.`,
+    slips: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds somebody nearer calls before the lift can go up, and Zoya waits ${wait}.`,
+    stuck: (every: number, wait: string) =>
+      `With a short trip every ${every} seconds there is always a nearer call, so Zoya waits ${wait}, until those trips have stopped.`,
+    ahead: (every: number) =>
+      `The lift keeps going up while anybody above is waiting, so with a short trip every ${every} seconds Zoya still gets in after 39 seconds.`,
+  },
+  taken: { nearest: 'the nearest call first', collective: 'the next call ahead of it' },
+  description: (every: number, rule: string, wait: string) =>
+    `A building with floors 0 to 8 and one lift, which starts on the ground floor. Zoya waits on floor 8 and wants to go down. For ten minutes a short trip starts every ${every} seconds, near the ground. Beside the building is a chart of the lift’s floor against time. The lift takes ${rule}, and Zoya waits ${wait}.`,
+  /** What is read out when the reader puts the clock on a minute, or on the second in which Zoya gets in. */
+  sayWait: {
+    waiting: (when: string) => `${when}. Zoya is still waiting.`,
+    open: (when: string) => `${when}. The doors open on floor 8. Zoya gets in.`,
+    gone: (when: string) => `${when}. Zoya isn’t waiting any more.`,
+  },
+  note: 'The short trips go from the ground to floor 2 and from floor 1 to the ground, in turn, for ten minutes.',
+}
 // lift figure 3: end
 // lift figure 4: begin
 // lift figure 4: end

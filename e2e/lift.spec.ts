@@ -318,8 +318,349 @@ test.describe('without JavaScript', () => {
 })
 
 // lift figure 2: begin
+import { liftFigure2 } from '@/strings/en'
+
+test.describe('figure 2, Three rules, three callers', () => {
+  const { verdict, caption, description, names, waits, rules, step, pass, passShort, done, next } = liftFigure2
+  const S = '\u00a0s'
+  const ruleOf = (figure: Locator, rule: keyof typeof rules) => figure.getByRole('radio', { name: rules[rule], exact: true })
+  const labels = (figure: Locator) => figure.locator('.stage-layout:visible .stage-label')
+  /** What tests/lift/essay.test.ts pins for each rule. */
+  const PINNED = {
+    first: { home: 78, last: 81, waits: [9, 27, 49], moments: [9, 28, 51, 78] },
+    nearest: { home: 62, last: 65, waits: [9, 46, 22], moments: [9, 24, 47, 62] },
+    collective: { home: 62, last: 65, waits: [28, 46, 11], moments: [6, 13, 28, 47, 62] },
+  }
+
+  async function expectRule(figure: Locator, rule: keyof typeof PINNED) {
+    const pinned = PINNED[rule]
+    await expect(ruleOf(figure, rule)).toBeChecked()
+    await expect(verdictOf(figure)).toHaveText(verdict(pinned.home))
+    await expect(captionOf(figure)).toHaveText(caption[rule])
+    await expect(figure.getByRole('img')).toHaveAccessibleName(description[rule])
+    await expect(labels(figure).getByText(`${pinned.home}${S}`, { exact: true })).toBeVisible()
+    for (const [i, name] of names.entries()) {
+      await expect(readout(figure, waits(name))).toHaveText(`${pinned.waits[i]}${S}`)
+      await expect(labels(figure).getByText(step(name, `${pinned.waits[i]}${S}`), { exact: true })).toBeVisible()
+    }
+    await expect(labels(figure).getByText(/^Passes\sAsha$/)).toHaveCount(rule === 'collective' ? 1 : 0)
+  }
+
+  test('goes past the one who pressed first, and has all three down 16 seconds sooner', async ({ page }) => {
+    const figure = await open(page, 2)
+    await expectRule(figure, 'first')
+    // The handle alone.
+    await expect(yellow(figure)).toHaveCount(1)
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '3 seconds')
+    await expect(figure.locator('.stage:not(.stage-old):visible .line-past')).toHaveCount(0)
+
+    await ruleOf(figure, 'collective').check()
+    await expectRule(figure, 'collective')
+    // The way it went before is dashed, and where the new one ends is yellow.
+    await expect(figure.locator('.stage:not(.stage-old):visible .line-past')).toHaveCount(1)
+    await expect(yellow(figure)).toHaveCount(2)
+    await button(figure, next.moment).click()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '6 seconds')
+    await expect(spokenBy(figure)).toHaveText(/^6 seconds\. The lift goes past Asha\./)
+    await expect(labels(figure).getByText(page.viewportSize()!.width < 700 ? passShort : pass)).toBeVisible()
+
+    await ruleOf(figure, 'nearest').check()
+    await expectRule(figure, 'nearest')
+  })
+
+  test('is worked with the keys alone, and stops at each moment of each rule', async ({ page }) => {
+    const figure = await open(page, 2)
+    await ruleOf(figure, 'first').focus()
+    // Safari doesn't go round from the last option to the first.
+    for (const [key, rule] of [['ArrowRight', 'nearest'], ['ArrowRight', 'collective'], ['ArrowLeft', 'nearest'], ['ArrowLeft', 'first']] as const) {
+      await page.keyboard.press(key)
+      await expectRule(figure, rule)
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '3 seconds')
+      const { moments, last } = PINNED[rule]
+      // From the last one it goes round to the first.
+      for (const at of [...moments, moments[0]]) {
+        await button(figure, next.moment).press('Enter')
+        await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${at} seconds`)
+      }
+      await knobOf(figure).press('End')
+      await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', `${last} seconds`)
+      await ruleOf(figure, rule).focus()
+    }
+    await button(figure, next.moment).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(/^9 seconds\. The doors open on floor 6\. Asha gets in\./)
+  })
+
+  test('runs until all three are out, with their names beside them for as long as they wait', async ({ page }) => {
+    const figure = await open(page, 2)
+    await holdClock(page)
+    const words = figure.locator('.stage-layout:visible .label-large')
+    const name = (who: string) => labels(figure).getByText(who, { exact: true })
+    await button(figure, 'Play').click()
+    // Eight times faster than life, from second 3: Asha is in, and the lift is on its way down to Bilal.
+    await page.clock.fastForward(2000)
+    await expect(words).toHaveText(/^(?:19|20)\u00a0s$/)
+    await expect(name(names[0]!)).toHaveCount(0)
+    await expect(name(names[1]!)).toBeVisible()
+    await expect(name(names[2]!)).toBeVisible()
+    // Another rule stops it, and everybody is back.
+    await ruleOf(figure, 'collective').check()
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(name(names[0]!)).toBeVisible()
+    await expect(words).toHaveText(`3${S}`)
+    await button(figure, 'Play').click()
+    await page.clock.fastForward(9000)
+    await expect(button(figure, 'Play')).toBeVisible()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '65 seconds')
+    for (const who of names) await expect(name(who)).toHaveCount(0)
+    await expectRule(figure, 'collective')
+    await page.clock.fastForward(1000)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${done('65 seconds')} ${verdict(62)}\\.`))
+  })
+
+  test('Reset puts everything back, in the middle of a run too, and moves the focus to the clock', async ({ page }) => {
+    const figure = await open(page, 2)
+    const before = await drawn(figure)
+    await ruleOf(figure, 'nearest').check()
+    await button(figure, 'Play').click()
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await button(figure, 'Reset').click()
+    await expect(knobOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('keeps its words on the drawing with larger type on a phone', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 360, height: 800 })
+    const figure = await open(page, 2)
+    await page.evaluate(() => document.documentElement.style.setProperty('font-size', '150%'))
+    for (const rule of ['first', 'nearest', 'collective'] as const) {
+      await ruleOf(figure, rule).check()
+      const waits = PINNED[rule].waits.map((wait, i) => step(names[i]!, `${wait}${S}`))
+      for (const text of [...waits, `${PINNED[rule].home}${S}`]) {
+        const { x, width } = (await labels(figure).getByText(text, { exact: true }).boundingBox())!
+        expect(x + width, text).toBeLessThanOrEqual(360)
+      }
+    }
+  })
+
+  test('no rule moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 2)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 360, 412, 430, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      // The other drawing comes in a moment later.
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
+      const heights = new Set<number>()
+      for (const rule of ['first', 'nearest', 'collective'] as const) {
+        await ruleOf(figure, rule).check()
+        await expect(captionOf(figure)).toHaveText(caption[rule])
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows the three who wait and the whole way of the first rule', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-2')
+      for (const who of names) await expect(labels(figure).getByText(who, { exact: true })).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.first)
+      await expect(verdictOf(figure)).toHaveText(verdict(78))
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+    })
+  })
+})
 // lift figure 2: end
 // lift figure 3: begin
+import { liftFigure3 } from '@/strings/en'
+
+test.describe('figure 3, Wait on the eighth floor', () => {
+  const { verdict, caption, description, taken, readouts, rules, every: sliderName, her, last: lastTrip, sayWait, next } = liftFigure3
+  const S = '\u00a0s'
+  const MIN = '\u00a0min'
+  const ruleOf = (figure: Locator, rule: keyof typeof rules) => figure.getByRole('radio', { name: rules[rule], exact: true })
+  const sliderOf = (figure: Locator) => figure.getByRole('slider', { name: sliderName, exact: true })
+  const labels = (figure: Locator) => figure.locator('.stage-layout:visible .stage-label')
+  /** What tests/lift/essay.test.ts pins for each of these: Zoya's wait, as it is printed and spoken, and everybody else's. */
+  const PINNED = {
+    'nearest 30': { key: 'steady', wait: `39${S}`, spoken: '39 seconds', others: 7 },
+    'nearest 21': { key: 'slips', wait: `2${MIN} 42${S}`, spoken: '2 minutes 42 seconds', others: 13 },
+    'nearest 20': { key: 'stuck', wait: `10${MIN} 43${S}`, spoken: '10 minutes 43 seconds', others: 12 },
+    'collective 20': { key: 'ahead', wait: `39${S}`, spoken: '39 seconds', others: 12 },
+  } as const
+
+  async function expectDay(figure: Locator, day: keyof typeof PINNED) {
+    const { key, wait, spoken, others } = PINNED[day]
+    const [rule, every] = [day.split(' ')[0] as keyof typeof rules, Number(day.split(' ')[1])]
+    await expect(ruleOf(figure, rule)).toBeChecked()
+    await expect(sliderOf(figure)).toHaveAttribute('aria-valuetext', `${every} seconds`)
+    await expect(verdictOf(figure)).toHaveText(verdict[key])
+    await expect(readout(figure, readouts.her)).toHaveText(wait)
+    await expect(readout(figure, readouts.others)).toHaveText(`${others}\u00a0${readouts.unit}`)
+    await expect(labels(figure).getByText(wait, { exact: true })).toBeVisible()
+    await expect(figure.getByRole('img')).toHaveAccessibleName(description(every, taken[rule], spoken).replaceAll('\u00a0', ' '))
+  }
+
+  test('leaves Zoya waiting for as long as the short trips go on, and the lift rule doesn’t', async ({ page }) => {
+    const figure = await open(page, 3)
+    await expectDay(figure, 'nearest 30')
+    await expect(captionOf(figure)).toHaveText(caption.start)
+    // The handle of the clock alone.
+    await expect(yellow(figure)).toHaveCount(1)
+
+    const slider = sliderOf(figure)
+    for (let i = 0; i < 9; i++) await slider.press('ArrowRight')
+    await expectDay(figure, 'nearest 21')
+    await slider.press('ArrowRight')
+    await expectDay(figure, 'nearest 20')
+    await expect(captionOf(figure)).toHaveText(caption.stuck(20, `10${MIN}\u00a043${S}`))
+    await expect(yellow(figure)).toHaveCount(2)
+    await expect(spokenBy(figure)).toHaveText(
+      `${verdict.stuck}. ${readouts.her} 10 minutes 43 seconds. ${readouts.others} ${readouts.average('12 seconds')}.`,
+    )
+
+    await ruleOf(figure, 'collective').check()
+    await expectDay(figure, 'collective 20')
+    await expect(captionOf(figure)).toHaveText(caption.ahead(20))
+  })
+
+  test('answers a finger on the slider at once, and puts the clock back', async ({ page }) => {
+    const figure = await open(page, 3)
+    await knobOf(figure).press('End')
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', /^9 minutes/)
+    const slider = sliderOf(figure)
+    await slider.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = (await slider.boundingBox())!
+    await page.mouse.move(x + 12, y + height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x + width - 12, y + height / 2, { steps: 8 })
+    await expect(verdictOf(figure)).toHaveText(verdict.stuck)
+    await expect(readout(figure, readouts.her)).toHaveText(/^10\smin/)
+    await page.mouse.up()
+    await expect(knobOf(figure)).toHaveAttribute('aria-valuetext', '1 second')
+  })
+
+  test('goes on minute by minute, stops as the doors open for Zoya, and is worked with the keys alone', async ({ page }) => {
+    const figure = await open(page, 3)
+    const knob = knobOf(figure)
+    const slider = sliderOf(figure)
+    for (let i = 0; i < 10; i++) await slider.press('ArrowRight')
+    const zoya = labels(figure).getByText(her, { exact: true })
+    await button(figure, next.moment).press('Enter')
+    await expect(knob).toHaveAttribute('aria-valuetext', '1 minute')
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${sayWait.waiting('1 minute')}`))
+    for (let i = 0; i < 10; i++) await button(figure, next.moment).press('Enter')
+    await expect(knob).toHaveAttribute('aria-valuetext', '10 minutes 44 seconds')
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${sayWait.open('10 minutes 44 seconds')}`))
+    await expect(zoya).toBeVisible()
+    for (const [key, at] of [
+      ['ArrowRight', '10 minutes 50 seconds'],
+      ['Shift+ArrowLeft', '9 minutes 10 seconds'],
+      // Zoya presses in the first second, and the clock doesn't go back beyond it.
+      ['Home', '1 second'],
+      ['ArrowLeft', '1 second'],
+      ['ArrowRight', '10 seconds'],
+    ] as const) {
+      await knob.press(key)
+      await expect(knob).toHaveAttribute('aria-valuetext', at)
+      await expect(zoya).toHaveCount(key === 'ArrowRight' && at.startsWith('10 minutes') ? 0 : 1)
+    }
+  })
+
+  test('draws Zoya’s wait as the clock runs, and lets the clock’s words change every ten seconds', async ({ page }) => {
+    const figure = await open(page, 3)
+    const slider = sliderOf(figure)
+    for (let i = 0; i < 10; i++) await slider.press('ArrowRight')
+    await holdClock(page)
+    const words = figure.locator('.stage-layout:visible .label-large')
+    /** Zoya's line on the chart, and the hairline of the pen, by where they end. */
+    const ends = () =>
+      figure.locator('.stage-layout:visible .stage:not(.stage-old)').evaluate((stage) => {
+        const paths = [...stage.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '')
+        const line = paths.find((d) => /^M[\d.]+ 72H[\d.]+$/.test(d))!
+        const pen = paths.find((d) => /^M[\d.]+ 34V/.test(d))!
+        return [Number(line.split('H')[1]), parseFloat(pen.slice(1))]
+      })
+    await button(figure, 'Play').click()
+    // Not a step back to 0.
+    await expect(words).toHaveText(`1${S}`)
+    // A minute in every second.
+    await page.clock.fastForward(5000)
+    await expect(words).toHaveText(/^(?:4\smin 50\ss|5\smin(?: [1-4]0\ss)?)$/)
+    const [line, pen] = await ends()
+    expect(line).toBeCloseTo(pen!, 1)
+    await page.clock.fastForward(8000)
+    await expect(button(figure, 'Play')).toBeVisible()
+    const [stopped, end] = await ends()
+    // Zoya is in by then, and the lift has come down again.
+    expect(stopped).toBeGreaterThan(line!)
+    expect(stopped).toBeLessThan(end!)
+    await page.clock.fastForward(1000)
+    await expect(spokenBy(figure)).toHaveText(new RegExp(`^${sayWait.gone('11 minutes 12 seconds')}`))
+  })
+
+  test('Reset puts everything back, in the middle of a run too, and moves the focus to the clock', async ({ page }) => {
+    const figure = await open(page, 3)
+    const before = await drawn(figure)
+    for (let i = 0; i < 5; i++) await sliderOf(figure).press('ArrowRight')
+    await ruleOf(figure, 'collective').check()
+    await button(figure, 'Play').click()
+    await expect(button(figure, 'Pause')).toBeVisible()
+    await button(figure, 'Reset').click()
+    await expect(knobOf(figure)).toBeFocused()
+    await expect.poll(() => drawn(figure)).toBe(before)
+  })
+
+  test('no state moves the page under it or makes it scroll sideways', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const figure = await open(page, 3)
+    const { height } = page.viewportSize()!
+    for (const width of [330, 340, 360, 412, 432, 480, 645, 699, 760, 1280]) {
+      await page.setViewportSize({ width, height })
+      await expect(figure.locator(width < 700 ? '.stage-narrow' : '.stage-wide')).toBeVisible()
+      await button(figure, 'Reset').click()
+      const heights = new Set<number>()
+      const measure = async (key: keyof typeof verdict) => {
+        await expect(verdictOf(figure)).toHaveText(verdict[key])
+        heights.add(Math.round((await figure.boundingBox())!.height))
+        expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      }
+      await measure('steady')
+      const slider = sliderOf(figure)
+      await slider.press('ArrowRight')
+      await measure('steady')
+      for (let i = 0; i < 8; i++) await slider.press('ArrowRight')
+      await measure('slips')
+      await slider.press('End')
+      await measure('stuck')
+      await ruleOf(figure, 'collective').check()
+      await measure('ahead')
+      expect([...heights], `${width} px`).toHaveLength(1)
+    }
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('shows Zoya on the eighth floor, the lift on the ground, and a wait of 39 seconds', async ({ page }) => {
+      await page.goto(ESSAY)
+      const figure = page.locator('#figure-3')
+      await expect(labels(figure).getByText(her, { exact: true })).toBeVisible()
+      await expect(labels(figure).getByText(lastTrip)).toBeVisible()
+      await expect(captionOf(figure)).toHaveText(caption.start)
+      await expect(verdictOf(figure)).toHaveText(verdict.steady)
+      await expect(readout(figure, readouts.her)).toHaveText(`39${S}`)
+      for (const control of await figure.locator('button, input').all()) await expect(control).toBeHidden()
+      expect(await overflow(page)).toBeLessThanOrEqual(0)
+    })
+  })
+})
 // lift figure 3: end
 // lift figure 4: begin
 // lift figure 4: end

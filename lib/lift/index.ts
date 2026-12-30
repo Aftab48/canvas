@@ -44,6 +44,7 @@ export * from './trip'
 // lift figure 2: begin
 // lift figure 2: end
 // lift figure 3: begin
+export * from './wait'
 // lift figure 3: end
 // lift figure 4: begin
 // lift figure 4: end

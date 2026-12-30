@@ -24,8 +24,9 @@ export const FloorNumbers = memo(function FloorNumbers({ house, x, every = 1 }: 
 export const Trace = ({ d, time, axis, ahead }: { d: string; time: Time; axis: Axis; ahead?: boolean }) => (
   <>
     {ahead && <path className="line-context" d={d} />}
-    {/* A window over the line, as wide as the time. Unlike a clip path it needs no id, which an old print would share with the new one. */}
-    <Moved as="svg" time={time} height={axis.y} at={(now) => ({ width: xOf(axis, now) })}>
+    {/* A window over the line, as wide as the time. Unlike a clip path it needs no id, which an old print would share
+        with the new one. A browser may take it for a second picture inside the first, so it is hidden from screen readers. */}
+    <Moved as="svg" aria-hidden="true" time={time} height={axis.y} at={(now) => ({ width: xOf(axis, now) })}>
       <path d={d} />
     </Moved>
   </>
@@ -151,12 +152,14 @@ interface ClockWordsProps {
   pace: string
   /** The pace stands in the same line as the time, this many pixels further right. Otherwise it stands under it. */
   beside?: number
+  /** How many simulated seconds go by from one time to the next. More than one where a second is over in a frame. */
+  step?: number
   format?: (time: number) => string
 }
 
-/** What the clock says and how fast it runs. The words change once in a simulated second. */
-export function ClockWords({ time, at, pace, beside, format = (value) => measure(String(value), 's') }: ClockWordsProps) {
-  const now = useRead(time, Math.floor)
+/** What the clock says and how fast it runs. The words change once in a simulated second, or in `step` of them. */
+export function ClockWords({ time, at, pace, beside, step = 1, format = (value) => measure(String(value), 's') }: ClockWordsProps) {
+  const now = useRead(time, (value) => Math.floor(value / step) * step)
   return (
     <>
       <Label at={at} dy={beside ? 0 : -9} anchor="start" large>
