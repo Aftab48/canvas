@@ -84,7 +84,7 @@ These are yours. The first two can start now.
    - Left still and unplugged overnight. The essay says that an urgent push may wake it.
 
    Android 18 was in beta in December 2026. Check the essay again when it ships.
-7. For essay 6, open its five pages of the Press Information Bureau (pib.gov.in) once in your own browser. They were read on 30 December 2026, and the site refused the automated check later that day. Four statements rest on them alone: the chart that anybody can look up, the seven shared berths, the pooled quota at stations on the way, and the Vande Bharat Sleeper without RAC. And if you have a waitlisted ticket some day, compare its two numbers with figure 1.
+7. If you have a waitlisted ticket some day, compare its booking status and current status with figure 1 of essay 6. Nobody followed a real one for the build.
 8. Open https://www.iso.org/standard/83389.html yourself. If it is the page for ISO/IEC 18004:2024, you may prefer it to the preview that essay 1 cites as its first source.
 
 ## Where the build departs from the spec

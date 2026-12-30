@@ -430,7 +430,7 @@ Each rule about Android that the essay or a figure states cites at least one pag
 
 The stations, the train and the passengers are invented. Which rules are the railways' own and which belong to this page's model is said row by row below, and "ours" marks the second kind. Nothing here says how the real system picks a berth, whether its list skips somebody whose trip doesn't fit, or which waiting list has better chances, because no official page was found that does.
 
-Every source in the two tables was read on 30 December 2026, the day the essay was finished. The five releases on the Press Information Bureau's own site (PIB below) were read early that day, for the research and again for the plan or the prose. In a last check that afternoon the site answered 403 to every try, so those five are not part of that check. All the others were opened again in it.
+Every source in the two tables was read on 30 December 2026, the day the essay was finished. The Press Information Bureau's own site (PIB below) refused a check that afternoon. Its five releases opened again in the evening, before the essay was published, and each says what its row says.
 
 Every number the essay or a figure prints that has no row here is worked out by the site's own code and pinned in `tests/rail/essay.test.ts`. A figure's title in this section means the group of that name in that file.
 
@@ -490,7 +490,7 @@ Every number the essay or a figure prints that has no row here is worked out by 
 
 ### Still open
 
-- Left for the owner: open the five PIB pages once in an ordinary browser before publishing. They were read on 30 December 2026, but the site refused the last check that day. V1a has a second source that did open. The Vande Bharat Sleeper in V1d, the public chart in F4, F7 and F9 rest on them alone.
+- Resolved: the five PIB pages, which refused a check on the afternoon of 30 December 2026, opened that evening and agree with V1a, V1d, F4, F7 and F9.
 - Left for the owner: the first chart's hours have changed several times since July 2025, and a new reservation system is taking over. Recheck V1a, V1d and F17 before a later update.
 - Resolved by softening: the ministry announced new refund cut-offs in March 2026 and told the Rajya Sabha in July that the old ones hold for most trains. The essay mentions neither, only the clerkage for people still waiting, which both the July reply and IRCTC's page give.
 - Cut: that berths are given out to balance the coach. Nothing official was found, and the essay leaves the claim alone.
