@@ -246,6 +246,18 @@ describe('figure 4: count what a stop costs', () => {
     expect(range(0, 9).map(saved)).toEqual([[8, 8], [6, 7], [4, 6], [3, 5], [2, 4], [1, 3], [1, 2], [1, 1], [0, 0], [0, 0]])
   })
 
+  it('never gets up to 3 metres a second over two floors, and does on the whole trip', () => {
+    /** Seconds at a steady speed, between gathering it and slowing down again. None means that it never got there. */
+    const steady = (to: number, speed: number) => {
+      const { start, end, shape } = trip(0, to, [], speed).track[0]!
+      return end - start - shape!.delay - 2 * shape!.ramp
+    }
+    expect(steady(2, 3)).toBeCloseTo(0, 9)
+    expect([steady(2, 1.5), steady(10, 3)].map((seconds) => seconds > 1)).toEqual([true, true])
+    // It tops out at 2: the ramp is the speed over 0.8, and half a second.
+    expect((trip(0, 2, [], 3).track[0]!.shape!.ramp - 0.5) * 0.8).toBeCloseTo(2, 9)
+  })
+
   it('never has the stops and the ride take the same time, and never takes longer than 128 seconds', () => {
     let longest = 0
     for (const set of SETS) {
