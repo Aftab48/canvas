@@ -2033,11 +2033,7 @@ export const phoneRingFigure6 = {
 // phone-ring: end
 
 // train-ticket: begin
-/**
- * What every figure of this essay calls the same things. "WL" and its number stay on one line. An export takes them with
- * Object.assign and not with a spread: the bundler can't drop an unused spread, and every figure on the site would carry
- * these words.
- */
+/** What every figure of this essay calls the same things. "WL" and its number stay on one line. */
 const ticketWords = {
   /** Invented, and in the order of the alphabet, so that a trip can be read without the drawing. */
   stations: ['Arkheda', 'Belmoti', 'Chitvan', 'Dumreli', 'Ekpali', 'Fulpeth'],
