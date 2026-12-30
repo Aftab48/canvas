@@ -57,6 +57,12 @@ export interface Standing {
   running: boolean
 }
 
+/** The state of a figure with a Play button. */
+export interface Playing extends Standing {
+  /** How many runs the reader has set going. Give it to the figure as `sayKey`, or a run that ends in the words of the last one is silent. */
+  runs: number
+}
+
 /**
  * Runs a figure's time `pace` times faster than life. `stand` has to put `at` in the state and end `running`: it is called
  * when the run is over, when the figure leaves the screen, on Pause, and wherever the reader puts the clock.

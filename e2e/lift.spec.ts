@@ -1461,3 +1461,19 @@ test.describe('figure 7, Run the building', () => {
   })
 })
 // lift figure 7: end
+
+test('a run that ends in the same words as the one before is read out again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [n, name] of [[1, 'Press the up button'], [2, 'Play'], [3, 'Play'], [4, 'Play'], [6, 'Play'], [7, 'Play']] as const) {
+    const figure = await open(page, n)
+    const heard = () => spokenBy(figure).evaluate((region) => region.textContent)
+    await button(figure, name).click()
+    await expect.poll(heard, `figure ${n}`).not.toBe('')
+    const said = (await heard())!
+    // What hasn't changed since may be left out, and the same words get a space at their end, because screen readers pass
+    // over a region whose text stays as it is.
+    await button(figure, name).click()
+    await expect.poll(heard, `figure ${n}, again`).not.toBe(said)
+    await expect(spokenBy(figure)).toContainText((await verdictOf(figure).textContent())!)
+  }
+})

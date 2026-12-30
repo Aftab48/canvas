@@ -18,7 +18,7 @@ import { ClockWords, FloorNumbers, Pen, RunButtons, TimeAxis, Trace } from './ch
 import { LiveDot, Name } from './marks'
 import { Lamps, Moved, Moving, While } from './moving'
 import { HEIGHTS, PEN_TOP, PLACES } from './places'
-import { useRun, useTime, type Standing, type Time } from './time'
+import { useRun, useTime, type Playing, type Time } from './time'
 
 const RULES = ['nearest', 'collective'] as const
 type Rule = (typeof RULES)[number]
@@ -54,7 +54,7 @@ const AXES: Record<Layout['name'], Axis> = {
 /** Over the highest floor: how long Zoya waits. */
 const WAIT_Y = yOf(PLACES.wide.house, FLOOR) - 16
 
-interface State extends Standing {
+interface State extends Playing {
   every: number
   rule: Rule
   /** The slider or the rule has been changed. */
@@ -69,16 +69,16 @@ type Action =
   | { type: 'reset' }
 
 /** The second in which Zoya presses, one after the first of the short trips. The clock doesn't go back beyond it. */
-const START: State = { every: SELDOM, rule: 'nearest', touched: false, at: 1, running: false }
+const START: State = { every: SELDOM, rule: 'nearest', touched: false, at: 1, running: false, runs: 0 }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'every':
-      return { ...START, rule: state.rule, every: action.every, touched: true }
+      return { ...START, rule: state.rule, every: action.every, touched: true, runs: state.runs }
     case 'choose':
-      return { ...START, every: state.every, rule: action.rule, touched: true }
+      return { ...START, every: state.every, rule: action.rule, touched: true, runs: state.runs }
     case 'play':
-      return { ...state, at: action.from, running: true }
+      return { ...state, at: action.from, running: true, runs: state.runs + 1 }
     case 'stand':
       return { ...state, at: action.at, running: false }
     case 'reset':
@@ -116,6 +116,7 @@ export default function WaitOnTheEighthFloor() {
       captionRoom={[words.caption.start]}
       description={words.description(every, words.taken[rule], long(her.wait, true))}
       say={!running && (at === last || stops.includes(at)) ? words.sayWait[lift.tellWait(her, at)](long(at, true)) : undefined}
+      sayKey={state.runs}
       hold={running}
       onReset={() => change({ type: 'reset' })}
       controls={

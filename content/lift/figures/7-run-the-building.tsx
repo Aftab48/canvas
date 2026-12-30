@@ -18,7 +18,7 @@ import { doorOf, roofOf, Walls, yOf, type Axis, type House } from './building'
 import { ClockWords, FloorNumbers, RunButtons, TimeAxis } from './chart'
 import { CURVE_TOP, lineOf, xOfCrowd, yOfWait, type Curve } from './curve'
 import { Moving } from './moving'
-import { useRead, useRun, useTime, type Standing, type Time } from './time'
+import { useRead, useRun, useTime, type Playing, type Time } from './time'
 
 const PEOPLE = [2, 4, 6, 8, 10, 12, 14, 16]
 const LIFTS = ['1', '2', '3', '4'] as const
@@ -92,12 +92,13 @@ const START: State = {
   last: null,
   at: 600,
   running: false,
+  runs: 0,
   stood: false,
 }
 // The curve at rest is there from the start, in the server's drawing too.
 for (const perMinute of PEOPLE) runOf(START.settings, perMinute)
 
-interface State extends Standing {
+interface State extends Playing {
   perMinute: number
   settings: Settings
   /** Which of the settings is open. */
@@ -132,7 +133,7 @@ function reduce(state: State, action: Action): State {
     case 'part':
       return { ...state, part: action.part }
     case 'play':
-      return { ...state, at: action.from, running: true }
+      return { ...state, at: action.from, running: true, runs: state.runs + 1 }
     case 'stand':
       return { ...state, at: action.at, running: false, stood: true }
     case 'reset':
@@ -289,6 +290,7 @@ export default function RunTheBuilding() {
       captionRoom={[words.caption.start]}
       description={describe(lifts, whens[settings.when], words.crowdAt(perMinute), rules[settings.rule], parks[settings.park], waitFor(wait, true))}
       say={isStop ? words.say(spokenTime(at), String(waiting), String(inside), isAlone) : undefined}
+      sayKey={state.runs}
       hold={running}
       onReset={() => {
         stop()

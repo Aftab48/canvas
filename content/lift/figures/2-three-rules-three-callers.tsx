@@ -16,7 +16,7 @@ import { LiveDot, Name } from './marks'
 import { Lamps, Moving, While } from './moving'
 import { HEIGHTS, PEN_TOP, PLACES } from './places'
 import { sayMoment } from './say'
-import { useRun, useTime, type Standing } from './time'
+import { useRun, useTime, type Playing } from './time'
 
 const RULES = ['first', 'nearest', 'collective'] as const
 type Rule = (typeof RULES)[number]
@@ -49,7 +49,7 @@ const LINES = { narrow: linesOf('narrow'), wide: linesOf('wide') }
 /** Whose words stand under their step and not over it, because the lift goes up from there and would run through them. */
 const UNDER: Record<Rule, number | null> = { first: 1, nearest: 0, collective: null }
 
-interface State extends Standing {
+interface State extends Playing {
   rule: Rule
   /** The rule before this one, whose line stays on the chart. Null at rest. */
   before: Rule | null
@@ -58,14 +58,14 @@ interface State extends Standing {
 type Action = { type: 'choose'; rule: Rule } | { type: 'play'; from: number } | { type: 'stand'; at: number } | { type: 'reset' }
 
 /** All three have pressed, and the lift has just set off, the same way under every rule. */
-const START: State = { rule: 'first', before: null, at: 3, running: false }
+const START: State = { rule: 'first', before: null, at: 3, running: false, runs: 0 }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'choose':
-      return { ...START, rule: action.rule, before: state.rule }
+      return { ...START, rule: action.rule, before: state.rule, runs: state.runs }
     case 'play':
-      return { ...state, at: action.from, running: true }
+      return { ...state, at: action.from, running: true, runs: state.runs + 1 }
     case 'stand':
       return { ...state, at: action.at, running: false }
     case 'reset':
@@ -102,6 +102,7 @@ export default function ThreeRulesThreeCallers() {
       captionRoom={[words.caption.first, words.caption.collective]}
       description={words.description[rule]}
       say={moment ? sayMoment(words.say, moment, words.names) : !running && at === last ? words.done(seconds(last, true)) : undefined}
+      sayKey={state.runs}
       hold={running}
       onReset={() => {
         clock.stop()

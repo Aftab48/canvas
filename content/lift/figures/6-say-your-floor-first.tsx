@@ -14,7 +14,7 @@ import { liftFigure6 as words } from '@/strings/en'
 import { roofOf, Walls, type Axis, type House } from './building'
 import { ClockWords, FloorNumbers, RunButtons, TimeAxis } from './chart'
 import { Moving, Pressed } from './moving'
-import { useRun, useTime, type Standing } from './time'
+import { useRun, useTime, type Playing } from './time'
 
 const RULES = ['collective', 'grouped'] as const
 type Rule = (typeof RULES)[number]
@@ -71,7 +71,7 @@ const PLACES: Record<Layout['name'], Places> = {
   },
 }
 
-interface State extends Standing {
+interface State extends Playing {
   rule: Rule
   when: When
   /** False at rest, when the caption counts the people who wait at the second where the clock stands. */
@@ -86,7 +86,7 @@ type Action =
   | { type: 'stand'; at: number }
   | { type: 'reset' }
 
-const START: State = { rule: 'collective', when: 'morning', at: 60, running: false, touched: false, stood: false }
+const START: State = { rule: 'collective', when: 'morning', at: 60, running: false, runs: 0, touched: false, stood: false }
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
@@ -96,7 +96,7 @@ function reduce(state: State, action: Action): State {
       return { ...next, at: Math.min(state.at, DAYS[next.when][next.rule].run.end) }
     }
     case 'play':
-      return { ...state, at: action.from, running: true, touched: true }
+      return { ...state, at: action.from, running: true, runs: state.runs + 1, touched: true }
     case 'stand':
       return { ...state, at: action.at, running: false, touched: true, stood: true }
     case 'reset':
@@ -142,6 +142,7 @@ export default function SayYourFloorFirst() {
       captionRoom={[words.caption['morning-floors'], words.caption['lunch-floors']]}
       description={describe(whens[when], rules[rule], opened, seconds(wait, true), seconds(trip, true))}
       say={isStop ? words.say(seconds(at, true), String(waiting), String(inside)) : undefined}
+      sayKey={state.runs}
       hold={running}
       onReset={() => {
         clock.stop()

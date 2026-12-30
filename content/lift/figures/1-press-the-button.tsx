@@ -16,7 +16,7 @@ import { LiveDot, Name } from './marks'
 import { Lamps, Moving, While } from './moving'
 import { HEIGHTS, PEN_TOP, PLACES } from './places'
 import { sayMoment } from './say'
-import { useRead, useRun, useTime, type Standing } from './time'
+import { useRead, useRun, useTime, type Playing } from './time'
 
 /** Where you stand, and where the two buttons take you. */
 const FROM = 3
@@ -52,7 +52,7 @@ const linesOf = (name: Layout['name']) => ({
 })
 const LINES = { narrow: linesOf('narrow'), wide: linesOf('wide') }
 
-interface State extends Standing {
+interface State extends Playing {
   /** The floor you want. Null until you have pressed. */
   to: typeof UP | typeof DOWN | null
   rule: Rule
@@ -67,18 +67,18 @@ type Action =
   | { type: 'stand'; at: number }
   | { type: 'reset' }
 
-const START: State = { to: null, rule: 'collective', at: 0, running: false, done: { collective: false, nearest: false, down: false } }
+const START: State = { to: null, rule: 'collective', at: 0, running: false, runs: 0, done: { collective: false, nearest: false, down: false } }
 
 const wayOf = ({ to, rule }: Pick<State, 'to' | 'rule'>): Way => (to === DOWN ? 'down' : rule)
 
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'press':
-      return { ...state, to: action.to, at: 0, running: true }
+      return { ...state, to: action.to, at: 0, running: true, runs: state.runs + 1 }
     case 'choose':
-      return { ...state, rule: action.rule, at: 0, running: state.to !== null }
+      return { ...state, rule: action.rule, at: 0, running: state.to !== null, runs: state.runs + Number(state.to !== null) }
     case 'play':
-      return { ...state, at: action.from, running: true }
+      return { ...state, at: action.from, running: true, runs: state.runs + 1 }
     case 'stand': {
       const way = wayOf(state)
       return { ...state, at: action.at, running: false, done: { ...state.done, [way]: state.done[way] || action.at >= WAYS[way].you.home } }
@@ -142,6 +142,7 @@ export default function PressTheButton() {
       captionRoom={[words.caption.passed, words.caption.stopped]}
       description={words.description[key]}
       say={moment && sayMoment(words.say, moment, words.people, you.id)}
+      sayKey={state.runs}
       hold={running}
       onReset={() => {
         clock.stop()
