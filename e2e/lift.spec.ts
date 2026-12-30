@@ -631,8 +631,6 @@ test.describe('figure 7, Run the building', () => {
     await expect(figure.locator('.stage-layout:visible .stage-label').getByText(/^\+\d+$/)).toBeVisible()
     // One lift is not "the lifts".
     await expect(verdictOf(figure)).toHaveText(verdictAlone.swamped)
-    await button(figure, next.minute).click()
-    await expect(spokenBy(figure)).toHaveText(/^0 seconds\. \d+ waiting, 0 in the lift\. /)
   })
 
   test('is worked with the keys alone, and says who is where at each minute', async ({ page }) => {
@@ -648,6 +646,11 @@ test.describe('figure 7, Run the building', () => {
     await expect(pick(figure, parts.when)).toBeChecked()
     await pick(figure, times.morning).press('ArrowRight')
     await expect(readout(figure, readouts.average)).toHaveText(`20${S}`)
+    // One lift is not "the lifts".
+    await pick(figure, parts.lifts).check()
+    await pick(figure, '1').check()
+    await button(figure, next.minute).press('Enter')
+    await expect(spokenBy(figure)).toHaveText(/ in the lift\. The lift /)
   })
 
   test('with reduced motion Play goes to the end at once', async ({ page }) => {
