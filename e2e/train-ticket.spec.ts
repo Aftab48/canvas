@@ -493,6 +493,17 @@ test.describe('figure 3, Find one berth all the way', () => {
     return (page.viewportSize()!.width < 700 ? [268, 97, 146, 195] : [306, 107, 169, 231]).indexOf(y)
   }
 
+  /** The drawing at rest, once the hatching has measured the scale of the stage and is drawn again for it. */
+  const atRest = async (figure: Locator) => {
+    const isMeasured = () =>
+      figure.evaluate((element) => {
+        const { a } = element.querySelector<SVGSVGElement>('.stage-layout > .stage')!.getScreenCTM()!
+        return Math.abs(element.querySelector<SVGPatternElement>('pattern')!.patternTransform.baseVal.getItem(0).matrix.a * a - 1) < 0.001
+      })
+    await expect.poll(isMeasured).toBe(true)
+    return drawn(figure)
+  }
+
   async function expectTrip(figure: Locator, from: string, to: string, legs: number, isIn: number) {
     await expect(readout(figure, readouts.trip)).toHaveText(trip(from, to))
     await expect(readout(figure, readouts.empty)).toHaveText(of(legs, legs))
@@ -506,9 +517,9 @@ test.describe('figure 3, Find one berth all the way', () => {
 
   test('the whole way has to wait, and a shorter trip has a berth, from either end', async ({ page }) => {
     const figure = await open(page, 3)
-    const before = await drawn(figure)
+    const before = await atRest(figure)
     await expectTrip(figure, ARKHEDA, FULPETH, 5, 0)
-    await expect(yellow(figure).locator('visible=true')).toHaveCount(2)
+    await expect(yellow(figure)).toHaveCount(2)
     expect(await liesOn(figure, page)).toBe(0)
 
     const destination = knob(figure, ends.to)
@@ -550,22 +561,27 @@ test.describe('figure 3, Find one berth all the way', () => {
     await expect(lit(figure)).toHaveCount(0)
     await expectTrip(figure, ARKHEDA, DUMRELI, 3, 0)
     await page.mouse.move(x - 3 * leg, y + 4, { steps: 3 })
-    // Every height it is drawn at from the release on.
-    const heights = figure.locator('.stage-layout').evaluate(async (element) => {
-      const seen = new Set<number>()
-      for (const began = performance.now(); performance.now() - began < 1000; await new Promise(requestAnimationFrame))
-        seen.add(Number(element.querySelector<HTMLElement>('.stage-label.on-top')!.style.getPropertyValue('--y')))
-      return seen.size
+    // Every place it is seen at from the release on: many heights, and no step to the side.
+    const places = figure.locator('.stage-layout').evaluate(async (element) => {
+      const [across, down] = [new Set<number>(), new Set<number>()]
+      for (const began = performance.now(); performance.now() - began < 1000; await new Promise(requestAnimationFrame)) {
+        const { left, top } = element.querySelector('.stage-label.on-top .mark')!.getBoundingClientRect()
+        across.add(Math.round(left))
+        down.add(Math.round(top))
+      }
+      return { across: across.size, down: down.size }
     })
     await page.mouse.up()
-    expect(await heights).toBeGreaterThan(4)
+    const { across, down } = await places
+    expect(across).toBe(1)
+    expect(down).toBeGreaterThan(4)
     expect(await liesOn(figure, page)).toBe(1)
     await expect(lit(figure)).toHaveCount(0)
   })
 
   test('Home and End send a knob as far as the other one lets it, and a tap changes nothing', async ({ page }) => {
     const figure = await open(page, 3)
-    const before = await drawn(figure)
+    const before = await atRest(figure)
     await knob(figure, ends.to).click()
     await expect(captionOf(figure)).toHaveText(caption.split({ berth: 0, from: ARKHEDA, to: FULPETH }))
     await expect(yellow(figure)).toHaveCount(2)

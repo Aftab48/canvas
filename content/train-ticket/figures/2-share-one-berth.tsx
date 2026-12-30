@@ -6,14 +6,14 @@ import { plural } from '@/kit/format'
 import { Handle } from '@/kit/Handle'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
-import { Cross, Mark } from '@/kit/Mark'
+import { Cross } from '@/kit/Mark'
 import { moveTo } from '@/kit/objects/ways'
 import { Readout } from '@/kit/Readout'
 import { Over, Stage } from '@/kit/Stage'
-import { vars } from '@/kit/style'
 import * as rail from '@/lib/rail'
 import { trainTicketFigure2 as words } from '@/strings/en'
 import { Berth, midOf, RouteLine, SCALE, Ticket, ticketPath, widthOf } from './berth-chart'
+import { NamedTicket } from './named-ticket'
 import { BerthNames, rowInWords, StationNames } from './names'
 import { Stretch, TripLine } from './stretch'
 
@@ -167,7 +167,7 @@ export default function ShareOneBerth() {
               <StationNames frame={frame} stations={words.stations} dy={-19} />
               <BerthNames frame={frame} berths={places.berths} berth={words.berth} />
               {trips.map((trip, id) => {
-                const [x, width, d] = [midOf(frame, trip), widthOf(frame, trip), ticketPath(widthOf(frame, trip), frame.tall)]
+                const x = midOf(frame, trip)
                 const stops = rail.PLACES_UP.map((to) => ({ x, y: heightOf(places, id, to) }))
                 const place = on[id]!
                 return (
@@ -177,7 +177,7 @@ export default function ShareOneBerth() {
                     value={words.standing(place === null ? words.waiting : words.berth(place + 1), tripOf(id))}
                     at={{ x, y: heightOf(places, id, place) }}
                     move={{ kind: 'stops', stops, up: 'next' }}
-                    look={{ width, height: frame.tall, units: true, square: true }}
+                    look={{ width: widthOf(frame, trip), height: frame.tall, units: true, square: true }}
                     order={id === top ? 1 : undefined}
                     onMove={(_, { phase, by, stop, loose }) =>
                       dispatch({ type: phase === 'end' ? 'drop' : 'hold', id, to: by === 'key' ? rail.PLACES_UP[stop]! : under(places, loose.y) })
@@ -192,16 +192,7 @@ export default function ShareOneBerth() {
                       return null
                     }}
                   >
-                    {/* The name is a part of the ticket, so that the two go together wherever a finger takes them. */}
-                    <span style={vars({ display: 'grid', placeItems: 'center' })}>
-                      <Mark units width={width} height={frame.tall}>
-                        <path className="live" stroke="none" d={d} />
-                        <path d={d} />
-                      </Mark>
-                      <span className="stage-label label-bare on-signal" style={vars({ position: 'absolute' })}>
-                        {words.names[id]}
-                      </span>
-                    </span>
+                    <NamedTicket frame={frame} trip={trip} name={words.names[id]!} way="live" />
                   </Handle>
                 )
               })}

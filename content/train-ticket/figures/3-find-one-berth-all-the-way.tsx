@@ -2,17 +2,19 @@
 
 import { useReducer } from 'react'
 import { Figure } from '@/kit/Figure'
+import { fmt } from '@/kit/format'
 import { Handle } from '@/kit/Handle'
 import { Hatch } from '@/kit/Hatch'
 import { Label } from '@/kit/Label'
 import { Cross, Tick } from '@/kit/Mark'
-import { useSettled } from '@/kit/motion'
 import { moveTo } from '@/kit/objects/ways'
 import { Readout } from '@/kit/Readout'
-import { Over, Stage } from '@/kit/Stage'
+import { Stage } from '@/kit/Stage'
+import { vars } from '@/kit/style'
 import * as rail from '@/lib/rail'
 import { trainTicketFigure3 as words } from '@/strings/en'
 import { Berth, midOf, RouteLine, SCALE, Ticket, ticketPath, widthOf, xOf } from './berth-chart'
+import { NamedTicket } from './named-ticket'
 import { BerthNames, rowInWords, StationNames } from './names'
 import { Stretch, TripLine } from './stretch'
 
@@ -88,10 +90,6 @@ export default function FindOneBerthAllTheWay() {
   const after = rail.book(train, { trip })
   const status = rail.standing(after, YOU).status as 'CNF' | 'WL'
   const legs = trip.to - trip.from
-  const settled = useSettled({
-    narrow: liesOn === null ? PLACES.narrow.queue : PLACES.narrow.berths[liesOn]!,
-    wide: liesOn === null ? PLACES.wide.queue : PLACES.wide.berths[liesOn]!,
-  })
 
   return (
     <Figure
@@ -177,12 +175,12 @@ export default function FindOneBerthAllTheWay() {
                 const at = { x: sign, y }
                 return rail.fits(train, berthAt(index), trip) ? <Tick key={y} at={at} /> : <Cross key={y} at={at} />
               })}
-              {/* Over every name that it passes on its way up. */}
-              <Over className="on-top">
-                <Ticket frame={frame} trip={trip} y={settled[name]} way={touched ? 'live' : 'subject'} you />
-              </Over>
-              <Label at={{ x: midOf(frame, trip), y: settled[name] }} bare strong className={touched ? 'on-signal on-top' : 'on-top'}>
-                {words.names[YOU]}
+              {/* One strip that starts where the route does, so that whatever your trip becomes, all it ever does is go up or
+                  down. The kit sees to that, over every name that it passes. */}
+              <Label at={{ x: frame.left, y: liesOn === null ? queue : berths[liesOn]! }} anchor="start" bare className="on-top">
+                <span style={vars({ display: 'block', marginInlineStart: `calc(${fmt(midOf(frame, trip) - widthOf(frame, trip) / 2 - frame.left)} / var(--stage-width) * 100cqi)` })}>
+                  <NamedTicket frame={frame} trip={trip} name={words.names[YOU]!} way={touched ? 'live' : 'subject'} you />
+                </span>
               </Label>
               {knob('from', 0, trip.to - 1)}
               {knob('to', trip.from + 1, rail.LEGS)}
