@@ -435,6 +435,26 @@ describe('figure 6, Make the chart', () => {
     expect([mina, ajay].map((id) => trains[5]!.passengers[id]!.place)).toEqual([{ on: 'seat', index: 1 }, { on: 'seat', index: 0 }])
   })
 
+  it('is drawn in these pictures, step by step', () => {
+    const steps = rail.chartSteps(rail.MAKE_THE_CHART)
+    expect(steps.map(({ shots }) => shots.at(-1)!.train)).toEqual(trains)
+    // Sana goes, Ravi gets the berth, and then Ajay the seat. Noor's row is empty before it closes.
+    expect(steps.map(({ shots }) => shots.map(({ lift }) => lift))).toEqual([[null], [null, ravi, null, ajay, null], [null, null], [null], [you, null], [null]])
+    expect(steps.map(({ shots }) => shots.at(-1)!.placed)).toEqual([[], [ravi, ajay], [], [], [you], []])
+    expect(steps.map(({ shots }) => shots.map((shot) => rail.seen(shot, you)).map(({ status: s, number }) => (number ? `${s} ${number}` : s)))).toEqual([
+      ['WL 5'],
+      ['WL 5', 'WL 5', 'WL 5', 'WL 5', 'WL 4'],
+      ['WL 4', 'WL 3'],
+      ['WL 3'],
+      ['CNF', 'CNF'],
+      ['CNF'],
+    ])
+    expect(steps.map(({ opened }) => opened.map(({ berth: index, stretch }) => `${index + 1} ${nameOf(stretch)}`))).toEqual([[], [], [], ['4 AC', '5 AB'], [], []])
+    // Whoever is dropped is still seen in the row they had, both of them ahead of where you stood.
+    const last = steps[5]!.shots[0]!
+    expect([gita, paul, asif].map((id) => rail.standing(last.queue, id).number)).toEqual([1, 2, 1])
+  })
+
   it('lets you in however many of the two have cancelled', () => {
     for (const now of trains.slice(0, 3)) expect(tickets(rail.chart(now).train)[you]).toBe('CNF 4')
   })
@@ -590,6 +610,14 @@ describe('figure 7, Fill the train', () => {
     }))
     expect([changes.length, changes.filter(({ by }) => by > 0).length, changes.filter(({ by }) => by < 0).length]).toEqual([630, 145, 16])
     expect([ends(run('AD', 'GN', 14)), ends(run('AD', 'GN', 14, false))]).toEqual(['WL 1 > DROPPED', 'RAC 4 > RAC 4'])
+  })
+
+  it('never moves more than five people on the train for one more cancellation in the settings of the prose, so a drag doesn’t flicker', () => {
+    for (const [name, quota] of [['CD', 'GN'], ['AD', 'GN'], ['BC', 'PQ']] as const) {
+      const places = COUNTS.map((n) => run(name, quota, n).charted.passengers.map(({ place }) => place && `${place.on} ${place.index}`))
+      for (const [i, before] of places.slice(0, -1).entries())
+        expect(places[i + 1]!.filter((place, id) => place !== before[id]).length).toBeLessThanOrEqual(5)
+    }
   })
 
   it('never lets anybody in without a cancellation once every stretch is sold, on 200 crowds and by both rules', () => {

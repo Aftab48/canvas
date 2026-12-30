@@ -71,8 +71,10 @@ export const figures: Figures = {
   'train-ticket/5': () => import('./train-ticket/figures/5-two-number-ones'),
   // train-ticket figure 5: end
   // train-ticket figure 6: begin
+  'train-ticket/6': () => import('./train-ticket/figures/6-make-the-chart'),
   // train-ticket figure 6: end
   // train-ticket figure 7: begin
+  'train-ticket/7': () => import('./train-ticket/figures/7-fill-the-train'),
   // train-ticket figure 7: end
   // train-ticket: end
 
