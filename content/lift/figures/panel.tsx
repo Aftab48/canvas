@@ -82,11 +82,14 @@ export const PanelButtons = ({ panel, title, first, lit, fresh, here, name, fixe
       {title}
     </Label>
     {buttonsOf(panel, first).map(({ floor, x, y }) => {
-      const isLit = lit.includes(floor)
+      const ground = !lit.includes(floor) ? '' : floor === fresh ? 'on-signal' : 'on-dark'
       return (
         <Fragment key={floor}>
-          <Label at={{ x, y }} bare strong className={isLit ? (floor === fresh ? 'on-signal' : 'on-dark') : ''}>
-            {floor}
+          <Label at={{ x, y }} bare strong className={ground}>
+            {/* Its own block, because a high-contrast mode paints a plate behind each block of text, here in the number's own colour. */}
+            <span className={ground || undefined} style={ground ? { display: 'block', forcedColorAdjust: 'none' } : undefined}>
+              {floor}
+            </span>
           </Label>
           {floor !== fixed && (
             <Spot x={x - panel.spot / 2} y={y - panel.spot / 2} width={panel.spot} height={panel.spot}>
@@ -94,7 +97,7 @@ export const PanelButtons = ({ panel, title, first, lit, fresh, here, name, fixe
                 type="button"
                 className="ring-close"
                 aria-label={name(floor)}
-                aria-pressed={isLit}
+                aria-pressed={!!ground}
                 disabled={floor === here}
                 onClick={() => onPress(floor)}
               />
