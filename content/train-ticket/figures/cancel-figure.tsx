@@ -267,7 +267,7 @@ export function CancelFigure<Key extends string>({ number, words, you, cancellat
                   </Over>
                 )}
                 {button}
-                <Label at={{ x: midOf(frame, trip), y }} bare strong={id === you} className={isLive ? `on-signal ${onTop}` : ''}>
+                <Label at={{ x: midOf(frame, trip), y }} settled bare strong={id === you} className={isLive ? `on-signal ${onTop}` : ''}>
                   {place?.on === 'seat' ? words.onSeat(names[id]!, ticket(rail.seen(shot, id))) : names[id]}
                 </Label>
               </Fragment>

@@ -394,6 +394,27 @@ test.describe('figure 4, Two to a berth', () => {
     )
   })
 
+  test('a name stays on its ticket when a frame takes long', async ({ page }) => {
+    const figure = await open(page, 4)
+    const gaps = await figure.evaluate(async (element) => {
+      element.querySelector<HTMLElement>('.stage-spot button')!.click()
+      const middle = (one: Element) => {
+        const { top, height } = one.getBoundingClientRect()
+        return top + height / 2
+      }
+      while (!element.querySelector('.on-top')) await new Promise(requestAnimationFrame)
+      const gaps: number[] = []
+      for (const began = performance.now(); performance.now() - began < 500; ) {
+        await new Promise(requestAnimationFrame)
+        gaps.push(Math.abs(middle(element.querySelector('.live')!) - middle(element.querySelector('.stage-label.on-signal')!)))
+        // Longer than two changes of place that the kit takes for one movement, and short enough to be still on the way.
+        if (gaps.length === 2) for (const stop = performance.now() + 100; performance.now() < stop; );
+      }
+      return gaps
+    })
+    expect(Math.max(...gaps)).toBeLessThan(4)
+  })
+
   test('from your seat you go up a number, and then to a berth of your own', async ({ page }) => {
     const figure = await open(page, 4)
     await ticketOf(figure, POOJA).click()
