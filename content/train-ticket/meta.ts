@@ -11,7 +11,7 @@ export const meta: EssayMeta = {
   published: '2026-12-30',
   updated: '2026-12-30',
   factsChecked: '2026-12-30',
-  // 1,563 words at 200 a minute, and 40 seconds for each of the seven figures.
+  // 1,614 words at 200 a minute, and a little over half a minute for each of the seven figures.
   readingMinutes: 12,
   signatureFigure: 1,
   sources: [
@@ -64,6 +64,11 @@ export const meta: EssayMeta = {
       title: 'Five new reforms under Reform Express, 24 March 2026 (when the first chart is made)',
       publisher: PIB,
       url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244597',
+    },
+    {
+      title: 'New India Samachar, 16 to 30 April 2026, page 7 (the same hours for the first chart)',
+      publisher: PIB,
+      url: 'https://newindiasamachar.pib.gov.in/WriteReadData/flipbook/2026/Apr/2nd/English/files/basic-html/page7.html',
     },
     {
       title: 'Annual Report and Accounts 2024-25, pages 26 and 27 (the second chart, and berths empty on the way)',
