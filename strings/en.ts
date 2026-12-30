@@ -2181,7 +2181,120 @@ export const liftFigure3 = {
 // lift figure 5: begin
 // lift figure 5: end
 // lift figure 6: begin
+/** Two settings that figures 6 and 7 have in common. */
+const liftSettings = {
+  when: 'Time of day',
+  times: { morning: 'Morning', lunch: 'Lunch', evening: 'Evening' },
+  landing: 'On the landing',
+  rules: { collective: 'Up and down buttons', grouped: 'Say your floor' },
+}
+
+/** What is read out where Next stops, for a run that has too many moments to go through. `when` is "70 seconds". */
+const liftCount = (when: string, waiting: string, inside: string, isAlone = false) => `${when}. ${waiting} waiting, ${inside} in the ${isAlone ? 'lift' : 'lifts'}.`
+
+export const liftFigure6 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Say your floor first',
+  /** Over the bars, and their names. */
+  trip: 'Average trip',
+  tripShort: 'average trip',
+  bars: { collective: 'Buttons', grouped: 'Say your floor' },
+  wait: 'wait',
+  ride: 'ride',
+  readouts: {
+    doors: 'Doors open',
+    times: (count: number) => `${count} times`,
+    both: 'Wait longer, get there sooner',
+    /** With the buttons it is what saying the floor would do. */
+    of: { collective: (some: number, all: number) => `${some} of ${all} would`, grouped: (some: number, all: number) => `${some} of ${all}` },
+  },
+  verdict: {
+    'morning-buttons': 'Trips average 75\u00a0seconds',
+    'morning-floors': 'Longer wait, shorter trip',
+    'lunch-buttons': 'Trips average 74\u00a0seconds',
+    'lunch-floors': 'A smaller gain at lunch',
+  },
+  caption: {
+    start: 'Fifteen people wait on the ground floor, and all that two buttons can tell the lifts is that somebody wants to go up.',
+    'morning-buttons': 'Eight people got into one lift and wanted seven different floors, so its doors opened nearly all the way up.',
+    'morning-floors':
+      'When people say their floor, no lift leaves the ground with more than three to visit, and the average trip is 12\u00a0seconds shorter after a wait that’s 4\u00a0seconds longer.',
+    'lunch-buttons': 'At lunch people go both ways, so there’s less of a queue on the ground floor to sort out.',
+    'lunch-floors':
+      'At lunch the doors open 24 times either way, and saying your floor takes 7\u00a0seconds off the average trip, where in the morning it took off 12.',
+  },
+  description: {
+    is: (when: string, rule: string, doors: string, wait: string, trip: string) =>
+      `A building with floors 0 to 10 and three lifts, ${when}. Twenty-four people come within a minute. ${rule} The doors open ${doors}, the average wait is ${wait} and the average trip ${trip}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch' },
+    rule: {
+      collective: 'They press an up or a down button, and their floor once they are in.',
+      grouped: 'They say their floor on the landing and are told which lift to take.',
+    },
+  },
+  say: liftCount,
+  key: 'Where the lift will let somebody out',
+  note: 'The same 24 invented people under both rules. A lift is full with eight.',
+}
 // lift figure 6: end
 // lift figure 7: begin
+export const liftFigure7 = {
+  ...liftClock,
+  ...liftSettings,
+  title: 'Run the building',
+  crowd: 'People a minute',
+  /** The same on two lines, beside the axis. */
+  crowdShort: 'People\na minute',
+  crowdAt: (people: number) => `${people} people a minute`,
+  curve: 'Average wait',
+  more: (people: number) => `+${people}`,
+  /** Which of the four settings is open. */
+  part: 'What to change',
+  parts: { lifts: 'Lifts', when: 'Time of day', rule: 'On the landing', park: 'Empty lifts' },
+  lifts: 'Number of lifts',
+  park: 'An empty lift waits',
+  parks: { stay: 'Where it is', ground: 'On the ground', middle: 'On floor 5' },
+  readouts: { average: 'Average wait', longest: 'Longest wait' },
+  verdict: { 'keeps-up': 'The lifts keep up', slow: 'The lifts are slow to come', swamped: 'The lifts can’t keep up' },
+  /** For a building with one lift. */
+  verdictAlone: { 'keeps-up': 'The lift keeps up', slow: 'The lift is slow to come', swamped: 'The lift can’t keep up' },
+  caption: {
+    start:
+      'On a morning when 8 people come every minute, three lifts keep the average wait to 16\u00a0seconds, and the line shows how suddenly that ends.',
+    'keeps-up': (crowd: string, lifts: string, wait: string) => `With ${crowd} and ${lifts}, the average wait is ${wait}.`,
+    slow: (crowd: string, lifts: string, wait: string, longest: string) =>
+      `With ${crowd} and ${lifts}, the average wait is ${wait} and the longest ${longest}.`,
+    swamped: (crowd: string, lifts: string, left: number) => `With ${crowd}, ${lifts} can’t keep up, and after 20 minutes ${left} people are still waiting.`,
+    changed: (what: string, from: string, to: string) => `${what}, the average wait goes from ${from} to ${to}.`,
+    same: (what: string, wait: string) => `${what}, the average wait stays at ${wait}.`,
+  },
+  what: {
+    lifts: (lifts: string) => `With ${lifts}`,
+    when: { morning: 'In the morning', lunch: 'At lunch', evening: 'In the evening' },
+    rule: { collective: 'With two buttons on the landing', grouped: 'When people say their floor first' },
+    park: {
+      stay: 'When an empty lift stays where it is',
+      ground: 'When an empty lift goes back to the ground',
+      middle: 'When an empty lift goes to the fifth floor',
+    },
+  },
+  count: ['one lift', 'two lifts', 'three lifts', 'four lifts'],
+  description: {
+    is: (lifts: string, when: string, crowd: string, rule: string, park: string, wait: string) =>
+      `A building with floors 0 to 10 and ${lifts}, ${when}, with ${crowd} for 20 minutes. ${rule} ${park} Beside it a line shows the average wait for 2 to 16 people a minute. Here it is ${wait}.`,
+    when: { morning: 'in the morning', lunch: 'at lunch', evening: 'in the evening' },
+    rule: { collective: 'People press an up or a down button.', grouped: 'People say their floor on the landing.' },
+    park: {
+      stay: 'An empty lift stays where it is.',
+      ground: 'An empty lift goes back to the ground.',
+      middle: 'An empty lift goes to the fifth floor.',
+    },
+  },
+  say: liftCount,
+  /** The dashed line. */
+  key: 'Average wait before the last change of a setting',
+  note: 'An invented crowd, the same every time. Where the lifts can’t keep up, a run longer than these 20 minutes gives longer waits.',
+}
 // lift figure 7: end
 // lift: end

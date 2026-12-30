@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { atOnce } from '@/kit/hand'
 import { useClock } from '@/kit/motion'
 
@@ -61,26 +61,32 @@ export interface Standing {
  * Runs a figure's time `pace` times faster than life. `stand` has to put `at` in the state and end `running`: it is called
  * when the run is over, when the figure leaves the screen, on Pause, and wherever the reader puts the clock.
  *
- * `play(from, end)` belongs in the same handler as the change that sets `running`, and after it.
+ * `play(from, end)` belongs in the same handler as the change that sets `running`, and after it. What comes back stays the
+ * same from render to render, so that a part it is handed to can be left alone.
  */
 export function useRun(figure: RefObject<HTMLElement | null>, time: Time, { at, running }: Standing, pace: number, stand: (at: number) => void) {
-  // At once, or the handle would set out for its new place from where React last saw it.
-  const settle = (to: number) => atOnce(() => stand(to))
+  const latest = useRef(stand)
+  useLayoutEffect(() => {
+    latest.current = stand
+  })
   const clock = useClock(
     figure,
     // In whole thousandths, or a run could end a hair before its last second.
     (elapsed) => time.set(Math.round(elapsed * pace) / 1000),
-    () => settle(time.now),
+    () => atOnce(() => stand(time.now)),
   )
-  const seek = (to: number) => {
-    clock.stop()
-    settle(to)
-  }
   useLayoutEffect(() => time.set(at), [time, at, running])
-  return {
-    play: (from: number, end: number) => clock.start((end * 1000) / pace, (from * 1000) / pace),
-    pause: () => seek(time.now),
-    seek,
-    stop: clock.stop,
-  }
+  return useMemo(() => {
+    const seek = (to: number) => {
+      clock.stop()
+      // At once, or the handle would set out for its new place from where React last saw it.
+      atOnce(() => latest.current(to))
+    }
+    return {
+      play: (from: number, end: number) => clock.start((end * 1000) / pace, (from * 1000) / pace),
+      pause: () => seek(time.now),
+      seek,
+      stop: clock.stop,
+    }
+  }, [clock, time, pace])
 }

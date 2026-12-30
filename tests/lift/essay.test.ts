@@ -454,6 +454,22 @@ describe('figure 6: say your floor first', () => {
   it('gives each state its words', () => {
     expect([lift.tellQueue('morning', 'collective'), lift.tellQueue('lunch', 'grouped')]).toEqual(['morning-buttons', 'lunch-floors'])
   })
+
+  it('has Next stop every ten seconds and at the end, and says who is where', () => {
+    expect(lift.stepsTo(buttons.end, 10)).toEqual([...range(0, 170, 10), 178])
+    expect(lift.stepsTo(lunch[0].end, 10)).toEqual(range(0, 190, 10))
+    expect([60, 70, 80].map((time) => lift.peopleAt(buttons, time))).toEqual([
+      { waiting: 18, inside: 3 }, { waiting: 2, inside: 16 }, { waiting: 2, inside: 15 },
+    ])
+    for (const run of [buttons, floors, ...lunch]) {
+      for (const time of lift.stepsTo(run.end, 10)) {
+        const { waiting, inside } = lift.peopleAt(run, time)
+        const out = run.people.filter(({ steppedOut }) => steppedOut <= time).length
+        const come = run.people.filter(({ at }) => at <= time).length
+        expect(waiting + inside + out, String(time)).toBe(come)
+      }
+    }
+  })
 })
 
 describe('figure 7: run the building', () => {
@@ -549,6 +565,30 @@ describe('figure 7: run the building', () => {
       }
     }
     expect(longest).toBe(222)
+  })
+
+  it('has a caption for the start, for a new crowd and for a new setting', () => {
+    expect(lift.sayBuilding(null, run(8), null)).toBe('start')
+    expect([8, 12, 14].map((perMinute) => lift.sayBuilding('crowd', run(perMinute), run(perMinute, 4)))).toEqual(['keeps-up', 'slow', 'swamped'])
+    expect(lift.sayBuilding('setting', run(14, 4), run(14))).toBe('changed')
+    expect(lift.sayBuilding('setting', run(4, 4), run(4))).toBe('same')
+  })
+
+  it('counts the queues that it draws', () => {
+    for (const { run } of GRID) {
+      for (const time of [600, 1200]) {
+        const queues = lift.queuesAt(run, lift.look(run, time))
+        const doorway = lift.look(run, time).people.filter(({ stage, through }) => stage === 'entering' && !through).length
+        expect(queues).toHaveLength(11)
+        expect(queues.reduce((a, b) => a + b)).toBe(lift.waitingAt(run, time) + doorway)
+      }
+    }
+    expect(lift.queuesAt(run(14), lift.look(run(14), 600))).toEqual([19, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('has Next stop at every minute, and says who is where at the eleventh', () => {
+    expect(lift.stepsTo(1260, 60)).toEqual(range(0, 1260, 60))
+    expect([660, 1260].map((time) => lift.peopleAt(run(8), time))).toEqual([{ waiting: 2, inside: 4 }, { waiting: 0, inside: 1 }])
   })
 
   it('has saying your floor make the wait longer at four a minute', () => {

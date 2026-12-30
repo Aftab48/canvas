@@ -37,9 +37,9 @@ export const ink = vars({ fill: 'var(--ink)' })
 
 /**
  * Walls, roof, floors and shafts. `chart` carries the floor lines on to the right, as the lines of a chart that has the
- * same floors up its side.
+ * same floors up its side. `across` carries them on in front of the shafts, for people who walk there.
  */
-export const Walls = memo(function Walls({ house, chart }: { house: House; chart?: readonly [from: number, to: number] }) {
+export const Walls = memo(function Walls({ house, chart, across }: { house: House; chart?: readonly [from: number, to: number]; across?: boolean }) {
   const { ground, left, shafts, car, top } = house
   const half = car.width / 2 + CLEAR
   const right = shafts.at(-1)! + half
@@ -51,6 +51,9 @@ export const Walls = memo(function Walls({ house, chart }: { house: House; chart
     <>
       {chart && (
         <path className="line-context" style={vars({ strokeWidth: 'var(--line-fine)' })} d={floors.map((y) => `M${chart[0]} ${y}H${chart[1]}`).join('')} />
+      )}
+      {across && (
+        <path className="line-context" style={vars({ strokeWidth: 'var(--line-fine)' })} d={floors.slice(1).map((y) => `M${fmt(shafts[0]! - half)} ${y}H${fmt(right)}`).join('')} />
       )}
       <path className="line-detail" d={floors.slice(1).flatMap((y) => landings.map(([from, to]) => `M${fmt(from)} ${y}H${fmt(to)}`)).join('')} />
       <path className="line-context" d={shafts.map((x) => `M${fmt(x - half)} ${ground}V${roof}M${fmt(x + half)} ${ground}V${roof}`).join('')} />

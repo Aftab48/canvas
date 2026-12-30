@@ -51,6 +51,8 @@ export * from './wait'
 // lift figure 5: begin
 // lift figure 5: end
 // lift figure 6: begin
+export * from './steps'
 // lift figure 6: end
 // lift figure 7: begin
+export * from './building'
 // lift figure 7: end
