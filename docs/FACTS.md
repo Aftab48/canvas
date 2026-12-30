@@ -426,6 +426,82 @@ Each rule about Android that the essay or a figure states cites at least one pag
 - Cut: how an iPhone does the same job. No source was read, so the essay only says it is left out.
 - Left for the owner: Android 18 was in beta in December 2026 and nothing was checked against it. Pager will also change, which is why this file cites a commit.
 
+## Essay 7: How a lift decides where to stop
+
+The building, its people and its crowds are invented, and every time the essay or a figure prints is worked out by `lib/lift` and pinned in `tests/lift/essay.test.ts`. Such a number is true of that model and says nothing about a real building. The whole file was run again on 30 December 2026.
+
+Every source below was opened on 30 December 2026, the day the essay was written, and the passage named was read. "Beyond the Up Peak" is a scan and was read as pictures of its pages, and so was the Hindi page of the BIS note. The essay describes no maker's present system: it goes by standards, patents and papers that are open to anybody.
+
+### Verify before publishing
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| V1. Which Indian standard is in force | IS 14665, from 2000, is India's older lift standard and has been withdrawn. The essay quotes it with its year and as withdrawn. IS 17900 has taken its place, and the essay calls the part it uses "India's 2025 standard for disabled access". | confirmed; no date of withdrawal is given, and nothing on whether the new standard is compulsory | [Lifts committee, published and withdrawn standards][lift-bis-list], Bureau of Indian Standards, a list generated on 30 December 2026: every part of IS 14665 is in Annexure I, "Withdrawn/Superseded", Part 2/Sec 1 as entry 16. | 30 Dec 2026 |
+| V2. Nothing quoted from a standard that was not open | The text of the new Indian lift standard, ISO 8100-32 and CIBSE Guide D could not be read without buying them, and the essay takes nothing from it. What it says of the 2025 standard is what the Bureau's own public note on it says. | confirmed | [IS 17900 (Part 7/Sec 4):2025, Standard of the Month][lift-bis-door], Bureau of Indian Standards, January 2026. [IS 14665 (Part 2/Sec 1):2000][lift-is14665] is open in full. | 30 Dec 2026 |
+| V3. Every number from the simulation, run again | Each number has a test. The rows F19 to F29 name them. | confirmed | `tests/lift/essay.test.ts`, all tests of the finished library. | 30 Dec 2026 |
+| V4. The court case and the patents | Nothing about the 1938 case or the patents of 1922 and 1925. The essay uses the Otis patent of 1982 only (F7, F13). | cut for length; the passages were opened again and F5 holds | [Otis Elevator Co. v. 570 Building Corp.][lift-court], 1938. [US 1,694,823][lift-1694823], [US 1,904,647][lift-1904647], [US 4,363,381][lift-otis] and [US 4,991,694][lift-friedli], Google Patents. | 30 Dec 2026 |
+
+On V2, the English page of the Bureau's note says only that the time the doors stay open is adjustable. The 3 and the 20 seconds are on its Hindi page.
+
+### Facts the essay relies on
+
+| Item | What the essay may state | Status | Settled by | Checked |
+| --- | --- | --- | --- | --- |
+| F1. Floor order | Collective control is the commonest way to run a single lift. The lift takes floors as it comes to them, whatever order people pressed in. | confirmed; "commonest" is given as Barney's, of automatic control, in 2014 | [The History of Lift Traffic Control][lift-barney], Gina Barney, 2014, section 2.2. [IS 14665 (Part 2/Sec 1):2000][lift-is14665], since withdrawn, 8.2.4 (p. 13). | 30 Dec 2026 |
+| F2. One button | A one-button kind, suited to flats, takes every call from a landing to mean down and ignores it on the way up. So a lift that climbs past you with room inside "may be" doing what it was set to do. | confirmed; "suited to", never "common in", because nobody was found to have counted | [Barney][lift-barney], section 2.4. [IS 14665][lift-is14665], 8.2.6 (p. 14). | 30 Dec 2026 |
+| F3. Two buttons | A lift stops for calls in its own direction and answers the others when it has turned. Two buttons on the landing tell it which way each caller is going. | confirmed | [Barney][lift-barney], section 2.5. [IS 14665][lift-is14665], 8.2.7 (p. 14). | 30 Dec 2026 |
+| F4. A full lift | A lift can pass you because it is full, and it keeps your call for later. By KONE's glossary that is usually at 60 to 80 per cent of rated load. | confirmed; "can", because the old standard describes it as something that can be provided, and the percentages only as KONE's own | [IS 14665][lift-is14665], 8.3.3 (p. 15). [Glossary][lift-kone], KONE, "bypass load function", an undated page that does not say who sets the limit. | 30 Dec 2026 |
+| F5. Who patented it | Nothing. If a sentence comes back: Otis applied for the one-button version in 1922 and the two-button version in 1925, and a court described both in 1938. | cut for length, not for doubt; never "invented", and not "patents of the 1920s", because they were granted in December 1928 and April 1933 | [Otis Elevator Co. v. 570 Building Corp.][lift-court], 1938. [US 1,694,823][lift-1694823] and [US 1,904,647][lift-1904647], Google Patents. | 30 Dec 2026 |
+| F6. The elevator algorithm | A disk arm that always went to the nearest request could leave a far one waiting. Sweeping back and forth gives the far ones their turn, and that is called the elevator algorithm. | confirmed; not "borrowed" from lifts, which no source says | [Operating Systems: Three Easy Pieces][lift-ostep], chapter 37, R. and A. Arpaci-Dusseau, p. 11 and the page after. | 30 Dec 2026 |
+| F7. What a stop costs | A 1982 patent from Otis allows 10 or 11 seconds. | confirmed: 11 for a call from a landing, 10 for one from inside. Filed in 1979, granted on 14 December 1982 | [US 4,363,381][lift-otis], Google Patents, the steps that add stop times. | 30 Dec 2026 |
+| F8. The times of the model | The times for doors, starting and stopping are rounded from a worked example by Richard Peters. | confirmed; the rounding is ours. He has 1.8 s to open, 2.9 s to close, 2 s open and 1.2 s for each person in or out, which the model makes 2, 3 and at least 3. The speed of 1.5 m/s and the 3 m floors are ours, not his | [The Application of Simulation to Traffic Design and Dispatcher Testing][lift-peters-sim], Richard Peters, Table 1 (p. 129). `lib/lift/time.ts`. | 30 Dec 2026 |
+| F9. A faster lift in a hotel | Peters and Sung simulated a hotel in Zurich, where 3.15 metres a second was hardly any better than 2.5. | confirmed, for the average wait at the morning peak; not "twice the speed" | [Beyond the Up Peak][lift-zurich], Richard Peters and Anthony Sung, example 3 (pp. 281-282). They give the same reason: the lifts stop so often that they rarely run at full speed. | 30 Dec 2026 |
+| F10. Door times in India | India's 2025 standard for disabled access has the time the doors stay open adjustable, from 3 seconds to 20. | confirmed; keep "adjustable" | [IS 17900 (Part 7/Sec 4):2025, Standard of the Month][lift-bis-door], Bureau of Indian Standards, January 2026, Hindi page. | 30 Dec 2026 |
+| F11. The close button in the US | Under US accessibility rules it can't cut the first 3 seconds short. | confirmed; "accessibility rules", because no other US rule was read | [Guide to the ADA Standards, chapter 4][lift-ada], US Access Board. | 30 Dec 2026 |
+| F12. Estimated time of arrival | Barney dates it to the 1970s and wrote in 2014 that many systems on sale were still built on it. | confirmed, dated 2014 | [Barney][lift-barney], section 5.1. | 30 Dec 2026 |
+| F13a. How often a choice is worked out | The routine in the Otis patent is meant to run about five times a second. | confirmed; "is meant to", because the patent says that it is contemplated, and it describes no product | [US 4,363,381][lift-otis], Google Patents. | 30 Dec 2026 |
+| F13b. Changing its mind | Most systems will give your call to another lift if things change, Peters wrote in 2014. By the rule accepted in Japan in 2004 a first choice stands, as it does in these figures. | confirmed, with both dates | [Elevator Dispatching][lift-dispatch], Richard Peters, 2014, section 5.3. [Optimal Parking in Group Elevator Control][lift-merl], Mitsubishi Electric Research Laboratories, 2004, section II. | 30 Dec 2026 |
+| F14. What makers publish | "As of December 2026 no maker seems to publish that." | softened to what was found | Nobody was found who publishes the rules of a system on sale. [Elevator Dispatching][lift-dispatch], section 6, says that suppliers' claims rest on their own assumptions and that checking them needs open data. | 30 Dec 2026 |
+| F15. Saying your floor first | Barney credits the idea to Leo Port, in 1961. | confirmed; given as Barney's, because "first" is hers | [Barney][lift-barney], section 5.3.2. [Understanding the Benefits and Limitations of Destination Dispatch][lift-destination], Richard Peters, 2006, reference 1, has his Australian patent application of 14 February 1961. | 30 Dec 2026 |
+| F16. When it helps | The wait may be longer and the whole trip shorter. In a lunch that Peters simulated in 2006, the two systems did about equally well. | confirmed, in simulation | [Barney][lift-barney], section 5.3.2. [Peters 2006][lift-destination], sections 4 and 5. | 30 Dec 2026 |
+| F17. Who goes where | Of a hundred people in the model, 85 go up, 10 down and 5 between floors in the morning, and 45, 45 and 10 at lunch. The essay says only that people go both ways at lunch and that most are on their way down in the evening. | confirmed for morning and lunch; the evening is ours, the morning turned round | [BCO Guide to Specification 2014: Vertical Transportation][lift-scott], Adam Scott, 2014, Table 2. `MIX` in `lib/lift/crowd.ts`. | 30 Dec 2026 |
+| F18. Ways to share out the calls | Four lifts and five calls can be paired in 1,024 ways. | confirmed | [Elevator Dispatching][lift-dispatch], section 4.3. `tests/lift/essay.test.ts`, "has 1,024 ways to give five calls to four lifts". | 30 Dec 2026 |
+| F19. The same second | The lift goes by after 12 seconds with one passenger and room for seven more, and you are on the seventh floor after 57 seconds either way. If it stops, you are inside 23 seconds sooner and the other passenger is out 11 seconds later. | worked out here | `tests/lift/essay.test.ts`, "steps through these moments, and passes you at 12 seconds with one of eight places taken", "brings somebody going up home in the same second, from floor 6 up" and "gets you in 23 seconds sooner and the other passenger out 11 seconds later by stopping". | 30 Dec 2026 |
+| F20. When being passed does cost you | To the fourth floor it takes 28 seconds if the lift stops and takes you straight up, and 51 by the lift's rule. The other passenger is out after 47 seconds instead of 21. | worked out here; figure 1 does not offer this floor | `tests/lift/essay.test.ts`, "does not for 4 and 5, where the nearest rule takes them up before it takes the rider down". | 30 Dec 2026 |
+| F21. Three callers | All down after 78 seconds by the oldest call, and after 62 by the other two rules. Asha waits 28 seconds instead of 9. Nearest first has the shortest average wait, 26 seconds against 28. | worked out here | `tests/lift/essay.test.ts`, "passes the one who pressed first, and all three are home 16 seconds sooner than by age" and "has these waits, for Asha, Bilal and Chitra, and nearest first has the lowest average". | 30 Dec 2026 |
+| F22. The eighth floor | With a short trip every 20 seconds Zoya waits 10 min 43 s, until the others stop coming, and 39 seconds under the lift's rule at every setting. The others wait 12 seconds on average under either rule. | worked out here | `tests/lift/essay.test.ts`, "leaves her there for as long as the stream lasts, once it is dense enough", "fetches her in 39 seconds under the lift rule, however many come" and "has these waits for everybody else, 12 seconds on average under both rules at one every 20 seconds". | 30 Dec 2026 |
+| F23. Nearest first over many crowds | Over 60 invented crowds it had the shortest average wait again. | worked out here, for one lift; no number may be given | `tests/lift/essay.test.ts`, "is not a matter of a bad average: over 60 days of each kind nearest first has the shortest average wait". Each "day" there is 20 minutes, which is why the essay says "crowds". It holds for each of six kinds: morning, lunch and evening, with 2 and with 4 people a minute. | 30 Dec 2026 |
+| F24. A stop in seconds and floors | 25 seconds without a stop and 69 with four, so 11 a stop, in which the lift could ride five and a half floors. Eight people lose 88 seconds between them. | worked out here, at 1.5 m/s and 3 m a floor | `tests/lift/essay.test.ts`, "has four stops cost 44 seconds, and twice the speed give back 2 of them", "has a stop of 11 seconds: 2 to open, 3 open, 3 to close and 3 to slow down and start again" and "has eight people lose 88 seconds between them, a minute and a half". | 30 Dec 2026 |
+| F25. Twice the speed | It saves 8 seconds without stops and 2 with the four that the figure starts with, because over two floors the lift never gets up to full speed. | worked out here; set to 3 metres a second it tops out at 2 | `tests/lift/essay.test.ts`, "gives back this many seconds at twice the speed, wherever the stops are", "has four stops cost 44 seconds, and twice the speed give back 2 of them" and "never gets up to 3 metres a second over two floors, and does on the whole trip". | 30 Dec 2026 |
+| F26. The closest lift | Lift 3, one floor away, takes 45 seconds, and lift 1, five floors away, takes 15. In this model a closer lift only loses when it has a stop to make first. | worked out here, over all 1,264 states of a lift | `tests/lift/essay.test.ts`, "has the closest of three lifts come last, 30 seconds after the soonest" and "never has a closer lift lose unless it had a stop to make first". | 30 Dec 2026 |
+| F27. The queue of 24 | At 60 seconds 15 people are on the ground floor and no lift is. With buttons eight people in one lift want seven floors, and with floors said first no lift leaves the ground with more than three. The average wait goes from 29 to 33 seconds and the average trip from 75 to 63. Nine wait longer and get there sooner, and six get there later. At lunch the gain is 7 seconds instead of 12. | worked out here, for one invented queue; no percentage may be given | `tests/lift/essay.test.ts`, "starts with 15 of the 17 who begin on the ground waiting there at 60 seconds, and no lift there", "sends eight people off with seven floors to visit, and never more than three once they have said them", "has these sums, and the ride is what is left of the trip when both are rounded", "has 9 of 24 wait longer and get there sooner, and 6 get there later; at lunch 3 and 7" and "makes the trip 12 seconds shorter after a wait 4 seconds longer, and 7 shorter at lunch, where the wait falls too". | 30 Dec 2026 |
+| F28. The building when it is full | With three lifts in the morning the average wait stays under 25 seconds up to 10 people a minute. At 14 it is 108 seconds, with 40 people still waiting after 20 minutes, and a fourth lift brings the wait down to 19. | worked out here | `tests/lift/essay.test.ts`, "keeps the wait low and then lets it jump", "leaves more people waiting than the lifts hold when it is swamped, never fewer than nine" and "is saved by a fourth lift when it is full, and by sending idle lifts down when it is quiet". | 30 Dec 2026 |
+| F29. Where an empty lift waits | With 2 people a minute in the morning a fourth lift takes the wait from 12 seconds to 11, and sending three empty ones to the ground takes it to 4. In the evening the fifth floor gives 11 seconds against 15 at 2 a minute, and 74 against 57 at 16. | worked out here | `tests/lift/essay.test.ts`, "keeps the wait low and then lets it jump", "has these other curves", "is saved by a fourth lift when it is full, and by sending idle lifts down when it is quiet" and "has the middle of the building as the better place to wait on a quiet evening, and not on a busy one". | 30 Dec 2026 |
+
+On F19, the claim is only that being passed costs you nothing "here". It holds for the sixth, seventh and eighth floors, and F20 gives a floor where it does not.
+
+On F4, eight of ten places is the model's own limit. It is not offered as what any lift does.
+
+### Where the brief was corrected
+
+- **The same second either way.** It is true from the sixth floor up and false for the fourth and fifth, so figure 1 offers only the seventh, and the essay gives the fourth as the case where it fails.
+- **A stop costs about five floors.** In this model it is five and a half, and only at 1.5 metres a second.
+- **The average looks fine.** Only the average of everybody else does. With Zoya in it, it is 32 seconds against 13 (`tests/lift/essay.test.ts`, "shows in the average too, unless she is left out of it").
+- **The closest lift often isn't the soonest.** How often depends on how the settings are drawn, so the essay says only when it can happen.
+- **Grouping saves stops in the morning.** In this queue the doors open 23 times instead of 25, and 24 times either way at lunch. The essay speaks of the shorter trip instead.
+- **Disk drives borrowed the idea.** The book says that the rule is called after the lift, and nothing about who took it from whom.
+- **Otis patented the rule in the 1920s.** It applied then. Both patents were granted later (F5).
+
+### Still open
+
+- Resolved by softening: no maker was found that publishes the rules of what it sells today, and that is all the essay says. Nobody can show that none does.
+- Resolved: IS 14665 is quoted although it is withdrawn, because it is the clearest open Indian text. The essay gives its year and says that it is withdrawn.
+- Cut: any percentage for what saying your floor first saves, how many lifts India has, and how common one-button lifts are. No source fit to cite was found.
+- Cut: whether IS 17900 is compulsory, and the day IS 14665 was withdrawn. Only trade websites speak of either, and on the first they disagree.
+- Cut: Port's building in Australia and the first modern system of about 1990. Both are in Barney's paper and were left out for length.
+- Left for the owner: nothing here has been timed on a real lift. A stopwatch in any lift would show how close 11 seconds a stop is.
+- Left for the owner: the committee's list and KONE's glossary are pages that change. Open them again at the next update.
+
 [iso2006]: https://law.resource.org/pub/us/cfr/ibr/inc/iec/iec.18004.2006.pdf
 [iso2024]: https://www.vde-verlag.de/iec-normen/preview-pdf/info_isoiec18004%7Bed4.0%7Den.pdf
 [denso-version]: https://www.qrcode.com/en/about/version.html
@@ -579,3 +655,22 @@ Each rule about Android that the essay or a figure states cites at least one pag
 [bg-audio]: https://developer.android.com/about/versions/17/changes/bg-audio
 [power-pie]: https://developer.android.com/about/versions/pie/power
 [pixel-saver]: https://support.google.com/pixelphone/answer/6187458
+
+[lift-is14665]: https://law.resource.org/pub/in/bis/S05/is.14665.2.1-2.2000.pdf
+[lift-bis-list]: https://www.services.bis.gov.in/php/BIS_2.0/bisconnect/pow_new/Pow/download_pow_pdf_dept_commtt/65/259/
+[lift-bis-door]: https://www.bis.gov.in/som_january_2026/?lang=en
+[lift-barney]: https://liftescalatorlibrary.org/paper_indexing/papers/00000073.pdf
+[lift-peters-sim]: https://liftescalatorlibrary.org/paper_indexing/papers/00000049.pdf
+[lift-scott]: https://liftescalatorlibrary.org/paper_indexing/papers/00000054.pdf
+[lift-ostep]: https://pages.cs.wisc.edu/~remzi/OSTEP/file-disks.pdf
+[lift-kone]: https://www.kone.com.au/tools-downloads/glossary/
+[lift-otis]: https://patents.google.com/patent/US4363381A/en
+[lift-zurich]: https://download.peters-research.com/library/Beyond_the_Up_Peak.pdf
+[lift-ada]: https://www.access-board.gov/ada/guides/chapter-4-elevators-and-platform-lifts/
+[lift-dispatch]: https://download.peters-research.com/library/Elevator_Dispatching.pdf
+[lift-destination]: https://download.peters-research.com/library/Understanding_the_Benefits_and_Limitations_of_Destination_Dispatch.pdf
+[lift-merl]: https://merl.com/publications/docs/TR2004-044.pdf
+[lift-court]: https://hallapproved.com/us/cases/ca2/1938/6976946
+[lift-1694823]: https://patents.google.com/patent/US1694823A/en
+[lift-1904647]: https://patents.google.com/patent/US1904647A/en
+[lift-friedli]: https://patents.google.com/patent/US4991694A/en
