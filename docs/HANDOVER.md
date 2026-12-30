@@ -6,7 +6,7 @@ Last updated 30 December 2026, after essays 6 and 7.
 
 - https://canvas.aftabalam.tech serves the site over HTTPS: the contents page, which opens on a QR code you can scratch; essay 1, "How a QR code survives damage", at `/qr-code` with its seven figures; essay 2, "How a UPI payment travels", at `/upi-payment` with its six; essay 3, "How your phone finds you", at `/phone-location` with its seven; essay 4, "How a blood request finds a donor", at `/blood-donor` with its seven; essay 5, "How a phone decides to ring", at `/phone-ring` with its six; essay 6, "How a waitlisted train ticket gets confirmed", at `/train-ticket` with its seven; essay 7, "How a lift decides where to stop", at `/lift` with its seven; the about page; the RSS feed at `/feed.xml`; the sitemap and `robots.txt`.
 - The repository is public at https://github.com/Aftab48/canvas.
-- The Vercel project `canvas`, in the team "Aftab Alam's projects", is connected to the repository and deploys `main` on every push. Only the `canvas` subdomain was added; no other domain, project or DNS record was touched.
+- The Vercel project `canvas`, in the team "Aftab Alam's projects", is connected to the repository and deploys `main` on every push. No other branch deploys (`git.deploymentEnabled` in `vercel.json`), because a build for each push of a work branch ate into the plan's limits. Only the `canvas` subdomain was added; no other domain, project or DNS record was touched.
 - CI runs on every push: lint, typecheck, unit tests, the live build, end-to-end tests in five browser set-ups, and the JavaScript budgets. The browser tests are shared out over four runners.
 
 ## What is not live
@@ -117,7 +117,7 @@ The design departures, each with its reason, are in [DESIGN.md](DESIGN.md). The 
 
 ## Picking it up later
 
-The build is finished, so what follows is upkeep. Work on a branch, push it, and let CI run lint, types, unit tests, the build, the browser tests and the budgets, which takes about ten minutes. Merge to `main` when it is green; `main` deploys by itself in under a minute.
+The build is finished, so what follows is upkeep. Work on a branch, push it, and let CI run lint, types, unit tests, the build, the browser tests and the budgets, which takes about ten minutes. Merge to `main` when it is green; `main` deploys by itself in under a minute. Every push to `main` is a build on Vercel, so push it once, when there is something to publish, with its documents in the same push.
 
 - **Facts with a date.** Essay 2's UPI figures and rules, essay 3's count of satellites and the state of NavIC, essay 5's Android 17, and essay 6's chart times, clerkage and quota codes will age first. The first chart's hours have changed several times since July 2025, and a new reservation system is taking over. [FACTS.md](FACTS.md) says where each came from. When you check them again, change `factsChecked` in the essay's `meta.ts`.
 - **A new essay** is a folder in `content/`, a library in `lib/` and a line in `content/index.ts`. `kit/README.md` says how to build a figure.
