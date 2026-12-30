@@ -41,6 +41,18 @@ describe('the rows of the drawing', () => {
   })
 })
 
+describe('who shares', () => {
+  it('is in the order of the numbers, whichever seat they have', () => {
+    const { train } = cancelled([0], rail.TWO_TO_A_BERTH)
+    for (const now of [rail.TWO_TO_A_BERTH, train]) {
+      const ids = rail.sharersOf(now)
+      expect(ids.map((id) => rail.standing(now, id))).toMatchObject([{ status: 'RAC', number: 1 }, { status: 'RAC', number: 2 }])
+    }
+    expect(rail.sharersOf(train)).toEqual([4, 5])
+    expect(rail.sharersOf(FULL)).toEqual([])
+  })
+})
+
 describe('what still shows of a cancelled ticket', () => {
   it('is all of it while nobody has the stretch, and nothing once somebody has', () => {
     expect(shown([TARA])).toEqual([[TARA, 1, 'CD', true]])

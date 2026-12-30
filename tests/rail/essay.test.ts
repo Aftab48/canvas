@@ -294,6 +294,9 @@ describe('figure 4, Two to a berth', () => {
         expect(after.passengers[other!]!.place).toEqual(before.passengers[by]!.place)
         expect(now.place).toEqual(before.passengers[other!]!.place)
         const stays = other === bashir ? divya : bashir
+        // The captions call the one who stays, and the one passed over, by name.
+        expect(other).toBe(key === 'chain' ? bashir : divya)
+        if (key === 'chain-second') expect([by, rail.gaps(left, before.passengers[by]!.place!).map(nameOf)]).toEqual([zoya, ['BF']])
         expect([rail.standing(before, stays), rail.standing(after, stays)]).toMatchObject([
           { status: 'RAC', number: key === 'chain' ? 2 : 1 },
           { status: 'RAC', number: 1 },
@@ -347,6 +350,10 @@ describe('figure 5, Two number ones', () => {
       if (key === 'theirs') expect([quota, tickets(tap.before)[you], tickets(tap.after)[you]]).toEqual(['GN', 'WL 1', 'WL 1'])
       if (key.startsWith('yours')) expect([quota, tickets(tap.before)[you], status(tap.before, vikram) === 'WL']).toEqual(['PQ', 'WL 1', key === 'yours'])
       if (key === 'goes') expect(status(tap.before, you)).toBe('CNF')
+      // "Nobody left in that queue fits it", whether or not anybody is left.
+      if (key === 'nobody')
+        for (const id of rail.queueOf(tap.after, quota))
+          expect(rail.fits(tap.after, tap.before.passengers[by]!.place!, tap.after.passengers[id]!.trip)).toBe(false)
     }
   })
 
